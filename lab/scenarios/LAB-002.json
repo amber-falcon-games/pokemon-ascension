@@ -1,0 +1,11 @@
+{
+  "id": "LAB-002",
+  "name": "Dry/wet Onix",
+  "rules": { "format": "trainer_single", "combat": "dual", "energy": 1, "damage": 50, "cost": 100, "ai": "random", "seed": 202 },
+  "player": [
+    { "species": "LANTURN", "level": 50, "moves": ["THUNDERBOLT", "SURF", "SOAK", "FLAMETHROWER"] }
+  ],
+  "opponent": [
+    { "species": "ONIX", "level": 50, "moves": ["ROCK_THROW", "BIND", "SCREECH", "HARDEN"] }
+  ]
+}

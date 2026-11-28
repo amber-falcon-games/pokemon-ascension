@@ -4459,7 +4459,8 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_SWAMP)
         speed /= 4;
 
-    speed = BattleLab_ExhaustedSpeed(battler, speed);   // Pokémon Ascension (F017 spike): Exhausted is slower
+    if (BattleLab_StaminaMode())
+        speed = BattleLab_ExhaustedSpeed(battler, speed);   // Pokémon Ascension (F017 spike): Exhausted is slower
     return speed;
 }
 
@@ -5080,6 +5081,8 @@ static void RunTurnActionsFunctions(void)
     if (GetActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]) == GIMMICK_Z_MOVE && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
         return;
 
+    if (gCurrentTurnActionNumber < gBattlersCount)   // Pokémon Ascension F022: an action ends the actor's guard
+        BattleLab_ActionBoundary(gBattlerByTurnOrder[gCurrentTurnActionNumber], gCurrentTurnActionNumber, gCurrentActionFuncId);
     sTurnActionsFuncsTable[gCurrentActionFuncId]();
 
     if (gCurrentTurnActionNumber >= gBattlersCount) // everyone did their actions, turn finished

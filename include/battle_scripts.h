@@ -276,6 +276,9 @@ extern const u8 BattleScript_SelectingCantUseMove[];
 extern const u8 BattleScript_SelectingCantUseMoveInPalace[];
 extern const u8 BattleScript_SelectingNotAllowedMoveGravity[];
 extern const u8 BattleScript_SelectingExhaustedMove[];
+extern const u8 BattleScript_AscGuardSet[];   // Pokémon Ascension F022 (dev builds)
+extern const u8 BattleScript_AscGuardCounterAsk[];
+extern const u8 BattleScript_AscGuardCounterAskNext[];
 extern const u8 BattleScript_LabMessageRet[];   // Pokémon Ascension: Battle Lab only (not in release builds)   // Pokémon Ascension: Battle Lab only (not in release builds)
 extern const u8 BattleScript_MoveUsedGravityPrevents[];
 extern const u8 BattleScript_SelectingNotAllowedMoveGravityInPalace[];

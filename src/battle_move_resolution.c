@@ -648,6 +648,15 @@ static enum CancelerResult CancelerAttackstring(struct BattleCalcValues *cv)
     if (gBattleMons[cv->battlerAtk].volatiles.bideTurns)
         return CANCELER_RESULT_SUCCESS;
 
+#if ASCENSION_BATTLE_LAB
+    if (BattleLab_GuardStartsAction(cv->battlerAtk))   // Pokémon Ascension F022: a guard instead of the attack
+    {
+        gBattlescriptCurrInstr = BattleScript_AscGuardSet;
+        gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_MISSED;
+        return CANCELER_RESULT_FAILURE;
+    }
+#endif
+
     BattleScriptCall(BattleScript_Attackstring);
     if (!gSpecialStatuses[gBattlerAttacker].dancerUsedMove)
     {
@@ -2658,6 +2667,7 @@ static enum CancelerResult CancelerPreAttackMoveEffect(struct BattleCalcValues *
 
 static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 {
+    bool32 guardFired = FALSE;   // Pokémon Ascension F022
     struct DamageContext ctx = {
         .battlerAtk = cv->battlerAtk,
         .move = cv->move,
@@ -2684,7 +2694,18 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 
         ctx.battlerDef = battlerDef;
         gBattleStruct->moveDamage[battlerDef] = CalculateMoveDamage(&ctx);
+#if ASCENSION_BATTLE_LAB
+        {
+            s32 dmg = gBattleStruct->moveDamage[battlerDef];   // Pokémon Ascension F022: a guard cuts the hit
+            if (BattleLab_GuardDamage(cv->battlerAtk, battlerDef, cv->move, ctx.isCrit, &dmg))
+                guardFired = TRUE;
+            gBattleStruct->moveDamage[battlerDef] = dmg;
+            if (!(gBattleStruct->moveResultFlags[battlerDef] & MOVE_RESULT_NO_EFFECT))   // only targets actually hit
+                BattleLab_ElementOnHit(cv->battlerAtk, battlerDef, cv->move);   // Pokémon Ascension F025: Water soaks, Fire dries
+        }
+#endif
     }
+
 
     if (gSpecialStatuses[cv->battlerAtk].gemBoost
      && gBattleMons[cv->battlerAtk].item
@@ -2692,8 +2713,20 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
     {
         BattleScriptCall(BattleScript_GemActivates);
         gLastUsedItem = gBattleMons[cv->battlerAtk].item;
+#if ASCENSION_BATTLE_LAB
+        if (guardFired)   // Pokémon Ascension F022: the guard's message (and counter prompt) first, then the gem's
+            BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
+#endif
         return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
     }
+
+#if ASCENSION_BATTLE_LAB
+    if (guardFired)   // Pokémon Ascension F022: "X's Iron Tail knocked the attack aside!" (and the counter prompt)
+    {
+        BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
+        return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+    }
+#endif
 
     return CANCELER_RESULT_SUCCESS;
 }

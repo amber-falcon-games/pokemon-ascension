@@ -21,7 +21,7 @@ Take the Dual-bars energy model from the Battle Lab into the campaign (D025/D026
    - **Items** (proposed values): PP items are useless once energy replaces PP, so they become energy items, for one Pokémon each, up to its health cap. Ether +25%, Max Ether +50%, Elixir +50%, Max Elixir +100%. No move to pick; "won't have any effect" when the Pokémon is at its cap or fainted. Leppa Berry: later.
    - **Revive and fainting:** a revived Pokémon wakes Exhausted, at 20% energy (D023: "wakes still Exhausted").
 4. **PP is hidden in the campaign.** The move menu shows the energy cost instead (as in the Lab), and PP no longer limits moves. The summary screen's moves page shows "EN 12" (or "EN free") instead of PP.
-5. **Default rules** (Lab defaults from F017 iteration 4): ×1 energy, 50% damage and 100% costs in trainer battles. Wild battles use 75% damage, because they should be quicker (BATTLE_SYSTEM.md "Pacing"). All tunable in one table.
+5. **Default rules** (Lab defaults from F017 iteration 4): ×1 energy, 50% damage and 100% costs in trainer battles. Wild battles used 75% damage at first; F026 (D034) made it one dial for every battle (50%, `ASCENSION_DAMAGE_SCALE`). All tunable in one table.
 
 ## Explicit exclusions
 - Final balance numbers: the owner's playtest (D026).
