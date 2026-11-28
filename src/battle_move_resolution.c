@@ -648,6 +648,15 @@ static enum CancelerResult CancelerAttackstring(struct BattleCalcValues *cv)
     if (gBattleMons[cv->battlerAtk].volatiles.bideTurns)
         return CANCELER_RESULT_SUCCESS;
 
+#if ASCENSION_BATTLE_LAB
+    if (BattleLab_GuardStartsAction(cv->battlerAtk))   // Pokémon Ascension F022: a guard instead of the attack
+    {
+        gBattlescriptCurrInstr = BattleScript_AscGuardSet;
+        gBattleStruct->moveResultFlags[cv->battlerDef] |= MOVE_RESULT_MISSED;
+        return CANCELER_RESULT_FAILURE;
+    }
+#endif
+
     BattleScriptCall(BattleScript_Attackstring);
     if (!gSpecialStatuses[gBattlerAttacker].dancerUsedMove)
     {
@@ -2658,6 +2667,7 @@ static enum CancelerResult CancelerPreAttackMoveEffect(struct BattleCalcValues *
 
 static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 {
+    bool32 guardFired = FALSE;   // Pokémon Ascension F022
     struct DamageContext ctx = {
         .battlerAtk = cv->battlerAtk,
         .move = cv->move,
@@ -2684,7 +2694,23 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 
         ctx.battlerDef = battlerDef;
         gBattleStruct->moveDamage[battlerDef] = CalculateMoveDamage(&ctx);
+#if ASCENSION_BATTLE_LAB
+        {
+            s32 dmg = gBattleStruct->moveDamage[battlerDef];   // Pokémon Ascension F022: a guard cuts the hit
+            if (BattleLab_GuardDamage(cv->battlerAtk, battlerDef, cv->move, ctx.isCrit, &dmg))
+                guardFired = TRUE;
+            gBattleStruct->moveDamage[battlerDef] = dmg;
+        }
+#endif
     }
+
+#if ASCENSION_BATTLE_LAB
+    if (guardFired && !gSpecialStatuses[cv->battlerAtk].gemBoost)
+    {
+        BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
+        return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+    }
+#endif
 
     if (gSpecialStatuses[cv->battlerAtk].gemBoost
      && gBattleMons[cv->battlerAtk].item

@@ -803,7 +803,8 @@ static u32 LabEnergyCap(u32 battler)
     u32 max = LabEnergyMax(battler);
     if (!BattleLab_DualMode() || gBattleMons[battler].maxHP == 0)
         return max;
-    return max / 2 + max * gBattleMons[battler].hp / gBattleMons[battler].maxHP / 2;
+    // Counted down from the maximum, so full health never rounds below it (145 at full health was 144).
+    return max - max * (gBattleMons[battler].maxHP - gBattleMons[battler].hp) / gBattleMons[battler].maxHP / 2;
 }
 
 u32 BattleLab_EnergyCost(u32 move, u32 maxEnergy)
@@ -1349,9 +1350,9 @@ static void LabSyncEnergy(u32 battler)
 // Boost (D023, spike step 4): R on the move menu cycles None > Speed > Power > Both.
 // Speed: +50% cost, the next action comes sooner (delay x0.6). Power: +50% cost, power x1.3.
 // Both: +100% cost. The choice lasts until the end of the round. The AI does not boost yet.
-static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH"};
-static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+")};   // PP box label in stamina battles
-static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4)};
+static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH", " GUARD"};
+static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+"), _("Grd")};   // PP box label in stamina battles
+static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31)};
 
 static const u8 sLabEnergyScaleTenths[LAB_ENERGY_COUNT] = {10, 15, 20, 30};
 static const u8 sLabDamageScalePercent[LAB_DAMAGE_COUNT] = {100, 75, 50, 33};
@@ -1409,7 +1410,7 @@ u32 BattleLab_CampaignMoveCost(u32 move, u32 maxEnergy)
     return BattleLab_EnergyCost(move, maxEnergy);
 }
 
-u32 BattleLab_BoostedCost(u32 battler, u32 move)
+static u32 LabBaseCost(u32 battler, u32 move)
 {
     u32 cost = BattleLab_EnergyCost(move, LabEnergyMax(battler));
     if (BattleLab_DualMode() && IsHealingMove(move))
@@ -1420,6 +1421,12 @@ u32 BattleLab_BoostedCost(u32 battler, u32 move)
         if (cost == 0)
             cost = 1;
     }
+    return cost;
+}
+
+u32 BattleLab_BoostedCost(u32 battler, u32 move)
+{
+    u32 cost = LabBaseCost(battler, move);
     switch (sLabBoost[battler])
     {
     case LAB_BOOST_SPEED:
@@ -1459,8 +1466,8 @@ static const u8 sText_LabAgainBoostPower[] = _("{B_ATK_NAME_WITH_PREFIX} acts ag
 static const u8 sText_LabAgainBoostBoth[] = _("{B_ATK_NAME_WITH_PREFIX} acts again: {B_BUFF3}\nwith Speed and Power boosted!");
 static const u8 sText_LabAgain[] = _("{B_ATK_NAME_WITH_PREFIX} is faster and\nacts again: {B_BUFF3}!");
 static const u8 sText_LabExhaustedUsed[] = _("The exhausted {B_ATK_NAME_WITH_PREFIX}\nslowly used {B_BUFF3}...");
-static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth};
-static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth};
+static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth, NULL};
+static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth, sText_LabAgain};
 
 static bool32 LabActsAgain(u32 battler)
 {
@@ -1534,6 +1541,28 @@ void BattleLab_AiChooseBoost(u32 battler)
     c.nextActSpeed = sLabNow + step * 6 / 10;
     c.targetNextAct = sLabNextAct[target];
     sLabBoost[battler] = BattleLab_AiBoostChoice(&c);
+    {
+        // F022: guard instead, if the target strikes first and hard with a matching move.
+        struct AscAiGuardCheck g = {0};
+        u32 i, best = 0, bestCategory = DAMAGE_CATEGORY_STATUS;
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        {
+            u32 threat = gAiLogicData->simulatedDmg[target][battler][i].median, tm = gBattleMons[target].moves[i];
+            if (tm != MOVE_NONE && GetMoveCategory(tm) != DAMAGE_CATEGORY_STATUS && threat > best)
+            {
+                best = threat;
+                bestCategory = GetMoveCategory(tm);
+            }
+        }
+        g.damaging = c.damaging;
+        g.categoryMatches = GetMoveCategory(move) == bestCategory;
+        g.targetActsFirst = sLabNextAct[target] < c.nextAct;
+        g.knocksOut = c.damage >= c.targetHp;
+        g.threatDamage = best;
+        g.hp = gBattleMons[battler].hp;
+        if (BattleLab_AiGuardChoice(&g))
+            sLabBoost[battler] = LAB_BOOST_GUARD;
+    }
     if (sLabBoost[battler] != LAB_BOOST_NONE)
         DebugPrintf("LAB ai: %S boosts%s", GetSpeciesName(gBattleMons[battler].species), sLabBoostLog[sLabBoost[battler]]);
 }
@@ -1556,6 +1585,19 @@ struct LabQueued
 };
 static EWRAM_DATA struct LabQueued sLabQueue[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabFromQueue = 0;   // battlers acting from the queue this round
+// F022 guard and counter (D030): one guard per battler, its effect on the attack it caught, and a
+// counter waiting to run as that battler's next action.
+struct LabGuard { u16 move; u8 partyIndex; bool8 active; };
+struct LabGuardHit { u8 attacker; u8 reduction; bool8 active; };
+struct LabCounter { u8 slot; u8 target; u8 targetParty; u8 partyIndex; bool8 pending; };
+static EWRAM_DATA struct LabGuard sLabGuard[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA struct LabGuardHit sLabGuardHit[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA struct LabCounter sLabCounter[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA struct LabCounter sLabCounterOffer = {0};   // a full block's counter, waiting for the player's yes/no
+static EWRAM_DATA u8 sLabCounterOfferBy = 0;
+static EWRAM_DATA u8 sLabCountering = 0;   // battlers countering this round ("X counters with Y!")
+static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target);
+static const u8 sText_LabCounters[] = _("{B_ATK_NAME_WITH_PREFIX} counters\nwith {B_BUFF3}!");
 static const u8 sText_LabFollowUp[] = _("{B_ATK_NAME_WITH_PREFIX} follows up\nwith {B_BUFF3}!");
 
 static bool32 LabQueueAllowed(u32 battler)
@@ -1628,6 +1670,8 @@ bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *target)
     struct LabQueued *q = &sLabQueue[battler];
     u32 s;
     bool32 ok;
+    if (LabTakeCounter(battler, slot, target))   // F022: a counter comes before anything queued
+        return TRUE;
     if (battler >= MAX_BATTLERS_COUNT || !q->armed || !LabQueueAllowed(battler))
         return FALSE;
     s = q->slot - 1;
@@ -1677,6 +1721,11 @@ const u8 *BattleLab_UsedMoveText(u32 attacker, const u8 *defaultText)
     u32 boost;
     if (!BattleLab_StaminaMode() || attacker >= MAX_BATTLERS_COUNT)
         return defaultText;
+    if (sLabCountering & (1u << attacker))
+    {
+        sLabCountering &= ~(1u << attacker);
+        return sText_LabCounters;
+    }
     if (sLabFromQueue & (1u << attacker))
     {
         sLabFromQueue &= ~(1u << attacker);
@@ -1685,7 +1734,7 @@ const u8 *BattleLab_UsedMoveText(u32 attacker, const u8 *defaultText)
     boost = sLabBoost[attacker];
     if (LabActsAgain(attacker))
         return sLabAgainBoostTexts[boost];
-    if (boost != LAB_BOOST_NONE)
+    if (sLabUsedBoostTexts[boost] != NULL)
         return sLabUsedBoostTexts[boost];
     if (BattleLab_IsExhausted(attacker))
         return sText_LabExhaustedUsed;
@@ -2063,6 +2112,210 @@ const u8 *BattleLab_PendingMessageText(void)
     StringCopy(gStringVar4, sLabMessage);
     sLabMessage[0] = EOS;
     return gStringVar4;
+}
+
+// ---------------------------------------------------------------- F022 guard and counter (D030)
+// R in the move menu cycles on to Guard; A on a damaging move then sets a guard with it instead of
+// attacking (it takes the time of a status move). The guard lasts until the battler's next action
+// and fires once, on the first damaging move an opponent aims at it with the same category
+// (physical meets physical, special meets special). It cuts the damage by its power and type
+// against the attack's; its energy is paid only then. A full block offers a counter: the guard
+// move hits back as the battler's very next action. A counter is never guarded (the attacker
+// has just acted, so its own guard has ended), so reactions can't chain.
+
+// The share of the damage a guard takes away, in percent (pure, tested). typeTenths is the guard
+// move's type against the attack's type, x10 (Steel vs Rock = 20). Proposed numbers (D030):
+// 75% at equal power and neutral types, capped at 100%; a critical hit halves it.
+u32 BattleLab_GuardReduction(u32 guardPower, u32 typeTenths, u32 atkPower, bool32 crit)
+{
+    u32 r;
+    if (guardPower <= 1)
+        guardPower = 60;   // variable-power moves (Low Kick...) count as 60
+    if (atkPower <= 1)
+        atkPower = 60;
+    r = guardPower * typeTenths * 75 / (atkPower * 10);
+    if (r > 100)
+        r = 100;
+    if (crit)
+        r /= 2;
+    return r;
+}
+
+// The AI guards when its target will act first and threatens half its health or more, with a
+// matching move, unless its own move would knock the target out anyway (pure, tested).
+bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c)
+{
+    return c->damaging && c->categoryMatches && c->targetActsFirst && !c->knocksOut
+        && c->threatDamage * 2 >= c->hp;
+}
+
+// The AI counters when a quarter of its energy is left after paying (pure, tested).
+bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy)
+{
+    return energyAfter * 4 >= maxEnergy;
+}
+
+static u32 LabMoveSlot(u32 battler, u32 move)
+{
+    u32 i;
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        if (gBattleMons[battler].moves[i] == move)
+            return i;
+    return MAX_BATTLE_MOVES;
+}
+
+static void LabQueueMoveMessage(u32 battler, const u8 *before, u32 move, const u8 *after)
+{
+    u8 text[64];
+    u8 *end = StringCopy(text, before);
+    end = StringCopy(end, GetMoveName(move));
+    StringCopy(end, after);
+    LabQueueMessage(battler, text);
+}
+
+// The start of each action (the "X used Y!" step). TRUE = this action sets a guard instead.
+bool32 BattleLab_GuardStartsAction(u32 battler)
+{
+    u32 b;
+    if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    for (b = 0; b < MAX_BATTLERS_COUNT; b++)
+        sLabGuardHit[b].active = FALSE;   // a guard's cut lasts for the one attack it caught
+    sLabGuard[battler].active = FALSE;    // and the guard itself until the battler acts again
+    if (sLabBoost[battler] != LAB_BOOST_GUARD || GetMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS)
+        return FALSE;
+    sLabGuard[battler].move = gCurrentMove;
+    sLabGuard[battler].partyIndex = gBattlerPartyIndexes[battler];
+    sLabGuard[battler].active = TRUE;
+    LabChargeAction(battler, MOVE_NONE);   // the time of a status move
+    LabQueueMoveMessage(battler, COMPOUND_STRING(" braces\nwith "), gCurrentMove, COMPOUND_STRING("!"));
+    DebugPrintf("LAB guard: %S guards with %S", GetSpeciesName(gBattleMons[battler].species), GetMoveName(gCurrentMove));
+    return TRUE;
+}
+
+// Each hit's damage (CancelerDamageCalc). TRUE = a guard fired just now (its message is queued).
+bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage)
+{
+    struct LabGuard *g = &sLabGuard[target];
+    struct LabGuardHit *h = &sLabGuardHit[target];
+    u32 category, slot, cost, floor, typeTenths;
+    u16 *energy;
+    if (!BattleLab_StaminaMode() || attacker >= MAX_BATTLERS_COUNT || target >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    if (h->active && h->attacker == attacker)   // later hits of a multi-hit move
+    {
+        *damage = (*damage > 0 && h->reduction < 100) ? max(1, *damage * (100 - h->reduction) / 100) : 0;
+        return FALSE;
+    }
+    category = GetMoveCategory(move);
+    if (!g->active || IsBattlerAlly(attacker, target) || !IsBattlerAlive(target)
+     || g->partyIndex != gBattlerPartyIndexes[target]
+     || category == DAMAGE_CATEGORY_STATUS || category != GetMoveCategory(g->move))
+        return FALSE;
+    g->active = FALSE;   // a guard fires once
+    slot = LabMoveSlot(target, g->move);
+    cost = LabBaseCost(target, g->move);
+    energy = LabEnergyPtr(target);
+    floor = BattleLab_DualMode() ? 0 : 1;
+    if (slot >= MAX_BATTLE_MOVES || (CheckMoveLimitations(target, 0, MOVE_LIMITATIONS_ALL) & (1u << slot))
+     || *energy < cost + floor || BattleLab_IsExhausted(target))
+    {
+        LabQueueMessage(target, COMPOUND_STRING(" is too\ntired to guard!"));
+        DebugPrintf("LAB guard: %S could not guard", GetSpeciesName(gBattleMons[target].species));
+        return TRUE;
+    }
+    *energy -= cost;
+    LabSyncEnergy(target);
+    typeTenths = (GetTypeModifier(GetMoveType(g->move), GetBattleMoveType(move)) * 10) >> 12;
+    h->attacker = attacker;
+    h->reduction = BattleLab_GuardReduction(GetMovePower(g->move), typeTenths, GetMovePower(move), crit);
+    h->active = TRUE;
+    DebugPrintf("LAB guard: %S's %S cuts %S by %d%% (pays %d)", GetSpeciesName(gBattleMons[target].species),
+                GetMoveName(g->move), GetMoveName(move), h->reduction, cost);
+    *damage = (*damage > 0 && h->reduction < 100) ? max(1, *damage * (100 - h->reduction) / 100) : 0;
+    if (h->reduction >= 100)   // knocked aside: no "It's super effective!" for a hit that did nothing
+        gBattleStruct->moveResultFlags[target] &= ~(MOVE_RESULT_NOT_VERY_EFFECTIVE | MOVE_RESULT_MOSTLY_INEFFECTIVE | MOVE_RESULT_SUPER_EFFECTIVE | MOVE_RESULT_EXTREMELY_EFFECTIVE);
+    if (h->reduction < 100)
+    {
+        LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nblunted the blow!"));
+        return TRUE;
+    }
+    LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nknocked the attack aside!"));
+    // A full block: the guard move may hit back as the battler's next action.
+    sLabCounterOffer.slot = slot;
+    sLabCounterOffer.target = attacker;
+    sLabCounterOffer.targetParty = gBattlerPartyIndexes[attacker];
+    sLabCounterOffer.partyIndex = gBattlerPartyIndexes[target];
+    sLabCounterOffer.pending = TRUE;
+    sLabCounterOfferBy = target;
+    if (!IsOnPlayerSide(target) || BattlerHasAi(target))
+    {
+        // The AI decides straight away.
+        u32 counterCost = LabBaseCost(target, g->move);
+        if (BattleLab_AiCounterChoice(*energy > counterCost ? *energy - counterCost : 0, LabEnergyMax(target)))
+            BattleLab_CounterAccept();
+        sLabCounterOffer.pending = FALSE;
+    }
+    return TRUE;
+}
+
+// After a full block's message: TRUE = ask the player "Counter with X?".
+bool32 BattleLab_CounterOffered(void)
+{
+    return sLabCounterOffer.pending;
+}
+
+void BattleLab_CounterPromptText(void)
+{
+    u32 battler = sLabCounterOfferBy, move = gBattleMons[battler].moves[sLabCounterOffer.slot];
+    u8 *end;
+    sLabMessage[0] = EOS;
+    end = StringCopy(sLabMessage, COMPOUND_STRING("Counter with "));
+    end = StringCopy(end, GetMoveName(move));
+    end = StringCopy(end, COMPOUND_STRING("?\n(Cost "));
+    end = ConvertIntToDecimalStringN(end, LabBaseCost(battler, move), STR_CONV_MODE_LEFT_ALIGN, 4);
+    StringCopy(end, COMPOUND_STRING(")"));
+}
+
+// Yes (or the AI's choice): the counter becomes the battler's next action, at once on the timeline.
+void BattleLab_CounterAccept(void)
+{
+    u32 battler = sLabCounterOfferBy;
+    if (!sLabCounterOffer.pending || battler >= MAX_BATTLERS_COUNT)
+        return;
+    sLabCounter[battler] = sLabCounterOffer;
+    sLabCounterOffer.pending = FALSE;
+    if (IsOnPlayerSide(battler) && !BattlerHasAi(battler))
+        LabQueueMessage(battler, COMPOUND_STRING(" gets ready\nto counter!"));   // printed after the yes/no (it repaints the box away)
+    sLabNextAct[battler] = sLabNow;          // first in the next round
+    sLabCharged |= 1u << battler;            // ... even if this round's step was not taken yet
+    DebugPrintf("LAB guard: %S will counter", GetSpeciesName(gBattleMons[battler].species));
+}
+
+void BattleLab_CounterDecline(void)
+{
+    if (sLabCounterOffer.pending)
+        LabQueueMessage(sLabCounterOfferBy, COMPOUND_STRING(" holds back."));
+    sLabCounterOffer.pending = FALSE;
+}
+
+static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target)
+{
+    struct LabCounter *c = &sLabCounter[battler];
+    bool32 ok;
+    if (battler >= MAX_BATTLERS_COUNT || !c->pending)
+        return FALSE;
+    ok = BattleLab_StaminaMode()
+      && gBattlerPartyIndexes[battler] == c->partyIndex
+      && IsBattlerAlive(c->target) && gBattlerPartyIndexes[c->target] == c->targetParty
+      && !(CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL) & (1u << c->slot));
+    c->pending = FALSE;
+    if (!ok)
+        return FALSE;
+    *slot = c->slot;
+    *target = c->target;
+    sLabCountering |= 1u << battler;
+    return TRUE;
 }
 
 static void LabQueueRoundMessages(void)
@@ -3365,6 +3618,12 @@ static void LabResetBattleState(void)
 {
     memset(sLabQueue, 0, sizeof(sLabQueue));
     sLabFromQueue = 0;
+    memset(sLabGuard, 0, sizeof(sLabGuard));
+    memset(sLabGuardHit, 0, sizeof(sLabGuardHit));
+    memset(sLabCounter, 0, sizeof(sLabCounter));
+    memset(&sLabCounterOffer, 0, sizeof(sLabCounterOffer));
+    sLabCounterOfferBy = 0;
+    sLabCountering = 0;
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;
     sLabAiTicksTotal = 0;

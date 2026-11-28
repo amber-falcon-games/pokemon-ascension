@@ -3732,6 +3732,25 @@ BattleScript_LabMessageRet::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
+@ Pokémon Ascension F022 (D030): setting a guard instead of attacking.
+BattleScript_AscGuardSet::
+	printstring STRINGID_LABMESSAGE
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_MoveEnd
+
+@ Pokémon Ascension F022: a full block, then "Counter with X?" for the player's Pokémon.
+BattleScript_AscGuardCounterAsk::
+	printstring STRINGID_LABMESSAGE
+	waitmessage B_WAIT_TIME_LONG
+	callnative BS_AscCounterPromptText
+	printstring STRINGID_LABMESSAGE
+	setbyte gBattleCommunication, 0
+	yesnobox
+	callnative BS_AscCounterAnswer
+	printstring STRINGID_LABMESSAGE
+	waitmessage B_WAIT_TIME_SHORT
+	return
+
 @ Pokémon Ascension (F017 spike): Battle Lab stamina battles only.
 BattleScript_SelectingExhaustedMove::
 	printselectionstring STRINGID_TOOEXHAUSTEDTOUSE

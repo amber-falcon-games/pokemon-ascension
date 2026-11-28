@@ -3807,6 +3807,26 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
 }
 
 void BS_AscTalentNextOption(void);
+void BS_AscCounterPromptText(void);
+void BS_AscCounterAnswer(void);
+
+// Pokémon Ascension F022: the counter prompt after a full block (YES = 0).
+void BS_AscCounterPromptText(void)
+{
+    NATIVE_ARGS();
+    BattleLab_CounterPromptText();
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+void BS_AscCounterAnswer(void)
+{
+    NATIVE_ARGS();
+    if (gBattleCommunication[1] == 0)
+        BattleLab_CounterAccept();
+    else
+        BattleLab_CounterDecline();
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
 void BS_AscTalentTakeOption(void);
 
 // Branch point: "Grow into X?" for each option in turn (NO moves on to the next, wrapping round).

@@ -48,7 +48,7 @@ enum LabCombat { LAB_COMBAT_CLASSIC, LAB_COMBAT_STAMINA, LAB_COMBAT_DUAL, LAB_CO
 enum LabEnergyScale { LAB_ENERGY_X1, LAB_ENERGY_X1_5, LAB_ENERGY_X2, LAB_ENERGY_X3, LAB_ENERGY_COUNT };
 enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_75, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_COUNT };
 enum LabCostScale { LAB_COST_100, LAB_COST_75, LAB_COST_50, LAB_COST_25, LAB_COST_COUNT };
-enum LabBoost { LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH, LAB_BOOST_COUNT };   // bit 0 speed, bit 1 power
+enum LabBoost { LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH, LAB_BOOST_GUARD, LAB_BOOST_COUNT };   // bit 0 speed, bit 1 power; GUARD (F022) is neither
 
 struct LabRules
 {
@@ -161,6 +161,24 @@ struct AscAiBoostCheck
 };
 u32 BattleLab_AiBoostChoice(const struct AscAiBoostCheck *c);   // enum LabBoost
 void BattleLab_AiChooseBoost(u32 battler);
+// F022 guard and counter (D030)
+struct AscAiGuardCheck
+{
+    bool8 damaging;          // the AI's chosen move can guard
+    bool8 categoryMatches;   // ... against the threatening move's category
+    bool8 targetActsFirst;   // the target acts before the AI's next action
+    bool8 knocksOut;         // the AI's chosen move would knock the target out anyway
+    u32 threatDamage, hp;
+};
+u32 BattleLab_GuardReduction(u32 guardPower, u32 typeTenths, u32 atkPower, bool32 crit);   // percent 0-100
+bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c);
+bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
+bool32 BattleLab_GuardStartsAction(u32 battler);
+bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
+bool32 BattleLab_CounterOffered(void);
+void BattleLab_CounterPromptText(void);
+void BattleLab_CounterAccept(void);
+void BattleLab_CounterDecline(void);
 bool32 BattleLab_QueueToggle(u32 battler, u32 slot);
 bool32 BattleLab_QueuedSlot(u32 battler, u32 slot);
 void BattleLab_QueueArm(u32 battler);
@@ -199,6 +217,12 @@ static inline void BattleLab_QueueArm(u32 battler) {}
 static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *target) { return FALSE; }
 static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
+static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
+static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
+static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
+static inline void BattleLab_CounterPromptText(void) {}
+static inline void BattleLab_CounterAccept(void) {}
+static inline void BattleLab_CounterDecline(void) {}
 static inline s32 BattleLab_ScaleDamage(s32 damage) { return damage; }
 static inline u32 BattleLab_BoostPower(u32 battler, u32 power) { return power; }
 static inline void BattleLab_CycleBoost(u32 battler) {}
