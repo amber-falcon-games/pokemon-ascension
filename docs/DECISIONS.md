@@ -88,4 +88,10 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Triggers:** all four are allowed. The foe switches in; the foe attacks; the foe uses a status or healing move; or a time on the timeline (a delayed action, like Future Sight).
   3. **Cost: energy when laid**, so a trap that never fires is wasted energy.
   4. **Limits: one active trap per side for now.** It stays until it triggers; switching or time doesn't clear it. Trap stacking may be a future strategy.
-  5. **Counterplay:** the owner notes "Pokémon probably should have a defense or counter to traps". The F023 spec proposes options for the owner to choose.
+  5. **Counterplay:** the owner notes "Pokémon probably should have a defense or counter to traps". The owner chose **all four** options in the F023 spec:
+     - disarm moves (Rapid Spin, Defog, Court Change, Tidy Up)
+     - sensing abilities
+     - Guard halves a sprung trap
+     - the timeline tell
+     Later, some moves may also get special effects against traps, "such as breaking through an offensive trap".
+  6. **Alongside another move: light moves only.** A move of power 60 or less is used now and laid as the trap, at +50% cost. Heavier moves can only be laid.

@@ -1,5 +1,5 @@
 # F023 — Traps and delayed actions
-Status: SPEC (owner answers D031); counterplay options to choose before building
+Status: SPEC (owner answers D031, complete); ready to build
 Dependencies: F022
 Owner decision IDs: D006, D031 (2026-11-28), D030
 Branch / commit: `feature/F023-traps` (stacked on `feature/F022-guard`)
@@ -13,7 +13,7 @@ Branch / commit: `feature/F023-traps` (stacked on `feature/F022-guard`)
    - The trap is laid **secretly**:
      - The foe's screen shows only "Aggron is up to something…" (proposed).
      - The opposing AI is not told the trigger.
-   - **Alongside another move** (proposed, D031-1): a trap laid with a light move (power ≤ 60) also uses that move now, at +50% cost. Heavier moves can only be laid as a trap.
+   - **Alongside another move** (D031-6): a trap laid with a light move (power ≤ 60) also uses that move now, at +50% cost. Heavier moves can only be laid as a trap.
 2. **Triggers (D031-2).** The trap fires the move it was laid with, at the trigger's target:
    - **Switch-in:** the next opposing Pokémon to come in is hit as it arrives.
    - **Attack:** the next opposing damaging move hits back, after the attack lands. This is unlike Guard, which blocks.
@@ -23,8 +23,8 @@ Branch / commit: `feature/F023-traps` (stacked on `feature/F022-guard`)
 4. **Limits (D031-4).** One active trap per side. It survives switching and time until it fires. A side can't lay a second while one is down: Trap is greyed out in the menu.
 5. **Messages when it fires:** "Aggron's trap sprang! Iron Tail hit Golem as it came in!"
 
-## Counterplay (D031-5): owner to choose
-Proposals; any combination works:
+## Counterplay (D031-5): all four chosen
+Later, some moves may break through a trap (owner idea, not in F023).
 - **a. Sense:** a Pokémon with a sensing ability (Forewarn, Anticipation, Frisk, Keen Eye) is told "it senses a trap". The trigger stays hidden.
 - **b. Disarm:** Rapid Spin, Defog, Court Change and Tidy Up clear the opposing side's trap, with a message. This reuses the hazard-clearing moves players already know.
 - **c. Read the timeline:** a trap-layer's step is a status step, so it shows on the turn-order strip. Careful players can guess.
