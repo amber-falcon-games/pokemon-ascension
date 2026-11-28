@@ -2700,7 +2700,8 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
             if (BattleLab_GuardDamage(cv->battlerAtk, battlerDef, cv->move, ctx.isCrit, &dmg))
                 guardFired = TRUE;
             gBattleStruct->moveDamage[battlerDef] = dmg;
-            BattleLab_ElementOnHit(cv->battlerAtk, battlerDef, cv->move);   // Pokémon Ascension F025: Water soaks, Fire dries
+            if (!(gBattleStruct->moveResultFlags[battlerDef] & MOVE_RESULT_NO_EFFECT))   // only targets actually hit
+                BattleLab_ElementOnHit(cv->battlerAtk, battlerDef, cv->move);   // Pokémon Ascension F025: Water soaks, Fire dries
         }
 #endif
     }

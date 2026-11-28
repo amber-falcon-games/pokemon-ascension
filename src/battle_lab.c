@@ -920,7 +920,6 @@ static void LabPlanRound(void)
     sLabCharged = 0;
     if (sLabTimelineStarted)
         LabTrapsOnPlanRound();   // F023: switch-in and timed traps spring as the next round is planned
-    LabElementsOnPlanRound();    // F025: rain soaks, sun dries, Wet runs out
     for (battler = 0; battler < gBattlersCount; battler++)
     {
         if (!LabBattlerOnField(battler))
@@ -951,6 +950,7 @@ static void LabPlanRound(void)
     if (earliest == 0xFFFFFFFF)
         return;
     sLabNow = earliest;
+    LabElementsOnPlanRound();    // F025: rain soaks, sun dries, Wet runs out (at the round's own time)
     sLabBeat = (s32)(sLabNow / LAB_TIMELINE_SCALE) > sLabLastBeat;
     if (sLabBeat)
         sLabLastBeat = sLabNow / LAB_TIMELINE_SCALE;
@@ -2525,22 +2525,34 @@ void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move)
     }
 }
 
-// A move used (Soak on its target; Aqua Ring and Water Sport on the user).
+// A move used (Aqua Ring and Water Sport soak the user).
 static void LabElementOnMoveUsed(u32 battler, u32 move)
 {
     u32 e;
     for (e = 0; e < ASC_ELEMENT_COUNT; e++)
-    {
         if (LabMoveInList(sAscElementRules[e].applyUserMoves, move))
             LabSetElement(battler, e, FALSE);
-        if (LabMoveInList(sAscElementRules[e].applyTargetMoves, move) && gBattleStruct->moveTarget[battler] < gBattlersCount)
-            LabSetElement(gBattleStruct->moveTarget[battler], e, FALSE);
-    }
 }
 
+// A targeted move succeeded on its resolved target (Soak: BS_TrySoak's success path), so a miss
+// or Protect applies nothing.
+void BattleLab_ElementOnMoveLanded(u32 target, u32 move)
+{
+    u32 e;
+    if (!BattleLab_StaminaMode() || target >= gBattlersCount)
+        return;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+        if (LabMoveInList(sAscElementRules[e].applyTargetMoves, move))
+            LabSetElement(target, e, FALSE);
+}
+
+// Weather (rain soaks, sun dries) and expiry. Run when a round is planned, after the clock has
+// moved to the round's time, and before every action, so Rain Dance or Sunny Day count at once.
 static void LabElementsOnPlanRound(void)
 {
     u32 b, e, weather = gBattleWeather;
+    if (!BattleLab_StaminaMode())
+        return;
     for (b = 0; b < gBattlersCount; b++)
     {
         for (e = 0; e < ASC_ELEMENT_COUNT; e++)
@@ -2764,6 +2776,7 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
+    LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
     if ((action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)

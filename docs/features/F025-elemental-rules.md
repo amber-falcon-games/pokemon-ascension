@@ -80,3 +80,11 @@ Revert the branch.
     - In rain: both Pokémon were Wet and Thunderbolt hit (178 → 153 → 126).
   - Screenshots show the droplets falling past both Pokémon.
 - **Not yet seen headless:** drying by a Fire hit or sun, the 2-beat expiry message, and Wet ending on switch-out.
+- **Review fixes:**
+  - Soak soaks only when it lands.
+  - Spread moves only soak or dry the targets they hit.
+  - Rain Dance and Sunny Day count from the next action.
+  - Wet expires at its 2-beat time, not one round later.
+
+### Open for the owner (playtest)
+- **Soak stacks:** upstream's Soak already turns the target into a pure Water type. A soaked Onix then takes Electric at ×2 from its new type, and ×1.5 again for Wet: ×3 in total. Is that too strong? Wet could skip the ×1.5 when the target is already weak.

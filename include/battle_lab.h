@@ -197,6 +197,7 @@ uq4_12_t BattleLab_ElementRuleExtraMod(u32 element, bool32 has, bool32 defIsLift
 bool32 BattleLab_IsWet(u32 battler);
 extern u8 gAscElementMask;   // battlers with an elemental condition: the damage hooks are skipped when 0 (AI hot path)
 void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move);
+void BattleLab_ElementOnMoveLanded(u32 target, u32 move);   // a targeted move succeeded (e.g. Soak)
 bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
@@ -250,6 +251,7 @@ static inline uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4
 static inline bool32 BattleLab_IsWet(u32 battler) { return FALSE; }
 #define gAscElementMask 0
 static inline void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move) {}
+static inline void BattleLab_ElementOnMoveLanded(u32 target, u32 move) {}
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}
