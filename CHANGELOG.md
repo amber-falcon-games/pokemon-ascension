@@ -18,6 +18,8 @@
 - **Energy in the campaign** (F019): with `ASCENSION_COMBAT` (dev builds), energy replaces PP in campaign battles. It is kept between battles, recovers while walking and fully at Pokémon Centers, and Ethers and Elixirs restore it.
 - **Queue a follow-up** (F020, D028): SELECT in the move menu queues the next action. It cancels itself if the target leaves, your Pokémon is Exhausted, takes a big hit or gets a status; B clears it.
 - **Opponents use Boost** (F021): the AI boosts for a knock-out or to act before its target, and keeps an energy reserve.
+- **Guard and counter** (F022, D030): R cycles on to Guard. Your Pokémon braces with a move instead of attacking, cutting the next matching hit by its power and type. A full block offers a counter. Opponents guard and counter too.
+- Fix (dev): Dual-bars Pokémon at full health no longer show "stamina was sapped" without being hit.
 
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation
 **For players:** no gameplay changes. The 0.2.0 patch plays exactly like 0.1.0. Everything below is in dev builds only: release builds contain none of the Lab or checkpoint code, and its few small hooks into the battle engine compile to nothing (checked by the nightly CI build).

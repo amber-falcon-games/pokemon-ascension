@@ -1,5 +1,5 @@
 # F022 — Guard stance and counters (defensive move variants and conditional reactions)
-Status: SPEC (owner answers D030); not started
+Status: BUILT (Lab and campaign energy battles, dev builds); awaiting owner playtest
 Dependencies: F021
 Owner decision IDs: D006, D030 (2026-11-28), D023, D028
 Branch / commit: `feature/F022-guard` (from `main` after the D029 merge)
@@ -26,12 +26,13 @@ Branch / commit: `feature/F022-guard` (from `main` after the D029 merge)
 4. **Counter (D030-3, prompt).** After a full block, you get a prompt: "Counter with Iron Tail? (Cost 22)".
    - Yes: the guard move hits the attacker straight away, before anyone else acts. It is paid like a normal action and moves you on the timeline.
    - No: nothing happens, and your next turn comes as normal.
-   - Partial blocks offer no counter (proposed). A counter cannot itself be guarded or countered, so there are no chains.
+   - The answer is shown: "Aggron gets ready to counter!" or "Aggron holds back."
+   - Partial blocks offer no counter (proposed). A counter cannot itself be guarded or countered, so there are no chains: the attacker has just acted, so its own guard has ended.
 5. **Cost (D030-4).** The guard move's energy is paid only when the guard fires; a counter pays again.
    - If the guard fires but energy is short at that moment, it fails: "…but Aggron is too tired to guard!"
 6. **AI parity.**
    - The AI guards when its target will act before it and that target's best hit is a threat (half its health or more), using its strongest matching move.
-   - It counters when the counter can knock the attacker out, or keeps it from acting before the AI's next turn.
+   - It counters after a full block if a quarter of its energy is left after paying (simplified from the first proposal; tune at the playtest).
 7. **Where:** battles with energy (Lab Stamina/Dual; campaign with `ASCENSION_COMBAT`), singles and doubles.
 
 ## Explicit exclusions
@@ -77,5 +78,15 @@ About 20 bytes EWRAM. No save change.
 ## Rollback
 Revert the branch. Classic battles never reach this code.
 
-## Evidence and acceptance
-Pending.
+## Evidence and acceptance (2026-11-28)
+- **Tests:** `test/ascension/guard.c` 4/4 pass (the cut formula, crits, variable power, AI guard and counter rules).
+- **Headless LAB-003, battle log:**
+  - "Aggron braces with Iron Tail!"; the cost box reads "Grd 23".
+  - Golem (AI) braced with Earthquake. It cut Iron Tail by 100% ("knocked the attack aside!"), paying 24 energy only then, and countered with Earthquake as its next action.
+  - In a throwaway copy where Golem has only Rock moves: Aggron's Iron Tail knocked Rock Tomb aside, then "Counter with Iron Tail? (Cost 23)" → Yes → "Aggron gets ready to counter!" → "Aggron counters with Iron Tail!".
+  - Golem's Rock Tomb guard against Iron Tail cut it by 22% ("blunted the blow").
+- **Fixed along the way (F019):** the Dual-bars energy cap rounded full health below the maximum (145 → 144). That printed "stamina was sapped by the blow!" with no damage taken, in every scenario with an odd energy maximum.
+
+### Open for the owner (playtest)
+- **Side effects on a full block.** A knocked-aside attack still applies its side effects: Rock Tomb lowered Aggron's Speed. Should it lose them? The proposal is yes, they're lost.
+- **The numbers:** 75% at equal power, the counter only on a full block, and the AI's guard and counter thresholds.
