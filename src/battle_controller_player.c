@@ -947,6 +947,11 @@ void HandleInputChooseMove(enum BattlerId battler)
         MoveSelectionDisplayPPNumber(battler);
         PlaySE(SE_SELECT);
     }
+    else if (JOY_NEW(SELECT_BUTTON) && BattleLab_StaminaMode())   // Pokémon Ascension F020: queue as the follow-up (D028)
+    {
+        PlaySE(BattleLab_QueueToggle(battler, gMoveSelectionCursor[battler]) ? SE_BALL_TRAY_ENTER : SE_BALL_TRAY_EXIT);
+        MoveSelectionDisplayPPNumber(battler);
+    }
     else if (JOY_NEW(START_BUTTON))
     {
         if (gBattleStruct->gimmick.usableGimmick[battler] != GIMMICK_NONE
@@ -2195,6 +2200,7 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
+    BattleLab_DrawTimelineStrip();   // Pokémon Ascension F018: who acts next
 
     for (i = 0; i < 4; i++)
         ActionSelectionDestroyCursorAt(i);

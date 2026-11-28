@@ -511,6 +511,8 @@ static void CB2_InitBattleInternal(void)
 {
     s32 i;
 
+    BattleLab_CampaignBattleInit();   // Pokémon Ascension F019: overhaul combat in campaign battles
+
     SetHBlankCallback(NULL);
     SetVBlankCallback(NULL);
 
@@ -2728,6 +2730,7 @@ void BeginBattleIntroDummy(void)
 void BeginBattleIntro(void)
 {
     BattleStartClearSetData();
+    BattleLab_CampaignBattleStart();   // Pokémon Ascension F019: starting energy
     gBattleCommunication[1] = 0;
     gBattleStruct->eventState.battleIntro = 0;
     gBattleMainFunc = DoBattleIntro;
@@ -3794,6 +3797,7 @@ enum
 static void HandleTurnActionSelectionState(void)
 {
     s32 i;
+    u32 queuedSlot, queuedTarget;   // Pokémon Ascension F020
 
     gBattleCommunication[ACTIONS_CONFIRMED_COUNT] = 0;
     for (enum BattlerId battlerIndex = 0; battlerIndex < gBattlersCount; battlerIndex++)
@@ -3839,6 +3843,14 @@ static void HandleTurnActionSelectionState(void)
                         || gBattleMons[battler].volatiles.rechargeTimer > 0)
                     {
                         gChosenActionByBattler[battler] = B_ACTION_USE_MOVE;
+                        gBattleCommunication[battler] = STATE_WAIT_ACTION_CONFIRMED_STANDBY;
+                    }
+                    else if (BattleLab_TakeQueuedMove(battler, &queuedSlot, &queuedTarget))   // Pokémon Ascension F020: queued follow-up
+                    {
+                        gChosenActionByBattler[battler] = B_ACTION_USE_MOVE;
+                        gBattleStruct->chosenMovePositions[battler] = queuedSlot;
+                        gChosenMoveByBattler[battler] = gBattleMons[battler].moves[queuedSlot];
+                        gBattleStruct->moveTarget[battler] = queuedTarget;
                         gBattleCommunication[battler] = STATE_WAIT_ACTION_CONFIRMED_STANDBY;
                     }
                     else if (WILD_DOUBLE_BATTLE
@@ -4133,6 +4145,8 @@ static void HandleTurnActionSelectionState(void)
                             gBattleStruct->chosenMovePositions[battler] = gBattleResources->bufferB[battler][2] & ~RET_GIMMICK;
                             gChosenMoveByBattler[battler] = GetBattlerChosenMove(battler);
                             gBattleStruct->moveTarget[battler] = gBattleResources->bufferB[battler][3];
+                            BattleLab_QueueArm(battler);   // Pokémon Ascension F020: a queued follow-up is now next
+                            BattleLab_AiChooseBoost(battler);   // Pokémon Ascension F021: the AI may Boost
                             if (IsBattleMoveStatus(gChosenMoveByBattler[battler]) && GetBattlerAbility(battler) == ABILITY_MYCELIUM_MIGHT)
                                 gProtectStructs[battler].myceliumMight = TRUE;
                             if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LAGGING_TAIL)
@@ -4772,7 +4786,8 @@ static void TurnValuesCleanUp(bool32 endTurn)
             if (gBattleStruct->battlerState[i].isFirstTurn)
                 gBattleStruct->battlerState[i].isFirstTurn--;
 
-            if (gBattleMons[i].volatiles.rechargeTimer)
+            // Pokémon Ascension F018: on the timeline a recharge waits for the battler's next own action.
+            if (gBattleMons[i].volatiles.rechargeTimer && !BattleLab_SatOutLastRound(i))
                 gBattleMons[i].volatiles.rechargeTimer--;
 
             gBattleStruct->battlerState[i].canPickupItem = FALSE;

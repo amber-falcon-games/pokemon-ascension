@@ -184,3 +184,7 @@
         - [F014 Categorised move menu (8 moves in battle)](./features/F014-categorised-move-menu.md)
         - [F015 Move library: talent trees, learning and saving](./features/F015-move-library.md)
         - [F016 Quick move info and in-battle Pokédex](./features/F016-move-info-and-battle-dex.md)
+        - [F018 Initiative timeline: who acts next, and when](./features/F018-initiative-timeline.md)
+        - [F019 Energy replaces PP (the overhaul in the campaign)](./features/F019-energy-replaces-pp.md)
+        - [F020 Queue, cancellation and manual intervention](./features/F020-queue-and-intervene.md)
+        - [F021 Scheduler-aware enemy AI and full battle regression](./features/F021-scheduler-aware-ai.md)
