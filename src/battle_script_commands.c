@@ -3980,7 +3980,7 @@ static void Cmd_yesnoboxlearnmove(void)
         if (!gPaletteFade.active && gMain.callback2 == BattleMainCB2)
         {
             u8 movePosition = GetMoveSlotToReplace();
-            if (movePosition == MAX_BATTLE_MOVES)
+            if (movePosition == MAX_MON_MOVES)   // the summary screen's "cancel" (saved slots are 0-3)
             {
                 gBattleScripting.learnMoveState = 5;
             }
@@ -9549,7 +9549,7 @@ void BS_ItemRestorePP(void)
     else
     {
         i = 0;
-        loopEnd = MAX_BATTLE_MOVES;
+        loopEnd = MAX_MON_MOVES;   // saved move/PP fields: slots 4+ are battle-only (Pokémon Ascension F014)
     }
 
     // Check if the recipient is an active battler.
