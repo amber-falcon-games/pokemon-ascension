@@ -20,6 +20,9 @@
 - **Opponents use Boost** (F021): the AI boosts for a knock-out or to act before its target, and keeps an energy reserve.
 - **Guard and counter** (F022, D030): R cycles on to Guard. Your Pokémon braces with a move instead of attacking, cutting the next matching hit by its power and type. A full block offers a counter. Opponents guard and counter too.
 - **Traps and delayed actions** (F023, D031): R cycles on past Guard to four secret traps. They trigger on a switch-in, an attack, a status move, or after two beats. One per side; energy is paid when laid; light moves are also used at once. Counterplay: Rapid Spin, Defog, Court Change and Tidy Up disarm; Forewarn, Anticipation, Frisk and Keen Eye sense; a guard halves a sprung trap.
+- **Tactical switching** (F024, D032): switch in with GUARD IN or COUNTER IN. The newcomer takes the hit braced ("Gyarados defended against the attack!") or hits back at once. The outgoing Pokémon pays a 10% energy retreat cost; pivots (U-turn, Volt Switch, Flip Turn) are free and immediate.
+- **Elemental rules: Wet** (F025, D033): Water hits, rain, Soak, Aqua Ring and Water Sport soak a Pokémon for 2 beats; it drips while Wet. A Wet Ground-type loses its Electric immunity; other Wet Pokémon take Electric x1.5. Fire, sun or switching out dries it. The rules are a data table (`src/data/ascension_elements.h`).
+- **Pacing** (F026, D034): one damage dial for every campaign battle (50%, `ASCENSION_DAMAGE_SCALE`). Pokémon effectively have twice the health against the same attacks, so ordinary hits rarely knock out. Over-levelling and setups still can.
 - Fix (dev): Dual-bars Pokémon at full health no longer show "stamina was sapped" without being hit.
 
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation
