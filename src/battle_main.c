@@ -5080,6 +5080,8 @@ static void RunTurnActionsFunctions(void)
     if (GetActiveGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]) == GIMMICK_Z_MOVE && TryTrainerSlideGimmick(gBattlerByTurnOrder[gCurrentTurnActionNumber]))
         return;
 
+    if (gCurrentTurnActionNumber < gBattlersCount)   // Pokémon Ascension F022: an action ends the actor's guard
+        BattleLab_ActionBoundary(gBattlerByTurnOrder[gCurrentTurnActionNumber], gCurrentTurnActionNumber, gCurrentActionFuncId);
     sTurnActionsFuncsTable[gCurrentActionFuncId]();
 
     if (gCurrentTurnActionNumber >= gBattlersCount) // everyone did their actions, turn finished

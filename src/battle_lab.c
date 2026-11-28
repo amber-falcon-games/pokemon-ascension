@@ -1588,13 +1588,14 @@ static EWRAM_DATA u8 sLabFromQueue = 0;   // battlers acting from the queue this
 // F022 guard and counter (D030): one guard per battler, its effect on the attack it caught, and a
 // counter waiting to run as that battler's next action.
 struct LabGuard { u16 move; u8 partyIndex; bool8 active; };
-struct LabGuardHit { u8 attacker; u8 reduction; bool8 active; };
+struct LabGuardHit { u8 attacker; u8 strength; bool8 active; };   // strength: the cut before any crit (per hit)
 struct LabCounter { u8 slot; u8 target; u8 targetParty; u8 partyIndex; bool8 pending; };
 static EWRAM_DATA struct LabGuard sLabGuard[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabGuardHit sLabGuardHit[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabCounter sLabCounter[MAX_BATTLERS_COUNT] = {0};
-static EWRAM_DATA struct LabCounter sLabCounterOffer = {0};   // a full block's counter, waiting for the player's yes/no
-static EWRAM_DATA u8 sLabCounterOfferBy = 0;
+static EWRAM_DATA struct LabCounter sLabCounterOffer[MAX_BATTLERS_COUNT] = {0};   // full blocks' counters, waiting for the player's yes/no
+static EWRAM_DATA u8 sLabCounterOfferBy = 0;   // whose offer is being asked
+static EWRAM_DATA u16 sLabActionKey = 0;  // turn and action number of the last action boundary, + 1 (0 = none)
 static EWRAM_DATA u8 sLabCountering = 0;   // battlers countering this round ("X counters with Y!")
 static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target);
 static const u8 sText_LabCounters[] = _("{B_ATK_NAME_WITH_PREFIX} counters\nwith {B_BUFF3}!");
@@ -2173,6 +2174,18 @@ static void LabQueueMoveMessage(u32 battler, const u8 *before, u32 move, const u
     LabQueueMessage(battler, text);
 }
 
+// Every action a battler takes (a move, even one that sleep or a flinch stops; an item; a switch)
+// ends its previous guard. Called once per action from the turn's action loop (idempotent).
+void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
+{
+    u16 key = ((gBattleTurnCounter << 3) | actionNumber) + 1;
+    if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
+        return;
+    sLabActionKey = key;
+    if (action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
+        sLabGuard[battler].active = FALSE;
+}
+
 // The start of each action (the "X used Y!" step). TRUE = this action sets a guard instead.
 bool32 BattleLab_GuardStartsAction(u32 battler)
 {
@@ -2198,13 +2211,14 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
 {
     struct LabGuard *g = &sLabGuard[target];
     struct LabGuardHit *h = &sLabGuardHit[target];
-    u32 category, slot, cost, floor, typeTenths;
+    u32 category, slot, cost, floor, typeTenths, reduction;
     u16 *energy;
     if (!BattleLab_StaminaMode() || attacker >= MAX_BATTLERS_COUNT || target >= MAX_BATTLERS_COUNT)
         return FALSE;
-    if (h->active && h->attacker == attacker)   // later hits of a multi-hit move
+    if (h->active && h->attacker == attacker)   // later hits of a multi-hit move: each hit's own crit
     {
-        *damage = (*damage > 0 && h->reduction < 100) ? max(1, *damage * (100 - h->reduction) / 100) : 0;
+        u32 r = crit ? h->strength / 2 : h->strength;
+        *damage = (*damage > 0 && r < 100) ? max(1, *damage * (100 - r) / 100) : 0;
         return FALSE;
     }
     category = GetMoveCategory(move);
@@ -2228,33 +2242,35 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
     LabSyncEnergy(target);
     typeTenths = (GetTypeModifier(GetMoveType(g->move), GetBattleMoveType(move)) * 10) >> 12;
     h->attacker = attacker;
-    h->reduction = BattleLab_GuardReduction(GetMovePower(g->move), typeTenths, GetMovePower(move), crit);
+    h->strength = BattleLab_GuardReduction(GetMovePower(g->move), typeTenths, GetMovePower(move), FALSE);
     h->active = TRUE;
+    reduction = crit ? h->strength / 2 : h->strength;
     DebugPrintf("LAB guard: %S's %S cuts %S by %d%% (pays %d)", GetSpeciesName(gBattleMons[target].species),
-                GetMoveName(g->move), GetMoveName(move), h->reduction, cost);
-    *damage = (*damage > 0 && h->reduction < 100) ? max(1, *damage * (100 - h->reduction) / 100) : 0;
-    if (h->reduction >= 100)   // knocked aside: no "It's super effective!" for a hit that did nothing
+                GetMoveName(g->move), GetMoveName(move), reduction, cost);
+    *damage = (*damage > 0 && reduction < 100) ? max(1, *damage * (100 - reduction) / 100) : 0;
+    if (reduction >= 100)   // knocked aside: no "It's super effective!" for a hit that did nothing
         gBattleStruct->moveResultFlags[target] &= ~(MOVE_RESULT_NOT_VERY_EFFECTIVE | MOVE_RESULT_MOSTLY_INEFFECTIVE | MOVE_RESULT_SUPER_EFFECTIVE | MOVE_RESULT_EXTREMELY_EFFECTIVE);
-    if (h->reduction < 100)
+    if (reduction < 100)
     {
         LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nblunted the blow!"));
         return TRUE;
     }
     LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nknocked the attack aside!"));
     // A full block: the guard move may hit back as the battler's next action.
-    sLabCounterOffer.slot = slot;
-    sLabCounterOffer.target = attacker;
-    sLabCounterOffer.targetParty = gBattlerPartyIndexes[attacker];
-    sLabCounterOffer.partyIndex = gBattlerPartyIndexes[target];
-    sLabCounterOffer.pending = TRUE;
-    sLabCounterOfferBy = target;
+    // (One offer per guarding battler: a spread move can be fully blocked by both of a side.)
+    sLabCounterOffer[target].slot = slot;
+    sLabCounterOffer[target].target = attacker;
+    sLabCounterOffer[target].targetParty = gBattlerPartyIndexes[attacker];
+    sLabCounterOffer[target].partyIndex = gBattlerPartyIndexes[target];
+    sLabCounterOffer[target].pending = TRUE;
     if (!IsOnPlayerSide(target) || BattlerHasAi(target))
     {
         // The AI decides straight away.
         u32 counterCost = LabBaseCost(target, g->move);
+        sLabCounterOfferBy = target;
         if (BattleLab_AiCounterChoice(*energy > counterCost ? *energy - counterCost : 0, LabEnergyMax(target)))
             BattleLab_CounterAccept();
-        sLabCounterOffer.pending = FALSE;
+        sLabCounterOffer[target].pending = FALSE;
     }
     return TRUE;
 }
@@ -2262,13 +2278,22 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
 // After a full block's message: TRUE = ask the player "Counter with X?".
 bool32 BattleLab_CounterOffered(void)
 {
-    return sLabCounterOffer.pending;
+    u32 b;
+    for (b = 0; b < MAX_BATTLERS_COUNT; b++)
+        if (sLabCounterOffer[b].pending)
+            return TRUE;
+    return FALSE;
 }
 
+// The next offer to ask about (in battler order).
 void BattleLab_CounterPromptText(void)
 {
-    u32 battler = sLabCounterOfferBy, move = gBattleMons[battler].moves[sLabCounterOffer.slot];
+    u32 battler, move;
     u8 *end;
+    for (battler = 0; battler < MAX_BATTLERS_COUNT - 1 && !sLabCounterOffer[battler].pending; battler++)
+        ;
+    sLabCounterOfferBy = battler;
+    move = gBattleMons[battler].moves[sLabCounterOffer[battler].slot];
     sLabMessage[0] = EOS;
     end = StringCopy(sLabMessage, COMPOUND_STRING("Counter with "));
     end = StringCopy(end, GetMoveName(move));
@@ -2281,10 +2306,10 @@ void BattleLab_CounterPromptText(void)
 void BattleLab_CounterAccept(void)
 {
     u32 battler = sLabCounterOfferBy;
-    if (!sLabCounterOffer.pending || battler >= MAX_BATTLERS_COUNT)
+    if (battler >= MAX_BATTLERS_COUNT || !sLabCounterOffer[battler].pending)
         return;
-    sLabCounter[battler] = sLabCounterOffer;
-    sLabCounterOffer.pending = FALSE;
+    sLabCounter[battler] = sLabCounterOffer[battler];
+    sLabCounterOffer[battler].pending = FALSE;
     if (IsOnPlayerSide(battler) && !BattlerHasAi(battler))
         LabQueueMessage(battler, COMPOUND_STRING(" gets ready\nto counter!"));   // printed after the yes/no (it repaints the box away)
     sLabNextAct[battler] = sLabNow;          // first in the next round
@@ -2294,9 +2319,11 @@ void BattleLab_CounterAccept(void)
 
 void BattleLab_CounterDecline(void)
 {
-    if (sLabCounterOffer.pending)
-        LabQueueMessage(sLabCounterOfferBy, COMPOUND_STRING(" holds back."));
-    sLabCounterOffer.pending = FALSE;
+    u32 battler = sLabCounterOfferBy;
+    if (battler >= MAX_BATTLERS_COUNT || !sLabCounterOffer[battler].pending)
+        return;
+    LabQueueMessage(battler, COMPOUND_STRING(" holds back."));
+    sLabCounterOffer[battler].pending = FALSE;
 }
 
 static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target)
@@ -3621,8 +3648,9 @@ static void LabResetBattleState(void)
     memset(sLabGuard, 0, sizeof(sLabGuard));
     memset(sLabGuardHit, 0, sizeof(sLabGuardHit));
     memset(sLabCounter, 0, sizeof(sLabCounter));
-    memset(&sLabCounterOffer, 0, sizeof(sLabCounterOffer));
+    memset(sLabCounterOffer, 0, sizeof(sLabCounterOffer));
     sLabCounterOfferBy = 0;
+    sLabActionKey = 0;
     sLabCountering = 0;
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;

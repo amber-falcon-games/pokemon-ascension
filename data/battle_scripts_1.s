@@ -3742,6 +3742,7 @@ BattleScript_AscGuardSet::
 BattleScript_AscGuardCounterAsk::
 	printstring STRINGID_LABMESSAGE
 	waitmessage B_WAIT_TIME_LONG
+BattleScript_AscGuardCounterAskNext::
 	callnative BS_AscCounterPromptText
 	printstring STRINGID_LABMESSAGE
 	setbyte gBattleCommunication, 0
@@ -3749,6 +3750,7 @@ BattleScript_AscGuardCounterAsk::
 	callnative BS_AscCounterAnswer
 	printstring STRINGID_LABMESSAGE
 	waitmessage B_WAIT_TIME_SHORT
+	callnative BS_AscCounterMore   @ both of your Pokémon fully blocked a spread move: ask the other too
 	return
 
 @ Pokémon Ascension (F017 spike): Battle Lab stamina battles only.

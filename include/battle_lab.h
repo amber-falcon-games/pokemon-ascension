@@ -174,6 +174,7 @@ u32 BattleLab_GuardReduction(u32 guardPower, u32 typeTenths, u32 atkPower, bool3
 bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c);
 bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
 bool32 BattleLab_GuardStartsAction(u32 battler);
+void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
 bool32 BattleLab_CounterOffered(void);
 void BattleLab_CounterPromptText(void);
@@ -218,6 +219,7 @@ static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *targe
 static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
 static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
+static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}

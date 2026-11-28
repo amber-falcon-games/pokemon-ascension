@@ -2704,13 +2704,6 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
 #endif
     }
 
-#if ASCENSION_BATTLE_LAB
-    if (guardFired && !gSpecialStatuses[cv->battlerAtk].gemBoost)
-    {
-        BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
-        return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
-    }
-#endif
 
     if (gSpecialStatuses[cv->battlerAtk].gemBoost
      && gBattleMons[cv->battlerAtk].item
@@ -2718,8 +2711,20 @@ static enum CancelerResult CancelerDamageCalc(struct BattleCalcValues *cv)
     {
         BattleScriptCall(BattleScript_GemActivates);
         gLastUsedItem = gBattleMons[cv->battlerAtk].item;
+#if ASCENSION_BATTLE_LAB
+        if (guardFired)   // Pokémon Ascension F022: the guard's message (and counter prompt) first, then the gem's
+            BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
+#endif
         return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
     }
+
+#if ASCENSION_BATTLE_LAB
+    if (guardFired)   // Pokémon Ascension F022: "X's Iron Tail knocked the attack aside!" (and the counter prompt)
+    {
+        BattleScriptCall(BattleLab_CounterOffered() ? BattleScript_AscGuardCounterAsk : BattleScript_LabMessageRet);
+        return CANCELER_RESULT_RUN_SCRIPT_AND_INCREMENT;
+    }
+#endif
 
     return CANCELER_RESULT_SUCCESS;
 }
