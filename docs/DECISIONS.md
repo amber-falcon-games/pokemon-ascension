@@ -74,3 +74,12 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Automatic cancel** (back to the menu) when: the target fainted or left; your Pokémon became Exhausted; it lost 25% or more of its health since you queued; or it got a status condition.
   3. **Manual intervention: B clears the queue** while actions resolve. You choose again at your Pokémon's next turn; no jump on the timeline (reacting out of turn is F022).
   4. **Cancelling is free.** Energy is paid only when an action runs.
+- D029 (2026-11-28): **Merge the overhaul before the playtest.** Owner: "Merge once PR is good. I'll play later. Continue with the next step."
+  - The stacked F014–F021 branches merge to `main` once review and CI pass, ahead of the combined playtest (D026). This waives, for this stack only, the rule that subjective features wait for owner acceptance.
+  - It is safe for players: the overhaul runs only in dev builds and the Lab (`ASCENSION_MOVE_LIST`, `ASCENSION_COMBAT`). Release builds play as 0.2.0.
+  - Playtest feedback becomes follow-up fixes on `main`. 0.4.0 is tagged only after the playtest.
+- D030 (2026-11-28): F022 reactions (owner answers).
+  1. **Setup: a guard stance as your action.** On your turn you pick a move to guard with instead of attacking. It fires automatically if a matching attack comes before your next turn, so you still have to predict an offensive move. An out-of-turn prompt at certain times may come later.
+  2. **Which moves: rule-based.** Any damaging move can guard; how well follows simple rules, not a hand-made list.
+  3. **Effect: cuts damage, and in some cases offers a counter.** The counter is offered as a prompt.
+  4. **Cost: energy only if the guard fires.** Setting it uses your turn.
