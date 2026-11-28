@@ -191,3 +191,5 @@
         - [F022 Guard stance and counters](./features/F022-guard-and-counter.md)
         - [F023 Traps and delayed actions](./features/F023-traps-and-delayed-actions.md)
         - [F024 Tactical switching](./features/F024-tactical-switching.md)
+        - [F025 Elemental rules (Wet)](./features/F025-elemental-rules.md)
+        - [F026 Battle pacing and balance](./features/F026-pacing-and-balance.md)

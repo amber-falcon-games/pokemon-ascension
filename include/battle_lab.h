@@ -142,8 +142,11 @@ bool32 BattleLab_TimelineBeat(void);
 bool32 BattleLab_SatOutLastRound(u32 battler);       // F018: timeline round where this battler did not act
 u32 BattleLab_PredictOrder(u8 *battlers, u32 count);   // F018: who acts next (timeline battles)
 void BattleLab_DrawTimelineStrip(void);                 // F018: "Next: A > B > ..." at the top of the action menu                   // F015: a Lab battle whose rules use talent-tree moves
-bool32 BattleLab_StaminaMode(void);                   // F017: a Lab battle with energy (Stamina or Dual)
-bool32 BattleLab_DualMode(void);                      // ... with separate health and energy bars
+// The running battle's combat mode (enum LabCombat), in IWRAM: these checks sit on the AI's hot
+// paths (damage, accuracy, speed), so they are inline reads, not calls.
+extern u8 gAscActiveCombat;
+static inline bool32 BattleLab_StaminaMode(void) { return gAscActiveCombat != 0; }   // F017: a battle with energy (Stamina or Dual)
+static inline bool32 BattleLab_DualMode(void) { return gAscActiveCombat == LAB_COMBAT_DUAL; }   // ... with separate health and energy bars
 bool32 BattleLab_DrawEnergyBar(u32 battler, u32 healthboxSpriteId);   // Dual: the player's EXP bar shows energy
 u32 BattleLab_EnergyCost(u32 move, u32 maxEnergy);     // energy a move costs, as HP
 void BattleLab_PayEnergy(u32 battler, u32 move);       // called where PP would be deducted
@@ -187,6 +190,14 @@ bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 
 u32 BattleLab_RetreatCost(u32 maxEnergy);   // the outgoing Pokémon pays 10% of its max energy
 void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move);
 bool32 BattleLab_CanRetreat(u32 battler);
+// F025 elemental rules (D033)
+uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier);   // after the type chart
+uq4_12_t BattleLab_ElementRuleTypeMod(u32 element, bool32 has, u32 moveType, u32 defType, uq4_12_t mod);   // pure
+uq4_12_t BattleLab_ElementRuleExtraMod(u32 element, bool32 has, bool32 defIsLiftedType, u32 moveType, uq4_12_t modifier);   // pure
+bool32 BattleLab_IsWet(u32 battler);
+extern u8 gAscElementMask;   // battlers with an elemental condition: the damage hooks are skipped when 0 (AI hot path)
+void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move);
+void BattleLab_ElementOnMoveLanded(u32 target, u32 move);   // a targeted move succeeded (e.g. Soak)
 bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
@@ -236,6 +247,11 @@ static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}
 static inline bool32 BattleLab_CanRetreat(u32 battler) { return TRUE; }
+static inline uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier) { return modifier; }
+static inline bool32 BattleLab_IsWet(u32 battler) { return FALSE; }
+#define gAscElementMask 0
+static inline void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move) {}
+static inline void BattleLab_ElementOnMoveLanded(u32 target, u32 move) {}
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}

@@ -11235,6 +11235,7 @@ void BS_TrySoak(void)
     {
         SET_BATTLER_TYPE(gBattlerTarget, typeToSet);
         PREPARE_TYPE_BUFFER(gBattleTextBuff1, typeToSet);
+        BattleLab_ElementOnMoveLanded(gBattlerTarget, gCurrentMove);   // Pokémon Ascension F025: Soak soaks (only when it lands)
         gBattlescriptCurrInstr = cmd->nextInstr;
     }
 }
