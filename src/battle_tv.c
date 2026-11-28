@@ -756,7 +756,7 @@ void TryPutLinkBattleTvShowOnAir(void)
         }
     }
 
-    for (sum = 0, i = 0, j = 0; j < MAX_BATTLE_MOVES; j++)
+    for (sum = 0, i = 0, j = 0; j < MAX_MON_MOVES; j++)
     {
         if (sum < movePoints->points[zero][playerBestMonId * 4 + j])
         {

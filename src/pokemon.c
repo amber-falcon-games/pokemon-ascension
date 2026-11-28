@@ -3385,6 +3385,8 @@ const struct FormChange *GetSpeciesFormChanges(enum Species species)
 u8 CalculatePPWithBonus(enum Move move, u8 ppBonuses, u8 moveIndex)
 {
     u8 basePP = GetMovePP(move);
+    if (moveIndex >= MAX_MON_MOVES)   // Pokémon Ascension F014: battle-only slots have no PP Ups
+        return basePP;
     return basePP + ((basePP * 20 * ((gPPUpGetMask[moveIndex] & ppBonuses) >> (2 * moveIndex))) / 100);
 }
 
