@@ -115,3 +115,11 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Duration:** 2 beats on the timeline, or until dried early: a Fire move hits it, the sun comes out, or it switches out. Rain keeps it Wet while the rain lasts.
   4. **Scope:** a data-driven rule table (condition, how it is applied, what it changes, how long, what clears it). Only Wet is shipped now; later rules are data, not code.
   5. **Showing it** (owner, after the spec): "Use a blue tint for a wet Pokémon. Or if you can show an animated drip, that would be better." Built as an animated drip: two blue droplets fall past a Wet Pokémon.
+- D034 (2026-11-28): F026 battle pacing and anti-sweep (owner answers).
+  1. **No one-hit-KO rule.** Survivability comes from "actual attacks and health scaling": Pokémon have higher health relative to attack power. Guards, switch-ins and counters raise it further. If testing shows it isn't enough, scale the values more.
+     - Over-levelled attackers (a Lv 100 Charizard's Overheat on a Lv 1 Caterpie) and deliberate setups (moves, status, traps) can still one-shot. "It just takes more effort and greatly reduces the chance for someone to simply sweep a full team with one move."
+  2. **No extra anti-sweep rule. No level-gap softening.**
+  3. **No pacing scales by battle type.** Wild battles end up quicker naturally: same or lower levels, a less smart AI. A strong player can train in areas with stronger wild Pokémon and level faster.
+  - Built as one damage dial for every campaign battle: `ASCENSION_DAMAGE_SCALE`, 50%. This replaces wild 75% and trainers 50%.
+- D035 (2026-11-28): **0.5.0 merges to main before the playtest.** Owner: "Let me know when 0.5.0 work is done and merged to main. I'll do a play test then. We'll cover off any tweaks before I run the release."
+  - The reactive-combat stack (F022–F026) merges to `main` once review and CI pass. The owner then playtests, tweaks follow on `main`, and the owner runs the release.

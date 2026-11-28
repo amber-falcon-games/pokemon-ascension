@@ -4369,7 +4369,7 @@ void BattleLab_CampaignBattleInit(void)
     memset(&sCampaignRules, 0, sizeof(sCampaignRules));
     sCampaignRules.combat = LAB_COMBAT_DUAL;
     sCampaignRules.energyScale = 0;                                           // x1
-    sCampaignRules.damageScale = (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? 2 : 1;   // 50% trainers, 75% wild
+    sCampaignRules.damageScale = ASCENSION_DAMAGE_SCALE;   // F026 (D034): one dial for every battle (50%)
     sCampaignRules.costScale = 0;                                             // 100%
     LabResetBattleState();
     sAscCampaignBattle = TRUE;
