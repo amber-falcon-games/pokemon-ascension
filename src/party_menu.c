@@ -3903,7 +3903,9 @@ static void CursorCb_Cancel2(u8 taskId)
 // Pokémon Ascension F024 (D032): the outgoing Pokémon pays a retreat cost in energy battles.
 static bool32 AscCanRetreat(void)
 {
-    if (BattleLab_CanRetreat(gBattlerInMenuId))
+    // Only a voluntary switch is a retreat: a send-out after a faint or a pivot (U-turn, Baton
+    // Pass...) is free and must never be refused.
+    if (gPartyMenu.action == PARTY_ACTION_SEND_OUT || BattleLab_CanRetreat(gBattlerInMenuId))
         return TRUE;
     GetMonNickname(GetBattlerMon(gBattlerInMenuId), gStringVar1);
     StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1} is too tired\nto retreat!{PAUSE_UNTIL_PRESS}"));

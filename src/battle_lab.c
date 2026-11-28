@@ -894,6 +894,7 @@ static bool32 LabBattlerOnField(u32 battler)
 static void LabEnsureExhaustedTint(void);
 static void LabEnsureEnergyBars(void);
 static void LabTrapsOnPlanRound(void);
+static bool32 LabCounterPending(u32 battler);
 
 static void LabPlanRound(void)
 {
@@ -923,7 +924,8 @@ static void LabPlanRound(void)
             // by choice joins half a step after "now" (switching is not free).
             // F024 (D032): only a chosen switch costs the half step. A replacement for a fainted
             // Pokémon, a pivot (U-turn, Volt Switch...) or a forced switch joins at once.
-            bool32 chosen = (sLabChosenSwitch & (1u << battler)) != 0;
+            // A switch-in whose counter (or a sprung trap) is already due keeps its immediate slot.
+            bool32 chosen = (sLabChosenSwitch & (1u << battler)) != 0 && !LabCounterPending(battler);
             sLabChosenSwitch &= ~(1u << battler);
             sLabNextAct[battler] = sLabNow + (chosen ? LabActionDelay(battler, 100) / 2 : 0);
             sLabPartyIndex[battler] = gBattlerPartyIndexes[battler];
@@ -2504,8 +2506,9 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
         sLabGuard[battler].active = FALSE;
         sLabSwitchGuard &= ~(1u << battler);
     }
-    if (sLabCounterReady[battler].partyIndex == gBattlerPartyIndexes[battler])
-        sLabCounterReady[battler].active = FALSE;
+    if ((action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
+     && sLabCounterReady[battler].partyIndex == gBattlerPartyIndexes[battler])
+        sLabCounterReady[battler].active = FALSE;   // (rounds it sits out on the timeline don't count)
     if (action == B_ACTION_SWITCH)
         LabOnChosenSwitch(battler);
     // A counter or sprung trap taken at action selection is this action.
@@ -2683,6 +2686,11 @@ void BattleLab_CounterAccept(void)
     sLabNextAct[battler] = sLabNow;          // first in the next round
     sLabCharged |= 1u << battler;            // ... even if this round's step was not taken yet
     DebugPrintf("LAB guard: %S will counter", GetSpeciesName(gBattleMons[battler].species));
+}
+
+static bool32 LabCounterPending(u32 battler)
+{
+    return battler < MAX_BATTLERS_COUNT && sLabCounter[battler].pending;
 }
 
 void BattleLab_CounterDecline(void)

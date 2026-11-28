@@ -2,6 +2,7 @@
 #include "battle.h"
 #include "constants/battle_ai.h"
 #include "battle_ai_main.h"
+#include "battle_lab.h"
 #include "battle_ai_switch.h"
 #include "battle_ai_util.h"
 #include "battle_util.h"
@@ -1430,6 +1431,11 @@ bool32 ShouldSwitch(enum BattlerId battler)
     GetShouldSwitchPartyMonEligibility(&switchContext);
 
     if (!CanBattlerConsiderSwitch(switchContext.battler))
+        return FALSE;
+
+    // Pokémon Ascension F024 (D032): the AI pays the same retreat cost as the player, so it can't
+    // retreat without the energy for it.
+    if (!BattleLab_CanRetreat(switchContext.battler))
         return FALSE;
 
     // Sequence Switching AI never switches mid-battle
