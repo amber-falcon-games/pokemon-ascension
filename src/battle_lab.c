@@ -857,6 +857,7 @@ static EWRAM_DATA u8 sLabProtectedThisTurn = 0;   // battler bit mask; no regen 
 #define LAB_TIMELINE_SCALE 1000
 static EWRAM_DATA u32 sLabNextAct[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabPartyIndex[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabChosenSwitch = 0;   // F024: battlers that switched by choice this round (half-step join)
 static EWRAM_DATA u32 sLabNow = 0;
 static EWRAM_DATA u8 sLabActors = 0;        // battlers acting this round
 static EWRAM_DATA u8 sLabPrevActors = 0;    // ... and last round ("acts again" message)
@@ -920,9 +921,11 @@ static void LabPlanRound(void)
         {
             // A replacement for a fainted Pokémon may act straight away; a Pokémon switched in
             // by choice joins half a step after "now" (switching is not free).
-            struct Pokemon *party = IsOnPlayerSide(battler) ? gParties[B_TRAINER_PLAYER] : gParties[B_TRAINER_OPPONENT_A];
-            bool32 replacedFainted = GetMonData(&party[sLabPartyIndex[battler]], MON_DATA_HP) == 0;
-            sLabNextAct[battler] = sLabNow + (replacedFainted ? 0 : LabActionDelay(battler, 100) / 2);
+            // F024 (D032): only a chosen switch costs the half step. A replacement for a fainted
+            // Pokémon, a pivot (U-turn, Volt Switch...) or a forced switch joins at once.
+            bool32 chosen = (sLabChosenSwitch & (1u << battler)) != 0;
+            sLabChosenSwitch &= ~(1u << battler);
+            sLabNextAct[battler] = sLabNow + (chosen ? LabActionDelay(battler, 100) / 2 : 0);
             sLabPartyIndex[battler] = gBattlerPartyIndexes[battler];
         }
         if (sLabNextAct[battler] < earliest)
@@ -1617,6 +1620,14 @@ static EWRAM_DATA u8 sLabReacting = 0;    // ... and whose current action is one
 static EWRAM_DATA u8 sLabSpringNext = 0;  // battlers whose next action is a sprung trap
 static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a sprung trap (already paid for)
 static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"
+// F024 (D032): what the player chose for a switch-in (party menu), a counter waiting for the first
+// hit on a switched-in Pokémon, battlers that switched by choice this round, and guards set by a
+// switch-in ("X defended against the attack!").
+struct LabSwitchReady { u16 move; u8 mode; };
+struct LabCounterReady { u16 move; u8 partyIndex; bool8 active; };
+static EWRAM_DATA struct LabSwitchReady sLabSwitchReady[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA struct LabCounterReady sLabCounterReady[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabSwitchGuard = 0;
 static const u8 sText_LabSprings[] = _("{B_ATK_NAME_WITH_PREFIX} springs\na trap: {B_BUFF3}!");
 static EWRAM_DATA struct LabGuard sLabGuard[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabGuardHit sLabGuardHit[MAX_BATTLERS_COUNT] = {0};
@@ -2368,6 +2379,115 @@ static bool32 LabTrapLay(u32 battler)
     return !light;
 }
 
+// ---------------------------------------------------------------- F024 tactical switching (D032)
+// Switching in is the reaction: in the party menu, SHIFT / GUARD IN / COUNTER IN. A guarded
+// switch-in takes the first matching hit with the F022 guard ("X defended against the attack!");
+// a counter-ready one hits back automatically as its next action, first on the timeline, after the
+// first opposing damaging hit. Switch-in abilities work as usual. A chosen switch costs the
+// outgoing Pokémon 10% of its max energy (a retreat cost) and the newcomer joins half a step
+// late; pivots (U-turn, Volt Switch...) and replacements are free and immediate.
+
+u32 BattleLab_RetreatCost(u32 maxEnergy)
+{
+    return maxEnergy == 0 ? 0 : max(1, maxEnergy / 10);
+}
+
+bool32 BattleLab_CanRetreat(u32 battler)
+{
+    if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || gBattleMons[battler].hp == 0)
+        return TRUE;
+    return *LabEnergyPtr(battler) >= BattleLab_RetreatCost(LabEnergyMax(battler));
+}
+
+void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move)
+{
+    if (battler >= MAX_BATTLERS_COUNT)
+        return;
+    sLabSwitchReady[battler].mode = mode;
+    sLabSwitchReady[battler].move = move;
+}
+
+// The incoming Pokémon's strongest damaging move (the AI's switch-in guard).
+static u32 LabStrongestMove(struct Pokemon *mon)
+{
+    u32 i, best = MOVE_NONE, bestPower = 0;
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u32 move = GetMonData(mon, MON_DATA_MOVE1 + i);
+        if (move != MOVE_NONE && GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS && GetMovePower(move) > bestPower)
+        {
+            best = move;
+            bestPower = GetMovePower(move);
+        }
+    }
+    return best;
+}
+
+// A chosen switch is starting (B_ACTION_SWITCH): the retreat cost, then the newcomer's readiness.
+static void LabOnChosenSwitch(u32 battler)
+{
+    u16 *energy = LabEnergyPtr(battler);
+    u32 cost = BattleLab_RetreatCost(LabEnergyMax(battler)), incoming = gBattleStruct->monToSwitchIntoId[battler];
+    struct LabSwitchReady *ready = &sLabSwitchReady[battler];
+    sLabChosenSwitch |= 1u << battler;
+    if (gBattleMons[battler].hp > 0)
+    {
+        DebugPrintf("LAB switch: %S pays %d to retreat (%d -> %d)", GetSpeciesName(gBattleMons[battler].species),
+                    cost, *energy, *energy > cost ? *energy - cost : 0);
+        *energy = *energy > cost ? *energy - cost : 0;
+        LabSyncEnergy(battler);
+    }
+    if (incoming >= PARTY_SIZE)
+        return;
+    if (ready->mode == LAB_SWITCH_PLAIN && BattlerHasAi(battler) && !IsOnPlayerSide(battler))
+    {
+        // The AI comes in guarding with its strongest move (it pays only if the guard fires).
+        ready->move = LabStrongestMove(&GetBattlerParty(battler)[incoming]);
+        ready->mode = ready->move != MOVE_NONE ? LAB_SWITCH_GUARD : LAB_SWITCH_PLAIN;
+    }
+    if (ready->mode == LAB_SWITCH_GUARD)
+    {
+        sLabGuard[battler].move = ready->move;
+        sLabGuard[battler].partyIndex = incoming;
+        sLabGuard[battler].active = TRUE;
+        sLabSwitchGuard |= 1u << battler;
+    }
+    else if (ready->mode == LAB_SWITCH_COUNTER)
+    {
+        sLabCounterReady[battler].move = ready->move;
+        sLabCounterReady[battler].partyIndex = incoming;
+        sLabCounterReady[battler].active = TRUE;
+    }
+    if (ready->mode != LAB_SWITCH_PLAIN)
+        DebugPrintf("LAB switch: party %d comes in %s with %S", incoming,
+                    ready->mode == LAB_SWITCH_GUARD ? "guarding" : "ready to counter", GetMoveName(ready->move));
+    ready->mode = LAB_SWITCH_PLAIN;
+}
+
+// An opposing damaging move hit a counter-ready switch-in: its counter is its next action.
+static void LabCounterReadyOnHit(u32 attacker, u32 target, u32 move)
+{
+    struct LabCounterReady *r = &sLabCounterReady[target];
+    struct LabCounter *c = &sLabCounter[target];
+    u32 slot;
+    if (!r->active || r->partyIndex != gBattlerPartyIndexes[target] || IsBattlerAlly(attacker, target)
+     || GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+        return;
+    r->active = FALSE;
+    slot = LabMoveSlot(target, r->move);
+    if (slot >= MAX_BATTLE_MOVES)
+        return;
+    c->slot = slot;
+    c->target = attacker;
+    c->targetParty = gBattlerPartyIndexes[attacker];
+    c->partyIndex = gBattlerPartyIndexes[target];
+    c->pending = TRUE;
+    c->trap = FALSE;
+    sLabNextAct[target] = sLabNow;
+    sLabCharged |= 1u << target;
+    DebugPrintf("LAB switch: %S will counter with %S", GetSpeciesName(gBattleMons[target].species), GetMoveName(r->move));
+}
+
 // Every action a battler takes (a move, even one that sleep or a flinch stops; an item; a switch)
 // ends its previous guard. Called once per action from the turn's action loop (idempotent).
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
@@ -2376,8 +2496,18 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
-    if (action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
+    // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
+    // Pokémon, are set below and outlive this action).
+    if ((action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
+     && sLabGuard[battler].partyIndex == gBattlerPartyIndexes[battler])
+    {
         sLabGuard[battler].active = FALSE;
+        sLabSwitchGuard &= ~(1u << battler);
+    }
+    if (sLabCounterReady[battler].partyIndex == gBattlerPartyIndexes[battler])
+        sLabCounterReady[battler].active = FALSE;
+    if (action == B_ACTION_SWITCH)
+        LabOnChosenSwitch(battler);
     // A counter or sprung trap taken at action selection is this action.
     sLabReacting &= ~(1u << battler);
     sLabSpringing &= ~(1u << battler);
@@ -2414,6 +2544,7 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     sLabGuard[battler].move = gCurrentMove;
     sLabGuard[battler].partyIndex = gBattlerPartyIndexes[battler];
     sLabGuard[battler].active = TRUE;
+    sLabSwitchGuard &= ~(1u << battler);
     LabChargeAction(battler, MOVE_NONE);   // the time of a status move
     LabQueueMoveMessage(battler, COMPOUND_STRING(" braces\nwith "), gCurrentMove, COMPOUND_STRING("!"));
     DebugPrintf("LAB guard: %S guards with %S", GetSpeciesName(gBattleMons[battler].species), GetMoveName(gCurrentMove));
@@ -2447,6 +2578,7 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
     if (sLabReacting & (1u << attacker))   // counters are never guarded: reactions don't chain
         return FALSE;
     LabTrapOnAttack(attacker, target, move);
+    LabCounterReadyOnHit(attacker, target, move);   // F024
     category = GetMoveCategory(move);
     if (!g->active || IsBattlerAlly(attacker, target) || !IsBattlerAlive(target)
      || g->partyIndex != gBattlerPartyIndexes[target]
@@ -2476,12 +2608,22 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
     *damage = (*damage > 0 && reduction < 100) ? max(1, *damage * (100 - reduction) / 100) : 0;
     if (reduction >= 100)   // knocked aside: no "It's super effective!" for a hit that did nothing
         gBattleStruct->moveResultFlags[target] &= ~(MOVE_RESULT_NOT_VERY_EFFECTIVE | MOVE_RESULT_MOSTLY_INEFFECTIVE | MOVE_RESULT_SUPER_EFFECTIVE | MOVE_RESULT_EXTREMELY_EFFECTIVE);
-    if (reduction < 100)
+    if (sLabSwitchGuard & (1u << target))   // F024 (D032): a guarded switch-in
+    {
+        sLabSwitchGuard &= ~(1u << target);
+        LabQueueMessage(target, COMPOUND_STRING(" defended\nagainst the attack!"));
+        if (reduction < 100)
+            return TRUE;
+    }
+    else if (reduction < 100)
     {
         LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nblunted the blow!"));
         return TRUE;
     }
-    LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nknocked the attack aside!"));
+    else
+    {
+        LabQueueMoveMessage(target, COMPOUND_STRING("'s "), g->move, COMPOUND_STRING("\nknocked the attack aside!"));
+    }
     // A full block: the guard move may hit back as the battler's next action.
     // (One offer per guarding battler: a spread move can be fully blocked by both of a side.)
     sLabCounterOffer[target].slot = slot;
@@ -3890,6 +4032,10 @@ static void LabResetBattleState(void)
     sLabReactNext = 0;
     sLabReacting = 0;
     sLabSpringNext = 0;
+    memset(sLabSwitchReady, 0, sizeof(sLabSwitchReady));
+    memset(sLabCounterReady, 0, sizeof(sLabCounterReady));
+    sLabChosenSwitch = 0;
+    sLabSwitchGuard = 0;
     sLabSpringing = 0;
     sLabSpringText = 0;
     sLabCountering = 0;

@@ -1,5 +1,5 @@
 # F024 — Tactical switching: switch in ready, retreat cost, free pivots
-Status: SPEC (owner answers D032); ready to build
+Status: BUILT (energy battles, dev builds); awaiting owner playtest
 Dependencies: F023 (and F022's guard)
 Owner decision IDs: D006, D032 (2026-11-28), D030, D025
 Branch / commit: `feature/F024-switching` (stacked on `feature/F023-traps`)
@@ -7,16 +7,17 @@ Branch / commit: `feature/F024-switching` (stacked on `feature/F023-traps`)
 ## Objective and scope
 "Switching may be a reactive intercept, pivot opportunity or free in specific situations, not universally free. Provide visible counterplay and prevent endless switches" (BATTLE_SYSTEM.md). The owner's direction (D032): switching in to take a hit already exists. F024 lets the newcomer arrive ready to answer it.
 
-1. **Switch in ready (D032-1).** In battle, Pokémon → choose who comes in → a new prompt: **Switch / Guard / Counter**.
-   - **Guard** or **Counter** then shows the incoming Pokémon's damaging moves. Pick one; B goes back.
+1. **Switch in ready (D032-1).** In battle, Pokémon → choose who comes in. The party menu's actions are **SHIFT / GUARD IN / COUNTER IN / SUMMARY / CANCEL**.
+   - **GUARD IN** or **COUNTER IN** then shows the incoming Pokémon's attacking moves: "Come in guarding with which move?". Pick one; B goes back.
    - **Guard:** it enters with a guard set with that move. The F022 rules apply to the first matching hit before its next turn: the cut by power and type, the counter offer on a full block, and energy only when it fires.
    - **Counter:** it enters "ready to counter". After the first opposing damaging hit before its next turn, the chosen move fires automatically as its next action, first on the timeline (D032-2). Energy is paid when it fires. No prompt.
-   - A message announces it: "Go! Aggron!" then "Aggron is on guard!" or "Aggron is ready to counter!" (proposed; it could be secret like traps).
+   - **No announcement on switch-in** (D032-6). When it pays off: "Gyarados defended against the attack!" for a guard. A counter says "Gyarados counters with Waterfall!".
 2. **Abilities (D032-3).** Switch-in abilities trigger as usual, before any hit. This is upstream behaviour (Intimidate, weather setters, etc.); no change.
 3. **Retreat cost (D032-4).** A chosen switch costs the **outgoing** Pokémon 10% of its max energy, on top of the half-step time cost that already exists.
    - A Pokémon without the energy can't retreat: "X is too tired to retreat!" Fainted Pokémon don't pay.
 4. **Free pivots (D032-5).** After U-turn, Volt Switch, Flip Turn (and Parting Shot, Teleport, Baton Pass, Shed Tail, Chilly Reception: every upstream switch-after effect), the incoming Pokémon joins at once with no delay and no retreat cost.
-5. **The AI** uses the same rules. When it switches by choice, it enters with Guard if the switch-in's threat check says it will be hit hard (F022 rule), otherwise plain. It pays the retreat cost.
+5. **The AI** uses the same rules. When it switches by choice, it pays the retreat cost and always comes in guarding with its strongest attack (it only pays if the guard fires). This is simplified from the threat check first proposed; tune at the playtest.
+6. **Joining the timeline:** only a chosen switch costs the half step. A replacement for a fainted Pokémon, a pivot or a forced switch (Roar, Eject Button) joins at once.
 
 ## Explicit exclusions
 - An automatic bench intercept stance (D032-1: not wanted beyond switching).
@@ -54,5 +55,14 @@ About 12 bytes EWRAM. No save change.
 ## Rollback
 Revert the branch.
 
-## Evidence and acceptance
-Pending.
+## Evidence and acceptance (2026-11-28)
+- **Tests:** `test/ascension/switching.c` 1/1 pass (retreat cost). Full suite `make -j check`: exit 0, 5,498 passed, 19 known-failing (upstream). Release build passes.
+- **Headless LAB-004, screenshots and battle log:**
+  - Pokémon → Gyarados shows SHIFT / GUARD IN / COUNTER IN / SUMMARY / CANCEL. COUNTER IN lists Waterfall, Crunch and Ice Fang; Dragon Dance (status) is left out.
+  - Snorlax paid 23 to retreat (10% of 235).
+  - Gyarados's Intimidate lowered Machamp's Attack as it came in.
+  - Against a Machamp that only used Bulk Up, counter-ready waited, correctly.
+- **Throwaway copy (Machamp attacks only):**
+  - COUNTER IN: Cross Chop hit, then "Gyarados will counter with Waterfall", which fired as its next action.
+  - GUARD IN: Cross Chop was cut by 60% ("Gyarados defended against the attack!"), paying 22 energy only then.
+- **Not yet seen headless:** a free pivot (Scizor's U-turn), the "too tired to retreat" refusal, and the AI's guarded switch-in.

@@ -55,6 +55,7 @@ enum LabBoost
     LAB_BOOST_TRAP_SWITCH, LAB_BOOST_TRAP_ATTACK, LAB_BOOST_TRAP_STATUS, LAB_BOOST_TRAP_TIMED,   // F023 (D031)
     LAB_BOOST_COUNT
 };
+enum { LAB_SWITCH_PLAIN, LAB_SWITCH_GUARD, LAB_SWITCH_COUNTER };   // F024: how a switch-in comes in (D032)
 
 struct LabRules
 {
@@ -182,6 +183,10 @@ bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
 // F023 traps (D031)
 bool32 BattleLab_TrapIsLight(u32 power, bool32 damaging);   // used now as well as laid
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
+// F024 tactical switching (D032)
+u32 BattleLab_RetreatCost(u32 maxEnergy);   // the outgoing Pokémon pays 10% of its max energy
+void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move);
+bool32 BattleLab_CanRetreat(u32 battler);
 bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
@@ -229,6 +234,8 @@ static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
 static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
+static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}
+static inline bool32 BattleLab_CanRetreat(u32 battler) { return TRUE; }
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}

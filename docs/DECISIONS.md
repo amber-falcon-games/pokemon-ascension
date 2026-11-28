@@ -104,3 +104,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Switch-in abilities still trigger** (e.g. Intimidate lowers the attacker's power before the hit).
   4. **The switch costs time as now, plus energy:** the **outgoing** Pokémon pays 10% of its max energy, "like a retreat cost in the TCG". This is the anti-spam rule. A guard or counter pays its move's energy only when it fires.
   5. **Pivots are free.** After U-turn, Volt Switch or Flip Turn, the incoming Pokémon joins at once: no half-step delay and no retreat cost.
+  6. **No announcement on switch-in** (owner, after reading the spec): "it should happen quickly anyway". Instead, a follow-on message when it pays off, e.g. "Aggron defended against the attack!".

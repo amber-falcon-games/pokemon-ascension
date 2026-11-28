@@ -112,6 +112,8 @@ enum {
     MENU_CATALOG_MOWER,
     MENU_CHANGE_FORM,
     MENU_CHANGE_ABILITY,
+    MENU_ASC_GUARD_IN,     // Pokémon Ascension F024 (D032)
+    MENU_ASC_COUNTER_IN,
     MENU_FIELD_MOVES
 };
 
@@ -133,6 +135,7 @@ enum {
     ACTIONS_TAKEITEM_TOSS,
     ACTIONS_ROTOM_CATALOG,
     ACTIONS_ZYGARDE_CUBE,
+    ACTIONS_ASC_SHIFT_READY,   // Pokémon Ascension F024: SHIFT / GUARD IN / COUNTER IN
 };
 
 enum {
@@ -475,6 +478,8 @@ static void CursorCb_Read(u8);
 static void CursorCb_TakeMail(u8);
 static void CursorCb_Cancel2(u8);
 static void CursorCb_SendMon(u8);
+static void CursorCb_AscGuardIn(u8);
+static void CursorCb_AscCounterIn(u8);
 static void CursorCb_Enter(u8);
 static void CursorCb_NoEntry(u8);
 static void CursorCb_Store(u8);
@@ -3895,11 +3900,22 @@ static void CursorCb_Cancel2(u8 taskId)
     gTasks[taskId].func = Task_HandleSelectionMenuInput;
 }
 
+// Pokémon Ascension F024 (D032): the outgoing Pokémon pays a retreat cost in energy battles.
+static bool32 AscCanRetreat(void)
+{
+    if (BattleLab_CanRetreat(gBattlerInMenuId))
+        return TRUE;
+    GetMonNickname(GetBattlerMon(gBattlerInMenuId), gStringVar1);
+    StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1} is too tired\nto retreat!{PAUSE_UNTIL_PRESS}"));
+    return FALSE;
+}
+
 static void CursorCb_SendMon(u8 taskId)
 {
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
-    if (TrySwitchInPokemon() == TRUE)
+    BattleLab_SetSwitchReady(gBattlerInMenuId, LAB_SWITCH_PLAIN, MOVE_NONE);   // Pokémon Ascension F024
+    if (AscCanRetreat() && TrySwitchInPokemon() == TRUE)
     {
         Task_ClosePartyMenu(taskId);
     }
@@ -7799,7 +7815,7 @@ static u8 GetPartyMenuActionsTypeInBattle(struct Pokemon *mon)
         if (gPartyMenu.action == PARTY_ACTION_SEND_OUT)
             return ACTIONS_SEND_OUT;
         if (!(gBattleTypeFlags & BATTLE_TYPE_ARENA))
-            return ACTIONS_SHIFT;
+            return BattleLab_StaminaMode() ? ACTIONS_ASC_SHIFT_READY : ACTIONS_SHIFT;   // Pokémon Ascension F024
     }
     return ACTIONS_SUMMARY_ONLY;
 }
@@ -8899,3 +8915,92 @@ s8 Test_UpdatePartySelectionSingleLayout(s8 slotId, s8 movementDir, bool8 choose
     return slotId;
 }
 #endif
+
+// ---------------------------------------------------------------- Pokémon Ascension F024 (D032)
+// GUARD IN / COUNTER IN: pick one of the incoming Pokémon's damaging moves, then switch as SHIFT does.
+static EWRAM_DATA u8 sAscReadyMode = 0;
+static EWRAM_DATA u16 sAscReadyMoves[MAX_BATTLE_MOVES] = {0};
+
+static void Task_AscHandleReadyMoveInput(u8 taskId);
+
+static void AscOpenReadyMoves(u8 taskId, u32 mode)
+{
+    struct Pokemon *party = NULL;
+    s8 partySlot = 0;
+    u16 moves[MAX_BATTLE_MOVES] = {0};
+    u32 i, count = 0, n;
+    u8 windowId;
+
+    PlaySE(SE_SELECT);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+    GetPartyAndSlotFromPartyMenuId(GetCursorSelectionMonId(), &party, &partySlot);
+    if (Ascension_UsesTalentTree(&party[partySlot]))
+        n = Ascension_BuildTalentList(&party[partySlot], moves, NULL);
+    else
+        for (n = 0; n < MAX_MON_MOVES; n++)
+            moves[n] = GetMonData(&party[partySlot], MON_DATA_MOVE1 + n);
+    for (i = 0; i < n && i < MAX_BATTLE_MOVES; i++)
+        if (moves[i] != MOVE_NONE && GetMoveCategory(moves[i]) != DAMAGE_CATEGORY_STATUS)
+            sAscReadyMoves[count++] = moves[i];
+    if (count == 0)
+    {
+        GetMonNickname(&party[partySlot], gStringVar1);
+        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1} has no attack\nto do that with.{PAUSE_UNTIL_PRESS}"));
+        DisplayPartyMenuMessage(gStringVar4, TRUE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+    sAscReadyMode = mode;
+    StringExpandPlaceholders(gStringVar4, mode == LAB_SWITCH_GUARD ? COMPOUND_STRING("Come in guarding\nwith which move?")
+                                                                    : COMPOUND_STRING("Come in ready to\ncounter with which move?"));
+    DisplayPartyMenuMessage(gStringVar4, FALSE);
+    windowId = AddWindow(&sAscTalentMovesWindowTemplate);
+    sPartyMenuInternal->windowId[0] = windowId;
+    DrawStdFrameWithCustomTileAndPalette(windowId, FALSE, 0x4F, 13);
+    for (i = 0; i < count; i++)
+    {
+        u8 fontId = GetFontIdToFit(GetMoveName(sAscReadyMoves[i]), FONT_NORMAL, 0, 72);
+        AddTextPrinterParameterized(windowId, fontId, GetMoveName(sAscReadyMoves[i]), 8, (i * 16) + 1, TEXT_SKIP_DRAW, NULL);
+    }
+    InitMenuInUpperLeftCornerNormal(windowId, count, 0);
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_AscHandleReadyMoveInput;
+}
+
+static void Task_AscHandleReadyMoveInput(u8 taskId)
+{
+    s8 input;
+    if (IsPartyMenuTextPrinterActive() == TRUE)
+        return;
+    input = Menu_ProcessInput();
+    if (input == MENU_NOTHING_CHOSEN)
+        return;
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PlaySE(SE_SELECT);
+    if (input == MENU_B_PRESSED)
+    {
+        DisplayPartyMenuStdMessage(PARTY_MSG_CHOOSE_MON);
+        gTasks[taskId].func = Task_HandleChooseMonInput;
+        return;
+    }
+    BattleLab_SetSwitchReady(gBattlerInMenuId, sAscReadyMode, sAscReadyMoves[input]);
+    if (AscCanRetreat() && TrySwitchInPokemon() == TRUE)
+    {
+        Task_ClosePartyMenu(taskId);
+        return;
+    }
+    BattleLab_SetSwitchReady(gBattlerInMenuId, LAB_SWITCH_PLAIN, MOVE_NONE);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+}
+
+static void CursorCb_AscGuardIn(u8 taskId)
+{
+    AscOpenReadyMoves(taskId, LAB_SWITCH_GUARD);
+}
+
+static void CursorCb_AscCounterIn(u8 taskId)
+{
+    AscOpenReadyMoves(taskId, LAB_SWITCH_COUNTER);
+}
