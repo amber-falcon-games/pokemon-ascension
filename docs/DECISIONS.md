@@ -95,3 +95,12 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
      - the timeline tell
      Later, some moves may also get special effects against traps, "such as breaking through an offensive trap".
   6. **Alongside another move: light moves only.** A move of power 60 or less is used now and laid as the trap, at +50% cost. Heavier moves can only be laid.
+- D032 (2026-11-28): F024 tactical switching (owner answers).
+  1. **Switch-in readiness, not an automatic intercept.** "The game already supports swapping out a Pokémon to take a hit. I want this to allow more than that." When you switch, you choose what the incoming Pokémon enters with:
+     - just switching
+     - a **guard** with one of its moves (F022 rules)
+     - a **counter ready** with one of its moves
+  2. **Counter ready fires automatically.** If the newcomer is hit by an opposing damaging move before its next turn, the chosen move becomes its next action, first on the timeline, with no prompt.
+  3. **Switch-in abilities still trigger** (e.g. Intimidate lowers the attacker's power before the hit).
+  4. **The switch costs time as now, plus energy:** the **outgoing** Pokémon pays 10% of its max energy, "like a retreat cost in the TCG". This is the anti-spam rule. A guard or counter pays its move's energy only when it fires.
+  5. **Pivots are free.** After U-turn, Volt Switch or Flip Turn, the incoming Pokémon joins at once: no half-step delay and no retreat cost.

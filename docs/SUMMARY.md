@@ -190,3 +190,4 @@
         - [F021 Scheduler-aware enemy AI and full battle regression](./features/F021-scheduler-aware-ai.md)
         - [F022 Guard stance and counters](./features/F022-guard-and-counter.md)
         - [F023 Traps and delayed actions](./features/F023-traps-and-delayed-actions.md)
+        - [F024 Tactical switching](./features/F024-tactical-switching.md)
