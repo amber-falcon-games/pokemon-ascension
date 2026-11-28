@@ -1,10 +1,10 @@
 # Project status
 
-Last updated: 2026-11-28 14:25 UTC (Claude session: F024 tactical switching built (`feature/F024-switching`, stacked on F023); F022 #26 and F023 #27 green, waiting for the playtest).
+Last updated: 2026-11-28 16:00 UTC (Claude session: F025 Wet built with the owner's drip (`feature/F025-elements`, stacked on F024); F022–F024 PRs green, waiting for the playtest).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: F022 guard and counter built (`feature/F022-guard`, on top of the F014–F021 stack): R cycles on to Guard; a guard cuts the next matching hit by power and type and costs energy only when it fires; a full block offers a prompted counter; the AI guards and counters (D030). The F014–F021 overhaul is merged up its stack into PR #19 (`feature/F014-move-menu` → `main`), which merges once CI and review pass (D029: owner authorised merging before the playtest). Review fixes on #19: saved-Pokémon move data kept to four slots (learn-move cancel, Elixirs, PP Ups, Battle TV).
 Done: F000–F013, F007b and F017 (spike). Releases: v0.1.0 (c204b79399) and v0.2.0 (3faa92d298, Battle Lab foundation; player build unchanged from 0.1.0).
-Next eligible step: F025 (elemental rule engine, dry/wet Onix) needs owner design answers first. F022–F024 wait for the owner's playtest. F005c only when space is needed (D027-3).
+Next eligible step: F026 (battle pacing and anti-sweep balance) needs owner design answers, and is best informed by the playtest of F014–F025. F022–F025 wait for the owner's playtest. F005c only when space is needed (D027-3).
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: CI runs on each PR. `make check TESTS=test/ascension/checkpoints.c`: 10/10 PASS locally; every checkpoint was screenshot-checked with gbashot; release build has no checkpoint or Lab symbols.
@@ -19,7 +19,7 @@ Owner actions: the combined overhaul playtest (D026), whenever convenient (owner
 - Owner dashboard: https://claude.ai/artifact/TBcNe5AUVsVQBbduRuj2Wv (ArtifactData collections data/ascension/{features,actions,activity,state,shots}). Run `date -u` before writing timestamps. Check whether the owner pressed Done (`status: done`, `done_by: owner`). Set state to idle at the end of a turn.
 - F017 tooling: battle log lines "LAB clock", "LAB energy", "LAB ai" (timer 3, 4389 ticks = 1 frame). Headless comparison ROMs/scripts were scratch only.
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
-- Exact next action: watch the F024 PR (stacked on #27). Ask the owner F025's design questions. F024 evidence: docs/features/F024-tactical-switching.md (suite 5498 passed).
+- Exact next action: watch the F025 PR (stacked on #28). Then F026 design questions. F025 evidence in docs/features/F025-elemental-rules.md (suite 5500 passed; AI thinking-time margin restored by inline combat checks).
 - Follow-ups: the summary shows only the first 4 of up to 8 talent moves; Leppa Berry is not an energy item; doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.

@@ -6816,11 +6816,14 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     }
 
     // Pokémon Ascension (F017 spike, D023): Exhausted attackers hit weaker.
-    if (BattleLab_IsExhausted(battlerAtk))
-        modifier = uq4_12_multiply(modifier, UQ_4_12(0.85));
-    // Power Boost (R on the move menu): x1.3.
-    if (BattleLab_BoostPower(battlerAtk, 10) != 10)
-        modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+    if (BattleLab_StaminaMode())
+    {
+        if (BattleLab_IsExhausted(battlerAtk))
+            modifier = uq4_12_multiply(modifier, UQ_4_12(0.85));
+        // Power Boost (R on the move menu): x1.3.
+        if (BattleLab_BoostPower(battlerAtk, 10) != 10)
+            modifier = uq4_12_multiply(modifier, UQ_4_12(1.3));
+    }
     return uq4_12_multiply_by_int_half_down(modifier, basePower);
 }
 
@@ -7765,7 +7768,7 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     DAMAGE_APPLY_MODIFIER(GetMoveAgainstProtectionModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetOtherModifiers(ctx));
 
-    return BattleLab_ScaleDamage(dmg);   // Pokémon Ascension (F017 spike): Lab "Damage" rule in stamina battles
+    return BattleLab_StaminaMode() ? BattleLab_ScaleDamage(dmg) : dmg;   // Pokémon Ascension (F017 spike): Lab "Damage" rule in stamina battles
 }
 
 s32 DoFixedDamageMoveCalc(struct DamageContext *ctx)
@@ -8211,6 +8214,7 @@ static inline void MulByTypeEffectiveness(struct DamageContext *ctx, uq4_12_t *m
     if (ctx->moveType == TYPE_STELLAR && GetActiveGimmick(ctx->battlerDef) == GIMMICK_TERA)
         mod = UQ_4_12(2.0);
 
+
     // B_WEATHER_STRONG_WINDS weakens Super Effective moves against Flying-type Pokémon
     if (ctx->weather & B_WEATHER_STRONG_WINDS && !ctx->isAnticipation)
     {
@@ -8404,6 +8408,8 @@ uq4_12_t CalcTypeEffectivenessMultiplier(struct DamageContext *ctx)
             modifier = CalcTypeEffectivenessMultiplierInternal(ctx, modifier);
             ctx->moveType = primaryType;
         }
+        if (gAscElementMask)   // Pokémon Ascension F025: e.g. Wet lifts Ground's Electric immunity, others take x1.5
+            modifier = BattleLab_ElementAdjust(ctx->moveType, ctx->battlerDef, modifier);
     }
 
     if (ctx->updateFlags)
@@ -10526,9 +10532,9 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
     calc /= gAccuracyStageRatios[buff].divisor;
 
     // Pokémon Ascension (F017 spike, D023): Exhausted attackers are less accurate, Exhausted targets easier to hit.
-    if (BattleLab_IsExhausted(battlerAtk))
+    if (BattleLab_StaminaMode() && BattleLab_IsExhausted(battlerAtk))
         calc = (calc * 90) / 100;
-    if (BattleLab_IsExhausted(battlerDef))
+    if (BattleLab_StaminaMode() && BattleLab_IsExhausted(battlerDef))
         calc = (calc * 110) / 100;
 
     // Attacker's ability

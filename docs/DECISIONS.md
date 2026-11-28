@@ -114,3 +114,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Wet and Electric:** a Wet Ground-type loses its Electric immunity and takes neutral damage. Any other Wet Pokémon takes Electric damage ×1.5.
   3. **Duration:** 2 beats on the timeline, or until dried early: a Fire move hits it, the sun comes out, or it switches out. Rain keeps it Wet while the rain lasts.
   4. **Scope:** a data-driven rule table (condition, how it is applied, what it changes, how long, what clears it). Only Wet is shipped now; later rules are data, not code.
+  5. **Showing it** (owner, after the spec): "Use a blue tint for a wet Pokémon. Or if you can show an animated drip, that would be better." Built as an animated drip: two blue droplets fall past a Wet Pokémon.

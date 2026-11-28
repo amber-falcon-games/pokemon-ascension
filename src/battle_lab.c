@@ -8,6 +8,7 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "data/ascension_elements.h"
 #include "graphics.h"
 
 #if ASCENSION_BATTLE_LAB
@@ -729,7 +730,8 @@ EWRAM_DATA bool8 gAscensionCombatTestOverride = FALSE;
 #endif
 static EWRAM_DATA bool8 sAscCampaignBattle = FALSE;
 static void LabQueueCheckCancelButton(void);
-static EWRAM_DATA u8 sActiveCombat = LAB_COMBAT_CLASSIC;   // enum LabCombat of the running battle
+IWRAM_DATA u8 gAscActiveCombat = LAB_COMBAT_CLASSIC;   // enum LabCombat of the running battle (inline checks in battle_lab.h)
+#define sActiveCombat gAscActiveCombat
 static void LabSaveCampaignEnergy(void);
 static EWRAM_DATA struct LabRules sCampaignRules = {0};
 
@@ -753,6 +755,7 @@ void BattleLab_ResetForTest(void)
     u8 taskId = FindTaskIdByFunc(Task_LabExhaustedTint);
     sAscCampaignBattle = FALSE;
     sActiveCombat = LAB_COMBAT_CLASSIC;
+    gAscElementMask = 0;
     if (taskId != TASK_NONE)
         DestroyTask(taskId);
 }
@@ -760,19 +763,11 @@ void BattleLab_ResetForTest(void)
 
 // Hot path (damage calculation, AI scoring): the battle's combat mode is cached in one byte, set
 // when a Lab or campaign battle starts and cleared when it ends.
-bool32 BattleLab_StaminaMode(void)
-{
-    return sActiveCombat != LAB_COMBAT_CLASSIC;
-}
 
 // Dual (owner idea, 2026-11-27): health and energy are separate bars. Damage takes health
 // (0 = fainted). Moves spend energy, which regenerates; Exhausted is low energy. Lost health
 // caps energy (a hard hit saps stamina, like a boxer's): the cap is 50% + 50% x health share.
 // Healing costs energy and restores health. Energy is kept per party Pokémon for the battle.
-bool32 BattleLab_DualMode(void)
-{
-    return sActiveCombat == LAB_COMBAT_DUAL;
-}
 
 // Dual bars in a singles battle: healthboxes 8 px taller with the energy bar inside them.
 bool32 BattleLab_TallHealthboxes(void)
@@ -858,6 +853,23 @@ static EWRAM_DATA u8 sLabProtectedThisTurn = 0;   // battler bit mask; no regen 
 static EWRAM_DATA u32 sLabNextAct[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabPartyIndex[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabChosenSwitch = 0;   // F024: battlers that switched by choice this round (half-step join)
+// F025 (D033): each battler's elemental conditions (one per row of sAscElementRules).
+struct LabElementState { u32 until; u8 partyIndex; bool8 active; };
+static EWRAM_DATA struct LabElementState sLabElement[MAX_BATTLERS_COUNT][ASC_ELEMENT_COUNT] = {0};
+IWRAM_DATA u8 gAscElementMask = 0;   // IWRAM: read on the AI's hot path (type effectiveness)
+
+static void LabUpdateElementMask(void)
+{
+    u32 b, e;
+    gAscElementMask = 0;
+    for (b = 0; b < MAX_BATTLERS_COUNT; b++)
+        for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+            if (sLabElement[b][e].active)
+                gAscElementMask |= 1u << b;
+}
+#define LAB_DRIPS 2
+static EWRAM_DATA u8 sLabDripSprite[MAX_BATTLERS_COUNT][LAB_DRIPS] = {0};
+static void LabEnsureDrips(void);
 static EWRAM_DATA u32 sLabNow = 0;
 static EWRAM_DATA u8 sLabActors = 0;        // battlers acting this round
 static EWRAM_DATA u8 sLabPrevActors = 0;    // ... and last round ("acts again" message)
@@ -895,6 +907,7 @@ static void LabEnsureExhaustedTint(void);
 static void LabEnsureEnergyBars(void);
 static void LabTrapsOnPlanRound(void);
 static bool32 LabCounterPending(u32 battler);
+static void LabElementsOnPlanRound(void);
 
 static void LabPlanRound(void)
 {
@@ -907,6 +920,7 @@ static void LabPlanRound(void)
     sLabCharged = 0;
     if (sLabTimelineStarted)
         LabTrapsOnPlanRound();   // F023: switch-in and timed traps spring as the next round is planned
+    LabElementsOnPlanRound();    // F025: rain soaks, sun dries, Wet runs out
     for (battler = 0; battler < gBattlersCount; battler++)
     {
         if (!LabBattlerOnField(battler))
@@ -2381,6 +2395,258 @@ static bool32 LabTrapLay(u32 battler)
     return !light;
 }
 
+// ---------------------------------------------------------------- F025 elemental rules (D033)
+// Conditions come from sAscElementRules (src/data/ascension_elements.h). Wet: a Water hit, rain,
+// Soak, Aqua Ring or Water Sport soak a Pokémon for 2 beats (as long as the rain lasts); a Fire
+// hit, sun or switching out dries it. A Wet Ground-type loses its Electric immunity (x1) and any
+// other Wet Pokémon takes Electric x1.5. The multipliers live in the type-effectiveness step, so
+// the AI's damage estimates see them too. A Wet Pokémon drips (owner, 2026-11-28).
+
+static bool32 LabHasElement(u32 battler, u32 element)
+{
+    return battler < MAX_BATTLERS_COUNT && sLabElement[battler][element].active
+        && sLabElement[battler][element].partyIndex == gBattlerPartyIndexes[battler] && gBattleMons[battler].hp > 0;
+}
+
+bool32 BattleLab_IsWet(u32 battler)
+{
+    return BattleLab_StaminaMode() && LabHasElement(battler, ASC_ELEMENT_WET);
+}
+
+// One defending type's multiplier under a condition (pure, tested).
+uq4_12_t BattleLab_ElementRuleTypeMod(u32 element, bool32 has, u32 moveType, u32 defType, uq4_12_t mod)
+{
+    const struct AscElementRule *r = &sAscElementRules[element];
+    if (has && moveType == r->attackType && defType == r->liftsImmunityOf && mod == UQ_4_12(0.0))
+        return UQ_4_12(1.0);
+    return mod;
+}
+
+// The whole hit's extra multiplier under a condition (pure, tested): Pokémon of the lifted type
+// only lose their immunity; everyone else with the condition takes the multiplier.
+uq4_12_t BattleLab_ElementRuleExtraMod(u32 element, bool32 has, bool32 defIsLiftedType, u32 moveType, uq4_12_t modifier)
+{
+    const struct AscElementRule *r = &sAscElementRules[element];
+    if (has && moveType == r->attackType && !defIsLiftedType)
+        return uq4_12_multiply(modifier, r->otherMultiplier);
+    return modifier;
+}
+
+// After the type chart (CalcTypeEffectivenessMultiplierInternal), only when some battler has a
+// condition (gAscElementMask): the chart is worked out again for the types whose immunity the
+// condition lifts, then the multiplier for everyone else. Kept out of the per-type step, which
+// the AI runs thousands of times a turn.
+uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier)
+{
+    u32 e, i;
+    enum Type types[3];
+    if (!BattleLab_StaminaMode() || battlerDef >= MAX_BATTLERS_COUNT || !(gAscElementMask & (1u << battlerDef)))
+        return modifier;
+    GetBattlerTypes(battlerDef, FALSE, types);
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        bool32 has = LabHasElement(battlerDef, e), lifted = FALSE;
+        if (!has || moveType != sAscElementRules[e].attackType)
+            continue;
+        for (i = 0; i < 3; i++)
+            if (types[i] == sAscElementRules[e].liftsImmunityOf)
+                lifted = TRUE;
+        if (lifted && modifier == UQ_4_12(0.0))
+        {
+            uq4_12_t m = UQ_4_12(1.0);
+            for (i = 0; i < 3; i++)
+            {
+                if (types[i] == TYPE_MYSTERY || (i > 0 && types[i] == types[i - 1]) || (i == 2 && types[2] == types[0]))
+                    continue;
+                m = uq4_12_multiply(m, BattleLab_ElementRuleTypeMod(e, TRUE, moveType, types[i], GetTypeModifier(moveType, types[i])));
+            }
+            modifier = m;
+        }
+        modifier = BattleLab_ElementRuleExtraMod(e, TRUE, lifted, moveType, modifier);
+    }
+    return modifier;
+}
+
+static void LabSetElement(u32 battler, u32 element, bool32 quiet)
+{
+    struct LabElementState *st = &sLabElement[battler][element];
+    bool32 had = LabHasElement(battler, element);
+    if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
+        return;
+    st->until = sLabNow + sAscElementRules[element].beats * LAB_TIMELINE_SCALE;
+    st->partyIndex = gBattlerPartyIndexes[battler];
+    st->active = TRUE;
+    LabUpdateElementMask();
+    if (!had)
+    {
+        if (!quiet)
+            LabQueueMessage(battler, sAscElementRules[element].onText);
+        DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
+        LabEnsureDrips();
+    }
+}
+
+static void LabClearElement(u32 battler, u32 element)
+{
+    if (!LabHasElement(battler, element))
+    {
+        sLabElement[battler][element].active = FALSE;
+        LabUpdateElementMask();
+        return;
+    }
+    sLabElement[battler][element].active = FALSE;
+    LabUpdateElementMask();
+    LabQueueMessage(battler, sAscElementRules[element].offText);
+    DebugPrintf("LAB element: %S is no longer %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
+    LabEnsureDrips();
+}
+
+static bool32 LabMoveInList(const u16 *list, u32 move)
+{
+    for (; list != NULL && *list != MOVE_NONE; list++)
+        if (*list == move)
+            return TRUE;
+    return FALSE;
+}
+
+// Each damaging hit (CancelerDamageCalc): a Water hit soaks, a Fire hit dries.
+void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move)
+{
+    u32 e, type;
+    if (!BattleLab_StaminaMode() || target >= gBattlersCount || GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+        return;
+    type = GetBattleMoveType(move);
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        if (type == sAscElementRules[e].clearHitType)
+            LabClearElement(target, e);
+        else if (type == sAscElementRules[e].applyHitType)
+            LabSetElement(target, e, FALSE);
+    }
+}
+
+// A move used (Soak on its target; Aqua Ring and Water Sport on the user).
+static void LabElementOnMoveUsed(u32 battler, u32 move)
+{
+    u32 e;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        if (LabMoveInList(sAscElementRules[e].applyUserMoves, move))
+            LabSetElement(battler, e, FALSE);
+        if (LabMoveInList(sAscElementRules[e].applyTargetMoves, move) && gBattleStruct->moveTarget[battler] < gBattlersCount)
+            LabSetElement(gBattleStruct->moveTarget[battler], e, FALSE);
+    }
+}
+
+static void LabElementsOnPlanRound(void)
+{
+    u32 b, e, weather = gBattleWeather;
+    for (b = 0; b < gBattlersCount; b++)
+    {
+        for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+        {
+            const struct AscElementRule *r = &sAscElementRules[e];
+            if (!LabBattlerOnField(b))
+                continue;
+            if (sLabElement[b][e].active && sLabElement[b][e].partyIndex != gBattlerPartyIndexes[b])
+            {
+                sLabElement[b][e].active = FALSE;   // switched out: dried, silently
+                LabUpdateElementMask();
+            }
+            if (r->clearWeather & weather)
+                LabClearElement(b, e);
+            else if (r->applyWeather & weather)
+                LabSetElement(b, e, LabHasElement(b, e));   // rain keeps it soaked
+            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until)
+                LabClearElement(b, e);
+        }
+    }
+    LabEnsureDrips();
+}
+
+// ---- the drip: two droplets falling past a Wet Pokémon, out of step.
+#define LAB_DRIP_TAG 0xA5E1
+static const u8 sLabDripShape[8] = {0x10, 0x10, 0x38, 0x38, 0x7C, 0x7C, 0x7C, 0x38};   // 8x8 droplet, bit 7 = left
+
+static void SpriteCB_LabDrip(struct Sprite *sprite)
+{
+    u32 battler = sprite->data[1], mon = gBattlerSpriteIds[battler];
+    if (mon >= MAX_SPRITES || !gSprites[mon].inUse)
+    {
+        sprite->invisible = TRUE;
+        return;
+    }
+    sprite->invisible = gSprites[mon].invisible;
+    sprite->x = gSprites[mon].x + gSprites[mon].x2;
+    sprite->y = gSprites[mon].y + gSprites[mon].y2;
+    if (++sprite->data[0] >= 48)
+    {
+        sprite->data[0] = 0;
+        sprite->data[2] = (sprite->data[2] * 5 + 7) % 24;   // a new place along the body
+    }
+    sprite->x2 = sprite->data[2] - 12;
+    sprite->y2 = -14 + sprite->data[0] / 2;                 // falls 24 px
+    if (sprite->data[0] > 40)
+        sprite->invisible = TRUE;                           // gone before it reaches the ground
+}
+
+static void LabEnsureDrips(void)
+{
+    static const struct OamData sOam = {.shape = SPRITE_SHAPE(8x8), .size = SPRITE_SIZE(8x8), .priority = 1};
+    struct SpriteTemplate tmpl = {.tileTag = LAB_DRIP_TAG, .paletteTag = LAB_ENBAR_PAL_TAG, .oam = &sOam,
+                                  .anims = gDummySpriteAnimTable, .images = NULL, .affineAnims = gDummySpriteAffineAnimTable,
+                                  .callback = SpriteCB_LabDrip};
+    u32 b, d, any = FALSE;
+    if (!BattleLab_StaminaMode() || gMain.inBattle == FALSE)
+        return;
+    for (b = 0; b < gBattlersCount; b++)
+    {
+        bool32 wet = LabHasElement(b, ASC_ELEMENT_WET);
+        any |= wet;
+        for (d = 0; d < LAB_DRIPS; d++)
+        {
+            u8 *id = &sLabDripSprite[b][d];
+            bool32 shown = *id < MAX_SPRITES && gSprites[*id].inUse && gSprites[*id].callback == SpriteCB_LabDrip;
+            if (shown && !wet)
+            {
+                DestroySprite(&gSprites[*id]);
+                *id = 0xFF;
+            }
+            else if (!shown && wet)
+            {
+                if (IndexOfSpriteTileTag(LAB_DRIP_TAG) == 0xFF)
+                {
+                    u8 tiles[TILE_SIZE_4BPP] ALIGNED(4);
+                    struct SpriteSheet sheet = {.data = tiles, .size = TILE_SIZE_4BPP, .tag = LAB_DRIP_TAG};
+                    u32 x, y;
+                    memset(tiles, 0, sizeof(tiles));
+                    for (y = 0; y < 8; y++)
+                        for (x = 0; x < 8; x++)
+                            if (sLabDripShape[y] & (0x80 >> x))
+                            {
+                                // edge pixels in the darker blue (11), the inside in the lighter (10)
+                                bool32 edge = x == 0 || !(sLabDripShape[y] & (0x80 >> (x - 1))) || x == 7 || !(sLabDripShape[y] & (0x80 >> (x + 1))) || y == 7;
+                                u8 *p = &tiles[y * 4 + x / 2];
+                                *p |= (edge ? 11 : 10) << ((x & 1) * 4);
+                            }
+                    LoadSpriteSheet(&sheet);
+                }
+                LabLoadEnBarPalette();
+                *id = CreateSprite(&tmpl, 0, 0, 1);
+                if (*id < MAX_SPRITES)
+                {
+                    gSprites[*id].data[0] = d * 24;          // the two drops fall out of step
+                    gSprites[*id].data[1] = b;
+                    gSprites[*id].data[2] = (b * 7 + d * 13) % 24;
+                    gSprites[*id].callback(&gSprites[*id]);
+                }
+            }
+        }
+    }
+    if (!any && IndexOfSpriteTileTag(LAB_DRIP_TAG) != 0xFF)
+        FreeSpriteTilesByTag(LAB_DRIP_TAG);
+}
+
 // ---------------------------------------------------------------- F024 tactical switching (D032)
 // Switching in is the reaction: in the party menu, SHIFT / GUARD IN / COUNTER IN. A guarded
 // switch-in takes the first matching hit with the F022 guard ("X defended against the attack!");
@@ -2542,6 +2808,7 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     if (sLabBoost[battler] != LAB_BOOST_GUARD || GetMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS)
     {
         LabTrapOnMoveUsed(battler, gCurrentMove);   // the move is used (a light move laid as a trap too)
+        LabElementOnMoveUsed(battler, gCurrentMove);   // F025: Soak, Aqua Ring, Water Sport
         return FALSE;
     }
     sLabGuard[battler].move = gCurrentMove;
@@ -4044,6 +4311,9 @@ static void LabResetBattleState(void)
     memset(sLabCounterReady, 0, sizeof(sLabCounterReady));
     sLabChosenSwitch = 0;
     sLabSwitchGuard = 0;
+    memset(sLabElement, 0, sizeof(sLabElement));
+    gAscElementMask = 0;
+    memset(sLabDripSprite, 0xFF, sizeof(sLabDripSprite));
     sLabSpringing = 0;
     sLabSpringText = 0;
     sLabCountering = 0;
@@ -4107,8 +4377,10 @@ static u32 LabCapPercent(struct Pokemon *mon)
 void BattleLab_OnBattleScreenReshown(void)
 {
     memset(sLabEnBarSprite, 0xFF, sizeof(sLabEnBarSprite));
+    memset(sLabDripSprite, 0xFF, sizeof(sLabDripSprite));   // F025: the drips are rebuilt too
     sLabTintedMask = 0;
     LabEnsureEnergyBars();
+    LabEnsureDrips();
 }
 
 void BattleLab_CampaignBattleStart(void)
