@@ -387,6 +387,28 @@ static const struct WindowTemplate sStandardBattleWindowTemplates[] =
         .paletteNum = 5,
         .baseBlock = 0x03BC,
     },
+    // Pokémon Ascension F016: the description box's place, seen from the action menu. It shares the
+    // description box's tiles: the two are never on screen together.
+    [B_WIN_ASC_DEX] = {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 27,
+        .width = 18,
+        .height = 6,
+        .paletteNum = 5,
+        .baseBlock = 0x0350,
+    },
+    // Pokémon Ascension F018: turn-order strip at the top of the screen, seen from the action
+    // menu. Tiles 0x2D0-0x2FF are otherwise unused.
+    [B_WIN_ASC_TIMELINE] = {
+        .bg = 0,
+        .tilemapLeft = 3,
+        .tilemapTop = 20,
+        .width = 24,
+        .height = 2,
+        .paletteNum = 5,
+        .baseBlock = 0x02D0,
+    },
     DUMMY_WIN_TEMPLATE
 };
 

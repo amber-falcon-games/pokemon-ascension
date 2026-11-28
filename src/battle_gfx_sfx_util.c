@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_lab.h"
 #include "battle.h"
 #include "battle_controllers.h"
 #include "battle_ai_main.h"
@@ -54,6 +55,14 @@ static const struct CompressedSpriteSheet sSpriteSheet_SinglesOpponentHealthbox 
 static const struct CompressedSpriteSheet sSpriteSheet_SinglesOpponentLargeHealthbox =
 {
     gHealthboxSinglesOpponentLargeGfx, 0x1000, TAG_HEALTHBOX_OPPONENT1_TILE
+};
+
+// Pokémon Ascension (Dual bars): room for the energy bar inside the healthboxes. The foe's is
+// upstream's large box (8 px taller; its top matches the normal one); yours is 24 px wider, with
+// the HP numbers beside the HP bar and the energy bar on the row below.
+static const struct CompressedSpriteSheet sSpriteSheet_SinglesPlayerWideHealthbox =
+{
+    gHealthboxSinglesPlayerWideGfx, 0x1000, TAG_HEALTHBOX_PLAYER1_TILE
 };
 
 static const struct CompressedSpriteSheet sSpriteSheets_DoublesPlayerHealthbox[2] =
@@ -185,7 +194,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
         selectedGroup = PALACE_MOVE_GROUP_SUPPORT;
 
     // Flag moves that match selected group, to be passed to AI
-    for (selectedMoves = 0, i = 0; i < MAX_MON_MOVES; i++)
+    for (selectedMoves = 0, i = 0; i < MAX_BATTLE_MOVES; i++)
     {
         if (moveInfo->moves[i] == MOVE_NONE)
             break;
@@ -207,14 +216,14 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
     // If no moves matched the selected group, pick a new move from groups the Pokémon has
     // In this case the AI is not checked again, so the choice may be worse
     // If a move is chosen this way, there's a 50% chance that it will be unable to use it anyway
-    if (chosenMoveIndex == -1 || chosenMoveIndex >= MAX_MON_MOVES)
+    if (chosenMoveIndex == -1 || chosenMoveIndex >= MAX_BATTLE_MOVES)
     {
         chosenMoveIndex = -1;
         if (unusableMovesBits != ALL_MOVES_MASK)
         {
             numMovesPerGroup = 0, numMultipleMoveGroups = 0;
 
-            for (i = 0; i < MAX_MON_MOVES; i++)
+            for (i = 0; i < MAX_BATTLE_MOVES; i++)
             {
                 // Count the number of usable moves the battler has in each move group.
                 // The totals will be stored separately in 3 groups of 4 bits each in numMovesPerGroup.
@@ -254,7 +263,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
             {
                 do
                 {
-                    i = Random() % MAX_MON_MOVES;
+                    i = Random() % MAX_BATTLE_MOVES;
                     if (!((1u << i) & unusableMovesBits))
                         chosenMoveIndex = i;
                 } while (chosenMoveIndex == -1);
@@ -280,7 +289,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
 
                 do
                 {
-                    i = Random() % MAX_MON_MOVES;
+                    i = Random() % MAX_BATTLE_MOVES;
                     if (!((1u << i) & unusableMovesBits) && randSelectGroup == GetBattlePalaceMoveGroup(battler, moveInfo->moves[i]))
                         chosenMoveIndex = i;
                 } while (chosenMoveIndex == -1);
@@ -732,7 +741,7 @@ bool8 BattleLoadAllHealthBoxesGfx(u8 state)
         case 2:
             if (GetBattlerCoordsIndex(GetBattlerAtPosition(B_POSITION_PLAYER_LEFT)) == BATTLE_COORDS_SINGLES)
             {
-                spriteSheet = &sSpriteSheet_SinglesPlayerHealthbox;
+                spriteSheet = BattleLab_TallHealthboxes() ? &sSpriteSheet_SinglesPlayerWideHealthbox : &sSpriteSheet_SinglesPlayerHealthbox;
             }
             else
             {
@@ -745,7 +754,7 @@ bool8 BattleLoadAllHealthBoxesGfx(u8 state)
         case 4:
             if (GetBattlerCoordsIndex(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT)) == BATTLE_COORDS_SINGLES)
             {
-                spriteSheet = B_HP_PERCENTAGE_DISPLAY ? &sSpriteSheet_SinglesOpponentLargeHealthbox : &sSpriteSheet_SinglesOpponentHealthbox;
+                spriteSheet = (B_HP_PERCENTAGE_DISPLAY || BattleLab_TallHealthboxes()) ? &sSpriteSheet_SinglesOpponentLargeHealthbox : &sSpriteSheet_SinglesOpponentHealthbox;
             }
             else
             {
@@ -768,10 +777,11 @@ bool8 BattleLoadAllHealthBoxesGfx(u8 state)
         switch (state)
         {
         case 2:
-            spriteSheet = (gBattleTypeFlags & BATTLE_TYPE_SAFARI) ? &sSpriteSheet_SafariHealthbox : &sSpriteSheet_SinglesPlayerHealthbox;
+            spriteSheet = (gBattleTypeFlags & BATTLE_TYPE_SAFARI) ? &sSpriteSheet_SafariHealthbox
+                        : BattleLab_TallHealthboxes() ? &sSpriteSheet_SinglesPlayerWideHealthbox : &sSpriteSheet_SinglesPlayerHealthbox;
             break;
         case 3:
-            spriteSheet = B_HP_PERCENTAGE_DISPLAY ? &sSpriteSheet_SinglesOpponentLargeHealthbox : &sSpriteSheet_SinglesOpponentHealthbox;
+            spriteSheet = (B_HP_PERCENTAGE_DISPLAY || BattleLab_TallHealthboxes()) ? &sSpriteSheet_SinglesOpponentLargeHealthbox : &sSpriteSheet_SinglesOpponentHealthbox;
             break;
         case 4:
         case 5:

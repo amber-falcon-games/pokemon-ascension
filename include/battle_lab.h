@@ -56,7 +56,9 @@ struct LabRules
     u8 weather;
     u8 terrain;
     u8 ai;
-    bool8 fixedSeed;
+    u8 fixedSeed:1;
+    u8 talentMoves:1;   // F015: moves come from the talent tree (this byte was bool8 fixedSeed, so old records read as hand-set moves)
+    u8 unusedRules:6;
     // F017 spike (D023). This byte was padding, so old scenario records read as Classic x1/100%/100%.
     u8 combat:2;        // enum LabCombat
     u8 energyScale:2;   // enum LabEnergyScale: max energy x1, x1.5, x2, x3
@@ -114,6 +116,25 @@ void BattleLab_TrimToWildOpponent(void);
 // BattleLab_ShouldAutoOpen: the ROM carries injected scenarios asking to open the Lab (F011).
 #if ASCENSION_BATTLE_LAB
 bool32 BattleLab_IsLabBattle(void);
+// F019: campaign battles in the overhaul's combat mode (ASCENSION_COMBAT).
+void BattleLab_CampaignBattleInit(void);    // battle init, after gBattleTypeFlags are set: decides the mode
+void BattleLab_CampaignBattleStart(void);   // battle intro, once both parties exist: fills energy
+bool32 BattleLab_CampaignBattle(void);
+void BattleLab_OnBattleScreenReshown(void);           // after the battle screen is rebuilt
+void BattleLab_OnPlayerStep(void);                   // walking recovers energy
+void BattleLab_RestoreAllEnergy(struct Pokemon *mon);  // full heals
+// PP items restore energy (F019). UseEnergyItem: apply = FALSE only checks it would do something.
+u32 BattleLab_EnergyItemPercent(u32 item);
+u32 BattleLab_CampaignMoveCost(u32 move, u32 maxEnergy);   // energy cost shown outside battle
+bool32 BattleLab_EnergyItemsActive(void);
+bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool32 apply);
+bool32 BattleLab_TalentMoves(void);
+bool32 BattleLab_TallHealthboxes(void);               // Dual bars, singles: energy bar inside a taller healthbox
+bool32 BattleLab_EndTurnSkips(u32 state);              // F018: no new timeline beat, skip this end-of-turn step
+bool32 BattleLab_TimelineBeat(void);
+bool32 BattleLab_SatOutLastRound(u32 battler);       // F018: timeline round where this battler did not act
+u32 BattleLab_PredictOrder(u8 *battlers, u32 count);   // F018: who acts next (timeline battles)
+void BattleLab_DrawTimelineStrip(void);                 // F018: "Next: A > B > ..." at the top of the action menu                   // F015: a Lab battle whose rules use talent-tree moves
 bool32 BattleLab_StaminaMode(void);                   // F017: a Lab battle with energy (Stamina or Dual)
 bool32 BattleLab_DualMode(void);                      // ... with separate health and energy bars
 bool32 BattleLab_DrawEnergyBar(u32 battler, u32 healthboxSpriteId);   // Dual: the player's EXP bar shows energy
@@ -123,6 +144,28 @@ bool32 BattleLab_IsExhausted(u32 battler);
 u32 BattleLab_ExhaustedSpeed(u32 battler, u32 speed);
 bool32 BattleLab_ExhaustionLocksMove(u32 battler, u32 move);
 bool32 BattleLab_TimelineSkips(u32 battler);           // timeline: this battler sits the round out
+// F020 queue (D028): SELECT in the move menu queues a follow-up move.
+struct AscQueueCheck
+{
+    bool8 samePokemon, moveUsable, exhausted, selfTarget, targetAlive, sameTarget, confusedBefore, confusedNow;
+    u16 hpBefore, hpNow, maxHp;
+    u32 statusBefore, statusNow;
+};
+bool32 BattleLab_QueueStillValid(const struct AscQueueCheck *c);
+// F021: the AI's Boost decision (pure rule, tested) and its hook.
+struct AscAiBoostCheck
+{
+    bool8 damaging;
+    bool8 powerScales;   // FALSE for fixed-damage moves (Seismic Toss, Super Fang...), which Power Boost cannot change
+    u32 energy, maxEnergy, cost, damage, targetHp, nextAct, nextActSpeed, targetNextAct;
+};
+u32 BattleLab_AiBoostChoice(const struct AscAiBoostCheck *c);   // enum LabBoost
+void BattleLab_AiChooseBoost(u32 battler);
+bool32 BattleLab_QueueToggle(u32 battler, u32 slot);
+bool32 BattleLab_QueuedSlot(u32 battler, u32 slot);
+void BattleLab_QueueArm(u32 battler);
+bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *target);
+void BattleLab_ClearQueue(u32 battler);
 s32 BattleLab_ScaleDamage(s32 damage);                 // Rules "Damage" scale in stamina battles
 void BattleLab_ScaleStartingEnergy(void);              // Rules "Energy" scale, applied to both parties
 u32 BattleLab_BoostedCost(u32 battler, u32 move);      // Boost (R): energy cost with the chosen boost
@@ -150,6 +193,12 @@ static inline bool32 BattleLab_IsExhausted(u32 battler) { return FALSE; }
 static inline u32 BattleLab_ExhaustedSpeed(u32 battler, u32 speed) { return speed; }
 static inline bool32 BattleLab_ExhaustionLocksMove(u32 battler, u32 move) { return FALSE; }
 static inline bool32 BattleLab_TimelineSkips(u32 battler) { return FALSE; }
+static inline bool32 BattleLab_QueueToggle(u32 battler, u32 slot) { return FALSE; }
+static inline bool32 BattleLab_QueuedSlot(u32 battler, u32 slot) { return FALSE; }
+static inline void BattleLab_QueueArm(u32 battler) {}
+static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *target) { return FALSE; }
+static inline void BattleLab_ClearQueue(u32 battler) {}
+static inline void BattleLab_AiChooseBoost(u32 battler) {}
 static inline s32 BattleLab_ScaleDamage(s32 damage) { return damage; }
 static inline u32 BattleLab_BoostPower(u32 battler, u32 power) { return power; }
 static inline void BattleLab_CycleBoost(u32 battler) {}
@@ -162,6 +211,23 @@ static inline const u8 *BattleLab_UsedMoveText(u32 attacker, const u8 *defaultTe
 static inline void BattleLab_AiTimerStart(void) {}
 static inline void BattleLab_AiTimerStop(u32 battler) {}
 static inline bool32 BattleLab_IsLabBattle(void) { return FALSE; }
+static inline void BattleLab_CampaignBattleInit(void) {}
+static inline void BattleLab_CampaignBattleStart(void) {}
+static inline bool32 BattleLab_CampaignBattle(void) { return FALSE; }
+static inline void BattleLab_OnBattleScreenReshown(void) {}
+static inline void BattleLab_OnPlayerStep(void) {}
+static inline void BattleLab_RestoreAllEnergy(struct Pokemon *mon) {}
+static inline u32 BattleLab_EnergyItemPercent(u32 item) { return 0; }
+static inline u32 BattleLab_CampaignMoveCost(u32 move, u32 maxEnergy) { return 0; }
+static inline bool32 BattleLab_EnergyItemsActive(void) { return FALSE; }
+static inline bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool32 apply) { return FALSE; }
+static inline bool32 BattleLab_TalentMoves(void) { return FALSE; }
+static inline bool32 BattleLab_TallHealthboxes(void) { return FALSE; }
+static inline bool32 BattleLab_EndTurnSkips(u32 state) { return FALSE; }
+static inline bool32 BattleLab_TimelineBeat(void) { return FALSE; }
+static inline bool32 BattleLab_SatOutLastRound(u32 battler) { return FALSE; }
+static inline u32 BattleLab_PredictOrder(u8 *battlers, u32 count) { return 0; }
+static inline void BattleLab_DrawTimelineStrip(void) {}
 static inline bool32 BattleLab_ShouldAutoOpen(void) { return FALSE; }
 static inline void BattleLab_LogTurnEnd(void) {}
 static inline void BattleLab_LogBattleEnd(void) {}
@@ -205,5 +271,10 @@ bool32 BattleLab_RequestEnd(bool32 restart);   // from the in-battle debug menu;
 u32 BattleLab_ResultFromOutcome(u32 outcome, bool32 quit, bool32 restart);
 const u8 *BattleLab_ResultName(u32 result);
 u32 BattleLab_TurnsPlayed(u32 battleTurnCounter);
+
+#if TESTING
+extern bool8 gAscensionCombatTestOverride;
+void BattleLab_ResetForTest(void);
+#endif
 
 #endif // GUARD_BATTLE_LAB_H

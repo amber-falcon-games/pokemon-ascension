@@ -2,6 +2,23 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
+## Unreleased — combat overhaul (in progress)
+**For players:** nothing yet. The overhaul is built in dev builds only (`ASCENSION_MOVE_LIST` and the stamina rules are off in release) until the owner's combined playtest (D026).
+
+**For development (dev builds):**
+- **Energy and dual bars** (F017, D023–D025): separate health and energy bars, energy costs, Exhausted, Boost, timeline turn order and bench regeneration, tried in the Battle Lab.
+- **Up to 8 moves in battle** (F014): a grouped move menu (attacks, then support), four moves to a page.
+- **Talent trees** (F015, D027): every Pokémon's battle moves come from a generated, editable tree (`data/ascension/talent_trees.json`).
+  - Level-up growth: "Mudkip's Water Gun grew into Water Pulse!"
+  - Branch points ask which move to grow into.
+  - TMs jump a branch ahead, are refused once a Pokémon has grown past the move, or start a new talent path on a global chain. With a full list, the player picks the move it replaces.
+  - Evolving keeps every branch, choice and TM jump.
+- **Move info and battle Pokédex** (F016): L twice in the move menu shows the talent page. L in the action menu opens a panel on the opponent: types and moves seen, plus weaknesses, abilities and stats once caught.
+- **Initiative timeline** (F018): end-of-turn effects tick once per beat, a recharge waits for the battler's own action, and a "Next:" strip shows the next four actors. Dual-bars singles draw energy inside the healthbox like HP.
+- **Energy in the campaign** (F019): with `ASCENSION_COMBAT` (dev builds), energy replaces PP in campaign battles. It is kept between battles, recovers while walking and fully at Pokémon Centers, and Ethers and Elixirs restore it.
+- **Queue a follow-up** (F020, D028): SELECT in the move menu queues the next action. It cancels itself if the target leaves, your Pokémon is Exhausted, takes a big hit or gets a status; B clears it.
+- **Opponents use Boost** (F021): the AI boosts for a knock-out or to act before its target, and keeps an energy reserve.
+
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation
 **For players:** no gameplay changes. The 0.2.0 patch plays exactly like 0.1.0. Everything below is in dev builds only: release builds contain none of the Lab or checkpoint code, and its few small hooks into the battle engine compile to nothing (checked by the nightly CI build).
 

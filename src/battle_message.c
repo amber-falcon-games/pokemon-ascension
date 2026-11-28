@@ -618,6 +618,10 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
 #if ASCENSION_BATTLE_LAB
     // Text is built at run time (BattleLab_PendingMessageText); this sample keeps the string tests honest.
     [STRINGID_LABMESSAGE]                           = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s stamina\nwas sapped by the blow!\p"),
+    [STRINGID_ASCTALENTGREW]                        = COMPOUND_STRING("{B_BUFF1}'s {B_BUFF3} grew into {B_BUFF2}!{WAIT_SE}\p"),
+    [STRINGID_ASCTALENTBRANCHES]                    = COMPOUND_STRING("{B_BUFF1}'s talent can grow in more than one way!\p"),
+    [STRINGID_ASCTALENTTAKEOPTION]                  = COMPOUND_STRING("Grow into {B_BUFF2}?"),
+    [STRINGID_ASCITEMRESTOREDENERGY]                = COMPOUND_STRING("{B_BUFF1}'s energy was restored!"),
     [STRINGID_TOOEXHAUSTEDTOUSE]                    = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} is too exhausted to use {B_CURRENT_MOVE}!\p"),
 #endif
     [STRINGID_GRAVITYPREVENTSUSAGE]                 = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} can't use {B_CURRENT_MOVE} because of gravity!\p"),
@@ -1864,6 +1868,32 @@ static const struct BattleWindowText sTextOnWindowsInfo_Normal[] =
         .color.background = 14,
         .color.accent = 14,
         .color.shadow = 15,
+    },
+    [B_WIN_ASC_TIMELINE] = {   // Pokémon Ascension F018: turn-order strip
+        .fillValue = PIXEL_FILL(0xE),
+        .fontId = FONT_SMALL_NARROW,
+        .x = 2,
+        .y = 1,
+        .letterSpacing = 0,
+        .lineSpacing = 0,
+        .speed = 0,
+        .color.foreground = TEXT_DYNAMIC_COLOR_4,
+        .color.background = TEXT_DYNAMIC_COLOR_5,
+        .color.accent = TEXT_DYNAMIC_COLOR_5,
+        .color.shadow = TEXT_DYNAMIC_COLOR_6,
+    },
+    [B_WIN_ASC_DEX] = {   // Pokémon Ascension F016: as B_WIN_MOVE_DESCRIPTION
+        .fillValue = PIXEL_FILL(0xE),
+        .fontId = FONT_NARROW,
+        .x = 0,
+        .y = 1,
+        .letterSpacing = 0,
+        .lineSpacing = 0,
+        .speed = 0,
+        .color.foreground = TEXT_DYNAMIC_COLOR_4,
+        .color.background = TEXT_DYNAMIC_COLOR_5,
+        .color.accent = TEXT_DYNAMIC_COLOR_5,
+        .color.shadow = TEXT_DYNAMIC_COLOR_6,
     },
 };
 
