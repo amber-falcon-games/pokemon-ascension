@@ -156,6 +156,7 @@ bool32 BattleLab_QueueStillValid(const struct AscQueueCheck *c);
 struct AscAiBoostCheck
 {
     bool8 damaging;
+    bool8 powerScales;   // FALSE for fixed-damage moves (Seismic Toss, Super Fang...), which Power Boost cannot change
     u32 energy, maxEnergy, cost, damage, targetHp, nextAct, nextActSpeed, targetNextAct;
 };
 u32 BattleLab_AiBoostChoice(const struct AscAiBoostCheck *c);   // enum LabBoost

@@ -5,7 +5,7 @@
 // Pokémon Ascension F021: the AI's Boost rule.
 static struct AscAiBoostCheck Base(void)
 {
-    struct AscAiBoostCheck c = {.damaging = TRUE, .energy = 200, .maxEnergy = 200, .cost = 20,
+    struct AscAiBoostCheck c = {.damaging = TRUE, .powerScales = TRUE, .energy = 200, .maxEnergy = 200, .cost = 20,
                                 .damage = 50, .targetHp = 100, .nextAct = 2000, .nextActSpeed = 1600, .targetNextAct = 1500};
     return c;
 }
@@ -29,4 +29,14 @@ TEST("AI Boost (F021): Speed when it lets the AI act before its target, and keep
     EXPECT_EQ(BattleLab_AiBoostChoice(&c), LAB_BOOST_NONE);
     c = Base(); c.damaging = FALSE; c.nextActSpeed = 1400;
     EXPECT_EQ(BattleLab_AiBoostChoice(&c), LAB_BOOST_NONE);   // status moves are not boosted
+}
+
+TEST("AI Boost (F021): fixed-damage moves never take Power, but may still take Speed")
+{
+    struct AscAiBoostCheck c = Base();
+    c.powerScales = FALSE;
+    c.damage = 80;                      // Seismic Toss: x1.3 would look like a knockout, but power does nothing
+    EXPECT_EQ(BattleLab_AiBoostChoice(&c), LAB_BOOST_NONE);
+    c.nextActSpeed = 1400;
+    EXPECT_EQ(BattleLab_AiBoostChoice(&c), LAB_BOOST_SPEED);
 }

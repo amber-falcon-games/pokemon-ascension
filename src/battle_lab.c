@@ -1482,11 +1482,34 @@ u32 BattleLab_AiBoostChoice(const struct AscAiBoostCheck *c)
 {
     if (!c->damaging || c->energy < c->cost * 3 / 2 + c->maxEnergy / 2)
         return LAB_BOOST_NONE;
-    if (c->damage < c->targetHp && c->damage * 13 / 10 >= c->targetHp)
+    if (c->powerScales && c->damage < c->targetHp && c->damage * 13 / 10 >= c->targetHp)
         return LAB_BOOST_POWER;
     if (c->nextAct > c->targetNextAct && c->nextActSpeed <= c->targetNextAct)
         return LAB_BOOST_SPEED;
     return LAB_BOOST_NONE;
+}
+
+// Moves whose damage ignores base power, so Power Boost does nothing. Mirrors the effects handled by
+// DoFixedDamageMoveCalc (battle_util.c), which can't be called here: Psywave would use up a random number.
+static bool32 LabMoveDamageScalesWithPower(u32 move)
+{
+    switch (GetMoveEffect(move))
+    {
+    case EFFECT_LEVEL_DAMAGE:
+    case EFFECT_PSYWAVE:
+    case EFFECT_FIXED_HP_DAMAGE:
+    case EFFECT_FIXED_PERCENT_DAMAGE:
+    case EFFECT_FINAL_GAMBIT:
+    case EFFECT_REFLECT_DAMAGE:
+    case EFFECT_ENDEAVOR:
+    case EFFECT_OHKO:
+    case EFFECT_BIDE:
+        return FALSE;
+    case EFFECT_BEAT_UP:
+        return GetConfig(B_BEAT_UP) >= GEN_5;
+    default:
+        return TRUE;
+    }
 }
 
 // Called once an AI battler's move is chosen (battle_main.c).
@@ -1501,6 +1524,7 @@ void BattleLab_AiChooseBoost(u32 battler)
     sLabBoost[battler] = LAB_BOOST_NONE;
     step = LabActionDelay(battler, LabMoveWeight(move));
     c.damaging = GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+    c.powerScales = LabMoveDamageScalesWithPower(move);
     c.energy = *LabEnergyPtr(battler);
     c.maxEnergy = LabEnergyMax(battler);
     c.cost = BattleLab_BoostedCost(battler, move);
