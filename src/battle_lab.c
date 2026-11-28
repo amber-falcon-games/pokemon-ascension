@@ -1614,6 +1614,7 @@ struct LabTrap { u16 move; u8 trigger; u8 position; bool8 active; u32 fireAt; };
 static EWRAM_DATA struct LabTrap sLabTrap[NUM_BATTLE_SIDES] = {0};
 static EWRAM_DATA u8 sLabReactNext = 0;   // battlers whose next action is a counter or sprung trap
 static EWRAM_DATA u8 sLabReacting = 0;    // ... and whose current action is one: it never sets off a guard counter or a trap
+static EWRAM_DATA u8 sLabSpringNext = 0;  // battlers whose next action is a sprung trap
 static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a sprung trap (already paid for)
 static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"
 static const u8 sText_LabSprings[] = _("{B_ATK_NAME_WITH_PREFIX} springs\na trap: {B_BUFF3}!");
@@ -2386,6 +2387,12 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
         if (action == B_ACTION_USE_MOVE)
             sLabReacting |= 1u << battler;
     }
+    if (sLabSpringNext & (1u << battler))   // the sprung trap taken at action selection is this action
+    {
+        sLabSpringNext &= ~(1u << battler);
+        if (action == B_ACTION_USE_MOVE)
+            sLabSpringing |= 1u << battler;
+    }
 }
 
 // The start of each action (the "X used Y!" step). TRUE = this action sets a guard instead.
@@ -2397,11 +2404,13 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     for (b = 0; b < MAX_BATTLERS_COUNT; b++)
         sLabGuardHit[b].active = FALSE;   // a guard's cut lasts for the one attack it caught
     sLabGuard[battler].active = FALSE;    // and the guard itself until the battler acts again
-    LabTrapOnMoveUsed(battler, gCurrentMove);
-    if (LabBoostIsTrap(sLabBoost[battler]) && !(sLabReacting & (1u << battler)))
-        return LabTrapLay(battler);
+    if (LabBoostIsTrap(sLabBoost[battler]) && !(sLabReacting & (1u << battler)) && LabTrapLay(battler))
+        return TRUE;   // only laid: the move isn't used, so it neither disarms nor sets off a status trap
     if (sLabBoost[battler] != LAB_BOOST_GUARD || GetMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS)
+    {
+        LabTrapOnMoveUsed(battler, gCurrentMove);   // the move is used (a light move laid as a trap too)
         return FALSE;
+    }
     sLabGuard[battler].move = gCurrentMove;
     sLabGuard[battler].partyIndex = gBattlerPartyIndexes[battler];
     sLabGuard[battler].active = TRUE;
@@ -2561,7 +2570,7 @@ static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target)
     sLabReactNext |= 1u << battler;
     if (c->trap)
     {
-        sLabSpringing |= 1u << battler;
+        sLabSpringNext |= 1u << battler;
         sLabSpringText |= 1u << battler;
     }
     else
@@ -3880,6 +3889,7 @@ static void LabResetBattleState(void)
     memset(sLabTrap, 0, sizeof(sLabTrap));
     sLabReactNext = 0;
     sLabReacting = 0;
+    sLabSpringNext = 0;
     sLabSpringing = 0;
     sLabSpringText = 0;
     sLabCountering = 0;

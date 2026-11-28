@@ -73,7 +73,7 @@ Revert the branch.
 - **Tests:** `test/ascension/trap.c` 2/2 pass (light moves; the AI's laying rule).
 - **Headless LAB-005, battle log:**
   - **TrSt:** Ice Shard is used now and laid, costing 12 (8 × 1.5). Alakazam only used Shadow Ball, so the status trap correctly stayed armed.
-  - **TrHit:** after Alakazam's Shadow Ball, "Weavile springs a trap: Ice Shard!" fires without the menu and pays nothing. The menu then returns.
+  - **TrHit:** after Alakazam's Shadow Ball, "Weavile springs a trap: Ice Shard!" fires without the menu and pays nothing (no energy line for it in the log after the review fix). The menu then returns.
   - **TrTm:** laid at clock 0, it sprang when the clock passed 2,000 (two beats).
 - **Throwaway check** (Forretress with Rapid Spin vs the AI's Weavile):
   - The AI laid attack traps alongside Ice Shard and Quick Attack.
