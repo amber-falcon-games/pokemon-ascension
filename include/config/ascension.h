@@ -26,6 +26,13 @@
 #define ASCENSION_COMBAT        DISABLED_ON_RELEASE
 #endif
 
+// Battle pacing (F026, D034): one damage dial for every campaign battle (wild, trainer and boss
+// alike), so Pokémon have more health relative to attack power and ordinary hits rarely knock
+// out. Index into the Lab's Damage rule: 0 = 100%, 1 = 75%, 2 = 50%, 3 = 33%. Raise the index if
+// playtests show battles still end too fast; over-levelled attackers and deliberate setups can
+// still knock out in one hit (D034).
+#define ASCENSION_DAMAGE_SCALE  2
+
 // The contest data the overhaul reuses (F015 talent data, F019 energy) is not shown as ribbons.
 #define ASCENSION_CONTEST_FIELDS_REUSED (ASCENSION_MOVE_LIST || ASCENSION_COMBAT)
 
