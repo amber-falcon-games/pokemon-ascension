@@ -1,0 +1,13 @@
+{
+  "id": "LAB-004",
+  "name": "Reactive switch",
+  "rules": { "format": "trainer_single", "combat": "dual", "energy": 1, "damage": 50, "cost": 100, "ai": "smart", "seed": 404 },
+  "player": [
+    { "species": "SNORLAX", "level": 50, "moves": ["BODY_SLAM", "CRUNCH", "REST", "CURSE"] },
+    { "species": "GYARADOS", "level": 50, "moves": ["WATERFALL", "CRUNCH", "ICE_FANG", "DRAGON_DANCE"], "ability": 1 },
+    { "species": "SCIZOR", "level": 50, "moves": ["U_TURN", "BULLET_PUNCH", "IRON_HEAD", "SWORDS_DANCE"] }
+  ],
+  "opponent": [
+    { "species": "MACHAMP", "level": 50, "moves": ["CROSS_CHOP", "KNOCK_OFF", "ROCK_SLIDE", "BULK_UP"] }
+  ]
+}

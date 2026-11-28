@@ -83,3 +83,43 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Which moves: rule-based.** Any damaging move can guard; how well follows simple rules, not a hand-made list.
   3. **Effect: cuts damage, and in some cases offers a counter.** The counter is offered as a prompt.
   4. **Cost: energy only if the guard fires.** Setting it uses your turn.
+- D031 (2026-11-28): F023 traps and delayed actions (owner answers).
+  1. **Laying a trap is your action**, chosen like Guard (R cycles on to Trap). The owner adds that traps should be **laid secretly**, maybe **alongside another move** (the foe isn't told a trap is down).
+  2. **Triggers:** all four are allowed. The foe switches in; the foe attacks; the foe uses a status or healing move; or a time on the timeline (a delayed action, like Future Sight).
+  3. **Cost: energy when laid**, so a trap that never fires is wasted energy.
+  4. **Limits: one active trap per side for now.** It stays until it triggers; switching or time doesn't clear it. Trap stacking may be a future strategy.
+  5. **Counterplay:** the owner notes "Pokémon probably should have a defense or counter to traps". The owner chose **all four** options in the F023 spec:
+     - disarm moves (Rapid Spin, Defog, Court Change, Tidy Up)
+     - sensing abilities
+     - Guard halves a sprung trap
+     - the timeline tell
+     Later, some moves may also get special effects against traps, "such as breaking through an offensive trap".
+  6. **Alongside another move: light moves only.** A move of power 60 or less is used now and laid as the trap, at +50% cost. Heavier moves can only be laid.
+- D032 (2026-11-28): F024 tactical switching (owner answers).
+  1. **Switch-in readiness, not an automatic intercept.** "The game already supports swapping out a Pokémon to take a hit. I want this to allow more than that." When you switch, you choose what the incoming Pokémon enters with:
+     - just switching
+     - a **guard** with one of its moves (F022 rules)
+     - a **counter ready** with one of its moves
+  2. **Counter ready fires automatically.** If the newcomer is hit by an opposing damaging move before its next turn, the chosen move becomes its next action, first on the timeline, with no prompt.
+  3. **Switch-in abilities still trigger** (e.g. Intimidate lowers the attacker's power before the hit).
+  4. **The switch costs time as now, plus energy:** the **outgoing** Pokémon pays 10% of its max energy, "like a retreat cost in the TCG". This is the anti-spam rule. A guard or counter pays its move's energy only when it fires.
+  5. **Pivots are free.** After U-turn, Volt Switch or Flip Turn, the incoming Pokémon joins at once: no half-step delay and no retreat cost.
+  6. **No announcement on switch-in** (owner, after reading the spec): "it should happen quickly anyway". Instead, a follow-on message when it pays off, e.g. "Aggron defended against the attack!".
+- D033 (2026-11-28): F025 elemental rules, the Wet slice (owner answers).
+  1. **Becoming Wet:**
+     - being hit by a damaging Water move
+     - rain: every Pokémon on the field is Wet while it rains
+     - Water status moves (Soak, Aqua Ring, Water Sport and the like)
+     Water-types are not permanently Wet.
+  2. **Wet and Electric:** a Wet Ground-type loses its Electric immunity and takes neutral damage. Any other Wet Pokémon takes Electric damage ×1.5.
+  3. **Duration:** 2 beats on the timeline, or until dried early: a Fire move hits it, the sun comes out, or it switches out. Rain keeps it Wet while the rain lasts.
+  4. **Scope:** a data-driven rule table (condition, how it is applied, what it changes, how long, what clears it). Only Wet is shipped now; later rules are data, not code.
+  5. **Showing it** (owner, after the spec): "Use a blue tint for a wet Pokémon. Or if you can show an animated drip, that would be better." Built as an animated drip: two blue droplets fall past a Wet Pokémon.
+- D034 (2026-11-28): F026 battle pacing and anti-sweep (owner answers).
+  1. **No one-hit-KO rule.** Survivability comes from "actual attacks and health scaling": Pokémon have higher health relative to attack power. Guards, switch-ins and counters raise it further. If testing shows it isn't enough, scale the values more.
+     - Over-levelled attackers (a Lv 100 Charizard's Overheat on a Lv 1 Caterpie) and deliberate setups (moves, status, traps) can still one-shot. "It just takes more effort and greatly reduces the chance for someone to simply sweep a full team with one move."
+  2. **No extra anti-sweep rule. No level-gap softening.**
+  3. **No pacing scales by battle type.** Wild battles end up quicker naturally: same or lower levels, a less smart AI. A strong player can train in areas with stronger wild Pokémon and level faster.
+  - Built as one damage dial for every campaign battle: `ASCENSION_DAMAGE_SCALE`, 50%. This replaces wild 75% and trainers 50%.
+- D035 (2026-11-28): **0.5.0 merges to main before the playtest.** Owner: "Let me know when 0.5.0 work is done and merged to main. I'll do a play test then. We'll cover off any tweaks before I run the release."
+  - The reactive-combat stack (F022–F026) merges to `main` once review and CI pass. The owner then playtests, tweaks follow on `main`, and the owner runs the release.
