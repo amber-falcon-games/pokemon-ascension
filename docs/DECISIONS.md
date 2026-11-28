@@ -83,3 +83,9 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Which moves: rule-based.** Any damaging move can guard; how well follows simple rules, not a hand-made list.
   3. **Effect: cuts damage, and in some cases offers a counter.** The counter is offered as a prompt.
   4. **Cost: energy only if the guard fires.** Setting it uses your turn.
+- D031 (2026-11-28): F023 traps and delayed actions (owner answers).
+  1. **Laying a trap is your action**, chosen like Guard (R cycles on to Trap). The owner adds that traps should be **laid secretly**, maybe **alongside another move** (the foe isn't told a trap is down).
+  2. **Triggers:** all four are allowed. The foe switches in; the foe attacks; the foe uses a status or healing move; or a time on the timeline (a delayed action, like Future Sight).
+  3. **Cost: energy when laid**, so a trap that never fires is wasted energy.
+  4. **Limits: one active trap per side for now.** It stays until it triggers; switching or time doesn't clear it. Trap stacking may be a future strategy.
+  5. **Counterplay:** the owner notes "Pokémon probably should have a defense or counter to traps". The F023 spec proposes options for the owner to choose.
