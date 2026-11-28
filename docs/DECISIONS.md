@@ -105,3 +105,12 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   4. **The switch costs time as now, plus energy:** the **outgoing** Pokémon pays 10% of its max energy, "like a retreat cost in the TCG". This is the anti-spam rule. A guard or counter pays its move's energy only when it fires.
   5. **Pivots are free.** After U-turn, Volt Switch or Flip Turn, the incoming Pokémon joins at once: no half-step delay and no retreat cost.
   6. **No announcement on switch-in** (owner, after reading the spec): "it should happen quickly anyway". Instead, a follow-on message when it pays off, e.g. "Aggron defended against the attack!".
+- D033 (2026-11-28): F025 elemental rules, the Wet slice (owner answers).
+  1. **Becoming Wet:**
+     - being hit by a damaging Water move
+     - rain: every Pokémon on the field is Wet while it rains
+     - Water status moves (Soak, Aqua Ring, Water Sport and the like)
+     Water-types are not permanently Wet.
+  2. **Wet and Electric:** a Wet Ground-type loses its Electric immunity and takes neutral damage. Any other Wet Pokémon takes Electric damage ×1.5.
+  3. **Duration:** 2 beats on the timeline, or until dried early: a Fire move hits it, the sun comes out, or it switches out. Rain keeps it Wet while the rain lasts.
+  4. **Scope:** a data-driven rule table (condition, how it is applied, what it changes, how long, what clears it). Only Wet is shipped now; later rules are data, not code.
