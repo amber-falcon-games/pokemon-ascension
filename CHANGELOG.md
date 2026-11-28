@@ -19,6 +19,7 @@
 - **Queue a follow-up** (F020, D028): SELECT in the move menu queues the next action. It cancels itself if the target leaves, your Pokémon is Exhausted, takes a big hit or gets a status; B clears it.
 - **Opponents use Boost** (F021): the AI boosts for a knock-out or to act before its target, and keeps an energy reserve.
 - **Guard and counter** (F022, D030): R cycles on to Guard. Your Pokémon braces with a move instead of attacking, cutting the next matching hit by its power and type. A full block offers a counter. Opponents guard and counter too.
+- **Traps and delayed actions** (F023, D031): R cycles on past Guard to four secret traps. They trigger on a switch-in, an attack, a status move, or after two beats. One per side; energy is paid when laid; light moves are also used at once. Counterplay: Rapid Spin, Defog, Court Change and Tidy Up disarm; Forewarn, Anticipation, Frisk and Keen Eye sense; a guard halves a sprung trap.
 - Fix (dev): Dual-bars Pokémon at full health no longer show "stamina was sapped" without being hit.
 
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation

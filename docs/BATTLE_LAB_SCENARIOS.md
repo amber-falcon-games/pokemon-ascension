@@ -8,7 +8,7 @@ LAB-001 is built in (`src/data/battle_lab_trainers.party`). Every other scenario
 | LAB-002 | Dry/wet Onix conductivity | — | — | — | F025 | — | Planned |
 | LAB-003 | Defensive Iron Tail | Aggron Lv50 (Iron Tail, Earthquake, Protect, Rock Slide) | Golem Lv50 (Rock Slide, Rock Blast, Earthquake, Defense Curl), random AI | Trainer single, Dual bars | F022 | Guard with Iron Tail (R to Grd): Rock moves are knocked aside and offer a counter; Earthquake is only blunted | Active (`lab/scenarios/LAB-003.json`) |
 | LAB-004 | Reactive switch | — | — | — | F024 | — | Planned |
-| LAB-005 | Trap trigger | — | — | — | F023 | — | Planned |
+| LAB-005 | Trap trigger | Weavile Lv50 (Ice Shard, Night Slash, Ice Punch, Taunt), Forretress Lv50 (Rapid Spin...) | Alakazam Lv50 (Psychic, Calm Mind, Recover, Shadow Ball), Swampert Lv50; smart AI | Trainer single, Dual bars | F023 | R to TrIn/TrHit/TrSt/TrTm, A on Ice Shard: used now and laid; springs on its trigger as Weavile's free next action | Active (`lab/scenarios/LAB-005.json`) |
 | LAB-006 | Branching move mastery | — | — | — | F027–F028 | — | Planned |
 | LAB-007 | Mid-battle evolution | — | — | — | F029 | — | Planned |
 | LAB-008 | Permanent Mega | — | — | — | F031 | — | Planned |

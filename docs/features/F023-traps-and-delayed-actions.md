@@ -1,5 +1,5 @@
 # F023 — Traps and delayed actions
-Status: SPEC (owner answers D031, complete); ready to build
+Status: BUILT (energy battles, dev builds); awaiting owner playtest
 Dependencies: F022
 Owner decision IDs: D006, D031 (2026-11-28), D030
 Branch / commit: `feature/F023-traps` (stacked on `feature/F022-guard`)
@@ -8,20 +8,21 @@ Branch / commit: `feature/F023-traps` (stacked on `feature/F022-guard`)
 "Conditional reactions/traps are configured by player and triggered by relevant events" (BATTLE_SYSTEM.md). Traps reward reading the opponent: you predict what they will do next and lay something that punishes it.
 
 1. **Laying a trap (D031-1).**
-   - In the move menu, R cycles Cost → Spd+ → Pow+ → All+ → Grd → **Trap**.
-   - A on a move then asks for the trigger: Switch-in / Attack / Status / Timed.
+   - In the move menu, R cycles Cost → Spd+ → Pow+ → All+ → Grd → **TrIn → TrHit → TrSt → TrTm**: one state per trigger (switch-in, attack, status, timed), then A on a move.
+   - The trap states are skipped while your side already has a trap down.
+   - Built this way instead of a trigger prompt after A, to keep the menu to one button. This can change after the playtest.
    - The trap is laid **secretly**:
      - The foe's screen shows only "Aggron is up to something…" (proposed).
      - The opposing AI is not told the trigger.
    - **Alongside another move** (D031-6): a trap laid with a light move (power ≤ 60) also uses that move now, at +50% cost. Heavier moves can only be laid as a trap.
-2. **Triggers (D031-2).** The trap fires the move it was laid with, at the trigger's target:
+2. **Triggers (D031-2).** The trap fires the move it was laid with, at the trigger's target. It does so as the next action, first on the timeline, of a Pokémon on its side that knows the move (the layer's position first). If none on the field knows it, the trap keeps waiting.
    - **Switch-in:** the next opposing Pokémon to come in is hit as it arrives.
    - **Attack:** the next opposing damaging move hits back, after the attack lands. This is unlike Guard, which blocks.
-   - **Status:** the next opposing status or healing move is answered before it takes effect.
+   - **Status:** the next opposing status or healing move is answered straight after it (built after, not before, it takes effect: the engine can't interrupt a move).
    - **Timed:** fires on its own after a set time: 2 beats on the timeline, proposed. This is the "delayed action", aimed at whoever is in the opposing slot then.
 3. **Cost (D031-3).** The move's energy is paid when laid. Firing costs nothing more.
 4. **Limits (D031-4).** One active trap per side. It survives switching and time until it fires. A side can't lay a second while one is down: Trap is greyed out in the menu.
-5. **Messages when it fires:** "Aggron's trap sprang! Iron Tail hit Golem as it came in!"
+5. **Messages:** "Weavile is up to something…" when laid (shown to both sides; it never names the move or trigger). "Weavile springs a trap: Ice Shard!" when it fires.
 
 ## Counterplay (D031-5): all four chosen
 Later, some moves may break through a trap (owner idea, not in F023).
@@ -68,5 +69,15 @@ About 16 bytes EWRAM. No save change.
 ## Rollback
 Revert the branch.
 
-## Evidence and acceptance
-Pending.
+## Evidence and acceptance (2026-11-28)
+- **Tests:** `test/ascension/trap.c` 2/2 pass (light moves; the AI's laying rule).
+- **Headless LAB-005, battle log:**
+  - **TrSt:** Ice Shard is used now and laid, costing 12 (8 × 1.5). Alakazam only used Shadow Ball, so the status trap correctly stayed armed.
+  - **TrHit:** after Alakazam's Shadow Ball, "Weavile springs a trap: Ice Shard!" fires without the menu and pays nothing. The menu then returns.
+  - **TrTm:** laid at clock 0, it sprang when the clock passed 2,000 (two beats).
+- **Throwaway check** (Forretress with Rapid Spin vs the AI's Weavile):
+  - The AI laid attack traps alongside Ice Shard and Quick Attack.
+  - Rapid Spin disarmed them ("cleared away a hidden trap!") before they could spring.
+  - The AI re-lays a trap whenever it can, which may be too eager: tune at the playtest.
+- **Full suite:** `make -j check` exit 0; 5,497 passed, 19 known-failing (upstream). The release build passes.
+- **Not yet seen headless:** the switch-in trigger (the AI rarely switched), the sensing abilities, and a guard softening a sprung trap. These are for the playtest, or a scripted run later.

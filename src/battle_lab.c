@@ -892,6 +892,7 @@ static bool32 LabBattlerOnField(u32 battler)
 
 static void LabEnsureExhaustedTint(void);
 static void LabEnsureEnergyBars(void);
+static void LabTrapsOnPlanRound(void);
 
 static void LabPlanRound(void)
 {
@@ -902,6 +903,8 @@ static void LabPlanRound(void)
     sLabPrevActors = sLabActors;
     sLabActors = 0;
     sLabCharged = 0;
+    if (sLabTimelineStarted)
+        LabTrapsOnPlanRound();   // F023: switch-in and timed traps spring as the next round is planned
     for (battler = 0; battler < gBattlersCount; battler++)
     {
         if (!LabBattlerOnField(battler))
@@ -1060,7 +1063,7 @@ static void LabChargeAction(u32 battler, u32 move)
         return;
     sLabCharged |= 1u << battler;
     sLabNextAct[battler] = sLabNow + LabActionDelay(battler, LabMoveWeight(move))
-                         * ((sLabBoost[battler] & LAB_BOOST_SPEED) ? 6 : 10) / 10;
+                         * ((sLabBoost[battler] == LAB_BOOST_SPEED || sLabBoost[battler] == LAB_BOOST_BOTH) ? 6 : 10) / 10;
 }
 
 // End of round: actors that did not use a move (switch, item, full paralysis...) take a plain
@@ -1350,9 +1353,9 @@ static void LabSyncEnergy(u32 battler)
 // Boost (D023, spike step 4): R on the move menu cycles None > Speed > Power > Both.
 // Speed: +50% cost, the next action comes sooner (delay x0.6). Power: +50% cost, power x1.3.
 // Both: +100% cost. The choice lasts until the end of the round. The AI does not boost yet.
-static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH", " GUARD"};
-static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+"), _("Grd")};   // PP box label in stamina battles
-static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31)};
+static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH", " GUARD", " TRAP-IN", " TRAP-HIT", " TRAP-STATUS", " TRAP-TIMED"};
+static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+"), _("Grd"), _("TrIn"), _("TrHit"), _("TrSt"), _("TrTm")};   // PP box label in stamina battles
+static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24)};
 
 static const u8 sLabEnergyScaleTenths[LAB_ENERGY_COUNT] = {10, 15, 20, 30};
 static const u8 sLabDamageScalePercent[LAB_DAMAGE_COUNT] = {100, 75, 50, 33};
@@ -1434,6 +1437,11 @@ u32 BattleLab_BoostedCost(u32 battler, u32 move)
         return cost * 3 / 2;
     case LAB_BOOST_BOTH:
         return cost * 2;
+    case LAB_BOOST_TRAP_SWITCH:
+    case LAB_BOOST_TRAP_ATTACK:
+    case LAB_BOOST_TRAP_STATUS:
+    case LAB_BOOST_TRAP_TIMED:   // F023: a light move used now and laid as a trap costs +50% (heavier ones: their cost, paid when laid)
+        return BattleLab_TrapIsLight(GetMovePower(move), GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS) ? cost * 3 / 2 : cost;
     default:
         return cost;
     }
@@ -1441,14 +1449,20 @@ u32 BattleLab_BoostedCost(u32 battler, u32 move)
 
 u32 BattleLab_BoostPower(u32 battler, u32 power)
 {
-    if (BattleLab_StaminaMode() && (sLabBoost[battler] & LAB_BOOST_POWER))
+    if (BattleLab_StaminaMode() && (sLabBoost[battler] == LAB_BOOST_POWER || sLabBoost[battler] == LAB_BOOST_BOTH))
         return power * 13 / 10;
     return power;
 }
 
+static bool32 LabSideHasTrap(u32 side);
+
+// R on the move menu. F023: the four trap choices are skipped while your side already has a trap
+// down (one per side, D031).
 void BattleLab_CycleBoost(u32 battler)
 {
-    sLabBoost[battler] = (sLabBoost[battler] + 1) % LAB_BOOST_COUNT;
+    do
+        sLabBoost[battler] = (sLabBoost[battler] + 1) % LAB_BOOST_COUNT;
+    while (sLabBoost[battler] >= LAB_BOOST_TRAP_SWITCH && LabSideHasTrap(GetBattlerSide(battler)));
 }
 
 void BattleLab_ClearBoost(u32 battler)
@@ -1466,8 +1480,8 @@ static const u8 sText_LabAgainBoostPower[] = _("{B_ATK_NAME_WITH_PREFIX} acts ag
 static const u8 sText_LabAgainBoostBoth[] = _("{B_ATK_NAME_WITH_PREFIX} acts again: {B_BUFF3}\nwith Speed and Power boosted!");
 static const u8 sText_LabAgain[] = _("{B_ATK_NAME_WITH_PREFIX} is faster and\nacts again: {B_BUFF3}!");
 static const u8 sText_LabExhaustedUsed[] = _("The exhausted {B_ATK_NAME_WITH_PREFIX}\nslowly used {B_BUFF3}...");
-static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth, NULL};
-static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth, sText_LabAgain};
+static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth, NULL, NULL, NULL, NULL, NULL};
+static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain};
 
 static bool32 LabActsAgain(u32 battler)
 {
@@ -1563,6 +1577,10 @@ void BattleLab_AiChooseBoost(u32 battler)
         if (BattleLab_AiGuardChoice(&g))
             sLabBoost[battler] = LAB_BOOST_GUARD;
     }
+    if (sLabBoost[battler] == LAB_BOOST_NONE   // F023: a hidden attack trap alongside a light move
+     && BattleLab_AiTrapChoice(BattleLab_TrapIsLight(GetMovePower(move), c.damaging), LabSideHasTrap(GetBattlerSide(battler)),
+                               c.energy, LabBaseCost(battler, move), c.maxEnergy))
+        sLabBoost[battler] = LAB_BOOST_TRAP_ATTACK;
     if (sLabBoost[battler] != LAB_BOOST_NONE)
         DebugPrintf("LAB ai: %S boosts%s", GetSpeciesName(gBattleMons[battler].species), sLabBoostLog[sLabBoost[battler]]);
 }
@@ -1589,7 +1607,16 @@ static EWRAM_DATA u8 sLabFromQueue = 0;   // battlers acting from the queue this
 // counter waiting to run as that battler's next action.
 struct LabGuard { u16 move; u8 partyIndex; bool8 active; };
 struct LabGuardHit { u8 attacker; u8 strength; bool8 active; };   // strength: the cut before any crit (per hit)
-struct LabCounter { u8 slot; u8 target; u8 targetParty; u8 partyIndex; bool8 pending; };
+struct LabCounter { u8 slot; u8 target; u8 targetParty; u8 partyIndex; bool8 pending; bool8 trap; };
+// F023 traps (D031): one per side, laid secretly, waiting for its trigger.
+enum { LAB_TRAP_SWITCH, LAB_TRAP_ATTACK, LAB_TRAP_STATUS, LAB_TRAP_TIMED };
+struct LabTrap { u16 move; u8 trigger; u8 position; bool8 active; u32 fireAt; };
+static EWRAM_DATA struct LabTrap sLabTrap[NUM_BATTLE_SIDES] = {0};
+static EWRAM_DATA u8 sLabReactNext = 0;   // battlers whose next action is a counter or sprung trap
+static EWRAM_DATA u8 sLabReacting = 0;    // ... and whose current action is one: it never sets off a guard counter or a trap
+static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a sprung trap (already paid for)
+static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"
+static const u8 sText_LabSprings[] = _("{B_ATK_NAME_WITH_PREFIX} springs\na trap: {B_BUFF3}!");
 static EWRAM_DATA struct LabGuard sLabGuard[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabGuardHit sLabGuardHit[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabCounter sLabCounter[MAX_BATTLERS_COUNT] = {0};
@@ -1722,6 +1749,11 @@ const u8 *BattleLab_UsedMoveText(u32 attacker, const u8 *defaultText)
     u32 boost;
     if (!BattleLab_StaminaMode() || attacker >= MAX_BATTLERS_COUNT)
         return defaultText;
+    if (sLabSpringText & (1u << attacker))
+    {
+        sLabSpringText &= ~(1u << attacker);
+        return sText_LabSprings;
+    }
     if (sLabCountering & (1u << attacker))
     {
         sLabCountering &= ~(1u << attacker);
@@ -1845,6 +1877,8 @@ void BattleLab_PayEnergy(u32 battler, u32 move)
     if (effect == EFFECT_PROTECT || effect == EFFECT_ENDURE || effect == EFFECT_MAT_BLOCK)
         sLabProtectedThisTurn |= 1u << battler;
     LabChargeAction(battler, move);
+    if (sLabSpringing & (1u << battler))   // F023: a sprung trap was paid for when it was laid
+        cost = 0;
     if (cost == 0 || hp <= floor)
         return;
     hp = (hp > cost + floor) ? hp - cost : floor;
@@ -2174,6 +2208,165 @@ static void LabQueueMoveMessage(u32 battler, const u8 *before, u32 move, const u
     LabQueueMessage(battler, text);
 }
 
+// ---------------------------------------------------------------- F023 traps and delayed actions (D031)
+// R cycles on past Guard to four traps: TrIn (an opposing Pokémon switches in), TrHit (an opposing
+// damaging move), TrSt (an opposing status or healing move) and TrTm (on its own, two beats later).
+// A trap is laid secretly ("X is up to something...") with the move chosen; that move's energy is
+// paid when it is laid. A light move (power 60 or less) is also used now, at +50% cost. One trap
+// per side; it waits through switching and time until it springs. Springing makes the trap's move
+// the next action of a Pokémon on its side that knows it (the layer's position first), first on
+// the timeline and already paid for. Counterplay: Rapid Spin, Defog, Court Change and Tidy Up clear
+// the opposing trap; Forewarn, Anticipation, Frisk and Keen Eye sense one being laid; a guard
+// halves a sprung trap; and laying one takes a status step on the timeline.
+
+bool32 BattleLab_TrapIsLight(u32 power, bool32 damaging)
+{
+    return damaging && power > 1 && power <= 60;
+}
+
+// The AI lays an attack trap alongside a light move when its side has none and it keeps half its
+// energy after paying (pure, tested).
+bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy)
+{
+    return light && !sideHasTrap && energy >= cost * 3 / 2 + maxEnergy / 2;
+}
+
+static bool32 LabSideHasTrap(u32 side)
+{
+    return side < NUM_BATTLE_SIDES && sLabTrap[side].active;
+}
+
+static bool32 LabBoostIsTrap(u32 boost)
+{
+    return boost >= LAB_BOOST_TRAP_SWITCH && boost <= LAB_BOOST_TRAP_TIMED;
+}
+
+// The trap of `side` springs at `target`. It waits if no Pokémon on its side knows its move.
+static void LabSpringTrap(u32 side, u32 target, bool32 midAction)
+{
+    struct LabTrap *t = &sLabTrap[side];
+    struct LabCounter *c;
+    u32 b, s, pick = MAX_BATTLERS_COUNT, slot = MAX_BATTLE_MOVES;
+    if (!t->active || target >= gBattlersCount || !IsBattlerAlive(target))
+        return;
+    for (b = 0; b < gBattlersCount; b++)
+    {
+        if (GetBattlerSide(b) != side || !LabBattlerOnField(b))
+            continue;
+        s = LabMoveSlot(b, t->move);
+        if (s >= MAX_BATTLE_MOVES)
+            continue;
+        if (pick == MAX_BATTLERS_COUNT || GetBattlerPosition(b) == t->position)
+        {
+            pick = b;
+            slot = s;
+        }
+    }
+    if (pick == MAX_BATTLERS_COUNT)
+        return;
+    t->active = FALSE;
+    c = &sLabCounter[pick];
+    c->slot = slot;
+    c->target = target;
+    c->targetParty = gBattlerPartyIndexes[target];
+    c->partyIndex = gBattlerPartyIndexes[pick];
+    c->pending = TRUE;
+    c->trap = TRUE;
+    sLabNextAct[pick] = sLabNow;
+    if (midAction)
+        sLabCharged |= 1u << pick;
+    DebugPrintf("LAB trap: %S's %S springs at %S", GetSpeciesName(gBattleMons[pick].species), GetMoveName(t->move),
+                GetSpeciesName(gBattleMons[target].species));
+}
+
+static void LabTrapsOnPlanRound(void)
+{
+    u32 b, side;
+    for (b = 0; b < gBattlersCount; b++)   // an opposing Pokémon came in
+        if (LabBattlerOnField(b) && sLabPartyIndex[b] != gBattlerPartyIndexes[b]
+         && sLabTrap[GetBattlerSide(b) ^ 1].active && sLabTrap[GetBattlerSide(b) ^ 1].trigger == LAB_TRAP_SWITCH)
+            LabSpringTrap(GetBattlerSide(b) ^ 1, b, FALSE);
+    for (side = 0; side < NUM_BATTLE_SIDES; side++)   // a timed trap's time came
+    {
+        if (!sLabTrap[side].active || sLabTrap[side].trigger != LAB_TRAP_TIMED || sLabNow < sLabTrap[side].fireAt)
+            continue;
+        for (b = 0; b < gBattlersCount; b++)
+            if (GetBattlerSide(b) != side && LabBattlerOnField(b))
+            {
+                LabSpringTrap(side, b, FALSE);
+                break;
+            }
+    }
+}
+
+// An opposing damaging move hit `target` (CancelerDamageCalc): an attack trap answers it.
+static void LabTrapOnAttack(u32 attacker, u32 target, u32 move)
+{
+    u32 side = GetBattlerSide(target);
+    if (IsBattlerAlly(attacker, target) || (sLabReacting & (1u << attacker))
+     || !sLabTrap[side].active || sLabTrap[side].trigger != LAB_TRAP_ATTACK)
+        return;
+    LabSpringTrap(side, attacker, TRUE);
+}
+
+// Any move used (the "X used Y!" step): disarming moves clear the opposing trap; a status move
+// sets off an opposing status trap.
+static void LabTrapOnMoveUsed(u32 battler, u32 move)
+{
+    u32 foe = GetBattlerSide(battler) ^ 1, effect = GetMoveEffect(move);
+    if ((sLabReacting & (1u << battler)) || !sLabTrap[foe].active)
+        return;
+    if (effect == EFFECT_RAPID_SPIN || effect == EFFECT_DEFOG || effect == EFFECT_COURT_CHANGE || effect == EFFECT_TIDY_UP)
+    {
+        sLabTrap[foe].active = FALSE;
+        LabQueueMessage(battler, COMPOUND_STRING(" cleared away\na hidden trap!"));
+        DebugPrintf("LAB trap: %S disarms the opposing trap", GetSpeciesName(gBattleMons[battler].species));
+        return;
+    }
+    if (sLabTrap[foe].trigger == LAB_TRAP_STATUS && GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
+        LabSpringTrap(foe, battler, TRUE);
+}
+
+// Laying a trap. TRUE = that is the whole action (a heavy or status move); FALSE = a light move is
+// also used now (or the side already has a trap, so the move is just used).
+static bool32 LabTrapLay(u32 battler)
+{
+    u32 side = GetBattlerSide(battler), move = gCurrentMove, b;
+    bool32 light = BattleLab_TrapIsLight(GetMovePower(move), GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS);
+    if (sLabTrap[side].active)
+        return FALSE;
+    if (!light)
+    {
+        u16 *energy = LabEnergyPtr(battler);
+        u32 cost = LabBaseCost(battler, move), floor = BattleLab_DualMode() ? 0 : 1;
+        LabChargeAction(battler, MOVE_NONE);   // a status step (the timeline tell)
+        if (*energy < cost + floor)
+        {
+            LabQueueMessage(battler, COMPOUND_STRING(" is too\ntired to set a trap!"));
+            return TRUE;
+        }
+        *energy -= cost;
+        LabSyncEnergy(battler);
+    }
+    sLabTrap[side].move = move;
+    sLabTrap[side].trigger = sLabBoost[battler] - LAB_BOOST_TRAP_SWITCH;
+    sLabTrap[side].position = GetBattlerPosition(battler);
+    sLabTrap[side].fireAt = sLabNow + 2 * LAB_TIMELINE_SCALE;
+    sLabTrap[side].active = TRUE;
+    LabQueueMessage(battler, COMPOUND_STRING(" is up to\nsomething..."));
+    for (b = 0; b < gBattlersCount; b++)
+    {
+        u32 ability;
+        if (GetBattlerSide(b) == side || !LabBattlerOnField(b))
+            continue;
+        ability = GetBattlerAbility(b);
+        if (ability == ABILITY_FOREWARN || ability == ABILITY_ANTICIPATION || ability == ABILITY_FRISK || ability == ABILITY_KEEN_EYE)
+            LabQueueMessage(b, COMPOUND_STRING(" senses\na trap!"));
+    }
+    DebugPrintf("LAB trap: %S lays %S%s", GetSpeciesName(gBattleMons[battler].species), GetMoveName(move), sLabBoostLog[sLabBoost[battler]]);
+    return !light;
+}
+
 // Every action a battler takes (a move, even one that sleep or a flinch stops; an item; a switch)
 // ends its previous guard. Called once per action from the turn's action loop (idempotent).
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
@@ -2184,6 +2377,15 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
     sLabActionKey = key;
     if (action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
         sLabGuard[battler].active = FALSE;
+    // A counter or sprung trap taken at action selection is this action.
+    sLabReacting &= ~(1u << battler);
+    sLabSpringing &= ~(1u << battler);
+    if (sLabReactNext & (1u << battler))
+    {
+        sLabReactNext &= ~(1u << battler);
+        if (action == B_ACTION_USE_MOVE)
+            sLabReacting |= 1u << battler;
+    }
 }
 
 // The start of each action (the "X used Y!" step). TRUE = this action sets a guard instead.
@@ -2195,6 +2397,9 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     for (b = 0; b < MAX_BATTLERS_COUNT; b++)
         sLabGuardHit[b].active = FALSE;   // a guard's cut lasts for the one attack it caught
     sLabGuard[battler].active = FALSE;    // and the guard itself until the battler acts again
+    LabTrapOnMoveUsed(battler, gCurrentMove);
+    if (LabBoostIsTrap(sLabBoost[battler]) && !(sLabReacting & (1u << battler)))
+        return LabTrapLay(battler);
     if (sLabBoost[battler] != LAB_BOOST_GUARD || GetMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS)
         return FALSE;
     sLabGuard[battler].move = gCurrentMove;
@@ -2221,6 +2426,18 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
         *damage = (*damage > 0 && r < 100) ? max(1, *damage * (100 - r) / 100) : 0;
         return FALSE;
     }
+    if (sLabSpringing & (1u << attacker))   // F023 (D031): a guard softens a sprung trap (half damage); no counter
+    {
+        if (!g->active || IsBattlerAlly(attacker, target) || g->partyIndex != gBattlerPartyIndexes[target])
+            return FALSE;
+        g->active = FALSE;
+        *damage = *damage > 1 ? *damage / 2 : *damage;
+        LabQueueMessage(target, COMPOUND_STRING("'s guard\nsoftened the trap!"));
+        return TRUE;
+    }
+    if (sLabReacting & (1u << attacker))   // counters are never guarded: reactions don't chain
+        return FALSE;
+    LabTrapOnAttack(attacker, target, move);
     category = GetMoveCategory(move);
     if (!g->active || IsBattlerAlly(attacker, target) || !IsBattlerAlive(target)
      || g->partyIndex != gBattlerPartyIndexes[target]
@@ -2341,7 +2558,16 @@ static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target)
         return FALSE;
     *slot = c->slot;
     *target = c->target;
-    sLabCountering |= 1u << battler;
+    sLabReactNext |= 1u << battler;
+    if (c->trap)
+    {
+        sLabSpringing |= 1u << battler;
+        sLabSpringText |= 1u << battler;
+    }
+    else
+    {
+        sLabCountering |= 1u << battler;
+    }
     return TRUE;
 }
 
@@ -3651,6 +3877,11 @@ static void LabResetBattleState(void)
     memset(sLabCounterOffer, 0, sizeof(sLabCounterOffer));
     sLabCounterOfferBy = 0;
     sLabActionKey = 0;
+    memset(sLabTrap, 0, sizeof(sLabTrap));
+    sLabReactNext = 0;
+    sLabReacting = 0;
+    sLabSpringing = 0;
+    sLabSpringText = 0;
     sLabCountering = 0;
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;

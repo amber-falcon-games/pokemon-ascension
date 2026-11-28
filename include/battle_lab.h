@@ -48,7 +48,13 @@ enum LabCombat { LAB_COMBAT_CLASSIC, LAB_COMBAT_STAMINA, LAB_COMBAT_DUAL, LAB_CO
 enum LabEnergyScale { LAB_ENERGY_X1, LAB_ENERGY_X1_5, LAB_ENERGY_X2, LAB_ENERGY_X3, LAB_ENERGY_COUNT };
 enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_75, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_COUNT };
 enum LabCostScale { LAB_COST_100, LAB_COST_75, LAB_COST_50, LAB_COST_25, LAB_COST_COUNT };
-enum LabBoost { LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH, LAB_BOOST_GUARD, LAB_BOOST_COUNT };   // bit 0 speed, bit 1 power; GUARD (F022) is neither
+enum LabBoost
+{
+    LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH,   // Boost (D023)
+    LAB_BOOST_GUARD,                                                    // F022
+    LAB_BOOST_TRAP_SWITCH, LAB_BOOST_TRAP_ATTACK, LAB_BOOST_TRAP_STATUS, LAB_BOOST_TRAP_TIMED,   // F023 (D031)
+    LAB_BOOST_COUNT
+};
 
 struct LabRules
 {
@@ -173,6 +179,9 @@ struct AscAiGuardCheck
 u32 BattleLab_GuardReduction(u32 guardPower, u32 typeTenths, u32 atkPower, bool32 crit);   // percent 0-100
 bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c);
 bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
+// F023 traps (D031)
+bool32 BattleLab_TrapIsLight(u32 power, bool32 damaging);   // used now as well as laid
+bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
