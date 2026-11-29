@@ -14,5 +14,6 @@ LAB-001 is built in (`src/data/battle_lab_trainers.party`). Every other scenario
 | LAB-008 | Permanent Mega | — | — | — | F031 | — | Planned |
 | LAB-009 | Six-member trainer battle | Swampert, Gardevoir, Salamence, Metagross, Breloom, Manectric (Lv50) | Blaziken, Sceptile, Aggron, Milotic, Flygon, Altaria (Lv50), Smart AI | Single, trainer battle | F008–F011 | Full 6v6 plays to the end; switching and the six-ball display work | Active (`lab/scenarios/LAB-009.json`) |
 | LAB-010 | Over-levelled wild encounter | Marshtomp Lv25, Swellow Lv24 | Wild Tyranitar Lv70 | Wild single | F009–F011 | Wild battle against one far stronger Pokémon; running works | Active (`lab/scenarios/LAB-010.json`) |
+| LAB-016 | Growth and evolution | Mudkip Lv15, Machop Lv27 (talent trees) | 3 Zigzagoon Lv30 at 1% HP, random AI | Trainer single, Dual bars, moves "tree" | F027–F029 | Each action builds a role ("LAB role" in the log); the first knockout levels Mudkip to 16 and it evolves on the spot ("What? Mudkip is evolving!", B stops it), keeping its HP share | Active (`lab/scenarios/LAB-016.json`) |
 
 Automated check: `test/ascension/battle_lab.c` (LAB-001 parties). Scenarios are never marked passed before their mechanics exist.

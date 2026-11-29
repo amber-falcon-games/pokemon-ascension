@@ -2,7 +2,37 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## Unreleased — combat overhaul (in progress)
+## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution
+**For players** (the combat overhaul is on in release builds from this version, D038):
+- **New combat** (since 0.5.0, now on for everyone):
+  - Health and energy bars.
+  - A turn-order timeline.
+  - The battle command menu: ATTACK, GUARD, TRAP, COUNTER and SUPPORT.
+  - Guards, counters, traps, tactical switching and the Wet element.
+  - Softer damage.
+- **Play style shapes every Pokémon** (D039). Its actions build three roles: Assault, Defence and Tactics.
+  - Stats lean toward its role mix. EVs are replaced.
+  - Moves grow with use (mastery), level and role, along three-role talent trees. At a branch point, play style picks the path.
+  - Abilities unlock in the same way, and a Pokémon only has its latest.
+  - Two Charmanders can end up very different.
+- **TALENTS**, next to SUMMARY in the party menu and the PC:
+  - The three role bars.
+  - A grid of the tree by role and tier, with future nodes hidden as "???".
+  - What each node still needs.
+- **Evolution:**
+  - Pokémon evolve mid-battle on the spot when they level up (B stops it).
+  - A clutch knockout on 1 HP, or a role reaching 100, can trigger evolution a few levels early.
+  - Mega Stones are used like evolution stones, at Lv 50+, and Megas are permanent. Where there are two Megas, the role mix picks.
+- **Old saves** convert once on loading: EVs become role affinity.
+
+**Fixes since the 0.5.0 playtest** (D036, D040):
+- Energy bars appear on send-out.
+- Menu rows and the L move info draw cleanly.
+- Wet no longer dries and re-soaks.
+- Traps announce their trigger, and a sprung Sucker Punch works.
+- Soak's drip waits for its animation.
+
+## 0.5.0 (dev milestone, D038)
 **For players:** no gameplay changes (D038). The overhaul stays in dev builds only (`ASCENSION_COMBAT` and `ASCENSION_MOVE_LIST` are off in release) until 0.6.0 brings the full talent tree and progression.
 
 **For development (dev builds):**
