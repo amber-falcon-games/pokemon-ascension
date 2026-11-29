@@ -885,6 +885,10 @@ enum Pocket GetItemPocket(enum Item itemId)
 
 enum ItemType GetItemType(enum Item itemId)
 {
+    // Pokémon Ascension F031: Mega Stones are used on a Pokémon from the party menu, like
+    // evolution stones (their field function is overridden below; PR #34 review).
+    if (ASCENSION_MOVE_LIST && gItemsInfo[SanitizeItemId(itemId)].holdEffect == HOLD_EFFECT_MEGA_STONE)
+        return ITEM_USE_PARTY_MENU;
     return gItemsInfo[SanitizeItemId(itemId)].type;
 }
 

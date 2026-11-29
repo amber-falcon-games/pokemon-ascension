@@ -28,6 +28,7 @@ SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affi
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_TACTICS), 0);
         // F027d: an opponent's affinity comes from its level and base stats, not from its actions.
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), Ascension_OpponentAffinity(SPECIES_SQUIRTLE, 8));
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_MASTERY), 0xFFFFFF);   // opponents: full mastery
     }
 }
 

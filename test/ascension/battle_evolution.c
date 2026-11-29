@@ -19,8 +19,13 @@ WILD_BATTLE_TEST("Battle evolution (F029): Mudkip levels up to 16 and evolves in
         MESSAGE("What? Mudkip is evolving!\n(B: stop)");
         MESSAGE("Mudkip evolved into\nMarshtomp!{WAIT_SE}\p");
     } THEN {
+        u32 i;
+        bool32 mudShot = FALSE;
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
         EXPECT_EQ(gBattleMons[0].species, SPECIES_MARSHTOMP);
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)   // Marshtomp's Mud Shot branch (Lv 16), usable at once
+            mudShot |= (gBattleMons[0].moves[i] == MOVE_MUD_SHOT);
+        EXPECT(mudShot);
     }
 }
 

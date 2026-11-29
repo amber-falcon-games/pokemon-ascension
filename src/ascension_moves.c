@@ -641,11 +641,15 @@ static void GiveOpponentsAffinity(void)
         for (i = 0; i < PARTY_SIZE; i++)
         {
             struct Pokemon *mon = &gParties[side][i];
-            u32 species = GetMonData(mon, MON_DATA_SPECIES), affinity;
+            u32 species = GetMonData(mon, MON_DATA_SPECIES), affinity, mastery;
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
             affinity = Ascension_OpponentAffinity(species, GetMonData(mon, MON_DATA_LEVEL));
             SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+            // Opponents can't earn mastery in your battles: their trees open by level and role
+            // alone (full pips on every branch; PR #34 review).
+            mastery = 0xFFFFFF;
+            SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
             CalculateMonStats(mon);
             Ascension_RefreshMoveCache(mon);
         }

@@ -12745,6 +12745,23 @@ void BS_AscEvolveApply(void)
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
     gBattleMons[battler].ability = GetMonAbility(mon);
     GetMonData(mon, MON_DATA_NICKNAME, gBattleMons[battler].nickname);
+    {
+        // The evolved Pokémon's talent branches give it a new battle move list now (PR #34 review).
+        enum Move moves[MAX_BATTLE_MOVES];
+        u8 pp[MAX_BATTLE_MOVES];
+        u32 i;
+        for (i = 0; i < MAX_MON_MOVES; i++)
+        {
+            moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+            pp[i] = GetMonData(mon, MON_DATA_PP1 + i);
+        }
+        Ascension_FillExtraBattleMoves(mon, moves, pp);
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        {
+            gBattleMons[battler].moves[i] = moves[i];
+            gBattleMons[battler].pp[i] = pp[i];
+        }
+    }
     BattleLab_OnBattlerEvolved(battler, oldMax, newMax);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
