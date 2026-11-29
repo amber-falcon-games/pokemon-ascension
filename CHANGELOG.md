@@ -3,7 +3,7 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## Unreleased — combat overhaul (in progress)
-**For players:** nothing yet. The overhaul is built in dev builds only (`ASCENSION_MOVE_LIST` and the stamina rules are off in release) until the owner's combined playtest (D026).
+**For players:** no gameplay changes (D038). The overhaul stays in dev builds only (`ASCENSION_COMBAT` and `ASCENSION_MOVE_LIST` are off in release) until 0.6.0 brings the full talent tree and progression.
 
 **For development (dev builds):**
 - **Energy and dual bars** (F017, D023–D025): separate health and energy bars, energy costs, Exhausted, Boost, timeline turn order and bench regeneration, tried in the Battle Lab.
