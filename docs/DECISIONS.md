@@ -139,3 +139,8 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
      - The drip stays after fainting.
      - The support page isn't obvious.
      - The AI never laid a trap.
+- D037 (2026-11-29): **A visual talent tree screen** (owner, with reference shots: a game skill tree and the Classic WoW talent grid).
+  1. **Timing:** after 0.5.0. The re-test and release go ahead. The summary's text view (A, then SELECT on the battle moves page) is the stopgap until then.
+  2. **Layout:** a WoW-style grid. Level tiers run down the screen and branches sit side by side in columns, with arrows between nodes. Each node is a move in its type colour. The cursor shows the details, and the grid scrolls vertically when the tree is tall.
+  3. **Future nodes:** locked, showing "???", the unlock level and a lock icon. The branch shape is visible but the move is not.
+  - Scope: part of F028 (branching move evolution interface). Its spec comes first; the order against F027 will be proposed after 0.5.0.

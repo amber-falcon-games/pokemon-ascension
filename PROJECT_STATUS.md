@@ -9,7 +9,7 @@ Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and publ
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: CI runs on each PR. `make check TESTS=test/ascension/checkpoints.c`: 10/10 PASS locally; every checkpoint was screenshot-checked with gbashot; release build has no checkpoint or Lab symbols.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
-Pending owner decisions: none blocking. Going through the move role lists move by move (D036-3) is a later session.
+Pending owner decisions: none blocking. D037: a visual WoW-style talent tree screen comes after 0.5.0 (part of F028). Going through the move role lists move by move (D036-3) is a later session.
 Owner actions: re-test 0.5.0 once the fixes are on main: LAB-002 to LAB-005 plus the campaign (dashboard checklist a017).
 
 ## Session handoff
