@@ -731,6 +731,7 @@ enum StringID
     STRINGID_ASCTALENTBRANCHES,
     STRINGID_ASCTALENTTAKEOPTION,
     STRINGID_ASCITEMRESTOREDENERGY,   // F019: PP items restore energy
+    STRINGID_ASCABILITYGREW,          // F027: a talent ability node unlocked
     STRINGID_COUNT
 };
 

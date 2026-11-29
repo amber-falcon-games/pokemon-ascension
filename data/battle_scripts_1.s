@@ -3128,6 +3128,12 @@ BattleScript_LearnMoveReturn::
 	return
 
 @ Pokémon Ascension F027: growth from affinity or mastery after a battle action, without a level-up.
+BattleScript_AscAbilityGrew::
+	fanfare MUS_LEVEL_UP
+	printstring STRINGID_ASCABILITYGREW
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_AscRoleGrowth::
 	handlelearnnewmove BattleScript_LearnedNewMove, BattleScript_LearnMoveReturn, TRUE
 	goto BattleScript_AskToLearnMove

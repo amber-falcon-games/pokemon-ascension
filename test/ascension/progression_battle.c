@@ -66,3 +66,25 @@ WILD_BATTLE_TEST("Progression (F027): a move unlocked by affinity in battle show
         EXPECT_EQ(Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), ASC_ROLE_ASSAULT), 40);
     }
 }
+
+// Machamp's Steadfast node (Assault, Lv 40) needs Assault 100. At 99, one attack unlocks it, and
+// the new ability is announced after the experience.
+WILD_BATTLE_TEST("Progression (F027): a new ability node is announced")
+{
+    GIVEN {
+        u32 affinity = 99;
+        gAscensionCombatTestOverride = TRUE;
+        gAscensionMoveListTestOverride = TRUE;
+        gAscensionTalentGatesTestOverride = TRUE;
+        PLAYER(SPECIES_MACHAMP) { Level(45); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_AFFINITY, &affinity);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_STRENGTH); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("Machamp's ability\nbecame Steadfast!{WAIT_SE}\p");
+    } THEN {
+        EXPECT_EQ(GetMonAbility(&gParties[B_TRAINER_PLAYER][0]), ABILITY_STEADFAST);
+    }
+}

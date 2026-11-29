@@ -710,6 +710,13 @@ void Ascension_ProgressionBattleEnd(void)
 
 u16 Ascension_TalentAbility(struct Pokemon *mon)
 {
+    struct AscGate gate;
+    Ascension_MonGate(mon, &gate);
+    return Ascension_TalentAbilityAt(mon, &gate);
+}
+
+u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate)
+{
     u32 species, i, affinity, level;
     const struct TalentTree *tree;
     u16 best = ABILITY_NONE;
@@ -718,8 +725,8 @@ u16 Ascension_TalentAbility(struct Pokemon *mon)
         return ABILITY_NONE;
     species = GetMonData(mon, MON_DATA_SPECIES);
     tree = &gTalentTrees[species];
-    affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-    level = GetMonData(mon, MON_DATA_LEVEL);
+    affinity = gate->affinity;
+    level = gate->level;
     for (i = 0; i < tree->abilityCount; i++)
     {
         const struct TalentAbilityNode *node = &tree->abilities[i];

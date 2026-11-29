@@ -69,6 +69,7 @@ u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *g
 // F027 (D039-2): a talent-tree Pokémon's ability is its latest unlocked ability node (by level; the
 // node's role affinity must reach its tier), else its species ability. ABILITY_NONE = no override.
 u16 Ascension_TalentAbility(struct Pokemon *mon);
+u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate);   // as above, under a gate
 // Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
 void Ascension_ProgressionBattleStart(void);
 void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);

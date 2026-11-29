@@ -3833,11 +3833,27 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
     }
     if (sAscGrowLevel > currLvl)
     {
+        // F027: a new ability node is announced once the moves are done.
+        u16 abilityBefore, abilityNow;
+        Ascension_GetGrowthSnapshot(monId, &before);
+        if (!sAscGrowSameLevel)
+            before.level = gBattleResources->beforeLvlUp->level;
+        abilityBefore = Ascension_TalentAbilityAt(mon, &before);
+        abilityNow = Ascension_TalentAbility(mon);
         gBattleResources->beforeLvlUp->level = currLvl;
         sAscGrowSameLevel = FALSE;
         Ascension_TakeGrowthSnapshot(monId);
         Ascension_RefreshMoveCache(mon);
         gBattlescriptCurrInstr = nothingPtr;
+        if (abilityNow != ABILITY_NONE && abilityNow != abilityBefore)
+        {
+            enum BattlerId battler = GetBattlerFromPlayerPartyId(monId);
+            if (battler != MAX_BATTLERS_COUNT)
+                gBattleMons[battler].ability = abilityNow;   // takes effect now
+            PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, 0, monId);
+            PREPARE_ABILITY_BUFFER(gBattleTextBuff2, abilityNow);
+            gBattlescriptCurrInstr = BattleScript_AscAbilityGrew;
+        }
         return TRUE;
     }
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
