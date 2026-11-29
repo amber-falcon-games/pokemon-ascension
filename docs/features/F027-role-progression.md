@@ -129,6 +129,24 @@ At the 0.6.0 playtest (D038). New scenario LAB-016 has a Mudkip near its upgrade
 - **Tests:** `make check TESTS="Progression (F027)"` gives 6/6 pass: caps, leading role, derived EVs, the storage adapter in both modes, the action-to-role mapping, and a battle in which the player gains and the opponent doesn't.
 - **Test-harness note:** with the move library on, `MOVE(player, X)` in battle tests can pick the wrong slot, because battle moves come from the talent tree in tree order. So the role mapping is tested as a function, and a battle test covers only the end-to-end path.
 
+## Evidence (F027b/c, 2026-11-29)
+- **Data** (`talent_trees.py generate`, `roles`, `check`; 1,333 species, 0 errors):
+  - Every branch has a role: 5,679 Assault, 2,284 Tactics, 1,486 Defence.
+  - Lines whose level-up moves lacked a role get a "Defence Path" or "Tactics Path", built from up to 3 of the root species' taught and egg moves, starting at Lv 12+.
+  - Coverage: 1,229 of 1,333 species have all three roles. Before this, Charmander had no Defence branch; it now has Defense Curl, then Protect or Endure.
+  - The second and hidden abilities became 1,595 ability nodes (Lv 25 and 40), with roles from a keyword table.
+- **Runtime:**
+  - A node opens with the level, its branch role's affinity tier, and the branch's mastery pips. Pips are counted per branch: 5 uses of its moves earn a pip; upgrades need 1, 3, 5 and 7 pips.
+  - Branch points take the leading role's option (Mudkip Lv 12: Protect for Defence, Supersonic for Tactics), with no prompt.
+  - Growth that comes from affinity or mastery shows after the experience gain, with no level-up needed. A battle with no experience (fled or lost) settles its branch points silently at the end.
+  - The ability is the latest unlocked ability node, in battle too. Before any node unlocks, it is the species' first ability.
+- **Tests:** `make check TESTS="Progression (F027)"` gives 11/11 pass. Python: 17 passed. Full suite at c22c41ee3b: exit 0, 5,511 passed, 19 known-failing (upstream). Older F015 tests run with the gates off (`gAscensionTalentGatesTestOverride`).
+- **Known gaps (next):**
+  - There is no message when an ability changes.
+  - Uses toward an unfinished pip are dropped at the end of a battle.
+  - Opponents have no affinity (F027d), so they only open nodes up to Lv 15 and keep their first ability.
+  - The role keyword table and the generated paths need hand-tuning.
+
 ## Rollback
 Revert the branch. Behind `ASCENSION_MOVE_LIST`, classic mode keeps real EVs.
 

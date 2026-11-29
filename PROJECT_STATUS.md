@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-29 13:17 UTC (Claude session: 0.6.0 started; D039 owner answers; F027 spec written, building F027a).
+Last updated: 2026-11-29 13:45 UTC (Claude session: F027a–c built on `feature/F027-role-progression`; suite running; F027d next).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: F027 role progression (D039): affinity for Assault / Defence / Tactics from battle actions (stored in the EV bytes), move mastery pips, three-role talent trees with move and ability nodes. Spec `docs/features/F027-role-progression.md`; branch `feature/F027-role-progression`. Increments F027a–d.
 Done: F000–F013, F007b and F017 (spike). Releases: v0.1.0 (c204b79399) and v0.2.0 (3faa92d298, Battle Lab foundation; player build unchanged from 0.1.0).
@@ -19,7 +19,7 @@ Owner actions: 0.6.0 design answers when asked. Playtest when 0.6.0 is ready (it
 - Owner dashboard: https://claude.ai/artifact/TBcNe5AUVsVQBbduRuj2Wv (ArtifactData collections data/ascension/{features,actions,activity,state,shots}). Run `date -u` before writing timestamps. Check whether the owner pressed Done (`status: done`, `done_by: owner`). Set state to idle at the end of a turn.
 - F017 tooling: battle log lines "LAB clock", "LAB energy", "LAB ai" (timer 3, 4389 ticks = 1 frame). Headless comparison ROMs/scripts were scratch only.
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
-- Exact next action: F027a. Storage adapter (EV bytes → affinity + pips), +1 affinity per command-menu action, derived EVs in stat calc, summary role bars.
+- Exact next action: F027d. Opponent affinity (trainers and wild, by level), the ability-change message, and the save migration (old EVs to affinity, clear contest/ribbon fields). Then LAB-016 and headless checks, then F028 (the visual tree screen with role bars).
 - Follow-ups: the summary shows only the first 4 of up to 8 talent moves; Leppa Berry is not an energy item; doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.
