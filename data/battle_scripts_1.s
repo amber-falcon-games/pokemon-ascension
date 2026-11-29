@@ -3130,6 +3130,10 @@ BattleScript_LearnMoveReturn::
 @ Pokémon Ascension F027: growth from affinity or mastery after a battle action, without a level-up.
 @ Pokémon Ascension F029 (D041-1): a level-up evolution happens on the spot. B within about a second
 @ stops it. The evolving Pokémon is gBattleScripting.battler (set by Ascension_TryQueueBattleEvolution).
+@ Pokémon Ascension F030: a contextual trigger (MULTISTRING_CHOOSER = enum AscEvoTrigger) says why.
+BattleScript_AscEvolveTriggered::
+	printfromtable gAscEvoTriggerStringIds
+	waitmessage B_WAIT_TIME_LONG
 BattleScript_AscEvolveInBattle::
 	printstring STRINGID_ASCEVOLVING
 	waitmessage 1

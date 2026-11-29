@@ -79,7 +79,13 @@ void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);
 void Ascension_TakeGrowthSnapshot(u32 partyIndex);
 bool32 Ascension_GrowthPending(u32 partyIndex);   // the gate moved since the snapshot (no level-up needed)
 void Ascension_CountMoveUse(u32 partyIndex, u16 move);
-void Ascension_ProgressionBattleEnd(void);   // settles branch-point choices reached without a growth shown
+void Ascension_ProgressionBattleEnd(void);
+// F030 (D041-3): contextual evolution triggers, tracked per battle for the player's party.
+enum AscEvoTrigger { ASC_TRIGGER_CLUTCH_KO, ASC_TRIGGER_ROLE_MILESTONE, ASC_TRIGGER_COUNT };
+void Ascension_MarkClutch(u32 partyIndex);              // it is on 1 HP after an opposing hit
+bool32 Ascension_HasClutch(u32 partyIndex);
+bool32 Ascension_RoleMilestoneThisBattle(u32 partyIndex);   // a role crossed 100 this battle
+bool32 Ascension_TakeTrigger(u32 partyIndex);           // once per battle: TRUE the first time   // settles branch-point choices reached without a growth shown
 
 struct Pokemon;
 struct BattlePokemon;

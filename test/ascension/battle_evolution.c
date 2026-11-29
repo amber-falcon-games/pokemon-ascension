@@ -23,3 +23,63 @@ WILD_BATTLE_TEST("Battle evolution (F029): Mudkip levels up to 16 and evolves in
         EXPECT_EQ(gBattleMons[0].species, SPECIES_MARSHTOMP);
     }
 }
+
+// F030 (D041-3): a role reaching 100 this battle lets a Pokémon up to 3 levels short of its
+// level evolution evolve now. Mudkip (evolves at 16) is Lv 13 with Assault 99; one attack makes 100.
+WILD_BATTLE_TEST("Battle evolution (F030): a role milestone lets Mudkip evolve 3 levels early")
+{
+    GIVEN {
+        u32 affinity = 99;
+        gAscensionCombatTestOverride = TRUE;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_MUDKIP) { Level(13); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_AFFINITY, &affinity);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("Mudkip's fighting style\nawakened something!\p");
+        MESSAGE("What? Mudkip is evolving!\n(B: stop)");
+        MESSAGE("Mudkip evolved into\nMarshtomp!{WAIT_SE}\p");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
+    }
+}
+
+WILD_BATTLE_TEST("Battle evolution (F030): no trigger, no early evolution")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_MUDKIP) { Level(13); }
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        NOT MESSAGE("What? Mudkip is evolving!\n(B: stop)");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MUDKIP);
+    }
+}
+
+// F030 (D041-3): on 1 HP, knocking out a foe is a clutch play: up to 5 levels early.
+WILD_BATTLE_TEST("Battle evolution (F030): a clutch knockout on 1 HP lets Mudkip evolve 5 levels early")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_MUDKIP) { Level(11); HP(1); }
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("Mudkip pulled through on\nthe brink!\p");
+        MESSAGE("What? Mudkip is evolving!\n(B: stop)");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
+        EXPECT_GE(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP), 1);
+    }
+}
