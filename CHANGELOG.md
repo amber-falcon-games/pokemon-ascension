@@ -22,7 +22,13 @@
 - **Traps and delayed actions** (F023, D031): R cycles on past Guard to four secret traps. They trigger on a switch-in, an attack, a status move, or after two beats. One per side; energy is paid when laid; light moves are also used at once. Counterplay: Rapid Spin, Defog, Court Change and Tidy Up disarm; Forewarn, Anticipation, Frisk and Keen Eye sense; a guard halves a sprung trap.
 - **Tactical switching** (F024, D032): switch in with GUARD IN or COUNTER IN. The newcomer takes the hit braced ("Gyarados defended against the attack!") or hits back at once. The outgoing Pokémon pays a 10% energy retreat cost; pivots (U-turn, Volt Switch, Flip Turn) are free and immediate.
 - **Elemental rules: Wet** (F025, D033): Water hits, rain, Soak, Aqua Ring and Water Sport soak a Pokémon for 2 beats; it drips while Wet. A Wet Ground-type loses its Electric immunity; other Wet Pokémon take Electric x1.5. Fire, sun or switching out dries it. The rules are a data table (`src/data/ascension_elements.h`).
-- **Pacing** (F026, D034): one damage dial for every campaign battle (50%, `ASCENSION_DAMAGE_SCALE`). Pokémon effectively have twice the health against the same attacks, so ordinary hits rarely knock out. Over-levelling and setups still can.
+- **Pacing** (F026, D034): one damage dial for every campaign battle (`ASCENSION_DAMAGE_SCALE`; 50% at first, 25% after the playtest). Pokémon effectively have four times the health against the same attacks, so ordinary hits rarely knock out. Over-levelling and setups still can.
+- **0.5.0 playtest fixes** (D036):
+  - **Battle command menu:** FIGHT opens ATTACK / GUARD / TRAP / COUNTER / SUPPORT, then a big list of the moves for that action, with each move's Boost (LEFT/RIGHT) or trap trigger shown per row. R cycling is gone.
+  - **Move roles:** Guard, Trap and Counter use hand-picked moves (`src/data/ascension_move_roles.h`, a starter list). A Counter action waits, then strikes back after the next opposing hit. The AI lays traps and uses counters.
+  - **Damage:** campaign and default Lab damage is now 25% (`ASCENSION_DAMAGE_SCALE 3`); Lab dial 100/50/33/25.
+  - **Talent tree in the summary:** on the battle moves page, A then SELECT shows a move's talent branch ("Next: ??? at Lv. 21", "2 paths at Lv. 32", "Fully grown"). Future moves stay hidden. The in-battle talent page is gone.
+  - **Fixes:** energy bars no longer vanish during stat animations; GUARD IN / COUNTER IN can be cancelled with B; a newcomer no longer acts before the opponent after a switch; the AI stops setting up at +2; the retreat cost is 15% and announced; a fully blocked attack loses its side effects on the target; the Wet drip disappears with the Pokémon.
 - Fix (dev): Dual-bars Pokémon at full health no longer show "stamina was sapped" without being hit.
 
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation

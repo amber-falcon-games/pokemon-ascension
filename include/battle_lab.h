@@ -46,15 +46,18 @@ enum LabTerrain { LAB_TERRAIN_NONE, LAB_TERRAIN_ELECTRIC, LAB_TERRAIN_GRASSY, LA
 enum LabAi { LAB_AI_SCENARIO, LAB_AI_SMART, LAB_AI_RANDOM, LAB_AI_COUNT };
 enum LabCombat { LAB_COMBAT_CLASSIC, LAB_COMBAT_STAMINA, LAB_COMBAT_DUAL, LAB_COMBAT_COUNT };   // F017 spike: D023 one bar; Dual = separate health and energy bars
 enum LabEnergyScale { LAB_ENERGY_X1, LAB_ENERGY_X1_5, LAB_ENERGY_X2, LAB_ENERGY_X3, LAB_ENERGY_COUNT };
-enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_75, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_COUNT };
+enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_25, LAB_DAMAGE_COUNT };   // 0.5.0 playtest: 75% replaced by 25%
 enum LabCostScale { LAB_COST_100, LAB_COST_75, LAB_COST_50, LAB_COST_25, LAB_COST_COUNT };
 enum LabBoost
 {
     LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH,   // Boost (D023)
     LAB_BOOST_GUARD,                                                    // F022
     LAB_BOOST_TRAP_SWITCH, LAB_BOOST_TRAP_ATTACK, LAB_BOOST_TRAP_STATUS, LAB_BOOST_TRAP_TIMED,   // F023 (D031)
+    LAB_BOOST_COUNTER,                                                  // D036: wait, then strike back
     LAB_BOOST_COUNT
 };
+// D036: the battle command menu's actions; each lists only the moves that fit it.
+enum AscAction { ASC_ACTION_ATTACK, ASC_ACTION_GUARD, ASC_ACTION_TRAP, ASC_ACTION_COUNTER, ASC_ACTION_SUPPORT, ASC_ACTION_COUNT };
 enum { LAB_SWITCH_PLAIN, LAB_SWITCH_GUARD, LAB_SWITCH_COUNTER };   // F024: how a switch-in comes in (D032)
 
 struct LabRules
@@ -69,7 +72,7 @@ struct LabRules
     // F017 spike (D023). This byte was padding, so old scenario records read as Classic x1/100%/100%.
     u8 combat:2;        // enum LabCombat
     u8 energyScale:2;   // enum LabEnergyScale: max energy x1, x1.5, x2, x3
-    u8 damageScale:2;   // enum LabDamageScale: damage 100%, 75%, 50%, 33%
+    u8 damageScale:2;   // enum LabDamageScale: damage 100%, 50%, 33%, 25%
     u8 costScale:2;     // enum LabCostScale: energy costs 100%, 75%, 50%, 25%
     u16 seed;
 };
@@ -185,6 +188,13 @@ bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c);
 bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
 // F023 traps (D031)
 bool32 BattleLab_TrapIsLight(u32 power, bool32 damaging);   // used now as well as laid
+// D036 battle command menu
+bool32 BattleLab_MoveFitsAction(u32 move, u32 action);
+bool32 BattleLab_ActionIsStance(u32 move, u32 action);   // FALSE: the move is simply used
+void BattleLab_SetBoost(u32 battler, u32 boost);
+u32 BattleLab_GetBoost(u32 battler);
+bool32 BattleLab_IsStance(u32 battler);
+const u8 *BattleLab_BoostTag(u32 boost);
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 // F024 tactical switching (D032)
 u32 BattleLab_RetreatCost(u32 maxEnergy);   // the outgoing Pokémon pays 10% of its max energy
@@ -202,6 +212,7 @@ bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
 bool32 BattleLab_CounterOffered(void);
+bool32 BattleLab_GuardFullyBlocked(u32 attacker, u32 target);
 void BattleLab_CounterPromptText(void);
 void BattleLab_CounterAccept(void);
 void BattleLab_CounterDecline(void);
@@ -244,6 +255,12 @@ static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *targe
 static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
 static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
+static inline bool32 BattleLab_MoveFitsAction(u32 move, u32 action) { return FALSE; }
+static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FALSE; }
+static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
+static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
+static inline bool32 BattleLab_IsStance(u32 battler) { return FALSE; }
+static inline const u8 *BattleLab_BoostTag(u32 boost) { return NULL; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}
 static inline bool32 BattleLab_CanRetreat(u32 battler) { return TRUE; }
@@ -254,6 +271,7 @@ static inline void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move) {}
 static inline void BattleLab_ElementOnMoveLanded(u32 target, u32 move) {}
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
+static inline bool32 BattleLab_GuardFullyBlocked(u32 attacker, u32 target) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}
 static inline void BattleLab_CounterAccept(void) {}
 static inline void BattleLab_CounterDecline(void) {}

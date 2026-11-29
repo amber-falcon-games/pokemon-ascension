@@ -1,13 +1,59 @@
 {
   "id": "LAB-005",
   "name": "Trap trigger",
-  "rules": { "format": "trainer_single", "combat": "dual", "energy": 1, "damage": 50, "cost": 100, "ai": "smart", "seed": 505 },
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "smart",
+    "seed": 505
+  },
   "player": [
-    { "species": "WEAVILE", "level": 50, "moves": ["ICE_SHARD", "NIGHT_SLASH", "ICE_PUNCH", "TAUNT"], "nature": "JOLLY" },
-    { "species": "FORRETRESS", "level": 50, "moves": ["RAPID_SPIN", "GYRO_BALL", "SPIKES", "PROTECT"] }
+    {
+      "species": "WEAVILE",
+      "level": 50,
+      "moves": [
+        "ICE_SHARD",
+        "NIGHT_SLASH",
+        "SUCKER_PUNCH",
+        "SPIKES"
+      ],
+      "nature": "JOLLY"
+    },
+    {
+      "species": "FORRETRESS",
+      "level": 50,
+      "moves": [
+        "RAPID_SPIN",
+        "GYRO_BALL",
+        "SPIKES",
+        "PROTECT"
+      ]
+    }
   ],
   "opponent": [
-    { "species": "ALAKAZAM", "level": 50, "moves": ["PSYCHIC", "CALM_MIND", "RECOVER", "SHADOW_BALL"], "ability": 1 },
-    { "species": "SWAMPERT", "level": 50, "moves": ["WATERFALL", "EARTHQUAKE", "ICE_PUNCH", "PROTECT"] }
+    {
+      "species": "ALAKAZAM",
+      "level": 50,
+      "moves": [
+        "PSYCHIC",
+        "THUNDER_WAVE",
+        "RECOVER",
+        "SHADOW_BALL"
+      ],
+      "ability": 1
+    },
+    {
+      "species": "SWAMPERT",
+      "level": 50,
+      "moves": [
+        "WATERFALL",
+        "EARTHQUAKE",
+        "ICE_PUNCH",
+        "PROTECT"
+      ]
+    }
   ]
 }

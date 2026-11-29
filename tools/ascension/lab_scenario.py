@@ -40,7 +40,7 @@ TERRAINS = ["none", "electric", "grassy", "misty", "psychic"]
 AIS = ["scenario", "smart", "random"]
 COMBATS = ["classic", "stamina", "dual"]   # F017 spike (D023; dual = separate health and energy bars)
 ENERGY_SCALES = {1: 0, 1.5: 1, 2: 2, 3: 3}        # max energy multiplier -> 2-bit index
-DAMAGE_SCALES = {100: 0, 75: 1, 50: 2, 33: 3}     # damage percent
+DAMAGE_SCALES = {100: 0, 50: 1, 33: 2, 25: 3}     # damage percent (0.5.0 playtest: 75 replaced by 25)
 COST_SCALES = {100: 0, 75: 1, 50: 2, 25: 3}       # energy cost percent
 
 

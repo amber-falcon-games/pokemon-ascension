@@ -121,10 +121,12 @@ static u32 AscCursorPos(enum BattlerId battler)   // 0-3: where the cursor is on
     return AscListIndex(battler, gMoveSelectionCursor[battler]) & 3;
 }
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler);
-static bool32 AscTryShowTalentPage(enum BattlerId battler);
 static bool32 AscDexAvailable(void);
 static void AscDexOpen(enum BattlerId battler);
-static EWRAM_DATA bool8 sAscTalentPage = FALSE;   // Pokémon Ascension F016
+static bool32 AscCommandMenuInput(enum BattlerId battler);
+static bool32 AscCommandMenuAvailable(void);
+static void AscRedrawAfterInfo(enum BattlerId battler);
+static void AscMenuOnChooseMove(void);
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler);
 static void WaitForMonSelection(enum BattlerId battler);
 static void CompleteWhenChoseItem(enum BattlerId battler);
@@ -734,6 +736,8 @@ void HandleInputChooseMove(enum BattlerId battler)
         gPlayerDpadHoldFrames = 0;
 
     BattleLab_MoveMenuFrame(battler);   // Pokémon Ascension (F017 spike): blinking energy-cost preview
+    if (AscCommandMenuInput(battler))   // Pokémon Ascension D036: battle command menu
+        return;
 
     if (JOY_NEW(A_BUTTON) && !gBattleStruct->descriptionSubmenu)
     {
@@ -854,7 +858,7 @@ void HandleInputChooseMove(enum BattlerId battler)
             TryToHideMoveInfoWindow();
         }
     }
-    else if (!gBattleStruct->zmove.viewing && (JOY_NEW(DPAD_LEFT) || JOY_NEW(DPAD_RIGHT) || JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN)))
+    else if (!gBattleStruct->zmove.viewing && !AscCommandMenuAvailable() && (JOY_NEW(DPAD_LEFT) || JOY_NEW(DPAD_RIGHT) || JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN)))
     {
         // Pokémon Ascension (F014): move around the grouped list. Left/right and up/down work as in
         // Emerald within a page of four; down from the bottom row / up from the top row turn the page.
@@ -910,13 +914,9 @@ void HandleInputChooseMove(enum BattlerId battler)
     }
     else if (gBattleStruct->descriptionSubmenu)
     {
-        if (JOY_NEW(B_MOVE_DESCRIPTION_BUTTON) && !sAscTalentPage && AscTryShowTalentPage(battler))
+        // (The F016 talent page here moved to the Pokémon summary screen, D036-6.)
+        if (JOY_NEW(B_MOVE_DESCRIPTION_BUTTON) || JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
         {
-            PlaySE(SE_SELECT);   // Pokémon Ascension F016: second press shows the talent page
-        }
-        else if (JOY_NEW(B_MOVE_DESCRIPTION_BUTTON) || JOY_NEW(A_BUTTON) || JOY_NEW(B_BUTTON))
-        {
-            sAscTalentPage = FALSE;
             gBattleStruct->descriptionSubmenu = FALSE;
             if (gCategoryIconSpriteId != 0xFF)
             {
@@ -928,6 +928,7 @@ void HandleInputChooseMove(enum BattlerId battler)
             ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
             CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
             PlaySE(SE_SELECT);
+            AscRedrawAfterInfo(battler);   // Pokémon Ascension D036
             if (B_SHOW_EFFECTIVENESS)
                 MoveSelectionDisplayMoveEffectiveness(CheckTargetTypeEffectiveness(battler), battler);
             MoveSelectionDisplayPPNumber(battler);
@@ -938,14 +939,7 @@ void HandleInputChooseMove(enum BattlerId battler)
         !(B_MOVE_DESCRIPTION_BUTTON == L_BUTTON && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_L_EQUALS_A))
     {
         gBattleStruct->descriptionSubmenu = TRUE;
-        sAscTalentPage = FALSE;
         TryMoveSelectionDisplayMoveDescription(battler);
-    }
-    else if (JOY_NEW(R_BUTTON) && BattleLab_StaminaMode())   // Pokémon Ascension (F017 spike): Boost
-    {
-        BattleLab_CycleBoost(battler);
-        MoveSelectionDisplayPPNumber(battler);
-        PlaySE(SE_SELECT);
     }
     else if (JOY_NEW(SELECT_BUTTON) && BattleLab_StaminaMode())   // Pokémon Ascension F020: queue as the follow-up (D028)
     {
@@ -1900,32 +1894,295 @@ static void AscDexOpen(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = AscHandleDexInput;
 }
 
-// Pokémon Ascension F016: talent page of the move info box (L, then L again).
-
-static bool32 AscTryShowTalentPage(enum BattlerId battler)
+// ---------------------------------------------------------------- D036 battle command menu
+// Energy battles: BATTLE opens a command list (Attack / Guard / Trap / Counter / Support) in a tall
+// panel over the move menu; choosing one lists only the moves that fit it (Attack: every damaging
+// move; Guard / Trap / Counter: the hand-crafted lists; Support: other status moves). UP/DOWN pick
+// a move, LEFT/RIGHT set its Boost (Attack) or a trap's trigger (Trap), A uses it, B goes back. The
+// R-button cycle and the move menu's page arrow are gone (0.5.0 playtest).
+enum { ASC_MENU_OFF, ASC_MENU_OPEN_PENDING, ASC_MENU_COMMANDS, ASC_MENU_MOVES, ASC_MENU_CONFIRMED };
+static EWRAM_DATA u8 sAscMenuState = 0;
+static EWRAM_DATA u8 sAscMenuAction = 0;
+static EWRAM_DATA u8 sAscMenuCommand = 0;
+static EWRAM_DATA u8 sAscMenuSlots[MAX_BATTLE_MOVES] = {0};
+static EWRAM_DATA u8 sAscMenuCount = 0;
+static EWRAM_DATA u8 sAscMenuIndex = 0;
+#define ASC_LIST_RECT_X 0     // the panel and its frame on bg0's tilemap
+#define ASC_LIST_RECT_Y 46
+#define ASC_LIST_RECT_W 20
+#define ASC_LIST_RECT_H 14
+#define ASC_LIST_ROW_H  10
+static EWRAM_DATA u16 sAscListSavedTiles[ASC_LIST_RECT_H][ASC_LIST_RECT_W] = {0};
+static const u8 *const sAscActionNames[ASC_ACTION_COUNT] =
 {
-    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct*)(&gBattleResources->bufferA[battler][4]);
-    struct Pokemon *mon;
-    u8 *end;
+    [ASC_ACTION_ATTACK]  = COMPOUND_STRING("ATTACK"),
+    [ASC_ACTION_GUARD]   = COMPOUND_STRING("GUARD"),
+    [ASC_ACTION_TRAP]    = COMPOUND_STRING("TRAP"),
+    [ASC_ACTION_COUNTER] = COMPOUND_STRING("COUNTER"),
+    [ASC_ACTION_SUPPORT] = COMPOUND_STRING("SUPPORT"),
+};
+static const u8 sAscListColors[3] = {TEXT_DYNAMIC_COLOR_5, TEXT_DYNAMIC_COLOR_4, TEXT_DYNAMIC_COLOR_6};
+static const u8 sAscListGreyColors[3] = {TEXT_DYNAMIC_COLOR_5, TEXT_DYNAMIC_COLOR_6, TEXT_DYNAMIC_COLOR_5};
 
-    if (GetBattlerSide(battler) != B_SIDE_PLAYER)
-        return FALSE;
-    mon = &GetBattlerParty(battler)[gBattlerPartyIndexes[battler]];
-    if (!Ascension_DescribeTalentMove(mon, moveInfo->moves[gMoveSelectionCursor[battler]], gDisplayedStringBattle))
-        return FALSE;
-    if (gCategoryIconSpriteId != 0xFF)
-    {
-        DestroySprite(&gSprites[gCategoryIconSpriteId]);
-        gCategoryIconSpriteId = 0xFF;
-    }
-    end = gDisplayedStringBattle + StringLength(gDisplayedStringBattle);
-    WrapFontIdToFit(gDisplayedStringBattle, end, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
-    FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, PIXEL_FILL(1));
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_DESCRIPTION);
-    CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_FULL);
-    sAscTalentPage = TRUE;
-    return TRUE;
+static bool32 AscCommandMenuAvailable(void)
+{
+    return BattleLab_StaminaMode() && gBattleScripting.windowsType == B_WIN_TYPE_NORMAL
+        && !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_PALACE | BATTLE_TYPE_SAFARI));
 }
+
+static void AscListSaveOrRestoreTiles(bool32 restore)
+{
+    u16 *map = GetBgTilemapBuffer(0);
+    u32 x, y;
+    for (y = 0; y < ASC_LIST_RECT_H; y++)
+        for (x = 0; x < ASC_LIST_RECT_W; x++)
+        {
+            u16 *tile = &map[(ASC_LIST_RECT_Y + y) * 32 + ASC_LIST_RECT_X + x];
+            if (restore)
+                *tile = sAscListSavedTiles[y][x];
+            else
+                sAscListSavedTiles[y][x] = *tile;
+        }
+}
+
+static u32 AscBuildMoveList(enum BattlerId battler, u32 action, u8 *slots)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    u32 slot, count = 0;
+    for (slot = 0; slot < MAX_BATTLE_MOVES; slot++)
+        if (BattleLab_MoveFitsAction(moveInfo->moves[slot], action))
+        {
+            if (slots != NULL)
+                slots[count] = slot;
+            count++;
+        }
+    return count;
+}
+
+static void AscListBegin(const u8 *title)
+{
+    LoadMessageBoxAndBorderGfx();
+    DrawStdWindowFrame(B_WIN_ASC_LIST, FALSE);
+    FillWindowPixelBuffer(B_WIN_ASC_LIST, PIXEL_FILL(0xE));
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, 1, sAscListColors, TEXT_SKIP_DRAW, title);
+}
+
+static void AscListRow(u32 row, bool32 selected, bool32 grey, const u8 *text, const u8 *right)
+{
+    u32 y = 13 + row * ASC_LIST_ROW_H;
+    const u8 *colors = grey ? sAscListGreyColors : sAscListColors;
+    if (selected)
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, y, colors, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 10, y, colors, TEXT_SKIP_DRAW, text);
+    if (right != NULL)
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL_NARROW, 138 - GetStringWidth(FONT_SMALL_NARROW, right, 0), y, colors, TEXT_SKIP_DRAW, right);
+}
+
+static void AscListEnd(void)
+{
+    PutWindowTilemap(B_WIN_ASC_LIST);
+    CopyWindowToVram(B_WIN_ASC_LIST, COPYWIN_FULL);
+}
+
+static void AscDrawCommands(enum BattlerId battler)
+{
+    u32 a;
+    GetMonNickname(GetBattlerMon(battler), gStringVar1);
+    StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("What will {STR_VAR_1} do?"));
+    AscListBegin(gStringVar4);
+    for (a = 0; a < ASC_ACTION_COUNT; a++)
+        AscListRow(a, a == sAscMenuCommand, AscBuildMoveList(battler, a, NULL) == 0, sAscActionNames[a], NULL);
+    AscListEnd();
+}
+
+static void AscDrawMoves(enum BattlerId battler)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    u32 i;
+    AscListBegin(sAscActionNames[sAscMenuAction]);
+    for (i = 0; i < sAscMenuCount; i++)
+    {
+        u32 slot = sAscMenuSlots[i];
+        static const u8 *const sTriggers[] = {COMPOUND_STRING("on switch-in"), COMPOUND_STRING("when hit"),
+                                              COMPOUND_STRING("on status"), COMPOUND_STRING("after 2 beats")};
+        const u8 *tag = NULL;
+        u32 boost = BattleLab_GetBoost(battler);
+        if (i == sAscMenuIndex && boost >= LAB_BOOST_TRAP_SWITCH && boost <= LAB_BOOST_TRAP_TIMED)
+            tag = sTriggers[boost - LAB_BOOST_TRAP_SWITCH];
+        else if (i == sAscMenuIndex && boost != LAB_BOOST_NONE)
+            tag = BattleLab_BoostTag(boost);
+        AscListRow(i, i == sAscMenuIndex, FALSE, GetMoveName(moveInfo->moves[slot]), tag);
+    }
+    AscListEnd();
+}
+
+// The highlighted move's use: a stance, a trap trigger, a Boost or the move itself.
+static void AscApplyDefaultBoost(enum BattlerId battler)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    u32 move = moveInfo->moves[gMoveSelectionCursor[battler]], boost = LAB_BOOST_NONE;
+    bool32 stance = BattleLab_ActionIsStance(move, sAscMenuAction);
+    switch (sAscMenuAction)
+    {
+    case ASC_ACTION_GUARD:   boost = stance ? LAB_BOOST_GUARD : LAB_BOOST_NONE; break;
+    case ASC_ACTION_TRAP:    boost = stance ? LAB_BOOST_TRAP_ATTACK : LAB_BOOST_NONE; break;
+    case ASC_ACTION_COUNTER: boost = stance ? LAB_BOOST_COUNTER : LAB_BOOST_NONE; break;
+    }
+    BattleLab_SetBoost(battler, boost);
+}
+
+static void AscShowSelection(enum BattlerId battler)
+{
+    gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+    AscDrawMoves(battler);
+    if (B_SHOW_EFFECTIVENESS)
+        MoveSelectionDisplayMoveEffectiveness(CheckTargetTypeEffectiveness(battler), battler);
+    MoveSelectionDisplayPPNumber(battler);
+    MoveSelectionDisplayMoveType(battler);
+}
+
+static void AscCloseList(void)
+{
+    AscListSaveOrRestoreTiles(TRUE);
+    CopyBgTilemapBufferToVram(0);
+}
+
+static void AscHandleInputCommands(enum BattlerId battler);
+
+static void AscOpenCommands(enum BattlerId battler)
+{
+    if (sAscMenuState == ASC_MENU_OPEN_PENDING || sAscMenuState == ASC_MENU_CONFIRMED)
+        AscListSaveOrRestoreTiles(FALSE);
+    sAscMenuState = ASC_MENU_COMMANDS;
+    BattleLab_SetBoost(battler, LAB_BOOST_NONE);
+    AscDrawCommands(battler);
+    gBattlerControllerFuncs[battler] = AscHandleInputCommands;
+}
+
+static void AscOpenMoves(enum BattlerId battler, u32 action, u32 index)
+{
+    sAscMenuAction = action;
+    sAscMenuCount = AscBuildMoveList(battler, action, sAscMenuSlots);
+    sAscMenuIndex = index < sAscMenuCount ? index : 0;
+    sAscMenuState = ASC_MENU_MOVES;
+    gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+    AscApplyDefaultBoost(battler);
+    AscShowSelection(battler);
+    gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+}
+
+static void AscHandleInputCommands(enum BattlerId battler)
+{
+    if (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN))
+    {
+        sAscMenuCommand = (sAscMenuCommand + (JOY_NEW(DPAD_UP) ? ASC_ACTION_COUNT - 1 : 1)) % ASC_ACTION_COUNT;
+        PlaySE(SE_SELECT);
+        AscDrawCommands(battler);
+    }
+    else if (JOY_NEW(A_BUTTON))
+    {
+        if (AscBuildMoveList(battler, sAscMenuCommand, NULL) == 0)
+        {
+            PlaySE(SE_FAILURE);
+            return;
+        }
+        PlaySE(SE_SELECT);
+        AscOpenMoves(battler, sAscMenuCommand, 0);
+    }
+    else if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        AscCloseList();
+        sAscMenuState = ASC_MENU_OFF;
+        BattleLab_ClearBoost(battler);
+        BattleLab_EndMoveCostPreview(battler);
+        TryToHideMoveInfoWindow();
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
+        HideGimmickTriggerSprite();
+        BtlController_Complete(battler);
+    }
+}
+
+// Called at the top of HandleInputChooseMove. TRUE = the command menu handled this frame.
+static bool32 AscCommandMenuInput(enum BattlerId battler)
+{
+    struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
+    if (!AscCommandMenuAvailable() || gBattleStruct->zmove.viewing)
+        return FALSE;
+    if (sAscMenuState == ASC_MENU_OPEN_PENDING)
+    {
+        AscOpenCommands(battler);
+        return TRUE;
+    }
+    if (sAscMenuState == ASC_MENU_CONFIRMED)   // back from choosing a target
+    {
+        AscListSaveOrRestoreTiles(FALSE);
+        AscOpenMoves(battler, sAscMenuAction, sAscMenuIndex);
+        return TRUE;
+    }
+    if (sAscMenuState != ASC_MENU_MOVES || gBattleStruct->descriptionSubmenu)
+        return FALSE;
+    if (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN))
+    {
+        if (sAscMenuCount > 1)
+        {
+            sAscMenuIndex = (sAscMenuIndex + (JOY_NEW(DPAD_UP) ? sAscMenuCount - 1 : 1)) % sAscMenuCount;
+            gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+            AscApplyDefaultBoost(battler);
+            PlaySE(SE_SELECT);
+            AscShowSelection(battler);
+        }
+        return TRUE;
+    }
+    if (JOY_NEW(DPAD_LEFT) || JOY_NEW(DPAD_RIGHT))
+    {
+        u32 boost = BattleLab_GetBoost(battler), move = moveInfo->moves[gMoveSelectionCursor[battler]];
+        bool32 right = JOY_NEW(DPAD_RIGHT);
+        if (sAscMenuAction == ASC_ACTION_ATTACK)
+            boost = (boost + (right ? 1 : 3)) % (LAB_BOOST_BOTH + 1);   // Normal / Spd+ / Pow+ / All+
+        else if (sAscMenuAction == ASC_ACTION_TRAP && BattleLab_ActionIsStance(move, ASC_ACTION_TRAP))
+            boost = LAB_BOOST_TRAP_SWITCH + (boost - LAB_BOOST_TRAP_SWITCH + (right ? 1 : 3)) % 4;   // trigger
+        else
+            return TRUE;
+        BattleLab_SetBoost(battler, boost);
+        PlaySE(SE_SELECT);
+        AscShowSelection(battler);
+        return TRUE;
+    }
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        BattleLab_SetBoost(battler, LAB_BOOST_NONE);
+        BattleLab_EndMoveCostPreview(battler);
+        sAscMenuState = ASC_MENU_COMMANDS;
+        sAscMenuCommand = sAscMenuAction;
+        AscDrawCommands(battler);
+        gBattlerControllerFuncs[battler] = AscHandleInputCommands;
+        return TRUE;
+    }
+    if (JOY_NEW(A_BUTTON))
+    {
+        // The usual confirm and target choice follow (HandleInputChooseMove), with the list put away.
+        AscCloseList();
+        sAscMenuState = ASC_MENU_CONFIRMED;
+        return FALSE;
+    }
+    return FALSE;
+}
+
+static void AscMenuOnChooseMove(void)
+{
+    sAscMenuState = AscCommandMenuAvailable() ? ASC_MENU_OPEN_PENDING : ASC_MENU_OFF;
+    sAscMenuCommand = ASC_ACTION_ATTACK;
+}
+
+// After the move info box (L) closes, the list is drawn again over it.
+static void AscRedrawAfterInfo(enum BattlerId battler)
+{
+    if (AscCommandMenuAvailable() && sAscMenuState == ASC_MENU_MOVES)
+        AscShowSelection(battler);
+}
+
 
 static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
@@ -1934,7 +2191,6 @@ static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
 
     if (gBattleStruct->descriptionSubmenu)
     {
-        sAscTalentPage = FALSE;   // Pokémon Ascension F016: back on the info page for the new move
         MoveSelectionDisplayMoveDescription(battler);
     }
 }
@@ -2304,6 +2560,7 @@ void PlayerHandleChooseMove(enum BattlerId battler)
         InitMoveSelectionsVarsAndStrings(battler);
         gBattleStruct->gimmick.playerSelect = FALSE;
         TryToAddMoveInfoWindow();
+        AscMenuOnChooseMove();   // Pokémon Ascension D036: the command menu opens first
 
         AssignUsableZMoves(battler, moveInfo->moves);
         gBattleStruct->zmove.viable = (gBattleStruct->zmove.possibleZMoves[battler] & (1u << gMoveSelectionCursor[battler])) != 0;

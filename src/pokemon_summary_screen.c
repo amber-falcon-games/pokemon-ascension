@@ -1,5 +1,6 @@
 #include "global.h"
 #include "battle_lab.h"
+#include "ascension_moves.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -58,6 +59,10 @@
 #define PSS_LABEL_WINDOW_POKEMON_SKILLS_TITLE 1
 #define PSS_LABEL_WINDOW_BATTLE_MOVES_TITLE 2
 #define PSS_LABEL_WINDOW_CONTEST_MOVES_TITLE 3
+
+// Pokémon Ascension D036-6: SELECT while picking a move shows its talent branch in the description
+// box instead (future moves stay hidden), until SELECT again or leaving move selection.
+static EWRAM_DATA bool8 sAscTalentView = FALSE;
 
 // Button control text (upper right)
 #define PSS_LABEL_WINDOW_PROMPT_UTILITY 4 // Handles "Switch", "Info", and "Cancel" prompts. Also handles the "Rename" and "IVs"/"EVs"/"STATS" prompts if P_SUMMARY_SCREEN_RENAME and P_SUMMARY_SCREEN_IV_EV_INFO are true, respectively
@@ -2290,6 +2295,7 @@ static void SwitchToMoveSelection(u8 taskId)
     enum Move move;
 
     sMonSummaryScreen->firstMoveIndex = 0;
+    sAscTalentView = FALSE;
     move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
     ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
     if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
@@ -2359,7 +2365,16 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
         else if (JOY_NEW(B_BUTTON))
         {
             PlaySE(SE_SELECT);
+            sAscTalentView = FALSE;
             CloseMoveSelectMode(taskId);
+        }
+        else if (JOY_NEW(SELECT_BUTTON) && sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+              && Ascension_UsesTalentTree(&sMonSummaryScreen->currentMon)
+              && sMonSummaryScreen->firstMoveIndex < MAX_MON_MOVES)   // Pokémon Ascension D036-6
+        {
+            PlaySE(SE_SELECT);
+            sAscTalentView = !sAscTalentView;
+            PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
         }
     }
 }
@@ -4195,7 +4210,12 @@ static void PrintMoveDetails(enum Move move)
     FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
     if (move != MOVE_NONE)
     {
-        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
+        if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES && sAscTalentView
+         && Ascension_DescribeTalentMove(&sMonSummaryScreen->currentMon, move, gStringVar4))
+        {
+            PrintTextOnWindowToFit(windowId, gStringVar4, 6, 1, 0, 0);
+        }
+        else if (sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES)
         {
             if (B_SHOW_CATEGORY_ICON == TRUE)
                 ShowCategoryIcon(GetBattleMoveCategory(move));

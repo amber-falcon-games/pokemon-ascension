@@ -277,7 +277,7 @@ TEST("Talent data survives boxing (as in the PC and the save): choices, TM jumps
     EXPECT(ListHas(&back, MOVE_SURF));
 }
 
-TEST("Move info talent page (F016): next growth, branch point, fully grown and TM path")
+TEST("Talent page: next growth hidden, fully grown and TM path (F016, D036-6)")
 {
     struct Pokemon mon;
     u8 text[160];
@@ -285,7 +285,7 @@ TEST("Move info talent page (F016): next growth, branch point, fully grown and T
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
     gAscensionMoveListTestOverride = TRUE;
     EXPECT(Ascension_DescribeTalentMove(&mon, MOVE_ELECTRO_BALL, text));
-    StringCopy(expect, COMPOUND_STRING("Talent branch 1.\nGrows into Discharge at Lv. 32."));
+    StringCopy(expect, COMPOUND_STRING("Talent branch 1.\nNext: ??? at Lv. 32."));   // D036-6: future moves hidden
     EXPECT_EQ(StringCompare(text, expect), 0);
     EXPECT(!Ascension_DescribeTalentMove(&mon, MOVE_SURF, text));          // not in its list
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_THUNDER, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);

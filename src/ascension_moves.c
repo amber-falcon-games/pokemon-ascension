@@ -452,17 +452,6 @@ static u8 *AppendLevel(u8 *dest, u32 level)
     return ConvertIntToDecimalStringN(dest, level, STR_CONV_MODE_LEFT_ALIGN, 3);
 }
 
-static u8 *AppendNode(u8 *dest, const struct TalentNode *node)
-{
-    u32 i;
-    for (i = 0; i < node->count; i++)
-    {
-        if (i > 0)
-            dest = StringAppend(dest, i + 1 == node->count ? COMPOUND_STRING(" or ") : COMPOUND_STRING(", "));
-        dest = StringAppend(dest, GetMoveName(node->moves[i]));
-    }
-    return dest;
-}
 
 bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
 {
@@ -496,9 +485,7 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
                 StringAppend(dest, COMPOUND_STRING("Fully grown."));
             else
             {
-                dest = StringAppend(dest, COMPOUND_STRING("Grows into "));
-                dest = StringAppend(dest, GetMoveName(c[pos + 1].move));
-                dest = StringAppend(dest, COMPOUND_STRING(" at "));
+                dest = StringAppend(dest, COMPOUND_STRING("Next: ??? at "));   // D036-6: future moves stay hidden
                 dest = AppendLevel(dest, c[pos + 1].level);
                 StringAppend(dest, COMPOUND_STRING("."));
             }
@@ -519,16 +506,15 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
         }
         else if (br->nodes[cur + 1].count > 1)
         {
+            // D036-6: a branch point shows how many paths, not which (the choice is offered on growing).
+            dest = ConvertIntToDecimalStringN(dest, br->nodes[cur + 1].count, STR_CONV_MODE_LEFT_ALIGN, 1);
+            dest = StringAppend(dest, COMPOUND_STRING(" paths at "));
             dest = AppendLevel(dest, br->nodes[cur + 1].level);
-            dest = StringAppend(dest, COMPOUND_STRING(": "));
-            dest = AppendNode(dest, &br->nodes[cur + 1]);
             StringAppend(dest, COMPOUND_STRING("."));
         }
         else
         {
-            dest = StringAppend(dest, COMPOUND_STRING("Grows into "));
-            dest = StringAppend(dest, GetMoveName(br->nodes[cur + 1].moves[0]));
-            dest = StringAppend(dest, COMPOUND_STRING(" at "));
+            dest = StringAppend(dest, COMPOUND_STRING("Next: ??? at "));
             dest = AppendLevel(dest, br->nodes[cur + 1].level);
             StringAppend(dest, COMPOUND_STRING("."));
         }

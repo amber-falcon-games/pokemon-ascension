@@ -81,3 +81,7 @@ Revert the branch.
   - The AI re-lays a trap whenever it can, which may be too eager: tune at the playtest.
 - **Full suite:** `make -j check` exit 0; 5,497 passed, 19 known-failing (upstream). The release build passes.
 - **Not yet seen headless:** the switch-in trigger (the AI rarely switched), the sensing abilities, and a guard softening a sprung trap. These are for the playtest, or a scripted run later.
+
+## Playtest changes (D036, 2026-11-29)
+- Traps are no longer R on any move: FIGHT → TRAP lists hand-picked trap moves; LEFT/RIGHT on a row picks its trigger (shown on the row). Hazards and delayed attacks (Spikes, Stealth Rock, Future Sight...) are simply used.
+- The AI now lays traps, from the trap list only (headless: Alakazam laid Thunder Wave and it sprang).

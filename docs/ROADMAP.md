@@ -40,7 +40,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F025 | Elemental rule engine and conductivity slice | F024 |
 | F026 | Battle pacing and anti-sweep balance | F025 |
 | F027 | Move mastery progression | F026 |
-| F028 | Branching move evolution interface and data | F027 |
+| F028 | Branching move evolution interface and data (incl. the visual talent tree screen, D037) | F027 |
 | F029 | Mid-battle level evolution | F028 |
 | F030 | Contextual evolution triggers | F029 |
 | F031 | Permanent Mega and alternate evolution branches | F030 |

@@ -41,3 +41,7 @@ Set `ASCENSION_DAMAGE_SCALE` back, or revert.
 ## Evidence and acceptance
 - Full suite `make -j check`: exit 0, 5,500 passed, 19 known-failing (upstream). The release build passes.
 - The change is one setting; the owner judges the feel in the 0.5.0 playtest (D035).
+
+## Playtest changes (D036, 2026-11-29)
+- Owner: moves in general hit too hard; 4x stays, setups may still one-shot. Campaign and default Lab damage is now 25% (`ASCENSION_DAMAGE_SCALE 3`); the Lab dial is 100/50/33/25. LAB-002: Surf leaves Onix at 29/110 (it was a one-shot).
+- The AI stops raising a stat past +2 in energy battles (Machamp no longer loops Bulk Up).

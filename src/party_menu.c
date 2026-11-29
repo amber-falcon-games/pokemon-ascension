@@ -8942,13 +8942,18 @@ static void AscOpenReadyMoves(u8 taskId, u32 mode)
     else
         for (n = 0; n < MAX_MON_MOVES; n++)
             moves[n] = GetMonData(&party[partySlot], MON_DATA_MOVE1 + n);
+    // D036: only the moves listed for the action (Guard / Counter) that can be held as a stance.
     for (i = 0; i < n && i < MAX_BATTLE_MOVES; i++)
-        if (moves[i] != MOVE_NONE && GetMoveCategory(moves[i]) != DAMAGE_CATEGORY_STATUS)
+    {
+        u32 action = mode == LAB_SWITCH_GUARD ? ASC_ACTION_GUARD : ASC_ACTION_COUNTER;
+        if (moves[i] != MOVE_NONE && BattleLab_MoveFitsAction(moves[i], action) && BattleLab_ActionIsStance(moves[i], action))
             sAscReadyMoves[count++] = moves[i];
+    }
     if (count == 0)
     {
         GetMonNickname(&party[partySlot], gStringVar1);
-        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1} has no attack\nto do that with.{PAUSE_UNTIL_PRESS}"));
+        StringExpandPlaceholders(gStringVar4, mode == LAB_SWITCH_GUARD ? COMPOUND_STRING("{STR_VAR_1} has no move\nto guard with.{PAUSE_UNTIL_PRESS}")
+                                                                        : COMPOUND_STRING("{STR_VAR_1} has no move\nto counter with.{PAUSE_UNTIL_PRESS}"));
         DisplayPartyMenuMessage(gStringVar4, TRUE);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
         return;
@@ -8972,20 +8977,21 @@ static void AscOpenReadyMoves(u8 taskId, u32 mode)
 
 static void Task_AscHandleReadyMoveInput(u8 taskId)
 {
-    s8 input;
-    if (IsPartyMenuTextPrinterActive() == TRUE)
-        return;
-    input = Menu_ProcessInput();
+    // Input is read while the prompt is still printing: a B pressed straight away cancels
+    // (0.5.0 playtest: it used to be swallowed until the text finished).
+    s8 input = Menu_ProcessInput();
     if (input == MENU_NOTHING_CHOSEN)
         return;
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PlaySE(SE_SELECT);
+    DeactivateAllTextPrinters();   // the prompt may still be printing
     if (input == MENU_B_PRESSED)
     {
-        DisplayPartyMenuStdMessage(PARTY_MSG_CHOOSE_MON);
-        gTasks[taskId].func = Task_HandleChooseMonInput;
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;   // clears the prompt, then "Choose a POKéMON."
         return;
     }
+    ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
+    ClearWindowTilemap(WIN_MSG);
     BattleLab_SetSwitchReady(gBattlerInMenuId, sAscReadyMode, sAscReadyMoves[input]);
     if (AscCanRetreat() && TrySwitchInPokemon() == TRUE)
     {

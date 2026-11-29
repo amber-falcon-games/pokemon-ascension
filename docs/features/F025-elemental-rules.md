@@ -88,3 +88,6 @@ Revert the branch.
 
 ### Open for the owner (playtest)
 - **Soak stacks:** upstream's Soak already turns the target into a pure Water type. A soaked Onix then takes Electric at ×2 from its new type, and ×1.5 again for Wet: ×3 in total. Is that too strong? Wet could skip the ×1.5 when the target is already weak.
+
+## Playtest changes (D036, 2026-11-29)
+- The drip no longer stays on screen after the Wet Pokémon faints or leaves.

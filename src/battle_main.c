@@ -4479,6 +4479,8 @@ s32 GetChosenMovePriority(enum BattlerId battler, enum Ability ability)
     else
         move = GetBattlerChosenMove(battler);
 
+    if (BattleLab_StaminaMode() && BattleLab_IsStance(battler))
+        return 0;   // Pokémon Ascension D036: bracing, laying a trap or readying a counter is not the move itself
     return GetBattleMovePriority(battler, ability, move);
 }
 
