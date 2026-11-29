@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-29 17:30 UTC (Claude session: F027d done (opponent affinity, ability message, save migration); D041 evolution answers; PR #33 re-test fixes in CI; F028 next).
+Last updated: 2026-11-29 17:14 UTC (Claude session: F027d done (opponent affinity, ability message, save migration); D041 evolution answers; PR #33 re-test fixes in CI; F028 next).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: F027 role progression (D039): affinity for Assault / Defence / Tactics from battle actions (stored in the EV bytes), move mastery pips, three-role talent trees with move and ability nodes. Spec `docs/features/F027-role-progression.md`; branch `feature/F027-role-progression`. Increments F027a–d.
 Done: F000–F013, F007b and F017 (spike). Releases: v0.1.0 (c204b79399) and v0.2.0 (3faa92d298, Battle Lab foundation; player build unchanged from 0.1.0).
