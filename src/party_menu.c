@@ -8972,20 +8972,21 @@ static void AscOpenReadyMoves(u8 taskId, u32 mode)
 
 static void Task_AscHandleReadyMoveInput(u8 taskId)
 {
-    s8 input;
-    if (IsPartyMenuTextPrinterActive() == TRUE)
-        return;
-    input = Menu_ProcessInput();
+    // Input is read while the prompt is still printing: a B pressed straight away cancels
+    // (0.5.0 playtest: it used to be swallowed until the text finished).
+    s8 input = Menu_ProcessInput();
     if (input == MENU_NOTHING_CHOSEN)
         return;
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PlaySE(SE_SELECT);
+    DeactivateAllTextPrinters();   // the prompt may still be printing
     if (input == MENU_B_PRESSED)
     {
-        DisplayPartyMenuStdMessage(PARTY_MSG_CHOOSE_MON);
-        gTasks[taskId].func = Task_HandleChooseMonInput;
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;   // clears the prompt, then "Choose a POKéMON."
         return;
     }
+    ClearStdWindowAndFrameToTransparent(WIN_MSG, FALSE);
+    ClearWindowTilemap(WIN_MSG);
     BattleLab_SetSwitchReady(gBattlerInMenuId, sAscReadyMode, sAscReadyMoves[input]);
     if (AscCanRetreat() && TrySwitchInPokemon() == TRUE)
     {

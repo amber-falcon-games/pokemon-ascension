@@ -1770,6 +1770,10 @@ static bool32 CanApplyAdditionalEffect(const struct AdditionalEffect *additional
      && GetNextTarget(GetBattlerMoveTargetType(gBattlerAttacker, gCurrentMove), TRUE) != MAX_BATTLERS_COUNT)
         return FALSE;
 
+    // Pokémon Ascension (D036-5): a hit fully blocked by a guard applies no effect on its target.
+    if (!additionalEffect->self && BattleLab_GuardFullyBlocked(gBattlerAttacker, gBattlerTarget))
+        return FALSE;
+
     // Certain move effects only apply if the target raised stats this turn (e.g. Burning Jealousy)
     if (additionalEffect->onlyIfTargetRaisedStats && !gProtectStructs[gBattlerTarget].statRaised)
         return FALSE;

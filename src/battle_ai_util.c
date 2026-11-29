@@ -1,3 +1,4 @@
+#include "battle_lab.h"
 #include "global.h"
 #include "battle_z_move.h"
 #include "malloc.h"
@@ -4770,6 +4771,12 @@ static enum AIScore IncreaseStatUpScoreInternal(enum BattlerId battlerAtk, enum 
 
     // Don't increase stat if AI is at +4
     if (gBattleMons[battlerAtk].statStages[statId] >= MAX_STAT_STAGE - 2)
+        return NO_INCREASE;
+
+    // Pokémon Ascension (0.5.0 playtest): in energy battles damage is scaled down, so the AI always
+    // expects to survive and would set up to +4 every time (and again after each Intimidate).
+    // Stop at +2.
+    if (BattleLab_StaminaMode() && gBattleMons[battlerAtk].statStages[statId] >= DEFAULT_STAT_STAGE + 2)
         return NO_INCREASE;
 
     // Stat stages are effectively doubled under Simple.

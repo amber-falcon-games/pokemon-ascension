@@ -53,8 +53,11 @@ enum LabBoost
     LAB_BOOST_NONE, LAB_BOOST_SPEED, LAB_BOOST_POWER, LAB_BOOST_BOTH,   // Boost (D023)
     LAB_BOOST_GUARD,                                                    // F022
     LAB_BOOST_TRAP_SWITCH, LAB_BOOST_TRAP_ATTACK, LAB_BOOST_TRAP_STATUS, LAB_BOOST_TRAP_TIMED,   // F023 (D031)
+    LAB_BOOST_COUNTER,                                                  // D036: wait, then strike back
     LAB_BOOST_COUNT
 };
+// D036: the battle command menu's actions; each lists only the moves that fit it.
+enum AscAction { ASC_ACTION_ATTACK, ASC_ACTION_GUARD, ASC_ACTION_TRAP, ASC_ACTION_COUNTER, ASC_ACTION_SUPPORT, ASC_ACTION_COUNT };
 enum { LAB_SWITCH_PLAIN, LAB_SWITCH_GUARD, LAB_SWITCH_COUNTER };   // F024: how a switch-in comes in (D032)
 
 struct LabRules
@@ -185,6 +188,12 @@ bool32 BattleLab_AiGuardChoice(const struct AscAiGuardCheck *c);
 bool32 BattleLab_AiCounterChoice(u32 energyAfter, u32 maxEnergy);
 // F023 traps (D031)
 bool32 BattleLab_TrapIsLight(u32 power, bool32 damaging);   // used now as well as laid
+// D036 battle command menu
+bool32 BattleLab_MoveFitsAction(u32 move, u32 action);
+bool32 BattleLab_ActionIsStance(u32 move, u32 action);   // FALSE: the move is simply used
+void BattleLab_SetBoost(u32 battler, u32 boost);
+u32 BattleLab_GetBoost(u32 battler);
+const u8 *BattleLab_BoostTag(u32 boost);
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 // F024 tactical switching (D032)
 u32 BattleLab_RetreatCost(u32 maxEnergy);   // the outgoing Pokémon pays 10% of its max energy
@@ -202,6 +211,7 @@ bool32 BattleLab_GuardStartsAction(u32 battler);
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
 bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage);
 bool32 BattleLab_CounterOffered(void);
+bool32 BattleLab_GuardFullyBlocked(u32 attacker, u32 target);
 void BattleLab_CounterPromptText(void);
 void BattleLab_CounterAccept(void);
 void BattleLab_CounterDecline(void);
@@ -254,6 +264,7 @@ static inline void BattleLab_ElementOnHit(u32 attacker, u32 target, u32 move) {}
 static inline void BattleLab_ElementOnMoveLanded(u32 target, u32 move) {}
 static inline bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s32 *damage) { return FALSE; }
 static inline bool32 BattleLab_CounterOffered(void) { return FALSE; }
+static inline bool32 BattleLab_GuardFullyBlocked(u32 attacker, u32 target) { return FALSE; }
 static inline void BattleLab_CounterPromptText(void) {}
 static inline void BattleLab_CounterAccept(void) {}
 static inline void BattleLab_CounterDecline(void) {}

@@ -9,6 +9,7 @@
 #include "config/ascension.h"
 #include "battle_lab.h"
 #include "data/ascension_elements.h"
+#include "data/ascension_move_roles.h"
 #include "graphics.h"
 
 #if ASCENSION_BATTLE_LAB
@@ -941,6 +942,16 @@ static void LabPlanRound(void)
             bool32 chosen = (sLabChosenSwitch & (1u << battler)) != 0 && !LabCounterPending(battler);
             sLabChosenSwitch &= ~(1u << battler);
             sLabNextAct[battler] = sLabNow + (chosen ? LabActionDelay(battler, 100) / 2 : 0);
+            if (chosen)
+            {
+                // 0.5.0 playtest: after a chosen switch the opponents answer first. The newcomer's
+                // first action comes after every opposing Pokémon's next one, however fast it is.
+                u32 foe;
+                for (foe = 0; foe < gBattlersCount; foe++)
+                    if (GetBattlerSide(foe) != GetBattlerSide(battler) && LabBattlerOnField(foe)
+                     && sLabNextAct[foe] >= sLabNextAct[battler])
+                        sLabNextAct[battler] = sLabNextAct[foe] + 1;
+            }
             sLabPartyIndex[battler] = gBattlerPartyIndexes[battler];
         }
         if (sLabNextAct[battler] < earliest)
@@ -1242,6 +1253,9 @@ static void SpriteCB_LabEnBar(struct Sprite *sprite)
         sprite->y2 = gSprites[healthbox].y2;
     }
     sprite->invisible = gSprites[healthbox].invisible || gBattleMons[battler].hp == 0;
+    // Battle animations raise the healthboxes above their effect layer (UpdateOamPriorityInAllHealthboxes);
+    // the bar follows, or a stat animation's background covers it (0.5.0 playtest).
+    sprite->oam.priority = gSprites[healthbox].oam.priority;
 }
 
 // The energy bar is drawn like the HP bar: the "EN" label (EX, blinking, when Exhausted), then
@@ -1372,9 +1386,9 @@ static void LabSyncEnergy(u32 battler)
 // Boost (D023, spike step 4): R on the move menu cycles None > Speed > Power > Both.
 // Speed: +50% cost, the next action comes sooner (delay x0.6). Power: +50% cost, power x1.3.
 // Both: +100% cost. The choice lasts until the end of the round. The AI does not boost yet.
-static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH", " GUARD", " TRAP-IN", " TRAP-HIT", " TRAP-STATUS", " TRAP-TIMED"};
-static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+"), _("Grd"), _("TrIn"), _("TrHit"), _("TrSt"), _("TrTm")};   // PP box label in stamina battles
-static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24)};
+static const char *const sLabBoostLog[LAB_BOOST_COUNT] = {"", " +SPEED", " +POWER", " +BOTH", " GUARD", " TRAP-IN", " TRAP-HIT", " TRAP-STATUS", " TRAP-TIMED", " COUNTER"};
+static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow+"), _("All+"), _("Grd"), _("TrIn"), _("TrHit"), _("TrSt"), _("TrTm"), _("Ctr")};   // PP box label in stamina battles
+static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(31, 16, 0)};
 
 static const u8 sLabEnergyScaleTenths[LAB_ENERGY_COUNT] = {10, 15, 20, 30};
 static const u8 sLabDamageScalePercent[LAB_DAMAGE_COUNT] = {100, 75, 50, 33};
@@ -1499,8 +1513,8 @@ static const u8 sText_LabAgainBoostPower[] = _("{B_ATK_NAME_WITH_PREFIX} acts ag
 static const u8 sText_LabAgainBoostBoth[] = _("{B_ATK_NAME_WITH_PREFIX} acts again: {B_BUFF3}\nwith Speed and Power boosted!");
 static const u8 sText_LabAgain[] = _("{B_ATK_NAME_WITH_PREFIX} is faster and\nacts again: {B_BUFF3}!");
 static const u8 sText_LabExhaustedUsed[] = _("The exhausted {B_ATK_NAME_WITH_PREFIX}\nslowly used {B_BUFF3}...");
-static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth, NULL, NULL, NULL, NULL, NULL};
-static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain};
+static const u8 *const sLabUsedBoostTexts[LAB_BOOST_COUNT] = {NULL, sText_LabUsedBoostSpeed, sText_LabUsedBoostPower, sText_LabUsedBoostBoth, NULL, NULL, NULL, NULL, NULL, NULL};
+static const u8 *const sLabAgainBoostTexts[LAB_BOOST_COUNT] = {sText_LabAgain, sText_LabAgainBoostSpeed, sText_LabAgainBoostPower, sText_LabAgainBoostBoth, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain, sText_LabAgain};
 
 static bool32 LabActsAgain(u32 battler)
 {
@@ -1625,7 +1639,7 @@ static EWRAM_DATA u8 sLabFromQueue = 0;   // battlers acting from the queue this
 // F022 guard and counter (D030): one guard per battler, its effect on the attack it caught, and a
 // counter waiting to run as that battler's next action.
 struct LabGuard { u16 move; u8 partyIndex; bool8 active; };
-struct LabGuardHit { u8 attacker; u8 strength; bool8 active; };   // strength: the cut before any crit (per hit)
+struct LabGuardHit { u8 attacker; u8 strength; bool8 active; bool8 lastFull; };   // strength: the cut before any crit (per hit); lastFull: this hit fully blocked
 struct LabCounter { u8 slot; u8 target; u8 targetParty; u8 partyIndex; bool8 pending; bool8 trap; };
 // F023 traps (D031): one per side, laid secretly, waiting for its trigger.
 enum { LAB_TRAP_SWITCH, LAB_TRAP_ATTACK, LAB_TRAP_STATUS, LAB_TRAP_TIMED };
@@ -2236,6 +2250,68 @@ static void LabQueueMoveMessage(u32 battler, const u8 *before, u32 move, const u
     LabQueueMessage(battler, text);
 }
 
+// ---------------------------------------------------------------- D036 battle command menu
+// BATTLE opens Attack / Guard / Trap / Counter / Support; each lists only the moves that fit it
+// (src/data/ascension_move_roles.h, hand-crafted). Choosing a move sets how it is used: a stance
+// (guard, secret trap, wait to counter) or the move itself.
+
+static bool32 LabMoveInRoleList(const u16 *list, u32 move)
+{
+    for (; *list != MOVE_NONE; list++)
+        if (*list == move)
+            return TRUE;
+    return FALSE;
+}
+
+bool32 BattleLab_MoveFitsAction(u32 move, u32 action)
+{
+    bool32 status = GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS;
+    if (move == MOVE_NONE)
+        return FALSE;
+    switch (action)
+    {
+    case ASC_ACTION_ATTACK:  return !status;
+    case ASC_ACTION_GUARD:   return LabMoveInRoleList(sAscGuardMoves, move);
+    case ASC_ACTION_TRAP:    return LabMoveInRoleList(sAscTrapMoves, move);
+    case ASC_ACTION_COUNTER: return LabMoveInRoleList(sAscCounterMoves, move);
+    case ASC_ACTION_SUPPORT: return status && !LabMoveInRoleList(sAscGuardMoves, move)
+                                 && !LabMoveInRoleList(sAscTrapMoves, move) && !LabMoveInRoleList(sAscCounterMoves, move);
+    }
+    return FALSE;
+}
+
+bool32 BattleLab_ActionIsStance(u32 move, u32 action)
+{
+    u32 effect = GetMoveEffect(move);
+    switch (action)
+    {
+    case ASC_ACTION_GUARD:
+        return GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+    case ASC_ACTION_TRAP:
+        return effect != EFFECT_SPIKES && effect != EFFECT_TOXIC_SPIKES && effect != EFFECT_STEALTH_ROCK
+            && effect != EFFECT_STICKY_WEB && effect != EFFECT_FUTURE_SIGHT;
+    case ASC_ACTION_COUNTER:
+        return effect != EFFECT_REFLECT_DAMAGE && GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+    }
+    return FALSE;
+}
+
+void BattleLab_SetBoost(u32 battler, u32 boost)
+{
+    if (battler < MAX_BATTLERS_COUNT && boost < LAB_BOOST_COUNT)
+        sLabBoost[battler] = boost;
+}
+
+u32 BattleLab_GetBoost(u32 battler)
+{
+    return battler < MAX_BATTLERS_COUNT ? sLabBoost[battler] : LAB_BOOST_NONE;
+}
+
+const u8 *BattleLab_BoostTag(u32 boost)
+{
+    return sLabBoostTag[boost < LAB_BOOST_COUNT ? boost : 0];
+}
+
 // ---------------------------------------------------------------- F023 traps and delayed actions (D031)
 // R cycles on past Guard to four traps: TrIn (an opposing Pokémon switches in), TrHit (an opposing
 // damaging move), TrSt (an opposing status or healing move) and TrTm (on its own, two beats later).
@@ -2583,7 +2659,8 @@ static const u8 sLabDripShape[8] = {0x10, 0x10, 0x38, 0x38, 0x7C, 0x7C, 0x7C, 0x
 static void SpriteCB_LabDrip(struct Sprite *sprite)
 {
     u32 battler = sprite->data[1], mon = gBattlerSpriteIds[battler];
-    if (mon >= MAX_SPRITES || !gSprites[mon].inUse)
+    // Hidden as soon as its Pokémon faints or dries (0.5.0 playtest: it stayed on the trainer).
+    if (mon >= MAX_SPRITES || !gSprites[mon].inUse || !LabHasElement(battler, ASC_ELEMENT_WET))
     {
         sprite->invisible = TRUE;
         return;
@@ -2667,9 +2744,11 @@ static void LabEnsureDrips(void)
 // outgoing Pokémon 10% of its max energy (a retreat cost) and the newcomer joins half a step
 // late; pivots (U-turn, Volt Switch...) and replacements are free and immediate.
 
+// 15% of the outgoing Pokémon's max energy (raised from 10% after the 0.5.0 playtest: "switch in
+// energy cost isn't noticeable"). ASCENSION_RETREAT_COST_PERCENT tunes it.
 u32 BattleLab_RetreatCost(u32 maxEnergy)
 {
-    return maxEnergy == 0 ? 0 : max(1, maxEnergy / 10);
+    return maxEnergy == 0 ? 0 : max(1, maxEnergy * ASCENSION_RETREAT_COST_PERCENT / 100);
 }
 
 bool32 BattleLab_CanRetreat(u32 battler)
@@ -2716,6 +2795,7 @@ static void LabOnChosenSwitch(u32 battler)
                     cost, *energy, *energy > cost ? *energy - cost : 0);
         *energy = *energy > cost ? *energy - cost : 0;
         LabSyncEnergy(battler);
+        LabQueueMessage(battler, COMPOUND_STRING(" spent energy\nto retreat."));
     }
     if (incoming >= PARTY_SIZE)
         return;
@@ -2818,6 +2898,18 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     sLabGuard[battler].active = FALSE;    // and the guard itself until the battler acts again
     if (LabBoostIsTrap(sLabBoost[battler]) && !(sLabReacting & (1u << battler)) && LabTrapLay(battler))
         return TRUE;   // only laid: the move isn't used, so it neither disarms nor sets off a status trap
+    if (sLabBoost[battler] == LAB_BOOST_COUNTER && !(sLabReacting & (1u << battler))
+     && GetMoveCategory(gCurrentMove) != DAMAGE_CATEGORY_STATUS)
+    {
+        // D036: wait for the next opposing hit, then strike back with this move (F024's counter-ready).
+        sLabCounterReady[battler].move = gCurrentMove;
+        sLabCounterReady[battler].partyIndex = gBattlerPartyIndexes[battler];
+        sLabCounterReady[battler].active = TRUE;
+        LabChargeAction(battler, MOVE_NONE);
+        LabQueueMessage(battler, COMPOUND_STRING(" is ready\nto strike back!"));
+        DebugPrintf("LAB counter: %S waits to strike back with %S", GetSpeciesName(gBattleMons[battler].species), GetMoveName(gCurrentMove));
+        return TRUE;
+    }
     if (sLabBoost[battler] != LAB_BOOST_GUARD || GetMoveCategory(gCurrentMove) == DAMAGE_CATEGORY_STATUS)
     {
         LabTrapOnMoveUsed(battler, gCurrentMove);   // the move is used (a light move laid as a trap too)
@@ -2846,6 +2938,7 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
     if (h->active && h->attacker == attacker)   // later hits of a multi-hit move: each hit's own crit
     {
         u32 r = crit ? h->strength / 2 : h->strength;
+        h->lastFull = r >= 100;
         *damage = (*damage > 0 && r < 100) ? max(1, *damage * (100 - r) / 100) : 0;
         return FALSE;
     }
@@ -2886,6 +2979,7 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
     h->strength = BattleLab_GuardReduction(GetMovePower(g->move), typeTenths, GetMovePower(move), FALSE);
     h->active = TRUE;
     reduction = crit ? h->strength / 2 : h->strength;
+    h->lastFull = reduction >= 100;
     DebugPrintf("LAB guard: %S's %S cuts %S by %d%% (pays %d)", GetSpeciesName(gBattleMons[target].species),
                 GetMoveName(g->move), GetMoveName(move), reduction, cost);
     *damage = (*damage > 0 && reduction < 100) ? max(1, *damage * (100 - reduction) / 100) : 0;
@@ -2927,6 +3021,17 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
 }
 
 // After a full block's message: TRUE = ask the player "Counter with X?".
+// 0.5.0 playtest (D036-5): a fully blocked hit applies none of its effects on the target; effects on
+// the user (its own stat drops, recoil) still happen.
+bool32 BattleLab_GuardFullyBlocked(u32 attacker, u32 target)
+{
+    struct LabGuardHit *h;
+    if (!BattleLab_StaminaMode() || target >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    h = &sLabGuardHit[target];
+    return h->active && h->attacker == attacker && h->lastFull;
+}
+
 bool32 BattleLab_CounterOffered(void)
 {
     u32 b;

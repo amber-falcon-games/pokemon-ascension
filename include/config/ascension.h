@@ -33,6 +33,10 @@
 // still knock out in one hit (D034).
 #define ASCENSION_DAMAGE_SCALE  2
 
+// Retreat cost (F024, 0.5.0 playtest): a chosen switch costs the outgoing Pokémon this share of its
+// max energy.
+#define ASCENSION_RETREAT_COST_PERCENT 15
+
 // The contest data the overhaul reuses (F015 talent data, F019 energy) is not shown as ribbons.
 #define ASCENSION_CONTEST_FIELDS_REUSED (ASCENSION_MOVE_LIST || ASCENSION_COMBAT)
 
