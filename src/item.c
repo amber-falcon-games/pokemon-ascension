@@ -1,4 +1,6 @@
 #include "global.h"
+#include "ascension_moves.h"
+#include "item_use.h"
 #include "item.h"
 #include "berry.h"
 #include "pokeball.h"
@@ -888,6 +890,9 @@ enum ItemType GetItemType(enum Item itemId)
 
 ItemUseFunc GetItemFieldFunc(enum Item itemId)
 {
+    // Pokémon Ascension F031 (D041-4): Mega Stones are used like evolution stones.
+    if (ASCENSION_MOVE_LIST && gItemsInfo[SanitizeItemId(itemId)].holdEffect == HOLD_EFFECT_MEGA_STONE)
+        return ItemUseOutOfBattle_AscMegaStone;
     return gItemsInfo[SanitizeItemId(itemId)].fieldUseFunc;
 }
 

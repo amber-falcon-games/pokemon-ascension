@@ -6037,6 +6037,10 @@ enum Species GetFormChangeTargetSpecies_Internal(struct FormChangeContext ctx)
 
     if (formChanges == NULL)
         return ctx.currentSpecies;
+    // Pokémon Ascension F031 (D041-4): Megas are permanent (no revert after battle or on fainting).
+    if (ASCENSION_MOVE_LIST && (ctx.method == FORM_CHANGE_FAINT || ctx.method == FORM_CHANGE_END_BATTLE)
+     && gSpeciesInfo[ctx.currentSpecies].isMegaEvolution)
+        return ctx.currentSpecies;
 
     for (i = 0; formChanges[i].method != FORM_CHANGE_TERMINATOR; i++)
     {

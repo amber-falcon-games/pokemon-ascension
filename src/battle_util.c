@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_moves.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_anim_scripts.h"
@@ -8589,6 +8590,10 @@ bool32 CanMegaEvolve(enum BattlerId battler)
 {
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
     enum BattlerPosition position = GetBattlerPosition(battler);
+
+    // Pokémon Ascension F031 (D041-4): your Megas are permanent, made with the stone outside battle.
+    if (ASCENSION_MOVE_LIST && IsOnPlayerSide(battler))
+        return FALSE;
 
     // Check if Player has a Mega Ring.
     if (!TESTING

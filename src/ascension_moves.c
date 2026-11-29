@@ -786,3 +786,47 @@ bool32 Ascension_TakeTrigger(u32 partyIndex)
     sAscTriggerUsed |= 1u << partyIndex;
     return TRUE;
 }
+
+// How well a Mega form suits a role: Defence its bulk, Assault its best attack and Speed, Tactics
+// its Speed and Sp. Def.
+static u32 MegaRoleFit(u32 species, u32 role)
+{
+    switch (role)
+    {
+    case ASC_ROLE_DEFENCE:
+        return GetSpeciesBaseStat(species, STAT_HP) + GetSpeciesBaseStat(species, STAT_DEF) + GetSpeciesBaseStat(species, STAT_SPDEF);
+    case ASC_ROLE_ASSAULT:
+        return max(GetSpeciesBaseStat(species, STAT_ATK), GetSpeciesBaseStat(species, STAT_SPATK)) + GetSpeciesBaseStat(species, STAT_SPEED);
+    default:
+        return GetSpeciesBaseStat(species, STAT_SPEED) + GetSpeciesBaseStat(species, STAT_SPDEF);
+    }
+}
+
+u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), i, n = 0, own = SPECIES_NONE, lead;
+    u32 forms[2] = {SPECIES_NONE, SPECIES_NONE};
+    const struct FormChange *fc;
+    if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || gSpeciesInfo[species].isMegaEvolution)
+        return SPECIES_NONE;
+    fc = GetSpeciesFormChanges(species);
+    for (i = 0; fc != NULL && fc[i].method != FORM_CHANGE_TERMINATOR; i++)
+    {
+        if (fc[i].method != FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM)
+            continue;
+        if (n < ARRAY_COUNT(forms))
+            forms[n++] = fc[i].targetSpecies;
+        if (fc[i].param1 == item)
+            own = fc[i].targetSpecies;
+    }
+    if (item == ITEM_NONE)
+        return n > 0 ? forms[0] : SPECIES_NONE;
+    if (own == SPECIES_NONE || GetMonData(mon, MON_DATA_LEVEL) < ASC_MEGA_MIN_LEVEL)
+        return SPECIES_NONE;
+    if (n < 2)
+        return own;
+    lead = Ascension_LeadingRole(GetMonData(mon, MON_DATA_ASC_AFFINITY));
+    if (lead == ASC_ROLE_COUNT)
+        return own;   // no lean yet: the stone's own form
+    return MegaRoleFit(forms[0], lead) >= MegaRoleFit(forms[1], lead) ? forms[0] : forms[1];
+}

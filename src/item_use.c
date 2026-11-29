@@ -1119,6 +1119,13 @@ void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
     SetUpItemUseCallback(taskId);
 }
 
+// Pokémon Ascension F031 (D041-4): a Mega Stone, used on a Pokémon like an evolution stone.
+void ItemUseOutOfBattle_AscMegaStone(u8 taskId)
+{
+    gItemUseCB = ItemUseCB_AscMegaStone;
+    SetUpItemUseCallback(taskId);
+}
+
 static u32 GetBallThrowableState(void)
 {
     if (IsBattlerAlive(GetBattlerAtPosition(B_POSITION_OPPONENT_LEFT))
