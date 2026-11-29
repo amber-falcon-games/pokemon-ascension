@@ -18,7 +18,7 @@ static u32 PlayerAffinity(u32 role)
     return Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), role);
 }
 
-SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affinity, not the opponent's")
+SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affinity; an opponent's comes from its level")
 {
     GIVEN { ROLE_TEST_PARTIES }
     WHEN { TURN { MOVE(player, MOVE_TACKLE); MOVE(opponent, MOVE_TAIL_WHIP); } }
@@ -26,7 +26,8 @@ SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affi
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_ASSAULT), 1);
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_DEFENCE), 0);
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_TACTICS), 0);
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), 0);   // opponents keep none
+        // F027d: an opponent's affinity comes from its level and base stats, not from its actions.
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), Ascension_OpponentAffinity(SPECIES_SQUIRTLE, 8));
     }
 }
 

@@ -167,3 +167,13 @@ TEST("Progression (F027): the ability is the latest unlocked ability node")
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
+
+TEST("Progression (F027d): an opponent's affinity grows with level and leans on its base stats")
+{
+    u32 machamp = Ascension_OpponentAffinity(SPECIES_MACHAMP, 50), snorlax = Ascension_OpponentAffinity(SPECIES_SNORLAX, 50);
+    EXPECT_LE(Ascension_AffinityTotal(machamp), 300);
+    EXPECT_GE(Ascension_AffinityTotal(machamp), 297);   // 6 a level (rounding)
+    EXPECT_EQ(Ascension_LeadingRole(machamp), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(Ascension_LeadingRole(snorlax), ASC_ROLE_DEFENCE);
+    EXPECT_LE(Ascension_AffinityTotal(Ascension_OpponentAffinity(SPECIES_MACHAMP, 100)), ASC_AFFINITY_TOTAL_MAX);
+}
