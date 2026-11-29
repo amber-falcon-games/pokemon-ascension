@@ -46,7 +46,7 @@ enum LabTerrain { LAB_TERRAIN_NONE, LAB_TERRAIN_ELECTRIC, LAB_TERRAIN_GRASSY, LA
 enum LabAi { LAB_AI_SCENARIO, LAB_AI_SMART, LAB_AI_RANDOM, LAB_AI_COUNT };
 enum LabCombat { LAB_COMBAT_CLASSIC, LAB_COMBAT_STAMINA, LAB_COMBAT_DUAL, LAB_COMBAT_COUNT };   // F017 spike: D023 one bar; Dual = separate health and energy bars
 enum LabEnergyScale { LAB_ENERGY_X1, LAB_ENERGY_X1_5, LAB_ENERGY_X2, LAB_ENERGY_X3, LAB_ENERGY_COUNT };
-enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_75, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_COUNT };
+enum LabDamageScale { LAB_DAMAGE_100, LAB_DAMAGE_50, LAB_DAMAGE_33, LAB_DAMAGE_25, LAB_DAMAGE_COUNT };   // 0.5.0 playtest: 75% replaced by 25%
 enum LabCostScale { LAB_COST_100, LAB_COST_75, LAB_COST_50, LAB_COST_25, LAB_COST_COUNT };
 enum LabBoost
 {
@@ -72,7 +72,7 @@ struct LabRules
     // F017 spike (D023). This byte was padding, so old scenario records read as Classic x1/100%/100%.
     u8 combat:2;        // enum LabCombat
     u8 energyScale:2;   // enum LabEnergyScale: max energy x1, x1.5, x2, x3
-    u8 damageScale:2;   // enum LabDamageScale: damage 100%, 75%, 50%, 33%
+    u8 damageScale:2;   // enum LabDamageScale: damage 100%, 50%, 33%, 25%
     u8 costScale:2;     // enum LabCostScale: energy costs 100%, 75%, 50%, 25%
     u16 seed;
 };

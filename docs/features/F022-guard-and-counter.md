@@ -90,3 +90,9 @@ Revert the branch. Classic battles never reach this code.
 ### Open for the owner (playtest)
 - **Side effects on a full block.** A knocked-aside attack still applies its side effects: Rock Tomb lowered Aggron's Speed. Should it lose them? The proposal is yes, they're lost.
 - **The numbers:** 75% at equal power, the counter only on a full block, and the AI's guard and counter thresholds.
+
+## Playtest changes (D036, 2026-11-29)
+- Guard is no longer R on any move: FIGHT → GUARD lists hand-picked guard moves (`src/data/ascension_move_roles.h`). Damaging ones (Iron Tail, Brick Break, Rapid Spin) brace as a guard; Protect, Iron Defense and the like are simply used.
+- A fully blocked attack loses its side effects on the target (owner: yes). Effects on the attacker itself still apply.
+- FIGHT → COUNTER: Counter, Mirror Coat, Metal Burst and Comeuppance are used as they are; Revenge, Avalanche, Payback, Focus Punch and Shell Trap wait ready and strike back after the next opposing hit ("… is ready to strike back!"). The AI uses it when its target acts first and won't knock it out.
+- The AI guards only with guard-list moves.

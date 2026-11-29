@@ -1391,7 +1391,7 @@ static const u8 sLabBoostTag[LAB_BOOST_COUNT][6] = {_("Cost"), _("Spd+"), _("Pow
 static const u32 sLabBoostFlashColor[LAB_BOOST_COUNT] = {0, RGB(8, 28, 31), RGB(31, 8, 4), RGB(31, 26, 4), RGB(24, 24, 31), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(20, 8, 24), RGB(31, 16, 0)};
 
 static const u8 sLabEnergyScaleTenths[LAB_ENERGY_COUNT] = {10, 15, 20, 30};
-static const u8 sLabDamageScalePercent[LAB_DAMAGE_COUNT] = {100, 75, 50, 33};
+static const u8 sLabDamageScalePercent[LAB_DAMAGE_COUNT] = {100, 50, 33, 25};
 static const u8 sLabCostScalePercent[LAB_COST_COUNT] = {100, 75, 50, 25};
 
 // Rules "Damage": scales every damaging hit in stamina battles (never below 1).
@@ -4203,7 +4203,7 @@ static const u8 *const sLabAiNames[LAB_AI_COUNT] =
 };
 
 static const u8 *const sLabEnergyScaleNames[LAB_ENERGY_COUNT] = {COMPOUND_STRING("x1"), COMPOUND_STRING("x1.5"), COMPOUND_STRING("x2"), COMPOUND_STRING("x3")};
-static const u8 *const sLabDamageScaleNames[LAB_DAMAGE_COUNT] = {COMPOUND_STRING("100%"), COMPOUND_STRING("75%"), COMPOUND_STRING("50%"), COMPOUND_STRING("33%")};
+static const u8 *const sLabDamageScaleNames[LAB_DAMAGE_COUNT] = {COMPOUND_STRING("100%"), COMPOUND_STRING("50%"), COMPOUND_STRING("33%"), COMPOUND_STRING("25%")};
 static const u8 *const sLabCostScaleNames[LAB_COST_COUNT] = {COMPOUND_STRING("100%"), COMPOUND_STRING("75%"), COMPOUND_STRING("50%"), COMPOUND_STRING("25%")};
 
 static const u8 *const sLabCombatNames[LAB_COMBAT_COUNT] = {COMPOUND_STRING("Classic"), COMPOUND_STRING("Stamina"), COMPOUND_STRING("Dual bars")};
@@ -4479,7 +4479,7 @@ void BattleLab_CampaignBattleInit(void)
     memset(&sCampaignRules, 0, sizeof(sCampaignRules));
     sCampaignRules.combat = LAB_COMBAT_DUAL;
     sCampaignRules.energyScale = 0;                                           // x1
-    sCampaignRules.damageScale = ASCENSION_DAMAGE_SCALE;   // F026 (D034): one dial for every battle (50%)
+    sCampaignRules.damageScale = ASCENSION_DAMAGE_SCALE;   // F026 (D034, D036-4): one dial for every battle (25%)
     sCampaignRules.costScale = 0;                                             // 100%
     LabResetBattleState();
     sAscCampaignBattle = TRUE;

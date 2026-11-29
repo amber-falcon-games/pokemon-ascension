@@ -66,3 +66,9 @@ Revert the branch.
   - COUNTER IN: Cross Chop hit, then "Gyarados will counter with Waterfall", which fired as its next action.
   - GUARD IN: Cross Chop was cut by 60% ("Gyarados defended against the attack!"), paying 22 energy only then.
 - **Not yet seen headless:** a free pivot (Scizor's U-turn), the "too tired to retreat" refusal, and the AI's guarded switch-in.
+
+## Playtest changes (D036, 2026-11-29)
+- GUARD IN / COUNTER IN offer only guard- or counter-list moves, and B at the move prompt goes back to the party.
+- A chosen switch-in now waits for the opponents' next action (it used to act first).
+- The retreat cost is 15% (`ASCENSION_RETREAT_COST_PERCENT`), at least 1, and announced: "… spent energy to retreat."
+- The AI switches only when it can pay the retreat cost.

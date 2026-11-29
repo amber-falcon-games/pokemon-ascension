@@ -1,7 +1,7 @@
 {
   "id": "LAB-003",
   "name": "Defensive Iron Tail",
-  "rules": { "format": "trainer_single", "combat": "dual", "energy": 1, "damage": 50, "cost": 100, "ai": "random", "seed": 303 },
+  "rules": { "format": "trainer_single", "combat": "dual", "energy": 1, "damage": 25, "cost": 100, "ai": "random", "seed": 303 },
   "player": [
     { "species": "AGGRON", "level": 50, "moves": ["IRON_TAIL", "EARTHQUAKE", "PROTECT", "ROCK_SLIDE"], "nature": "ADAMANT" }
   ],
