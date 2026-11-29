@@ -1665,7 +1665,7 @@ static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a 
 
 bool32 BattleLab_IsSpringingTrap(u32 battler)
 {
-    return battler < MAX_BATTLERS_COUNT && (sLabSpringing & (1u << battler)) != 0;
+    return BattleLab_StaminaMode() && battler < MAX_BATTLERS_COUNT && (sLabSpringing & (1u << battler)) != 0;
 }
 
 static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"

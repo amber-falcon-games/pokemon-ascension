@@ -127,6 +127,7 @@ static bool32 AscCommandMenuInput(enum BattlerId battler);
 static bool32 AscCommandMenuAvailable(void);
 static void AscRedrawAfterInfo(enum BattlerId battler);
 static u32 AscMoveInfoWindow(void);
+static bool32 AscInfoInList(void);
 static void AscMenuOnChooseMove(void);
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler);
 static void WaitForMonSelection(enum BattlerId battler);
@@ -925,9 +926,12 @@ void HandleInputChooseMove(enum BattlerId battler)
                 gCategoryIconSpriteId = 0xFF;
             }
 
-            FillWindowPixelBuffer(AscMoveInfoWindow(), PIXEL_FILL(0));
-            ClearStdWindowAndFrame(AscMoveInfoWindow(), FALSE);
-            CopyWindowToVram(AscMoveInfoWindow(), COPYWIN_GFX);
+            if (!AscInfoInList())
+            {
+                FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, PIXEL_FILL(0));
+                ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
+                CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
+            }
             PlaySE(SE_SELECT);
             AscRedrawAfterInfo(battler);   // Pokémon Ascension D036
             if (B_SHOW_EFFECTIVENESS)
@@ -2204,10 +2208,31 @@ static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
     }
 }
 
-// Pokémon Ascension: with the command menu's move list up, the move info goes in B_WIN_ASC_INFO.
+static void AscDrawMoves(enum BattlerId battler);
+
+// The list's first rows stay; its lower half (from y 48) shows the info: category, power and
+// accuracy, then the description, in the narrow font.
+static void AscDrawInfoInList(enum BattlerId battler, u8 *descStart, u8 *descEnd)
+{
+    AscDrawMoves(battler);
+    FillWindowPixelRect(B_WIN_ASC_LIST, PIXEL_FILL(0xE), 0, 46, WindowWidthPx(B_WIN_ASC_LIST), 50);
+    FillWindowPixelRect(B_WIN_ASC_LIST, PIXEL_FILL(0x6), 2, 46, WindowWidthPx(B_WIN_ASC_LIST) - 4, 1);   // a divider
+    WrapFontIdToFit(descStart, descEnd, FONT_SMALL_NARROW, WindowWidthPx(B_WIN_ASC_LIST) - 4);
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL_NARROW, 2, 49, sAscListColors, TEXT_SKIP_DRAW, gDisplayedStringBattle);
+    PutWindowTilemap(B_WIN_ASC_LIST);
+}
+
+// Pokémon Ascension: with the command menu's move list up, the move info is drawn in the list's
+// own window, under its first rows (its own window would cost heap; the description box's tiles
+// are shared with the list's lower half).
+static bool32 AscInfoInList(void)
+{
+    return AscCommandMenuAvailable() && sAscMenuState == ASC_MENU_MOVES;
+}
+
 static u32 AscMoveInfoWindow(void)
 {
-    return (AscCommandMenuAvailable() && sAscMenuState == ASC_MENU_MOVES) ? B_WIN_ASC_INFO : B_WIN_MOVE_DESCRIPTION;
+    return AscInfoInList() ? B_WIN_ASC_LIST : B_WIN_MOVE_DESCRIPTION;
 }
 
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
@@ -2234,7 +2259,8 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     u8 pwr_start[] = _("{CLEAR_TO 56}");
     u8 acc_start[] = _("{CLEAR_TO 108}");
     LoadMessageBoxAndBorderGfx();
-    DrawStdWindowFrame(infoWin, FALSE);
+    if (infoWin == B_WIN_MOVE_DESCRIPTION)
+        DrawStdWindowFrame(infoWin, FALSE);
     if (pwr < 2)
         StringCopy(pwr_num, gText_BattleSwitchWhich5);
     else
@@ -2243,6 +2269,11 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
         StringCopy(acc_num, gText_BattleSwitchWhich5);
     else
         ConvertIntToDecimalStringN(acc_num, acc, STR_CONV_MODE_LEFT_ALIGN, 3);
+    if (infoWin == B_WIN_ASC_LIST)   // the narrow list font: closer columns
+    {
+        pwr_start[2] = 52;
+        acc_start[2] = 98;
+    }
     StringCopy(gDisplayedStringBattle, cat_start);
     StringAppend(gDisplayedStringBattle, cat_desc);
     StringAppend(gDisplayedStringBattle, pwr_start);
@@ -2253,11 +2284,18 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     StringAppend(gDisplayedStringBattle, acc_num);
     u8 *descStart = StringAppend(gDisplayedStringBattle, gText_NewLine);
     u8 *descEnd = StringAppend(gDisplayedStringBattle, GetMoveDescription(move));
-    WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(infoWin));
-    BattlePutTextOnWindow(gDisplayedStringBattle, infoWin);
+    if (infoWin == B_WIN_ASC_LIST)
+    {
+        AscDrawInfoInList(battler, descStart, descEnd);
+    }
+    else
+    {
+        WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(infoWin));
+        BattlePutTextOnWindow(gDisplayedStringBattle, infoWin);
+    }
 
     if (gCategoryIconSpriteId == 0xFF)
-        gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 38, infoWin == B_WIN_ASC_INFO ? 112 : 64, 1);
+        gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, infoWin == B_WIN_ASC_LIST ? 40 : 38, infoWin == B_WIN_ASC_LIST ? 108 : 64, 1);
 
     StartSpriteAnim(&gSprites[gCategoryIconSpriteId], cat);
 

@@ -149,3 +149,13 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **The 0.5.0 release stays dev-only**, as 0.2.0 did. The combat overhaul (`ASCENSION_COMBAT`, `ASCENSION_MOVE_LIST`) stays off in release builds, so the published patch plays like 0.1.0, with notes for the dev features. Players get the overhaul in 0.6.0.
   3. The save migration (old Pokéblock and ribbon fields read as talent data, F015) is done in 0.6.0, before the overhaul is turned on for players.
   - Owner, later the same day: "Crack on and merge and I'll play test again when 0.6.0 is ready." The re-test of the D036 fixes (dashboard a017) is folded into the 0.6.0 playtest. Running the dev-only 0.5.0 release is the owner's call; it is not blocking. Work moves on to 0.6.0 (F027–F031), spec first.
+- D040 (2026-11-29): **Re-test of the D036 fixes** (owner feedback).
+  - **Bugs, fixed on main:**
+    - The EN bar didn't appear as Pokémon entered battle.
+    - The command menu's rows overlapped vertically.
+    - The L move info rendered wrongly.
+    - Two Water moves dried the target, then soaked it again.
+    - A trap didn't trigger on the hit, and later "triggered" when the player used the move.
+    - Soak's drip showed before its animation finished.
+  - **Timeline:** "Snorlax showing as faster than Machamp". The order matched the clock: in the reproduction, Body Slam had paralysed Machamp (half Speed), and Cross Chop is a heavy move with a longer recovery. No change; explained to the owner.
+  - **Talent tree screen** (F028): "either a separate menu item next to SUMMARY in the list of items when selecting a Pokemon from the party menu or in the box, or when you go into SUMMARY displayed as a 5th page (probably the first idea)". Built as a separate TALENTS item next to SUMMARY in the party menu and the PC.

@@ -422,18 +422,6 @@ static const struct WindowTemplate sStandardBattleWindowTemplates[] =
         .paletteNum = 5,
         .baseBlock = 0x02B0,
     },
-    // Pokémon Ascension (0.5.0 re-test): the L move info while the command menu's move list is up.
-    // The description box's tiles, drawn over the list's lower half (bg0 rows 53-58, whose list
-    // tiles it overwrites) so the list's upper half stays clean; the list is redrawn after.
-    [B_WIN_ASC_INFO] = {
-        .bg = 0,
-        .tilemapLeft = 1,
-        .tilemapTop = 53,
-        .width = 18,
-        .height = 6,
-        .paletteNum = 5,
-        .baseBlock = 0x0350,
-    },
     DUMMY_WIN_TEMPLATE
 };
 
