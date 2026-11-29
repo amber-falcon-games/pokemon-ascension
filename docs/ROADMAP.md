@@ -39,7 +39,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F024 | Tactical switch/intercept/pivot | F023 |
 | F025 | Elemental rule engine and conductivity slice | F024 |
 | F026 | Battle pacing and anti-sweep balance | F025 |
-| F027 | Move mastery progression | F026 |
+| F027 | Role progression: affinity, move mastery, three-role trees (D039) | F026 |
 | F028 | Branching move evolution interface and data (incl. the visual talent tree screen, D037) | F027 |
 | F029 | Mid-battle level evolution | F028 |
 | F030 | Contextual evolution triggers | F029 |

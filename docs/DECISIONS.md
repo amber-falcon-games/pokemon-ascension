@@ -149,3 +149,13 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **The 0.5.0 release stays dev-only**, as 0.2.0 did. The combat overhaul (`ASCENSION_COMBAT`, `ASCENSION_MOVE_LIST`) stays off in release builds, so the published patch plays like 0.1.0, with notes for the dev features. Players get the overhaul in 0.6.0.
   3. The save migration (old Pokéblock and ribbon fields read as talent data, F015) is done in 0.6.0, before the overhaul is turned on for players.
   - Owner, later the same day: "Crack on and merge and I'll play test again when 0.6.0 is ready." The re-test of the D036 fixes (dashboard a017) is folded into the 0.6.0 playtest. Running the dev-only 0.5.0 release is the owner's call; it is not blocking. Work moves on to 0.6.0 (F027–F031), spec first.
+- D039 (2026-11-29): **0.6.0 talent progression: everything evolves through play style** (owner answers).
+  1. **Growth:** move mastery (using moves) plus levels. No talent points to spend.
+  2. **Nodes:** moves and abilities. Some moves upgrade, others unlock. Abilities work the same way, but a Pokémon only ever has its latest ability. Stats still grow per level, tilted by the role archetype.
+  3. **Three roles:** Assault (attack, offence), Defence, and Tactics (support). The player steers which branches a Pokémon follows through how it battles. It can master one role or blend all three: "Sort of like how the player can control EVs now, but more visible."
+  4. **No respec** for now; revisit later.
+  - Follow-ups (owner picked the recommended option each time):
+    5. **EVs are replaced** by role affinity, stored in their place along with move-mastery pips. Vitamins and EV items get reworked later.
+    6. **Affinity comes from battle actions.** ATTACK builds Assault; GUARD, COUNTER and GUARD IN / COUNTER IN build Defence; TRAP and SUPPORT build Tactics. A capped total forces specialist-or-blend.
+    7. **Play style picks the path.** At an upgrade point the move follows the leading role, and the tree screen shows the lean.
+    8. **Trees are generated, then hand-tuned.** The tool sorts each species' moves and abilities into the three roles.

@@ -1,0 +1,124 @@
+# F027 — Role progression: affinity, move mastery and three-role talent trees
+Status: SPEC (owner answers in D039; numbers are proposals to tune at the 0.6.0 playtest)
+Dependencies: F026 (0.5.0 on main), F015 (talent trees), F019 (energy), D036 (command menu actions)
+Owner decision IDs: D039, D038, D037, D036, D027
+Branch / commit: `feature/F027-role-progression` (from `main` a105f07b00)
+
+## Objective and scope
+Everything a Pokémon becomes grows out of how it battles (D039). There are three roles:
+- **Assault** grows from ATTACK.
+- **Defence** grows from GUARD, COUNTER, GUARD IN and COUNTER IN.
+- **Tactics** grows from TRAP and SUPPORT.
+
+The player steers a Pokémon by how it fights. It can master one role, or blend two or three. As it grows:
+- some moves upgrade and new ones unlock;
+- abilities change, and it only ever has the latest one;
+- stats still grow by level, tilted by its role mix.
+
+There is no point spending and no respec.
+
+1. **Role affinity** (D039-5, -6)
+   - **Storage.** Three values, Assault, Defence and Tactics, 0–255 each, are stored in the bytes EVs use today. EVs are retired in Ascension mode.
+   - **Gains.** Each battle action the Pokémon takes adds +1 to that action's role.
+     - Actions: a move chosen from the D036 command list, a GUARD IN / COUNTER IN switch, and a sprung trap.
+     - A move used outside the menu takes its role from the action list it would appear in. Damaging moves count as ATTACK.
+   - **Total cap:** 510, as with EVs. Once full, new gains go nowhere, so specialising costs blend.
+   - **The Pokémon summary shows the mix**: three bars and its leading role ("Leaning: Assault").
+2. **Stats tilted by role** (D039-2)
+   - The stat formula is unchanged. Its EV inputs are derived from affinity through a data table (proposal):
+     - Assault: two-thirds to the higher of Attack or Sp. Atk (split evenly if equal), one-third to Speed.
+     - Defence: a third each to HP, Defense and Sp. Def.
+     - Tactics: half to Speed, a quarter each to HP and Sp. Def.
+   - A full specialist ends with about the 510 EVs a trained Pokémon has today, so stat ranges stay familiar.
+3. **Move mastery** (D039-1)
+   - Each of a Pokémon's battle moves (up to 8) has a mastery level, 0–7 pips. A pip is earned every 5 uses of that move in battle (proposal). Pips are stored in the rest of the old EV bytes.
+4. **Three-role trees** (D039-3, -8)
+   - Each species has three branches: Assault, Defence and Tactics.
+   - A branch is a set of tiers. Each tier holds move nodes and ability nodes.
+   - A node unlocks when all three conditions hold (proposed starting gates):
+     - **Level:** the node's own level.
+     - **Affinity** in its role, by tier: tier 1 needs 0, tier 2 needs 40, tier 3 needs 100, tier 4 needs 180.
+     - **Mastery**, for an **upgrade** node only (e.g. Ember → Flamethrower): 2 pips on the move it upgrades from.
+   - **Upgrade** nodes replace a move. **Unlock** nodes add a new move to the battle list (up to 8). With a full list, the existing F015 replace prompt applies.
+   - Effect: a specialist reaches tier 4 in one role. A three-way blend (about 170 each) reaches tier 3 in all three.
+5. **Play style picks the path** (D039-7)
+   - When a move can upgrade along more than one role, it follows the Pokémon's leading role at that moment: "Ember grew into Flamethrower!"
+   - The path taken is stored in the existing F015 branch-choice bits, so it doesn't change later as affinity shifts.
+6. **Abilities** (D039-2)
+   - Ability nodes sit in the role branches. The Pokémon's ability is its most recently unlocked ability node; at the start, it is its species ability.
+   - The ability is derived from the stored state. "Mudkip's ability became Damp!" is shown when it changes.
+7. **Generated trees, hand-tuned later** (D039-8)
+   - `tools/ascension/talent_trees.py` is reworked to build the three branches per species from the moves the species already learns:
+     - Guard and Counter role-list moves, and defensive status moves, go to Defence.
+     - Trap-list moves, and other status moves (support, field and stat-down), go to Tactics.
+     - Damaging moves go to Assault, ordered by power into tiers.
+     - Upgrade chains come from today's type/category chains.
+   - Abilities: the species' second and hidden abilities become role nodes, placed by a keyword table on the ability.
+   - The output stays an editable JSON file, checked by `talent_trees.py check`.
+8. **Opponents**
+   - Trainer and wild Pokémon get their affinity from the trainer data's EV spread (mapped back to the three roles), or else an even blend scaled by level.
+   - Their moves and abilities follow the same trees.
+9. **Save migration** (D038, F015 note), before the overhaul turns on for players at the end of 0.6.0:
+   - A one-time pass over the party and the PC, marked done by a save flag:
+     - map old EVs to affinity;
+     - clear mastery;
+     - clear the reused contest and ribbon fields.
+
+## Explicit exclusions
+- The visual talent tree screen: F028 (D037). Until it exists, the summary shows the role bars, and the existing text view shows the move branches.
+- Respec (D039-4). Reworking vitamins and EV items. Evolution features (F029–F031).
+- Hand-tuning every species. Only the starters and the Lab scenario species are spot-checked here.
+
+## Acceptance criteria
+- [ ] Each command-menu action raises its role by 1, up to the 510 total. The summary shows the three bars and the leading role.
+- [ ] Stats follow the derived EVs. A pure Assault Pokémon gains attack and Speed over a Defence one at the same level.
+- [ ] A move earns a pip every 5 uses. An upgrade node fires at its level, role tier and 2 pips, along the leading role, and stays chosen.
+- [ ] Unlock nodes add moves. Ability nodes replace the ability, with a message.
+- [ ] The generator builds three branches for every species and the check passes.
+- [ ] Old saves migrate once: EVs become affinity, and the contest and ribbon fields are cleared.
+- [ ] Classic battles and release builds are unchanged until the 0.6.0 switch-on. The full suite is green.
+
+## Technical approach and risks
+- **Storage adapter** (`src/ascension_progression.c`):
+  - In Ascension mode, the six EV bytes are read as affinity (3 × 8 bits) plus pips (8 × 3 bits).
+  - `GetMonData(MON_DATA_*_EV)` returns the derived EVs, so the 21 existing EV readers (summary, stat calculation) keep working.
+  - EV writes (vitamins, `MonGainEVs`) do nothing in Ascension mode.
+- **Gains:** hooked where D036 confirms an action (`AscMenuOnChooseMove` and its AI twin) and where a move is used, writing to the party Pokémon at the end of the action.
+- **Growth checks:** at level-up (the F015 hook), after each battle, and when a pip is earned.
+- **Risks:**
+  - The generator's role sorting will put some moves oddly. Accepted (D039-8): hand-tuning follows.
+  - Per-move pips are lost when a move is replaced, which is fine.
+  - Upstream code that writes EVs directly (Battle Frontier, trainer data) bypasses `SetMonData`. Audit every writer.
+
+## Automated tests and regression
+- C:
+  - EV ↔ affinity mapping;
+  - the 510 cap;
+  - pip counting;
+  - unlock gates (level, tier, pips);
+  - the leading-role path;
+  - ability as the latest node;
+  - the migration on a synthetic old Pokémon.
+- Python: generator check over all species. Every species gets three branches, and every move is placed once.
+- Battle tests: an ATTACK action raises Assault, GUARD raises Defence, TRAP raises Tactics.
+- The full suite. A headless Lab run: watch the bars and an upgrade message.
+
+## Manual playtest
+At the 0.6.0 playtest (D038). New scenario LAB-016 has a Mudkip near its upgrade levels and two pips short.
+1. Battle with ATTACK only and watch Assault rise.
+2. Use Water Gun until it grows along Assault.
+3. Replay with GUARD/COUNTER only and watch it grow along Defence instead.
+4. Check the summary bars.
+
+## Resource budgets and save compatibility
+- No change to save size: it reuses the 6 EV bytes per Pokémon. A small ROM cost for the tree data (the three-branch layout replaces today's).
+- The migration is versioned in `docs/SAVE_COMPATIBILITY.md`.
+
+## Rollback
+Revert the branch. Behind `ASCENSION_MOVE_LIST`, classic mode keeps real EVs.
+
+## Delivery increments
+1. **F027a:** storage adapter, affinity gains, derived stats, summary bars.
+2. **F027b:** three-role tree data and generator.
+3. **F027c:** mastery pips, upgrade and unlock growth, ability nodes.
+4. **F027d:** opponents' affinity, and the save migration.
