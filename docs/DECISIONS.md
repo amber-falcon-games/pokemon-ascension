@@ -123,3 +123,19 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   - Built as one damage dial for every campaign battle: `ASCENSION_DAMAGE_SCALE`, 50%. This replaces wild 75% and trainers 50%.
 - D035 (2026-11-28): **0.5.0 merges to main before the playtest.** Owner: "Let me know when 0.5.0 work is done and merged to main. I'll do a play test then. We'll cover off any tweaks before I run the release."
   - The reactive-combat stack (F022–F026) merges to `main` once review and CI pass. The owner then playtests, tweaks follow on `main`, and the owner runs the release.
+- D036 (2026-11-29): 0.5.0 playtest (owner feedback and answers).
+  1. **Battle command menu.** BATTLE opens an FF-style action list (Attack / Guard / Trap / Counter / Support). Picking one opens a large move list over the bottom of the screen, with only the moves usable for that action and the action's name as a header. This replaces the 4-slot panel, its page arrow and the R cycle.
+  2. **Boost** is set per move in the big list: LEFT/RIGHT toggles Normal / Speed+ / Power+ / Both, with the cost shown on the row.
+  3. **Guard, Trap and Counter moves are hand-crafted:** an editable data table of per-move flags, not rules. It starts from a starter list; the owner will go through every move in order later. (Gen 1–9 has about 870 moves.)
+  4. **Damage:** "even a 4x move still shouldn't one shot… moves in general shouldn't damage as much". Setups (e.g. +5 Bulk Up and a Power-boosted Cross Chop) may still one-shot. No cap on specific moves, and ×4 stays. To be tuned with the overall damage scale.
+  5. **Side effects when blocked or dodged:** effects on the user still happen (stat drops on itself, recoil when some moves miss). Effects on the target don't (e.g. Poison Sting's poison).
+  6. **Talent trees** move to the field Pokémon summary: a tree view with branches shown and future moves hidden. Bigger trees that let players shape a Pokémon's role: consider at F027/F028.
+  7. **Bugs found:**
+     - EN bars vanish during stat animations.
+     - The GUARD IN / COUNTER IN move picker can't be cancelled.
+     - After a switch-in, the menu returns before the opponent acts.
+     - Machamp loops on Bulk Up and skips turns.
+     - The retreat cost isn't noticeable.
+     - The drip stays after fainting.
+     - The support page isn't obvious.
+     - The AI never laid a trap.
