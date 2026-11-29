@@ -626,12 +626,36 @@ bool32 Ascension_GrowthPending(u32 partyIndex)
     return now.affinity != sAscSnapshot[partyIndex].affinity || now.mastery != sAscSnapshot[partyIndex].mastery;
 }
 
+// F027 spec item 8: opponents (campaign battles) grow along their trees by level. Lab battles keep
+// what the scenario set.
+static void GiveOpponentsAffinity(void)
+{
+    u32 side, i;
+    if (!ASCENSION_MOVE_LIST || BattleLab_IsLabBattle())
+        return;
+    for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
+    {
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            struct Pokemon *mon = &gParties[side][i];
+            u32 species = GetMonData(mon, MON_DATA_SPECIES), affinity;
+            if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
+                continue;
+            affinity = Ascension_OpponentAffinity(species, GetMonData(mon, MON_DATA_LEVEL));
+            SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+            CalculateMonStats(mon);
+            Ascension_RefreshMoveCache(mon);
+        }
+    }
+}
+
 void Ascension_ProgressionBattleStart(void)
 {
     u32 i;
     for (i = 0; i < PARTY_SIZE; i++)
         Ascension_TakeGrowthSnapshot(i);
     memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
+    GiveOpponentsAffinity();
 }
 
 // Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).

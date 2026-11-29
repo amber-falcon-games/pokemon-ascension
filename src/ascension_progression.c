@@ -97,6 +97,29 @@ u32 Ascension_PipsForNode(u32 nodeIndex)
     return nodeIndex < ARRAY_COUNT(sPips) ? sPips[nodeIndex] : ASC_MAX_PIPS;
 }
 
+u32 Ascension_OpponentAffinity(u32 species, u32 level)
+{
+    u32 hp = GetSpeciesBaseStat(species, STAT_HP), atk = GetSpeciesBaseStat(species, STAT_ATK);
+    u32 def = GetSpeciesBaseStat(species, STAT_DEF), spe = GetSpeciesBaseStat(species, STAT_SPEED);
+    u32 spa = GetSpeciesBaseStat(species, STAT_SPATK), spd = GetSpeciesBaseStat(species, STAT_SPDEF);
+    u32 w[ASC_ROLE_COUNT], sum, total = min(level * 6, ASC_AFFINITY_TOTAL_MAX), packed = 0, role;
+    w[ASC_ROLE_ASSAULT] = max(atk, spa) + spe / 2;
+    w[ASC_ROLE_DEFENCE] = hp / 2 + (def + spd) / 2;
+    w[ASC_ROLE_TACTICS] = spe / 2 + 40;
+    sum = w[0] + w[1] + w[2];
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+        packed = Ascension_AffinityAdd(packed, role, total * w[role] / sum);
+    return packed;
+}
+
+u32 Ascension_AffinityFromOldEvs(const u8 *evs)
+{
+    u32 packed = 0;
+    packed = Ascension_AffinityAdd(packed, ASC_ROLE_ASSAULT, (evs[1] + evs[3] + evs[4]) / 2);
+    packed = Ascension_AffinityAdd(packed, ASC_ROLE_DEFENCE, (evs[0] + evs[2] + evs[5]) / 2);
+    return packed;
+}
+
 void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount)
 {
     u32 packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);

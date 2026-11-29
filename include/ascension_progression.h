@@ -25,6 +25,12 @@ u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat);    // EV for the sta
 
 void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount);
 
+// F027 spec item 8: an opponent's affinity from its level (6 a level, up to 510), split by its
+// base stats: Assault leans on its best attacking stat and Speed, Defence on HP and defences.
+u32 Ascension_OpponentAffinity(u32 species, u32 level);
+// F027 spec item 9: old EVs (6 raw bytes, HP Atk Def Spe SpA SpD) as affinity, once, for old saves.
+u32 Ascension_AffinityFromOldEvs(const u8 *evs);
+
 // Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).
 #define ASC_USES_PER_PIP   5    // uses of a branch's moves for one mastery pip
 #define ASC_MAX_PIPS       7    // 3 bits per branch
