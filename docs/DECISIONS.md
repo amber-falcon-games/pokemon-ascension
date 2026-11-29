@@ -139,8 +139,13 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
      - The drip stays after fainting.
      - The support page isn't obvious.
      - The AI never laid a trap.
-- D037 (2026-11-29): **A visual talent tree screen** (owner, with reference shots: a game skill tree and the Classic WoW talent grid).
+- D037 (2026-11-29): **A visual talent tree screen** (0.6.0 per D038) (owner, with reference shots: a game skill tree and the Classic WoW talent grid).
   1. **Timing:** after 0.5.0. The re-test and release go ahead. The summary's text view (A, then SELECT on the battle moves page) is the stopgap until then.
   2. **Layout:** a WoW-style grid. Level tiers run down the screen and branches sit side by side in columns, with arrows between nodes. Each node is a move in its type colour. The cursor shows the details, and the grid scrolls vertically when the tree is tall.
   3. **Future nodes:** locked, showing "???", the unlock level and a lock icon. The branch shape is visible but the move is not.
   - Scope: part of F028 (branching move evolution interface). Its spec comes first; the order against F027 will be proposed after 0.5.0.
+- D038 (2026-11-29): **0.5.0 finishes as a dev milestone; talents and progression are 0.6.0.** Owner: "Don't do any more talent work yet. Get the rest of 0.5.0 then do the full talent tree and progression in 0.6.0."
+  1. No more talent work in 0.5.0. The visual talent tree (D037) and the full talent progression (F027–F031) are 0.6.0.
+  2. **The 0.5.0 release stays dev-only**, as 0.2.0 did. The combat overhaul (`ASCENSION_COMBAT`, `ASCENSION_MOVE_LIST`) stays off in release builds, so the published patch plays like 0.1.0, with notes for the dev features. Players get the overhaul in 0.6.0.
+  3. The save migration (old Pokéblock and ribbon fields read as talent data, F015) is done in 0.6.0, before the overhaul is turned on for players.
+  - Owner, later the same day: "Crack on and merge and I'll play test again when 0.6.0 is ready." The re-test of the D036 fixes (dashboard a017) is folded into the 0.6.0 playtest. Running the dev-only 0.5.0 release is the owner's call; it is not blocking. Work moves on to 0.6.0 (F027–F031), spec first.
