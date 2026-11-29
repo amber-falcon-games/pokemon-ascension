@@ -17,13 +17,19 @@ The player steers a Pokémon by how it fights. It can master one role, or blend 
 
 There is no point spending and no respec.
 
+**The goal** (owner, D039): "2 players starting with a charmander can still end up with very different pkmn at the end. Especially when introducing new forms, evos, and megas."
+- F027 builds the role state that F029–F031 will read when they gate forms, evolutions and Megas.
+- The generated trees are checked for divergence: a pure Assault, Defence or Tactics line of the same species must end with mostly different moves and abilities.
+
 1. **Role affinity** (D039-5, -6)
    - **Storage.** Three values, Assault, Defence and Tactics, 0–255 each, are stored in the bytes EVs use today. EVs are retired in Ascension mode.
    - **Gains.** Each battle action the Pokémon takes adds +1 to that action's role.
      - Actions: a move chosen from the D036 command list, a GUARD IN / COUNTER IN switch, and a sprung trap.
      - A move used outside the menu takes its role from the action list it would appear in. Damaging moves count as ATTACK.
    - **Total cap:** 510, as with EVs. Once full, new gains go nowhere, so specialising costs blend.
-   - **The Pokémon summary shows the mix**: three bars and its leading role ("Leaning: Assault").
+   - **Showing the mix:** three bars and the leading role ("Leaning: Assault"), on the F028 tree screen.
+     - The summary's free box is RIBBON, whose label is drawn into the shared tile art, so it isn't reused.
+     - Until F028, the Lab battle log shows each gain: "LAB role: Squirtle +1 Assault (affinity 1)".
 2. **Stats tilted by role** (D039-2)
    - The stat formula is unchanged. Its EV inputs are derived from affinity through a data table (proposal):
      - Assault: two-thirds to the higher of Attack or Sp. Atk (split evenly if equal), one-third to Speed.
@@ -70,7 +76,7 @@ There is no point spending and no respec.
 - Hand-tuning every species. Only the starters and the Lab scenario species are spot-checked here.
 
 ## Acceptance criteria
-- [ ] Each command-menu action raises its role by 1, up to the 510 total. The summary shows the three bars and the leading role.
+- [ ] Each command-menu action raises its role by 1, up to the 510 total. The Lab log shows the gain; the bars are on the F028 screen.
 - [ ] Stats follow the derived EVs. A pure Assault Pokémon gains attack and Speed over a Defence one at the same level.
 - [ ] A move earns a pip every 5 uses. An upgrade node fires at its level, role tier and 2 pips, along the leading role, and stays chosen.
 - [ ] Unlock nodes add moves. Ability nodes replace the ability, with a message.
@@ -113,6 +119,15 @@ At the 0.6.0 playtest (D038). New scenario LAB-016 has a Mudkip near its upgrade
 ## Resource budgets and save compatibility
 - No change to save size: it reuses the 6 EV bytes per Pokémon. A small ROM cost for the tree data (the three-branch layout replaces today's).
 - The migration is versioned in `docs/SAVE_COMPATIBILITY.md`.
+
+## Evidence (F027a, 2026-11-29)
+- **Built:**
+  - `src/ascension_progression.c`: affinity caps, the leading role, derived EVs.
+  - `pokemon.c` storage: `MON_DATA_ASC_AFFINITY` and `MON_DATA_ASC_MASTERY`. EV reads are derived; EV writes are ignored with the move library on.
+  - +1 per action (`BattleLab_ActionRole`), plus Defence for GUARD IN / COUNTER IN.
+  - The party's stats are refreshed after each battle.
+- **Tests:** `make check TESTS="Progression (F027)"` gives 6/6 pass: caps, leading role, derived EVs, the storage adapter in both modes, the action-to-role mapping, and a battle in which the player gains and the opponent doesn't.
+- **Test-harness note:** with the move library on, `MOVE(player, X)` in battle tests can pick the wrong slot, because battle moves come from the talent tree in tree order. So the role mapping is tested as a function, and a battle test covers only the end-to-end path.
 
 ## Rollback
 Revert the branch. Behind `ASCENSION_MOVE_LIST`, classic mode keeps real EVs.

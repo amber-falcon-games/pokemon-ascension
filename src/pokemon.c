@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "battle_lab.h"
 #include "malloc.h"
@@ -2161,23 +2162,33 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_PP4:
             retVal = GetSubstruct1(boxMon)->pp4;
             break;
-        case MON_DATA_HP_EV:
-            retVal = GetSubstruct2(boxMon)->hpEV;
+        case MON_DATA_HP_EV ... MON_DATA_SPDEF_EV:
+            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F027 (D039): EVs come from role affinity
+            {
+                static const u8 sEvStat[] = {STAT_HP, STAT_ATK, STAT_DEF, STAT_SPEED, STAT_SPATK, STAT_SPDEF};
+                struct PokemonSubstruct2 *s2 = GetSubstruct2(boxMon);
+                retVal = Ascension_DerivedEv(GetSubstruct0(boxMon)->species,
+                                             s2->hpEV | (s2->attackEV << 8) | (s2->defenseEV << 16),
+                                             sEvStat[field - MON_DATA_HP_EV]);
+                break;
+            }
+            switch (field)
+            {
+            case MON_DATA_HP_EV:    retVal = GetSubstruct2(boxMon)->hpEV; break;
+            case MON_DATA_ATK_EV:   retVal = GetSubstruct2(boxMon)->attackEV; break;
+            case MON_DATA_DEF_EV:   retVal = GetSubstruct2(boxMon)->defenseEV; break;
+            case MON_DATA_SPEED_EV: retVal = GetSubstruct2(boxMon)->speedEV; break;
+            case MON_DATA_SPATK_EV: retVal = GetSubstruct2(boxMon)->spAttackEV; break;
+            default:                retVal = GetSubstruct2(boxMon)->spDefenseEV; break;
+            }
             break;
-        case MON_DATA_ATK_EV:
-            retVal = GetSubstruct2(boxMon)->attackEV;
+        case MON_DATA_ASC_AFFINITY:
+            retVal = GetSubstruct2(boxMon)->hpEV | (GetSubstruct2(boxMon)->attackEV << 8)
+                   | (GetSubstruct2(boxMon)->defenseEV << 16);
             break;
-        case MON_DATA_DEF_EV:
-            retVal = GetSubstruct2(boxMon)->defenseEV;
-            break;
-        case MON_DATA_SPEED_EV:
-            retVal = GetSubstruct2(boxMon)->speedEV;
-            break;
-        case MON_DATA_SPATK_EV:
-            retVal = GetSubstruct2(boxMon)->spAttackEV;
-            break;
-        case MON_DATA_SPDEF_EV:
-            retVal = GetSubstruct2(boxMon)->spDefenseEV;
+        case MON_DATA_ASC_MASTERY:
+            retVal = GetSubstruct2(boxMon)->speedEV | (GetSubstruct2(boxMon)->spAttackEV << 8)
+                   | (GetSubstruct2(boxMon)->spDefenseEV << 16);
             break;
         case MON_DATA_COOL:
             retVal = GetSubstruct2(boxMon)->cool;
@@ -2693,21 +2704,33 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             SET8(GetSubstruct1(boxMon)->pp4);
             break;
         case MON_DATA_HP_EV:
+            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F027: the EV bytes hold role affinity
+                break;
             SET8(GetSubstruct2(boxMon)->hpEV);
             break;
         case MON_DATA_ATK_EV:
+            if (ASCENSION_MOVE_LIST)
+                break;
             SET8(GetSubstruct2(boxMon)->attackEV);
             break;
         case MON_DATA_DEF_EV:
+            if (ASCENSION_MOVE_LIST)
+                break;
             SET8(GetSubstruct2(boxMon)->defenseEV);
             break;
         case MON_DATA_SPEED_EV:
+            if (ASCENSION_MOVE_LIST)
+                break;
             SET8(GetSubstruct2(boxMon)->speedEV);
             break;
         case MON_DATA_SPATK_EV:
+            if (ASCENSION_MOVE_LIST)
+                break;
             SET8(GetSubstruct2(boxMon)->spAttackEV);
             break;
         case MON_DATA_SPDEF_EV:
+            if (ASCENSION_MOVE_LIST)
+                break;
             SET8(GetSubstruct2(boxMon)->spDefenseEV);
             break;
         case MON_DATA_COOL:
@@ -2755,6 +2778,22 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             GetSubstruct3(boxMon)->smartRibbon = fatigue & 7;
             GetSubstruct3(boxMon)->toughRibbon = (fatigue >> 3) & 7;
             GetSubstruct3(boxMon)->artistRibbon = (fatigue >> 6) & 1;
+            break;
+        }
+        case MON_DATA_ASC_AFFINITY:
+        {
+            u32 packed = data[0] | (data[1] << 8) | (data[2] << 16);
+            GetSubstruct2(boxMon)->hpEV = packed;
+            GetSubstruct2(boxMon)->attackEV = packed >> 8;
+            GetSubstruct2(boxMon)->defenseEV = packed >> 16;
+            break;
+        }
+        case MON_DATA_ASC_MASTERY:
+        {
+            u32 packed = data[0] | (data[1] << 8) | (data[2] << 16);
+            GetSubstruct2(boxMon)->speedEV = packed;
+            GetSubstruct2(boxMon)->spAttackEV = packed >> 8;
+            GetSubstruct2(boxMon)->spDefenseEV = packed >> 16;
             break;
         }
         case MON_DATA_TALENT_CHOICES:

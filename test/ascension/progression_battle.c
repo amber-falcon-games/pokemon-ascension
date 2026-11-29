@@ -1,0 +1,45 @@
+#include "global.h"
+#include "test/battle.h"
+#include "battle_lab.h"
+#include "ascension_moves.h"
+#include "ascension_progression.h"
+
+// Pokémon Ascension F027 (D039-6): each battle action builds its role's affinity.
+// With the move library on, moves come from the talent tree: a Lv 8 Squirtle has Tackle, Tail Whip,
+// Water Gun and Withdraw (a guard-list move).
+#define ROLE_TEST_PARTIES                                                                                      \
+    gAscensionCombatTestOverride = TRUE;                                                                       \
+    gAscensionMoveListTestOverride = TRUE;                                                                     \
+    PLAYER(SPECIES_SQUIRTLE) { Level(8); }                                                                     \
+    OPPONENT(SPECIES_SQUIRTLE) { Level(8); }
+
+static u32 PlayerAffinity(u32 role)
+{
+    return Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), role);
+}
+
+SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affinity, not the opponent's")
+{
+    GIVEN { ROLE_TEST_PARTIES }
+    WHEN { TURN { MOVE(player, MOVE_TACKLE); MOVE(opponent, MOVE_TAIL_WHIP); } }
+    THEN {
+        EXPECT_EQ(PlayerAffinity(ASC_ROLE_ASSAULT), 1);
+        EXPECT_EQ(PlayerAffinity(ASC_ROLE_DEFENCE), 0);
+        EXPECT_EQ(PlayerAffinity(ASC_ROLE_TACTICS), 0);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), 0);   // opponents keep none
+    }
+}
+
+TEST("Progression (F027): which role each action builds")
+{
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_TACKLE, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_TACKLE, LAB_BOOST_POWER, FALSE, FALSE), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_IRON_TAIL, LAB_BOOST_GUARD, FALSE, FALSE), ASC_ROLE_DEFENCE);   // GUARD stance
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_PROTECT, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_DEFENCE);      // GUARD list
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_PAYBACK, LAB_BOOST_COUNTER, FALSE, FALSE), ASC_ROLE_DEFENCE);   // COUNTER stance
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_PAYBACK, LAB_BOOST_NONE, FALSE, TRUE), ASC_ROLE_DEFENCE);       // striking back
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_SUCKER_PUNCH, LAB_BOOST_TRAP_ATTACK, FALSE, FALSE), ASC_ROLE_TACTICS);
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_SUCKER_PUNCH, LAB_BOOST_NONE, TRUE, FALSE), ASC_ROLE_TACTICS);  // sprung trap
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_SPIKES, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_TACTICS);       // TRAP list
+    EXPECT_EQ(BattleLab_ActionRole(MOVE_GROWL, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_TACTICS);        // SUPPORT
+}

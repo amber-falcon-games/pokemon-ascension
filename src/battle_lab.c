@@ -8,6 +8,8 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "ascension_moves.h"
+#include "ascension_progression.h"
 #include "data/ascension_elements.h"
 #include "data/ascension_move_roles.h"
 #include "graphics.h"
@@ -2795,6 +2797,8 @@ static u32 LabStrongestMove(struct Pokemon *mon)
 }
 
 // A chosen switch is starting (B_ACTION_SWITCH): the retreat cost, then the newcomer's readiness.
+static void LabGainRole(u32 battler, u32 partyIndex, u32 role);
+
 static void LabOnChosenSwitch(u32 battler)
 {
     u16 *energy = LabEnergyPtr(battler);
@@ -2831,6 +2835,8 @@ static void LabOnChosenSwitch(u32 battler)
         sLabCounterReady[battler].active = TRUE;
     }
     if (ready->mode != LAB_SWITCH_PLAIN)
+        LabGainRole(battler, incoming, ASC_ROLE_DEFENCE);   // F027: GUARD IN / COUNTER IN build Defence
+    if (ready->mode != LAB_SWITCH_PLAIN)
         DebugPrintf("LAB switch: party %d comes in %s with %S", incoming,
                     ready->mode == LAB_SWITCH_GUARD ? "guarding" : "ready to counter", GetMoveName(ready->move));
     ready->mode = LAB_SWITCH_PLAIN;
@@ -2862,12 +2868,52 @@ static void LabCounterReadyOnHit(u32 attacker, u32 target, u32 move)
 
 // Every action a battler takes (a move, even one that sleep or a flinch stops; an item; a switch)
 // ends its previous guard. Called once per action from the turn's action loop (idempotent).
+// F027 (D039-6): which role an action builds. ATTACK builds Assault; GUARD and COUNTER (and a
+// counter striking back) build Defence; TRAP (and a sprung trap) and SUPPORT build Tactics.
+u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction)
+{
+    if (springingTrap)
+        return ASC_ROLE_TACTICS;
+    if (counterReaction)
+        return ASC_ROLE_DEFENCE;
+    if (boost == LAB_BOOST_GUARD || boost == LAB_BOOST_COUNTER)
+        return ASC_ROLE_DEFENCE;
+    if (boost >= LAB_BOOST_TRAP_SWITCH && boost <= LAB_BOOST_TRAP_TIMED)
+        return ASC_ROLE_TACTICS;
+    if (move == MOVE_NONE)
+        return ASC_ROLE_COUNT;
+    if (BattleLab_MoveFitsAction(move, ASC_ACTION_ATTACK))
+        return ASC_ROLE_ASSAULT;
+    if (BattleLab_MoveFitsAction(move, ASC_ACTION_GUARD) || BattleLab_MoveFitsAction(move, ASC_ACTION_COUNTER))
+        return ASC_ROLE_DEFENCE;
+    return ASC_ROLE_TACTICS;
+}
+
+static u32 LabActionRole(u32 battler)
+{
+    return BattleLab_ActionRole(GetBattlerChosenMove(battler), sLabBoost[battler],
+                                (sLabSpringNext & (1u << battler)) != 0, (sLabReactNext & (1u << battler)) != 0);
+}
+
+static void LabGainRole(u32 battler, u32 partyIndex, u32 role)
+{
+    struct Pokemon *mon;
+    if (!ASCENSION_MOVE_LIST || role >= ASC_ROLE_COUNT || !IsOnPlayerSide(battler) || partyIndex >= PARTY_SIZE)
+        return;
+    mon = &gParties[B_TRAINER_PLAYER][partyIndex];
+    Ascension_GainAffinity(mon, role, 1);
+    DebugPrintf("LAB role: %S +1 %S (affinity %d)", GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)),
+                gAscRoleNames[role], Ascension_AffinityOf(GetMonData(mon, MON_DATA_ASC_AFFINITY), role));
+}
+
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
 {
     u16 key = ((gBattleTurnCounter << 3) | actionNumber) + 1;
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
+    if (action == B_ACTION_USE_MOVE)
+        LabGainRole(battler, gBattlerPartyIndexes[battler], LabActionRole(battler));   // F027
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
@@ -3218,8 +3264,25 @@ void BattleLab_LogTurnEnd(void)
 // Final state, logged by the battle just before it clears its data (battle_main.c hook), so a
 // decisive turn (a knockout, end-of-turn damage) is always in the log even though the battle
 // leaves before the turn-end hook.
+// F027: role affinity changes the derived EVs, so the party's stats are refreshed after a battle.
+static void LabRefreshPartyStats(void)
+{
+    u32 i;
+    if (!ASCENSION_MOVE_LIST)
+        return;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG)
+         && GetMonData(mon, MON_DATA_HP) > 0)
+            CalculateMonStats(mon);
+    }
+}
+
 void BattleLab_LogBattleEnd(void)
 {
+    if (sAscCampaignBattle || sLabInBattleFlag)
+        LabRefreshPartyStats();
     if (sAscCampaignBattle)
     {
         LabSaveCampaignEnergy();

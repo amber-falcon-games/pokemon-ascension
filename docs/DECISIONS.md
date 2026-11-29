@@ -159,3 +159,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
     6. **Affinity comes from battle actions.** ATTACK builds Assault; GUARD, COUNTER and GUARD IN / COUNTER IN build Defence; TRAP and SUPPORT build Tactics. A capped total forces specialist-or-blend.
     7. **Play style picks the path.** At an upgrade point the move follows the leading role, and the tree screen shows the lean.
     8. **Trees are generated, then hand-tuned.** The tool sorts each species' moves and abilities into the three roles.
+  - **The goal** (owner): "2 players starting with a charmander can still end up with very different pkmn at the end. Especially when introducing new forms, evos, and megas." So role affinity is also the input for F029–F031: forms, evolution branches and Megas can be gated by the role mix (e.g. which Mega a Charizard takes). Trees must be deep enough per species that the three roles end up clearly different.

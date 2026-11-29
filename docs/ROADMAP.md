@@ -42,8 +42,8 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F027 | Role progression: affinity, move mastery, three-role trees (D039) | F026 |
 | F028 | Branching move evolution interface and data (incl. the visual talent tree screen, D037) | F027 |
 | F029 | Mid-battle level evolution | F028 |
-| F030 | Contextual evolution triggers | F029 |
-| F031 | Permanent Mega and alternate evolution branches | F030 |
+| F030 | Contextual evolution triggers (incl. role-affinity gates, D039) | F029 |
+| F031 | Permanent Mega and alternate evolution branches (chosen by role mix, D039) | F030 |
 | F032 | Campaign trainer/gym AI and wild balance | F031 |
 | F033 | Boss scenarios, tutorials and progression | F032 |
 | F034 | Full campaign regression, economy and polish | F033 |
