@@ -1321,6 +1321,15 @@ static void LabDrawEnergyBarValue(u32 battler, u32 value)
     }
 }
 
+// A stored bar sprite id still names this battler's bar part (not a stale id from before the
+// battle screen was rebuilt, now reused by another sprite).
+static bool32 LabEnBarValid(u32 battler, u32 half)
+{
+    u32 id = sLabEnBarSprite[battler][half];
+    return id < MAX_SPRITES && gSprites[id].inUse && gSprites[id].callback == SpriteCB_LabEnBar
+        && gSprites[id].data[0] == battler && gSprites[id].data[3] == half;
+}
+
 static void LabEnsureEnergyBars(void)
 {
     static const struct OamData sOam = {.shape = SPRITE_SHAPE(32x8), .size = SPRITE_SIZE(32x8), .priority = 1};
@@ -1332,8 +1341,7 @@ static void LabEnsureEnergyBars(void)
     for (battler = 0; battler < gBattlersCount; battler++)
     {
         u32 healthbox = gHealthboxSpriteIds[battler];
-        if (sLabEnBarSprite[battler][0] < MAX_SPRITES && gSprites[sLabEnBarSprite[battler][0]].inUse
-         && gSprites[sLabEnBarSprite[battler][0]].callback == SpriteCB_LabEnBar)
+        if (LabEnBarValid(battler, 0))
             continue;
         if (healthbox >= MAX_SPRITES)
             continue;
@@ -4591,7 +4599,13 @@ static u32 LabCapPercent(struct Pokemon *mon)
 // energy bars' sprite ids are stale. Forget them and make new bars.
 void BattleLab_OnBattleScreenReshown(void)
 {
-    memset(sLabEnBarSprite, 0xFF, sizeof(sLabEnBarSprite));
+    u32 battler, half;
+    // The rebuilt healthboxes may already have made new bars (BattleLab_OnHealthboxShown): keep
+    // those, forget only stale ids, so no second set is made (PR #33 review).
+    for (battler = 0; battler < MAX_BATTLERS_COUNT; battler++)
+        for (half = 0; half < LAB_ENBAR_PARTS; half++)
+            if (!LabEnBarValid(battler, half))
+                sLabEnBarSprite[battler][half] = 0xFF;
     memset(sLabDripSprite, 0xFF, sizeof(sLabDripSprite));   // F025: the drips are rebuilt too
     sLabTintedMask = 0;
     LabEnsureEnergyBars();
