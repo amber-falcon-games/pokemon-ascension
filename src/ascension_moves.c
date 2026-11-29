@@ -739,3 +739,11 @@ u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate)
     }
     return best;
 }
+
+s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    if (branch >= Ascension_TalentBranchCount(species))
+        return -1;
+    return MonBranchNode(mon, species, branch, GetJumps(mon));
+}

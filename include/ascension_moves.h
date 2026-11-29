@@ -70,6 +70,9 @@ u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *g
 // node's role affinity must reach its tier), else its species ability. ABILITY_NONE = no override.
 u16 Ascension_TalentAbility(struct Pokemon *mon);
 u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate);   // as above, under a gate
+// F028: the node a branch is on (gates and TM jumps included; -1 before its first), and the
+// option taken at its branch points.
+s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
 // Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
 void Ascension_ProgressionBattleStart(void);
 void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);

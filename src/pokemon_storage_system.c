@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_talent_screen.h"
 #include "malloc.h"
 #include "bg.h"
 #include "data.h"
@@ -165,6 +166,7 @@ enum {
     MENU_MACHINE,
     MENU_SIMPLE,
     MENU_SELECT,
+    MENU_ASC_TALENTS,   // Pokémon Ascension F028 (D040)
 };
 #define MENU_WALLPAPER_SETS_START MENU_SCENERY_1
 #define MENU_WALLPAPERS_START MENU_FOREST
@@ -207,6 +209,7 @@ enum {
     SCREEN_CHANGE_SUMMARY_SCREEN,
     SCREEN_CHANGE_NAME_BOX,
     SCREEN_CHANGE_ITEM_FROM_BAG,
+    SCREEN_CHANGE_ASC_TALENTS,   // Pokémon Ascension F028
 };
 
 enum {
@@ -582,6 +585,7 @@ static void Task_ItemToBag(u8);
 static void Task_TakeItemForMoving(u8);
 static void Task_ShowMarkMenu(u8);
 static void Task_ShowMonSummary(u8);
+static void Task_ShowMonTalents(u8);
 static void Task_ReleaseMon(u8);
 static void Task_ReshowPokeStorage(u8);
 static void Task_PokeStorageMain(u8);
@@ -2657,6 +2661,10 @@ static void Task_OnSelectedMon(u8 taskId)
             PlaySE(SE_SELECT);
             SetPokeStorageTask(Task_ShowMonSummary);
             break;
+        case MENU_ASC_TALENTS:
+            PlaySE(SE_SELECT);
+            SetPokeStorageTask(Task_ShowMonTalents);
+            break;
         case MENU_MARK:
             PlaySE(SE_SELECT);
             SetPokeStorageTask(Task_ShowMarkMenu);
@@ -3564,6 +3572,27 @@ static void Task_NameBox(u8 taskId)
     }
 }
 
+// Pokémon Ascension F028: TALENTS from the PC, like SUMMARY (the cursor is restored the same way).
+static void Task_ShowMonTalents(u8 taskId)
+{
+    switch (sStorage->state)
+    {
+    case 0:
+        InitSummaryScreenData();
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        sStorage->state++;
+        break;
+    case 1:
+        if (!UpdatePaletteFade())
+        {
+            sWhichToReshow = SCREEN_CHANGE_SUMMARY_SCREEN - 1;
+            sStorage->screenChangeType = SCREEN_CHANGE_ASC_TALENTS;
+            SetPokeStorageTask(Task_ChangeScreen);
+        }
+        break;
+    }
+}
+
 static void Task_ShowMonSummary(u8 taskId)
 {
     switch (sStorage->state)
@@ -3776,6 +3805,17 @@ static void Task_ChangeScreen(u8 taskId)
         mode = sStorage->summaryScreenMode;
         FreePokeStorageData();
         ShowPokemonSummaryScreen(mode, boxMons, monIndex, maxMonIndex, CB2_ReturnToPokeStorage);
+        break;
+    case SCREEN_CHANGE_ASC_TALENTS:
+        boxMons = sStorage->summaryMon.box;
+        monIndex = sStorage->summaryStartPos;
+        maxMonIndex = sStorage->summaryMaxPos;
+        mode = sStorage->summaryScreenMode;
+        FreePokeStorageData();
+        if (mode == SUMMARY_MODE_NORMAL)
+            Ascension_ShowTalentScreen((struct Pokemon *)boxMons, monIndex, maxMonIndex, CB2_ReturnToPokeStorage);
+        else
+            Ascension_ShowTalentScreenBox(boxMons, monIndex, maxMonIndex, CB2_ReturnToPokeStorage);
         break;
     case SCREEN_CHANGE_NAME_BOX:
         FreePokeStorageData();
@@ -7801,6 +7841,8 @@ static bool8 SetMenuTexts_Mon(void)
     }
 
     SetMenuText(MENU_SUMMARY);
+    if (!sIsMonBeingMoved && Ascension_BoxMonHasTalents(GetCursorBoxMon()))   // Pokémon Ascension F028 (D040)
+        SetMenuText(MENU_ASC_TALENTS);
     if (sStorage->boxOption == OPTION_MOVE_MONS)
     {
         if (sCursorArea == CURSOR_AREA_IN_BOX)
@@ -8107,6 +8149,7 @@ static const u8 *const sMenuTexts[] =
     [MENU_MACHINE]    = COMPOUND_STRING("MACHINE"),
     [MENU_SIMPLE]     = COMPOUND_STRING("SIMPLE"),
     [MENU_SELECT]     = COMPOUND_STRING("SELECT"),
+    [MENU_ASC_TALENTS] = COMPOUND_STRING("TALENTS"),
 };
 
 static void SetMenuText(u8 textId)
