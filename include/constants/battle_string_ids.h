@@ -732,6 +732,9 @@ enum StringID
     STRINGID_ASCTALENTTAKEOPTION,
     STRINGID_ASCITEMRESTOREDENERGY,   // F019: PP items restore energy
     STRINGID_ASCABILITYGREW,          // F027: a talent ability node unlocked
+    STRINGID_ASCEVOLVING,             // F029: mid-battle evolution
+    STRINGID_ASCEVOLVED,
+    STRINGID_ASCEVOLVESTOPPED,
     STRINGID_COUNT
 };
 

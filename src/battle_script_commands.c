@@ -1,6 +1,8 @@
 #include "global.h"
 #include "ascension_moves.h"
 void Ascension_StartSameLevelGrowth(void);   // F027, below
+void Ascension_NoteLevelUp(u32 monId);   // F029, below
+bool32 Ascension_TryQueueBattleEvolution(u32 monId);
 #include "battle_lab.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -2381,6 +2383,7 @@ static void Cmd_getexp(void)
                 PREPARE_BYTE_NUMBER_BUFFER(gBattleTextBuff2, 3, GetMonData(&gParties[B_TRAINER_PLAYER][*expMonId], MON_DATA_LEVEL));
 
                 gLeveledUpInBattle |= 1 << *expMonId;
+                Ascension_NoteLevelUp(*expMonId);   // Pokémon Ascension F029
                 BattleScriptCall(BattleScript_LevelUp);
                 gBattleStruct->battlerExpReward = T1_READ_32(&gBattleResources->bufferB[0][2]);
                 AdjustFriendship(&gParties[B_TRAINER_PLAYER][*expMonId], FRIENDSHIP_EVENT_GROW_LEVEL);
@@ -2419,6 +2422,8 @@ static void Cmd_getexp(void)
         }
         break;
     case 5: // looper increment
+        if (Ascension_TryQueueBattleEvolution(*expMonId))   // Pokémon Ascension F029: evolve on the spot
+            break;
         if (gBattleStruct->battlerExpReward) // there is exp to give, goto case 3 that gives exp
         {
             gBattleScripting.getexpState = 3;
@@ -12605,5 +12610,95 @@ void BS_TryDoMoveEffectsBeforeMoves(void)
         }
     }
 
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// ---- Pokémon Ascension F029 (D041-1): mid-battle level evolution.
+static EWRAM_DATA u8 sAscEvolvePending = 0;    // party bits: levelled up this getexp and may evolve
+static EWRAM_DATA u16 sAscEvolveTarget = 0;
+static EWRAM_DATA u8 sAscEvolveMon = 0;
+static EWRAM_DATA u8 sAscEvolveWait = 0;
+
+void Ascension_NoteLevelUp(u32 monId)
+{
+    sAscEvolvePending |= 1u << monId;
+}
+
+// After the level-up script (and its move learning) has run: an active, evolvable Pokémon
+// evolves now. TRUE = the evolution script was queued (getexp runs this state again after it).
+bool32 Ascension_TryQueueBattleEvolution(u32 monId)
+{
+    struct Pokemon *mon;
+    enum BattlerId battler;
+    bool32 canStop = TRUE;
+    u32 target;
+    if (!(sAscEvolvePending & (1u << monId)))
+        return FALSE;
+    sAscEvolvePending &= ~(1u << monId);
+    if (!ASCENSION_MOVE_LIST || gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER))
+        return FALSE;
+    battler = GetBattlerFromPlayerPartyId(monId);
+    mon = &gParties[B_TRAINER_PLAYER][monId];
+    if (battler == MAX_BATTLERS_COUNT || gBattleMons[battler].hp == 0 || gBattleMons[battler].volatiles.transformed
+     || GetActiveGimmick(battler) != GIMMICK_NONE)
+        return FALSE;
+    target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO);
+    if (target == SPECIES_NONE)
+        return FALSE;
+    sAscEvolveTarget = target;
+    sAscEvolveMon = monId;
+    sAscEvolveWait = 0;
+    gBattleScripting.battler = battler;
+    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, battler, monId);
+    BattleScriptCall(BattleScript_AscEvolveInBattle);
+    return TRUE;
+}
+
+void BS_AscEvolveWaitForCancel(void)
+{
+    NATIVE_ARGS(const u8 *stoppedInstr);
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        gBattlescriptCurrInstr = cmd->stoppedInstr;
+        return;
+    }
+    if (++sAscEvolveWait < 60 && !RECORDED_WILD_BATTLE && !TESTING)
+        return;   // the same instruction runs again next frame
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// The evolution itself: the party Pokémon and the battler, keeping HP and energy percentages.
+void BS_AscEvolveApply(void)
+{
+    NATIVE_ARGS();
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][sAscEvolveMon];
+    enum BattlerId battler = gBattleScripting.battler;
+    u32 oldSpecies = GetMonData(mon, MON_DATA_SPECIES), newSpecies = sAscEvolveTarget;
+    u32 oldMax = GetMonData(mon, MON_DATA_MAX_HP), hp = gBattleMons[battler].hp, newMax;
+    PREPARE_SPECIES_BUFFER(gBattleTextBuff2, newSpecies);
+    GetMonData(mon, MON_DATA_NICKNAME, gStringVar1);
+    if (StringCompare(gStringVar1, GetSpeciesName(oldSpecies)) == 0)
+        PREPARE_SPECIES_BUFFER(gBattleTextBuff1, oldSpecies);   // not nicknamed: it is renamed below
+    SetMonData(mon, MON_DATA_SPECIES, &newSpecies);
+    CalculateMonStats(mon);
+    newMax = GetMonData(mon, MON_DATA_MAX_HP);
+    hp = oldMax ? (hp * newMax + oldMax / 2) / oldMax : newMax;
+    if (hp == 0 && gBattleMons[battler].hp > 0)
+        hp = 1;
+    SetMonData(mon, MON_DATA_HP, &hp);
+    EvolutionRenameMon(mon, oldSpecies, newSpecies);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(newSpecies), FLAG_SET_SEEN);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(newSpecies), FLAG_SET_CAUGHT);
+    Ascension_OnEvolve(mon, oldSpecies);
+    gBattleMons[battler].species = newSpecies;
+    CopyMonLevelAndBaseStatsToBattleMon(battler, mon, TRUE);
+    gBattleMons[battler].hp = hp;
+    gBattleMons[battler].types[0] = GetSpeciesType(newSpecies, 0);
+    gBattleMons[battler].types[1] = GetSpeciesType(newSpecies, 1);
+    gBattleMons[battler].types[2] = TYPE_MYSTERY;
+    gBattleMons[battler].ability = GetMonAbility(mon);
+    GetMonData(mon, MON_DATA_NICKNAME, gBattleMons[battler].nickname);
+    BattleLab_OnBattlerEvolved(battler, oldMax, newMax);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }

@@ -1373,6 +1373,24 @@ static void LabEnsureEnergyBars(void)
     }
 }
 
+// F029: an evolution mid-battle changes max HP; the energy bar scales with it (keeping its share).
+void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp)
+{
+    u32 side, idx;
+    if (!BattleLab_StaminaMode() || oldMaxHp == 0 || battler >= gBattlersCount)
+        return;
+    side = IsOnPlayerSide(battler) ? 0 : 1;
+    idx = gBattlerPartyIndexes[battler];
+    if (BattleLab_DualMode())
+    {
+        u32 oldMax = sLabEnergyMax[side][idx], newMax = min(oldMax * newMaxHp / oldMaxHp, 0xFFFF);
+        sLabEnergy[side][idx] = oldMax ? sLabEnergy[side][idx] * newMax / oldMax : newMax;
+        sLabEnergyMax[side][idx] = newMax;
+        LabDrawEnergyBarValue(battler, *LabEnergyPtr(battler));
+    }
+    LabRefreshEnergyLabel(battler);
+}
+
 // A healthbox appeared (send-out, switch-in): its energy bar comes with it, not at the first menu.
 void BattleLab_OnHealthboxShown(void)
 {
