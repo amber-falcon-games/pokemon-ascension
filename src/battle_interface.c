@@ -799,6 +799,7 @@ void SetHealthboxSpriteVisible(u8 healthboxSpriteId)
     gSprites[gSprites[healthboxSpriteId].hMain_HealthBarSpriteId].invisible = FALSE;
     gSprites[gSprites[healthboxSpriteId].oam.affineParam].invisible = FALSE;
     UpdateIndicatorVisibilityAndType(healthboxSpriteId, FALSE);
+    BattleLab_OnHealthboxShown();   // Pokémon Ascension: the energy bar appears with the healthbox
 }
 
 static void UpdateSpritePos(u8 spriteId, s16 x, s16 y)

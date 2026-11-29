@@ -126,6 +126,7 @@ static void AscDexOpen(enum BattlerId battler);
 static bool32 AscCommandMenuInput(enum BattlerId battler);
 static bool32 AscCommandMenuAvailable(void);
 static void AscRedrawAfterInfo(enum BattlerId battler);
+static u32 AscMoveInfoWindow(void);
 static void AscMenuOnChooseMove(void);
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler);
 static void WaitForMonSelection(enum BattlerId battler);
@@ -924,9 +925,9 @@ void HandleInputChooseMove(enum BattlerId battler)
                 gCategoryIconSpriteId = 0xFF;
             }
 
-            FillWindowPixelBuffer(B_WIN_MOVE_DESCRIPTION, PIXEL_FILL(0));
-            ClearStdWindowAndFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
-            CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_GFX);
+            FillWindowPixelBuffer(AscMoveInfoWindow(), PIXEL_FILL(0));
+            ClearStdWindowAndFrame(AscMoveInfoWindow(), FALSE);
+            CopyWindowToVram(AscMoveInfoWindow(), COPYWIN_GFX);
             PlaySE(SE_SELECT);
             AscRedrawAfterInfo(battler);   // Pokémon Ascension D036
             if (B_SHOW_EFFECTIVENESS)
@@ -1921,8 +1922,9 @@ static const u8 *const sAscActionNames[ASC_ACTION_COUNT] =
     [ASC_ACTION_COUNTER] = COMPOUND_STRING("COUNTER"),
     [ASC_ACTION_SUPPORT] = COMPOUND_STRING("SUPPORT"),
 };
-static const u8 sAscListColors[3] = {TEXT_DYNAMIC_COLOR_5, TEXT_DYNAMIC_COLOR_4, TEXT_DYNAMIC_COLOR_6};
-static const u8 sAscListGreyColors[3] = {TEXT_DYNAMIC_COLOR_5, TEXT_DYNAMIC_COLOR_6, TEXT_DYNAMIC_COLOR_5};
+// Transparent background: each row draws only its letters, so close rows never clip each other.
+static const u8 sAscListColors[3] = {TEXT_COLOR_TRANSPARENT, TEXT_DYNAMIC_COLOR_4, TEXT_DYNAMIC_COLOR_6};
+static const u8 sAscListGreyColors[3] = {TEXT_COLOR_TRANSPARENT, TEXT_DYNAMIC_COLOR_6, TEXT_DYNAMIC_COLOR_5};
 
 static bool32 AscCommandMenuAvailable(void)
 {
@@ -2195,8 +2197,15 @@ static void TryMoveSelectionDisplayMoveDescription(enum BattlerId battler)
     }
 }
 
+// Pokémon Ascension: with the command menu's move list up, the move info goes in B_WIN_ASC_INFO.
+static u32 AscMoveInfoWindow(void)
+{
+    return (AscCommandMenuAvailable() && sAscMenuState == ASC_MENU_MOVES) ? B_WIN_ASC_INFO : B_WIN_MOVE_DESCRIPTION;
+}
+
 static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
 {
+    u32 infoWin = AscMoveInfoWindow();
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct*)(&gBattleResources->bufferA[battler][4]);
     enum Move move = moveInfo->moves[gMoveSelectionCursor[battler]];
     u16 pwr = GetMovePower(move);
@@ -2218,7 +2227,7 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     u8 pwr_start[] = _("{CLEAR_TO 56}");
     u8 acc_start[] = _("{CLEAR_TO 108}");
     LoadMessageBoxAndBorderGfx();
-    DrawStdWindowFrame(B_WIN_MOVE_DESCRIPTION, FALSE);
+    DrawStdWindowFrame(infoWin, FALSE);
     if (pwr < 2)
         StringCopy(pwr_num, gText_BattleSwitchWhich5);
     else
@@ -2237,15 +2246,15 @@ static void MoveSelectionDisplayMoveDescription(enum BattlerId battler)
     StringAppend(gDisplayedStringBattle, acc_num);
     u8 *descStart = StringAppend(gDisplayedStringBattle, gText_NewLine);
     u8 *descEnd = StringAppend(gDisplayedStringBattle, GetMoveDescription(move));
-    WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(B_WIN_MOVE_DESCRIPTION));
-    BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_DESCRIPTION);
+    WrapFontIdToFit(descStart, descEnd, FONT_NORMAL, WindowWidthPx(infoWin));
+    BattlePutTextOnWindow(gDisplayedStringBattle, infoWin);
 
     if (gCategoryIconSpriteId == 0xFF)
-        gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 38, 64, 1);
+        gCategoryIconSpriteId = CreateSprite(&gSpriteTemplate_CategoryIcons, 38, infoWin == B_WIN_ASC_INFO ? 112 : 64, 1);
 
     StartSpriteAnim(&gSprites[gCategoryIconSpriteId], cat);
 
-    CopyWindowToVram(B_WIN_MOVE_DESCRIPTION, COPYWIN_FULL);
+    CopyWindowToVram(infoWin, COPYWIN_FULL);
 }
 
 void MoveSelectionCreateCursorAt(u8 cursorPosition, u8 baseTileNum)

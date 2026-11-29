@@ -194,6 +194,7 @@ bool32 BattleLab_ActionIsStance(u32 move, u32 action);   // FALSE: the move is s
 void BattleLab_SetBoost(u32 battler, u32 boost);
 u32 BattleLab_GetBoost(u32 battler);
 bool32 BattleLab_IsStance(u32 battler);
+void BattleLab_OnHealthboxShown(void);   // energy bars are made with the healthboxes (re-test bug)
 const u8 *BattleLab_BoostTag(u32 boost);
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 // F024 tactical switching (D032)
@@ -260,6 +261,7 @@ static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FAL
 static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
 static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
 static inline bool32 BattleLab_IsStance(u32 battler) { return FALSE; }
+static inline void BattleLab_OnHealthboxShown(void) {}
 static inline const u8 *BattleLab_BoostTag(u32 boost) { return NULL; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}

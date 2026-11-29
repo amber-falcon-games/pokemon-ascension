@@ -1362,6 +1362,13 @@ static void LabEnsureEnergyBars(void)
     }
 }
 
+// A healthbox appeared (send-out, switch-in): its energy bar comes with it, not at the first menu.
+void BattleLab_OnHealthboxShown(void)
+{
+    if (BattleLab_DualMode())
+        LabEnsureEnergyBars();
+}
+
 bool32 BattleLab_DrawEnergyBar(u32 battler, u32 healthboxSpriteId)
 {
     return FALSE;   // the EXP bar shows experience again; energy has its own bar
