@@ -29,6 +29,13 @@
   - **Damage:** campaign and default Lab damage is now 25% (`ASCENSION_DAMAGE_SCALE 3`); Lab dial 100/50/33/25.
   - **Talent tree in the summary:** on the battle moves page, A then SELECT shows a move's talent branch ("Next: ??? at Lv. 21", "2 paths at Lv. 32", "Fully grown"). Future moves stay hidden. The in-battle talent page is gone.
   - **Fixes:** energy bars no longer vanish during stat animations; GUARD IN / COUNTER IN can be cancelled with B; a newcomer no longer acts before the opponent after a switch; the AI stops setting up at +2; the retreat cost is 15% and announced; a fully blocked attack loses its side effects on the target; the Wet drip disappears with the Pokémon.
+- **Re-test fixes** (D040):
+  - Energy bars appear with the healthboxes.
+  - The command menu's rows no longer clip each other, and its cursor skips actions with no moves.
+  - L move info draws cleanly over the move list.
+  - A second Water move keeps a Pokémon Wet instead of drying and re-soaking it.
+  - Traps announce "…'s trap was triggered!" on the hit, and a sprung Sucker Punch no longer fails.
+  - The Wet drip waits for the soaking move's animation to finish.
 - Fix (dev): Dual-bars Pokémon at full health no longer show "stamina was sapped" without being hit.
 
 ## 0.2.0 — 2026-11-26 — Battle Lab foundation

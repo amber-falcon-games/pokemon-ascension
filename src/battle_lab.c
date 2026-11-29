@@ -10,6 +10,7 @@
 #include "battle_lab.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
+#include "battle_anim.h"
 #include "data/ascension_elements.h"
 #include "data/ascension_move_roles.h"
 #include "graphics.h"
@@ -1364,6 +1365,13 @@ static void LabEnsureEnergyBars(void)
     }
 }
 
+// A healthbox appeared (send-out, switch-in): its energy bar comes with it, not at the first menu.
+void BattleLab_OnHealthboxShown(void)
+{
+    if (BattleLab_DualMode())
+        LabEnsureEnergyBars();
+}
+
 bool32 BattleLab_DrawEnergyBar(u32 battler, u32 healthboxSpriteId)
 {
     return FALSE;   // the EXP bar shows experience again; energy has its own bar
@@ -1656,6 +1664,12 @@ static EWRAM_DATA u8 sLabReactNext = 0;   // battlers whose next action is a cou
 static EWRAM_DATA u8 sLabReacting = 0;    // ... and whose current action is one: it never sets off a guard counter or a trap
 static EWRAM_DATA u8 sLabSpringNext = 0;  // battlers whose next action is a sprung trap
 static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a sprung trap (already paid for)
+
+bool32 BattleLab_IsSpringingTrap(u32 battler)
+{
+    return BattleLab_StaminaMode() && battler < MAX_BATTLERS_COUNT && (sLabSpringing & (1u << battler)) != 0;
+}
+
 static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"
 // F024 (D032): what the player chose for a switch-in (party menu), a counter waiting for the first
 // hit on a switched-in Pokémon, battlers that switched by choice this round, and guards set by a
@@ -2393,6 +2407,7 @@ static void LabSpringTrap(u32 side, u32 target, bool32 midAction)
     sLabNextAct[pick] = sLabNow;
     if (midAction)
         sLabCharged |= 1u << pick;
+    LabQueueMessage(pick, COMPOUND_STRING("'s trap\nwas triggered!"));   // re-test: say so when it happens
     DebugPrintf("LAB trap: %S's %S springs at %S", GetSpeciesName(gBattleMons[pick].species), GetMoveName(t->move),
                 GetSpeciesName(gBattleMons[target].species));
 }
@@ -2557,8 +2572,15 @@ uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier
     return modifier;
 }
 
+// Battlers whose element must not expire before the current action lands (re-test: a second
+// Water move dried the target, then soaked it again). Set at the start of an action, per element.
+static EWRAM_DATA u8 sLabElementHold[ASC_ELEMENT_COUNT] = {0};
+
+static void LabStartDripWait(u32 battler);
+
 static void LabSetElement(u32 battler, u32 element, bool32 quiet)
 {
+    sLabElementHold[element] &= ~(1u << battler);   // landed: the hold has done its job
     struct LabElementState *st = &sLabElement[battler][element];
     bool32 had = LabHasElement(battler, element);
     if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
@@ -2572,6 +2594,7 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
         if (!quiet)
             LabQueueMessage(battler, sAscElementRules[element].onText);
         DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
+        LabStartDripWait(battler);
         LabEnsureDrips();
     }
 }
@@ -2638,6 +2661,27 @@ void BattleLab_ElementOnMoveLanded(u32 target, u32 move)
 
 // Weather (rain soaks, sun dries) and expiry. Run when a round is planned, after the clock has
 // moved to the round's time, and before every action, so Rain Dance or Sunny Day count at once.
+
+static void LabHoldElementsForAction(u32 battler, u32 move)
+{
+    u32 e, b, type = GetBattleMoveType(move);
+    bool32 damaging = GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        sLabElementHold[e] = 0;
+        if (move == MOVE_NONE)
+            continue;
+        if ((damaging && type == sAscElementRules[e].applyHitType) || LabMoveInList(sAscElementRules[e].applyTargetMoves, move))
+        {
+            for (b = 0; b < gBattlersCount; b++)
+                if (!IsBattlerAlly(b, battler))
+                    sLabElementHold[e] |= 1u << b;
+        }
+        if (LabMoveInList(sAscElementRules[e].applyUserMoves, move))
+            sLabElementHold[e] |= 1u << battler;
+    }
+}
+
 static void LabElementsOnPlanRound(void)
 {
     u32 b, e, weather = gBattleWeather;
@@ -2659,7 +2703,7 @@ static void LabElementsOnPlanRound(void)
                 LabClearElement(b, e);
             else if (r->applyWeather & weather)
                 LabSetElement(b, e, LabHasElement(b, e));   // rain keeps it soaked
-            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until)
+            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until && !(sLabElementHold[e] & (1u << b)))
                 LabClearElement(b, e);
         }
     }
@@ -2670,11 +2714,41 @@ static void LabElementsOnPlanRound(void)
 #define LAB_DRIP_TAG 0xA5E1
 static const u8 sLabDripShape[8] = {0x10, 0x10, 0x38, 0x38, 0x7C, 0x7C, 0x7C, 0x38};   // 8x8 droplet, bit 7 = left
 
+// A newly soaked Pokémon starts dripping once the move that soaked it has finished animating
+// (re-test: Soak's drip showed during its animation). 1: waiting for the animation to start
+// (gives up after 1.5 s, e.g. animations off); 2: animation running.
+static EWRAM_DATA u8 sLabDripWait[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabDripWaitTimer[MAX_BATTLERS_COUNT] = {0};
+
+static void LabStartDripWait(u32 battler)
+{
+    sLabDripWait[battler] = 1;
+    sLabDripWaitTimer[battler] = 0;
+}
+
+static bool32 LabDripWaiting(u32 battler)
+{
+    switch (sLabDripWait[battler])
+    {
+    case 1:
+        if (gAnimScriptActive)
+            sLabDripWait[battler] = 2;
+        else if (++sLabDripWaitTimer[battler] > 180)   // two drip sprites tick it: 90 frames
+            sLabDripWait[battler] = 0;
+        return TRUE;
+    case 2:
+        if (!gAnimScriptActive)
+            sLabDripWait[battler] = 0;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static void SpriteCB_LabDrip(struct Sprite *sprite)
 {
     u32 battler = sprite->data[1], mon = gBattlerSpriteIds[battler];
     // Hidden as soon as its Pokémon faints or dries (0.5.0 playtest: it stayed on the trainer).
-    if (mon >= MAX_SPRITES || !gSprites[mon].inUse || !LabHasElement(battler, ASC_ELEMENT_WET))
+    if (mon >= MAX_SPRITES || !gSprites[mon].inUse || !LabHasElement(battler, ASC_ELEMENT_WET) || LabDripWaiting(battler))
     {
         sprite->invisible = TRUE;
         return;
@@ -2918,6 +2992,7 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
         if (ASCENSION_MOVE_LIST && IsOnPlayerSide(battler))
             Ascension_CountMoveUse(gBattlerPartyIndexes[battler], GetBattlerChosenMove(battler));
     }
+    LabHoldElementsForAction(battler, action == B_ACTION_USE_MOVE ? GetBattlerChosenMove(battler) : MOVE_NONE);
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).

@@ -195,6 +195,8 @@ void BattleLab_SetBoost(u32 battler, u32 boost);
 u32 BattleLab_GetBoost(u32 battler);
 bool32 BattleLab_IsStance(u32 battler);
 u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction);   // F027: enum AscRole
+void BattleLab_OnHealthboxShown(void);
+bool32 BattleLab_IsSpringingTrap(u32 battler);   // this action is a sprung trap (F023)
 const u8 *BattleLab_BoostTag(u32 boost);
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 // F024 tactical switching (D032)
@@ -262,6 +264,8 @@ static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
 static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
 static inline bool32 BattleLab_IsStance(u32 battler) { return FALSE; }
 static inline u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction) { return 3; }
+static inline void BattleLab_OnHealthboxShown(void) {}
+static inline bool32 BattleLab_IsSpringingTrap(u32 battler) { return FALSE; }
 static inline const u8 *BattleLab_BoostTag(u32 boost) { return NULL; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}

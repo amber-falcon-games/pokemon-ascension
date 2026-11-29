@@ -160,3 +160,13 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
     7. **Play style picks the path.** At an upgrade point the move follows the leading role, and the tree screen shows the lean.
     8. **Trees are generated, then hand-tuned.** The tool sorts each species' moves and abilities into the three roles.
   - **The goal** (owner): "2 players starting with a charmander can still end up with very different pkmn at the end. Especially when introducing new forms, evos, and megas." So role affinity is also the input for F029–F031: forms, evolution branches and Megas can be gated by the role mix (e.g. which Mega a Charizard takes). Trees must be deep enough per species that the three roles end up clearly different.
+- D040 (2026-11-29): **Re-test of the D036 fixes** (owner feedback).
+  - **Bugs, fixed on main:**
+    - The EN bar didn't appear as Pokémon entered battle.
+    - The command menu's rows overlapped vertically.
+    - The L move info rendered wrongly.
+    - Two Water moves dried the target, then soaked it again.
+    - A trap didn't trigger on the hit, and later "triggered" when the player used the move.
+    - Soak's drip showed before its animation finished.
+  - **Timeline:** "Snorlax showing as faster than Machamp". The order matched the clock: in the reproduction, Body Slam had paralysed Machamp (half Speed), and Cross Chop is a heavy move with a longer recovery. No change; explained to the owner.
+  - **Talent tree screen** (F028): "either a separate menu item next to SUMMARY in the list of items when selecting a Pokemon from the party menu or in the box, or when you go into SUMMARY displayed as a 5th page (probably the first idea)". Built as a separate TALENTS item next to SUMMARY in the party menu and the PC.
