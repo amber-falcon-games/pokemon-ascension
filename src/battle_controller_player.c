@@ -2077,7 +2077,14 @@ static void AscHandleInputCommands(enum BattlerId battler)
 {
     if (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN))
     {
-        sAscMenuCommand = (sAscMenuCommand + (JOY_NEW(DPAD_UP) ? ASC_ACTION_COUNT - 1 : 1)) % ASC_ACTION_COUNT;
+        u32 step = JOY_NEW(DPAD_UP) ? ASC_ACTION_COUNT - 1 : 1, tries;
+        // Skip the greyed actions (no move for them); ATTACK or SUPPORT always has one.
+        for (tries = 0; tries < ASC_ACTION_COUNT; tries++)
+        {
+            sAscMenuCommand = (sAscMenuCommand + step) % ASC_ACTION_COUNT;
+            if (AscBuildMoveList(battler, sAscMenuCommand, NULL) != 0)
+                break;
+        }
         PlaySE(SE_SELECT);
         AscDrawCommands(battler);
     }

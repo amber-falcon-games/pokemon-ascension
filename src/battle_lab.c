@@ -8,6 +8,7 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "battle_anim.h"
 #include "data/ascension_elements.h"
 #include "data/ascension_move_roles.h"
 #include "graphics.h"
@@ -2573,6 +2574,8 @@ uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier
 // Water move dried the target, then soaked it again). Set at the start of an action, per element.
 static EWRAM_DATA u8 sLabElementHold[ASC_ELEMENT_COUNT] = {0};
 
+static void LabStartDripWait(u32 battler);
+
 static void LabSetElement(u32 battler, u32 element, bool32 quiet)
 {
     sLabElementHold[element] &= ~(1u << battler);   // landed: the hold has done its job
@@ -2589,6 +2592,7 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
         if (!quiet)
             LabQueueMessage(battler, sAscElementRules[element].onText);
         DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
+        LabStartDripWait(battler);
         LabEnsureDrips();
     }
 }
@@ -2708,11 +2712,41 @@ static void LabElementsOnPlanRound(void)
 #define LAB_DRIP_TAG 0xA5E1
 static const u8 sLabDripShape[8] = {0x10, 0x10, 0x38, 0x38, 0x7C, 0x7C, 0x7C, 0x38};   // 8x8 droplet, bit 7 = left
 
+// A newly soaked Pokémon starts dripping once the move that soaked it has finished animating
+// (re-test: Soak's drip showed during its animation). 1: waiting for the animation to start
+// (gives up after 1.5 s, e.g. animations off); 2: animation running.
+static EWRAM_DATA u8 sLabDripWait[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabDripWaitTimer[MAX_BATTLERS_COUNT] = {0};
+
+static void LabStartDripWait(u32 battler)
+{
+    sLabDripWait[battler] = 1;
+    sLabDripWaitTimer[battler] = 0;
+}
+
+static bool32 LabDripWaiting(u32 battler)
+{
+    switch (sLabDripWait[battler])
+    {
+    case 1:
+        if (gAnimScriptActive)
+            sLabDripWait[battler] = 2;
+        else if (++sLabDripWaitTimer[battler] > 180)   // two drip sprites tick it: 90 frames
+            sLabDripWait[battler] = 0;
+        return TRUE;
+    case 2:
+        if (!gAnimScriptActive)
+            sLabDripWait[battler] = 0;
+        return TRUE;
+    }
+    return FALSE;
+}
+
 static void SpriteCB_LabDrip(struct Sprite *sprite)
 {
     u32 battler = sprite->data[1], mon = gBattlerSpriteIds[battler];
     // Hidden as soon as its Pokémon faints or dries (0.5.0 playtest: it stayed on the trainer).
-    if (mon >= MAX_SPRITES || !gSprites[mon].inUse || !LabHasElement(battler, ASC_ELEMENT_WET))
+    if (mon >= MAX_SPRITES || !gSprites[mon].inUse || !LabHasElement(battler, ASC_ELEMENT_WET) || LabDripWaiting(battler))
     {
         sprite->invisible = TRUE;
         return;
