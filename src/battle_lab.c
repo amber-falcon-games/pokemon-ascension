@@ -1661,6 +1661,12 @@ static EWRAM_DATA u8 sLabReactNext = 0;   // battlers whose next action is a cou
 static EWRAM_DATA u8 sLabReacting = 0;    // ... and whose current action is one: it never sets off a guard counter or a trap
 static EWRAM_DATA u8 sLabSpringNext = 0;  // battlers whose next action is a sprung trap
 static EWRAM_DATA u8 sLabSpringing = 0;   // battlers whose current action is a sprung trap (already paid for)
+
+bool32 BattleLab_IsSpringingTrap(u32 battler)
+{
+    return battler < MAX_BATTLERS_COUNT && (sLabSpringing & (1u << battler)) != 0;
+}
+
 static EWRAM_DATA u8 sLabSpringText = 0;  // "X springs a trap: Y!"
 // F024 (D032): what the player chose for a switch-in (party menu), a counter waiting for the first
 // hit on a switched-in Pokémon, battlers that switched by choice this round, and guards set by a
@@ -2398,6 +2404,7 @@ static void LabSpringTrap(u32 side, u32 target, bool32 midAction)
     sLabNextAct[pick] = sLabNow;
     if (midAction)
         sLabCharged |= 1u << pick;
+    LabQueueMessage(pick, COMPOUND_STRING("'s trap\nwas triggered!"));   // re-test: say so when it happens
     DebugPrintf("LAB trap: %S's %S springs at %S", GetSpeciesName(gBattleMons[pick].species), GetMoveName(t->move),
                 GetSpeciesName(gBattleMons[target].species));
 }
@@ -2562,8 +2569,13 @@ uq4_12_t BattleLab_ElementAdjust(u32 moveType, u32 battlerDef, uq4_12_t modifier
     return modifier;
 }
 
+// Battlers whose element must not expire before the current action lands (re-test: a second
+// Water move dried the target, then soaked it again). Set at the start of an action, per element.
+static EWRAM_DATA u8 sLabElementHold[ASC_ELEMENT_COUNT] = {0};
+
 static void LabSetElement(u32 battler, u32 element, bool32 quiet)
 {
+    sLabElementHold[element] &= ~(1u << battler);   // landed: the hold has done its job
     struct LabElementState *st = &sLabElement[battler][element];
     bool32 had = LabHasElement(battler, element);
     if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
@@ -2643,6 +2655,27 @@ void BattleLab_ElementOnMoveLanded(u32 target, u32 move)
 
 // Weather (rain soaks, sun dries) and expiry. Run when a round is planned, after the clock has
 // moved to the round's time, and before every action, so Rain Dance or Sunny Day count at once.
+
+static void LabHoldElementsForAction(u32 battler, u32 move)
+{
+    u32 e, b, type = GetBattleMoveType(move);
+    bool32 damaging = GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        sLabElementHold[e] = 0;
+        if (move == MOVE_NONE)
+            continue;
+        if ((damaging && type == sAscElementRules[e].applyHitType) || LabMoveInList(sAscElementRules[e].applyTargetMoves, move))
+        {
+            for (b = 0; b < gBattlersCount; b++)
+                if (!IsBattlerAlly(b, battler))
+                    sLabElementHold[e] |= 1u << b;
+        }
+        if (LabMoveInList(sAscElementRules[e].applyUserMoves, move))
+            sLabElementHold[e] |= 1u << battler;
+    }
+}
+
 static void LabElementsOnPlanRound(void)
 {
     u32 b, e, weather = gBattleWeather;
@@ -2664,7 +2697,7 @@ static void LabElementsOnPlanRound(void)
                 LabClearElement(b, e);
             else if (r->applyWeather & weather)
                 LabSetElement(b, e, LabHasElement(b, e));   // rain keeps it soaked
-            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until)
+            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until && !(sLabElementHold[e] & (1u << b)))
                 LabClearElement(b, e);
         }
     }
@@ -2875,6 +2908,7 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
+    LabHoldElementsForAction(battler, action == B_ACTION_USE_MOVE ? GetBattlerChosenMove(battler) : MOVE_NONE);
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
