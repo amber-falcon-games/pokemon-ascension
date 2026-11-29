@@ -8942,13 +8942,18 @@ static void AscOpenReadyMoves(u8 taskId, u32 mode)
     else
         for (n = 0; n < MAX_MON_MOVES; n++)
             moves[n] = GetMonData(&party[partySlot], MON_DATA_MOVE1 + n);
+    // D036: only the moves listed for the action (Guard / Counter) that can be held as a stance.
     for (i = 0; i < n && i < MAX_BATTLE_MOVES; i++)
-        if (moves[i] != MOVE_NONE && GetMoveCategory(moves[i]) != DAMAGE_CATEGORY_STATUS)
+    {
+        u32 action = mode == LAB_SWITCH_GUARD ? ASC_ACTION_GUARD : ASC_ACTION_COUNTER;
+        if (moves[i] != MOVE_NONE && BattleLab_MoveFitsAction(moves[i], action) && BattleLab_ActionIsStance(moves[i], action))
             sAscReadyMoves[count++] = moves[i];
+    }
     if (count == 0)
     {
         GetMonNickname(&party[partySlot], gStringVar1);
-        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1} has no attack\nto do that with.{PAUSE_UNTIL_PRESS}"));
+        StringExpandPlaceholders(gStringVar4, mode == LAB_SWITCH_GUARD ? COMPOUND_STRING("{STR_VAR_1} has no move\nto guard with.{PAUSE_UNTIL_PRESS}")
+                                                                        : COMPOUND_STRING("{STR_VAR_1} has no move\nto counter with.{PAUSE_UNTIL_PRESS}"));
         DisplayPartyMenuMessage(gStringVar4, TRUE);
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
         return;

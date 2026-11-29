@@ -599,6 +599,7 @@ enum BattleEnvironments
 #define B_CATCH_OR_NOT           26
 #define B_WIN_ASC_DEX            27 // Pokémon Ascension F016: in-battle Pokédex panel (standard battles only)
 #define B_WIN_ASC_TIMELINE       28 // Pokémon Ascension F018: turn-order strip (standard battles only)
+#define B_WIN_ASC_LIST           29 // Pokémon Ascension D036: battle command menu and move list (standard battles only)
 
 // The following are duplicate id values for windows that Battle Arena uses differently.
 #define ARENA_WIN_PLAYER_NAME      15

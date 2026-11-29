@@ -409,6 +409,19 @@ static const struct WindowTemplate sStandardBattleWindowTemplates[] =
         .paletteNum = 5,
         .baseBlock = 0x02D0,
     },
+    // Pokémon Ascension D036: the battle command menu and its move list, seen from the move menu
+    // (bg0 rows 47-58 = screen rows 7-18), over the move names. It borrows tiles 0x2B0-0x387 from
+    // windows never on screen with it (switch prompt, turn-order strip, move names, the top of
+    // the description box); the move info box is redrawn over it and the list redrawn after.
+    [B_WIN_ASC_LIST] = {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 47,
+        .width = 18,
+        .height = 12,
+        .paletteNum = 5,
+        .baseBlock = 0x02B0,
+    },
     DUMMY_WIN_TEMPLATE
 };
 

@@ -1607,12 +1607,17 @@ void BattleLab_AiChooseBoost(u32 battler)
         g.knocksOut = c.damage >= c.targetHp;
         g.threatDamage = best;
         g.hp = gBattleMons[battler].hp;
-        if (BattleLab_AiGuardChoice(&g))
+        // D036: the AI uses stances only with the moves listed for them, as the player does.
+        if (BattleLab_MoveFitsAction(move, ASC_ACTION_GUARD) && BattleLab_ActionIsStance(move, ASC_ACTION_GUARD)
+         && BattleLab_AiGuardChoice(&g))
             sLabBoost[battler] = LAB_BOOST_GUARD;
+        else if (BattleLab_MoveFitsAction(move, ASC_ACTION_COUNTER) && BattleLab_ActionIsStance(move, ASC_ACTION_COUNTER)
+              && g.targetActsFirst && !g.knocksOut)
+            sLabBoost[battler] = LAB_BOOST_COUNTER;   // wait for the hit, then strike back
     }
-    if (sLabBoost[battler] == LAB_BOOST_NONE   // F023: a hidden attack trap alongside a light move
-     && BattleLab_AiTrapChoice(BattleLab_TrapIsLight(GetMovePower(move), c.damaging), LabSideHasTrap(GetBattlerSide(battler)),
-                               c.energy, LabBaseCost(battler, move), c.maxEnergy))
+    if (sLabBoost[battler] == LAB_BOOST_NONE   // F023: a hidden trap with a trap move
+     && BattleLab_MoveFitsAction(move, ASC_ACTION_TRAP) && BattleLab_ActionIsStance(move, ASC_ACTION_TRAP)
+     && BattleLab_AiTrapChoice(TRUE, LabSideHasTrap(GetBattlerSide(battler)), c.energy, LabBaseCost(battler, move), c.maxEnergy))
         sLabBoost[battler] = LAB_BOOST_TRAP_ATTACK;
     if (sLabBoost[battler] != LAB_BOOST_NONE)
         DebugPrintf("LAB ai: %S boosts%s", GetSpeciesName(gBattleMons[battler].species), sLabBoostLog[sLabBoost[battler]]);

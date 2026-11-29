@@ -254,6 +254,11 @@ static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *targe
 static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
 static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
+static inline bool32 BattleLab_MoveFitsAction(u32 move, u32 action) { return FALSE; }
+static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FALSE; }
+static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
+static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
+static inline const u8 *BattleLab_BoostTag(u32 boost) { return NULL; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}
 static inline void BattleLab_SetSwitchReady(u32 battler, u32 mode, u32 move) {}
 static inline bool32 BattleLab_CanRetreat(u32 battler) { return TRUE; }
