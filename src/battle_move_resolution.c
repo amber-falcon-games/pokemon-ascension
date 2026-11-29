@@ -1417,6 +1417,11 @@ static enum CancelerResult CancelerMoveEffectFailureTarget(struct BattleCalcValu
         case EFFECT_SUCKER_PUNCH:
         {
             u32 defMove = GetBattlerChosenMove(battlerDef);
+            if (BattleLab_IsSpringingTrap(cv->battlerAtk))   // Pokémon Ascension F023: a sprung trap needs no read
+            {
+                numAffectedTargets++;
+                continue;
+            }
             if (HasBattlerActedThisTurn(battlerDef)
              || (IsBattleMoveStatus(defMove) && !gProtectStructs[battlerDef].noValidMoves && GetMoveEffect(defMove) != EFFECT_ME_FIRST))
             {
