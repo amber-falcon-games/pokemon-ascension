@@ -10,7 +10,7 @@ Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd436
 Automated tests: CI runs on each PR. `make check TESTS=test/ascension/checkpoints.c`: 10/10 PASS locally; every checkpoint was screenshot-checked with gbashot; release build has no checkpoint or Lab symbols.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking. D037/D038: no more talent work in 0.5.0; the visual WoW-style talent tree and full progression are 0.6.0. The 0.5.0 release stays dev-only (like 0.2.0); the overhaul reaches players in 0.6.0, after the save migration. Going through the move role lists move by move (D036-3) is a later session.
-Owner actions: re-test 0.5.0 once the fixes are on main: LAB-002 to LAB-005 plus the campaign (dashboard checklist a017).
+Owner actions: 0.6.0 design answers when asked. Playtest when 0.6.0 is ready (it includes the a017 re-test). Optional: run the dev-only 0.5.0 release.
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
@@ -19,7 +19,7 @@ Owner actions: re-test 0.5.0 once the fixes are on main: LAB-002 to LAB-005 plus
 - Owner dashboard: https://claude.ai/artifact/TBcNe5AUVsVQBbduRuj2Wv (ArtifactData collections data/ascension/{features,actions,activity,state,shots}). Run `date -u` before writing timestamps. Check whether the owner pressed Done (`status: done`, `done_by: owner`). Set state to idle at the end of a turn.
 - F017 tooling: battle log lines "LAB clock", "LAB energy", "LAB ai" (timer 3, 4389 ticks = 1 frame). Headless comparison ROMs/scripts were scratch only.
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
-- Exact next action: wait for the owner's re-test (a017). Make any tweaks on main, then the owner runs the 0.5.0 release (dev-only, D038). Then 0.6.0: the F027 spec, with the talent tree screen (D037) and the save migration.
+- Exact next action: 0.6.0. Write the F027 spec (move mastery progression), with the talent tree screen (D037) and the save migration in the 0.6.0 plan, and ask the owner the design questions. The D036 re-test (a017) is folded into the 0.6.0 playtest (D038).
 - Follow-ups: the summary shows only the first 4 of up to 8 talent moves; Leppa Berry is not an energy item; doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.

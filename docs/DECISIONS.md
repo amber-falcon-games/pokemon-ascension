@@ -148,4 +148,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   1. No more talent work in 0.5.0. The visual talent tree (D037) and the full talent progression (F027–F031) are 0.6.0.
   2. **The 0.5.0 release stays dev-only**, as 0.2.0 did. The combat overhaul (`ASCENSION_COMBAT`, `ASCENSION_MOVE_LIST`) stays off in release builds, so the published patch plays like 0.1.0, with notes for the dev features. Players get the overhaul in 0.6.0.
   3. The save migration (old Pokéblock and ribbon fields read as talent data, F015) is done in 0.6.0, before the overhaul is turned on for players.
-  - What is left of 0.5.0: the owner's re-test of the D036 fixes (dashboard a017), any tweaks from it, then the owner runs the release.
+  - Owner, later the same day: "Crack on and merge and I'll play test again when 0.6.0 is ready." The re-test of the D036 fixes (dashboard a017) is folded into the 0.6.0 playtest. Running the dev-only 0.5.0 release is the owner's call; it is not blocking. Work moves on to 0.6.0 (F027–F031), spec first.
