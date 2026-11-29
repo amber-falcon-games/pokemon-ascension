@@ -650,7 +650,14 @@ static void GiveOpponentsAffinity(void)
             // alone (full pips on every branch; PR #34 review).
             mastery = 0xFFFFFF;
             SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
-            CalculateMonStats(mon);
+            {
+                // New stats keep its HP as it was: full stays full, otherwise unchanged (a wild
+                // Pokémon met hurt, a scripted HP; PR #34 CI).
+                u32 hp = GetMonData(mon, MON_DATA_HP), wasFull = hp >= GetMonData(mon, MON_DATA_MAX_HP);
+                CalculateMonStats(mon);
+                hp = wasFull ? GetMonData(mon, MON_DATA_MAX_HP) : min(hp, GetMonData(mon, MON_DATA_MAX_HP));
+                SetMonData(mon, MON_DATA_HP, &hp);
+            }
             Ascension_RefreshMoveCache(mon);
         }
     }
