@@ -1670,6 +1670,7 @@ static EWRAM_DATA struct LabCounter sLabCounter[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA struct LabCounter sLabCounterOffer[MAX_BATTLERS_COUNT] = {0};   // full blocks' counters, waiting for the player's yes/no
 static EWRAM_DATA u8 sLabCounterOfferBy = 0;   // whose offer is being asked
 static EWRAM_DATA u16 sLabActionKey = 0;  // turn and action number of the last action boundary, + 1 (0 = none)
+static EWRAM_DATA u8 sLabShellTrapArm = 0;   // counters with Shell Trap: its trigger is set as the move starts
 static EWRAM_DATA u8 sLabCountering = 0;   // battlers countering this round ("X counters with Y!")
 static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target);
 static const u8 sText_LabCounters[] = _("{B_ATK_NAME_WITH_PREFIX} counters\nwith {B_BUFF3}!");
@@ -2312,6 +2313,12 @@ u32 BattleLab_GetBoost(u32 battler)
     return battler < MAX_BATTLERS_COUNT ? sLabBoost[battler] : LAB_BOOST_NONE;
 }
 
+// The battler's chosen action is a stance (guard, laid trap, counter-ready), not the move itself.
+bool32 BattleLab_IsStance(u32 battler)
+{
+    return BattleLab_GetBoost(battler) >= LAB_BOOST_GUARD;
+}
+
 const u8 *BattleLab_BoostTag(u32 boost)
 {
     return sLabBoostTag[boost < LAB_BOOST_COUNT ? boost : 0];
@@ -2898,6 +2905,11 @@ bool32 BattleLab_GuardStartsAction(u32 battler)
     u32 b;
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT)
         return FALSE;
+    if (sLabShellTrapArm & (1u << battler))
+    {
+        sLabShellTrapArm &= ~(1u << battler);
+        gProtectStructs[battler].shellTrap = TRUE;
+    }
     for (b = 0; b < MAX_BATTLERS_COUNT; b++)
         sLabGuardHit[b].active = FALSE;   // a guard's cut lasts for the one attack it caught
     sLabGuard[battler].active = FALSE;    // and the guard itself until the battler acts again
@@ -3107,6 +3119,10 @@ static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target)
         return FALSE;
     *slot = c->slot;
     *target = c->target;
+    // A counter fires only after an opposing hit, which is Shell Trap's own trigger: re-arm it as
+    // the move starts (the round clean-ups since the hit cleared it).
+    if (GetMoveEffect(gBattleMons[battler].moves[c->slot]) == EFFECT_SHELL_TRAP)
+        sLabShellTrapArm |= 1u << battler;
     sLabReactNext |= 1u << battler;
     if (c->trap)
     {
@@ -4440,6 +4456,7 @@ static void LabResetBattleState(void)
     sLabSpringing = 0;
     sLabSpringText = 0;
     sLabCountering = 0;
+    sLabShellTrapArm = 0;
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;
     sLabAiTicksTotal = 0;

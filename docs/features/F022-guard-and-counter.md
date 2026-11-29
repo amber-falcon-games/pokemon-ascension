@@ -96,3 +96,5 @@ Revert the branch. Classic battles never reach this code.
 - A fully blocked attack loses its side effects on the target (owner: yes). Effects on the attacker itself still apply.
 - FIGHT → COUNTER: Counter, Mirror Coat, Metal Burst and Comeuppance are used as they are; Revenge, Avalanche, Payback, Focus Punch and Shell Trap wait ready and strike back after the next opposing hit ("… is ready to strike back!"). The AI uses it when its target acts first and won't knock it out.
 - The AI guards only with guard-list moves.
+- A stance (guard, laid trap, counter-ready) acts at priority 0, whatever the move's own priority: readying Shell Trap, Focus Punch, Revenge or Avalanche no longer comes after the hit it waits for. Moves used as they are keep their priority.
+- A Shell Trap counter re-arms Shell Trap's own trigger as it starts, so it no longer fails. Headless: a throwaway LAB-004 with Gyarados (Shell Trap) vs Machamp (Cross Chop): "ready to strike back", Cross Chop, then "Gyarados counters with Shell Trap!" with the move's animation.
