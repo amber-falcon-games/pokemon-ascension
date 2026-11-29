@@ -66,3 +66,104 @@ TEST("Progression (F027): with the move library on, the EV bytes hold affinity a
     SetMonData(&mon, MON_DATA_ATK_EV, &ev);              // classic mode: real EVs again
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 100);
 }
+
+static bool32 TreeHasMove(struct Pokemon *mon, u16 move)
+{
+    u16 list[MAX_BATTLE_MOVES];
+    u32 i, count = Ascension_BuildTalentList(mon, list, NULL);
+    for (i = 0; i < count; i++)
+        if (list[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
+static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
+{
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
+}
+
+// Squirtle's branch 1 (Assault): Water Gun (Lv 3) -> Water Pulse (Lv 15) -> Hydro Pump (Lv 33).
+TEST("Progression (F027): an upgrade needs the level, mastery pips and, past Lv 15, role affinity")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_SQUIRTLE, 20, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_GUN));           // no mastery yet
+    SetGate(&mon, 0, 1);                                 // 1 pip on branch 1
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    EXPECT(!TreeHasMove(&mon, MOVE_WATER_GUN));
+    CreateMon(&mon, SPECIES_SQUIRTLE, 35, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(99, 0, 0), 3);                    // 3 pips, Assault 99: not enough for Lv 33
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    SetGate(&mon, PACK(100, 0, 0), 3);
+    EXPECT(TreeHasMove(&mon, MOVE_HYDRO_PUMP));
+    SetGate(&mon, PACK(100, 0, 0), 2);                   // but 3 pips are needed for the 2nd upgrade
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// Mudkip's branch 5 (Tactics): Growl, then at Lv 12 a branch point: Protect or Supersonic.
+TEST("Progression (F027): at a branch point, the leading role picks the option")
+{
+    struct Pokemon mon;
+    struct TalentGrowth growth;
+    struct AscGate before;
+    u32 iter = 0, mastery = 1u << (3 * 4);   // 1 pip on branch 5
+    bool32 found = FALSE;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MUDKIP, 12, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 9, 3), mastery);   // Defence leads
+    Ascension_MonGate(&mon, &before);
+    before.level = 11;
+    while (!found && Ascension_NextTalentGrowthFrom(&mon, &before, 12, &iter, &growth))
+        found = (growth.source == 4);
+    EXPECT(found);
+    EXPECT_EQ(growth.count, 2);
+    EXPECT_EQ(growth.options[Ascension_RoleGrowthOption(&mon, &growth)], MOVE_PROTECT);
+    SetGate(&mon, PACK(0, 3, 9), mastery);   // Tactics leads
+    EXPECT_EQ(growth.options[Ascension_RoleGrowthOption(&mon, &growth)], MOVE_SUPERSONIC);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Progression (F027): growth shows from mastery alone, at the same level")
+{
+    struct Pokemon mon;
+    struct TalentGrowth growth;
+    struct AscGate before;
+    u32 iter = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_SQUIRTLE, 20, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    Ascension_MonGate(&mon, &before);   // the snapshot: no pips
+    SetGate(&mon, 0, 1);                // a pip earned in battle
+    EXPECT(Ascension_NextTalentGrowthFrom(&mon, &before, 20, &iter, &growth));
+    EXPECT_EQ(growth.from, MOVE_WATER_GUN);
+    EXPECT_EQ(growth.options[0], MOVE_WATER_PULSE);
+    EXPECT(!Ascension_NextTalentGrowthFrom(&mon, &before, 20, &iter, &growth));
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// Machamp's ability nodes: No Guard (Tactics, Lv 25), Steadfast (Assault, Lv 40). It starts Guts.
+TEST("Progression (F027): the ability is the latest unlocked ability node")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_GUTS);
+    SetGate(&mon, PACK(0, 0, 40), 0);           // Tactics 40: No Guard (Lv 25 tier)
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_NO_GUARD);
+    SetGate(&mon, PACK(100, 0, 40), 0);         // Assault 100: Steadfast (Lv 40 tier), the latest
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_STEADFAST);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}

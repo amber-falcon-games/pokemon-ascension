@@ -3187,6 +3187,14 @@ enum Ability GetMonAbility(struct Pokemon *mon)
 {
     enum Species species = GetMonData(mon, MON_DATA_SPECIES);
     u8 abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
+    if (ASCENSION_MOVE_LIST)
+    {
+        u16 talent = Ascension_TalentAbility(mon);   // Pokémon Ascension F027: the latest ability node
+        if (talent != ABILITY_NONE)
+            return talent;
+        if (Ascension_UsesTalentTree(mon))
+            return GetAbilityBySpecies(species, 0);   // starts with its first ability (D039-2)
+    }
     return GetAbilityBySpecies(species, abilityNum);
 }
 
@@ -3486,7 +3494,7 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->types[2] = TYPE_MYSTERY;
     dst->isShiny = IsMonShiny(src);
     dst->affectionHearts = GetMonAffectionHearts(src);
-    dst->ability = GetAbilityBySpecies(dst->species, dst->abilityNum);
+    dst->ability = ASCENSION_MOVE_LIST ? GetMonAbility(src) : GetAbilityBySpecies(dst->species, dst->abilityNum);   // Ascension F027
     GetMonData(src, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(dst->nickname, nickname);
     GetMonData(src, MON_DATA_OT_NAME, dst->otName);

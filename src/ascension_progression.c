@@ -77,6 +77,26 @@ u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat)
     return min(ev, MAX_PER_STAT_EVS);
 }
 
+// Tiers by node level: up to 15 free; 16-30 needs 40; 31-45 needs 100; 46+ needs 180. A specialist
+// (255 in one role) reaches every tier of its role; a three-way blend (170 each) reaches tier 3 in all.
+u32 Ascension_AffinityForLevel(u32 nodeLevel)
+{
+    if (nodeLevel <= 15)
+        return 0;
+    if (nodeLevel <= 30)
+        return 40;
+    if (nodeLevel <= 45)
+        return 100;
+    return 180;
+}
+
+// Cumulative pips on the branch: 1st upgrade 1 pip (5 uses), 2nd 3, 3rd 5, later ones 7.
+u32 Ascension_PipsForNode(u32 nodeIndex)
+{
+    static const u8 sPips[] = {0, 1, 3, 5};
+    return nodeIndex < ARRAY_COUNT(sPips) ? sPips[nodeIndex] : ASC_MAX_PIPS;
+}
+
 void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount)
 {
     u32 packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_moves.h"
+void Ascension_StartSameLevelGrowth(void);   // F027, below
 #include "battle_lab.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -2406,6 +2407,14 @@ static void Cmd_getexp(void)
             {
                 gBattleStruct->battlerExpReward = 0;
                 gBattleScripting.getexpState = 5;
+                // F027: a move can grow from affinity or mastery without a level-up.
+                if (Ascension_GrowthPending(*expMonId))
+                {
+                    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, 0, *expMonId);
+                    gBattleResources->beforeLvlUp->level = GetMonData(&gParties[B_TRAINER_PLAYER][*expMonId], MON_DATA_LEVEL);
+                    Ascension_StartSameLevelGrowth();
+                    BattleScriptCall(BattleScript_AscRoleGrowth);
+                }
             }
         }
         break;
@@ -3245,7 +3254,8 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
-    gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+    gBattleMons[battler].ability = ASCENSION_MOVE_LIST ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability
+                                       : GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
     #if TESTING
     if (gTestRunnerEnabled)
     {
@@ -3772,35 +3782,76 @@ static EWRAM_DATA struct TalentGrowth sAscGrowth = {0};
 static EWRAM_DATA u8 sAscGrowLevel = 0;
 static EWRAM_DATA u8 sAscGrowOption = 0;
 static EWRAM_DATA u32 sAscGrowIter = 0;
+static EWRAM_DATA bool8 sAscGrowSameLevel = FALSE;   // F027: growth from affinity or mastery, no level-up
+
+// F027: the "before" state of a growth step. The first level walked (or a same-level check)
+// compares with the battle-start snapshot, so growth from affinity and mastery shows too.
+static void AscGrowthBefore(u32 monId, struct AscGate *before)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][monId];
+    if (sAscGrowSameLevel)
+    {
+        Ascension_GetGrowthSnapshot(monId, before);
+        before->level = sAscGrowLevel;
+    }
+    else if (sAscGrowLevel == gBattleResources->beforeLvlUp->level + 1)
+    {
+        Ascension_GetGrowthSnapshot(monId, before);
+        before->level = sAscGrowLevel - 1;
+    }
+    else
+    {
+        Ascension_MonGate(mon, before);
+        before->level = sAscGrowLevel - 1;
+    }
+}
+
+void Ascension_StartSameLevelGrowth(void)
+{
+    sAscGrowSameLevel = TRUE;
+}
 
 static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32 isFirst, u32 monId, u32 currLvl)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][monId];
+    struct AscGate before;
 
     if (!Ascension_UsesTalentTree(mon))
         return FALSE;
     if (isFirst)
     {
-        sAscGrowLevel = gBattleResources->beforeLvlUp->level + 1;
+        sAscGrowLevel = sAscGrowSameLevel ? currLvl : gBattleResources->beforeLvlUp->level + 1;
         sAscGrowIter = 0;
     }
-    while (sAscGrowLevel <= currLvl && !Ascension_NextTalentGrowth(mon, sAscGrowLevel, &sAscGrowIter, &sAscGrowth))
+    while (sAscGrowLevel <= currLvl)
     {
+        AscGrowthBefore(monId, &before);
+        if (Ascension_NextTalentGrowthFrom(mon, &before, sAscGrowLevel, &sAscGrowIter, &sAscGrowth))
+            break;
         sAscGrowLevel++;
         sAscGrowIter = 0;
     }
     if (sAscGrowLevel > currLvl)
     {
         gBattleResources->beforeLvlUp->level = currLvl;
+        sAscGrowSameLevel = FALSE;
+        Ascension_TakeGrowthSnapshot(monId);
         Ascension_RefreshMoveCache(mon);
         gBattlescriptCurrInstr = nothingPtr;
         return TRUE;
     }
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
+    if (ASCENSION_TALENT_GATES && sAscGrowth.count > 1)
+    {
+        // F027 (D039-7): play style picks the path; no prompt.
+        sAscGrowOption = Ascension_RoleGrowthOption(mon, &sAscGrowth);
+        if (sAscGrowth.source < MAX_BATTLE_MOVES)
+            Ascension_SetTalentChoice(mon, sAscGrowth.source, sAscGrowOption);
+    }
     gMoveToLearn = sAscGrowth.options[sAscGrowOption];
     PREPARE_MOVE_BUFFER(gBattleTextBuff3, sAscGrowth.from);
     // Recorded battles can't take input: a branch point keeps the saved choice.
-    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE)
+    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE && !ASCENSION_TALENT_GATES)
     {
         gBattlescriptCurrInstr = BattleScript_AscTalentBranchPoint;
         return TRUE;

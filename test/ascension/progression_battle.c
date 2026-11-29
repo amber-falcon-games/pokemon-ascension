@@ -43,3 +43,25 @@ TEST("Progression (F027): which role each action builds")
     EXPECT_EQ(BattleLab_ActionRole(MOVE_SPIKES, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_TACTICS);       // TRAP list
     EXPECT_EQ(BattleLab_ActionRole(MOVE_GROWL, LAB_BOOST_NONE, FALSE, FALSE), ASC_ROLE_TACTICS);        // SUPPORT
 }
+
+// Squirtle's Water Physical branch starts with Aqua Tail at Lv 24, which needs Assault 40.
+// At Assault 39, one attack crosses it: the new move shows after the experience, with no level-up.
+WILD_BATTLE_TEST("Progression (F027): a move unlocked by affinity in battle shows without a level-up")
+{
+    GIVEN {
+        u32 affinity = 39;
+        gAscensionCombatTestOverride = TRUE;
+        gAscensionMoveListTestOverride = TRUE;
+        gAscensionTalentGatesTestOverride = TRUE;
+        PLAYER(SPECIES_SQUIRTLE) { Level(30); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_AFFINITY, &affinity);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATER_GUN); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("Squirtle learned Aqua Tail!{WAIT_SE}\p");
+    } THEN {
+        EXPECT_EQ(Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), ASC_ROLE_ASSAULT), 40);
+    }
+}

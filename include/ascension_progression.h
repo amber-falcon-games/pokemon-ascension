@@ -24,6 +24,13 @@ u32 Ascension_LeadingRole(u32 packed);                         // ASC_ROLE_COUNT
 u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat);    // EV for the stat formula
 
 void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount);
+
+// Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).
+#define ASC_USES_PER_PIP   5    // uses of a branch's moves for one mastery pip
+#define ASC_MAX_PIPS       7    // 3 bits per branch
+u32 Ascension_AffinityForLevel(u32 nodeLevel);   // the role affinity a node at this level needs
+u32 Ascension_PipsForNode(u32 nodeIndex);        // the branch pips an upgrade needs (node 0: none)
+static inline u32 Ascension_BranchPips(u32 mastery, u32 branch) { return branch < 8 ? (mastery >> (3 * branch)) & 7 : 0; }
 extern const u8 *const gAscRoleNames[ASC_ROLE_COUNT];
 
 #endif // GUARD_ASCENSION_PROGRESSION_H

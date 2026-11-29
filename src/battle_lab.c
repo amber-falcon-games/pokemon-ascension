@@ -2913,7 +2913,11 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
         return;
     sLabActionKey = key;
     if (action == B_ACTION_USE_MOVE)
+    {
         LabGainRole(battler, gBattlerPartyIndexes[battler], LabActionRole(battler));   // F027
+        if (ASCENSION_MOVE_LIST && IsOnPlayerSide(battler))
+            Ascension_CountMoveUse(gBattlerPartyIndexes[battler], GetBattlerChosenMove(battler));
+    }
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
@@ -3281,6 +3285,8 @@ static void LabRefreshPartyStats(void)
 
 void BattleLab_LogBattleEnd(void)
 {
+    if ((sAscCampaignBattle || sLabInBattleFlag) && ASCENSION_MOVE_LIST)
+        Ascension_ProgressionBattleEnd();   // F027: settle branch points reached without a growth shown
     if (sAscCampaignBattle || sLabInBattleFlag)
         LabRefreshPartyStats();
     if (sAscCampaignBattle)

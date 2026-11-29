@@ -11,6 +11,7 @@
 #include "battle_interface.h"
 #include "battle_main.h"
 #include "battle_lab.h"
+#include "ascension_moves.h"
 #include "battle_message.h"
 #include "battle_pyramid.h"
 #include "battle_scripts.h"
@@ -2762,6 +2763,7 @@ static void ClearSetBScriptingStruct(void)
 static void BattleStartClearSetData(void)
 {
     Ascension_DexBattleStart();   // Pokémon Ascension F016
+    Ascension_ProgressionBattleStart();   // Pokémon Ascension F027: growth snapshot, move-use counts
     s32 i;
 
     TurnValuesCleanUp(FALSE);
@@ -3145,7 +3147,8 @@ static void DoBattleIntro(void)
                 gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
                 gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
                 gBattleMons[battler].types[2] = TYPE_MYSTERY;
-                gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+                gBattleMons[battler].ability = ASCENSION_MOVE_LIST ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability
+                                       : GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
                 gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
                 memset(&gBattleMons[battler].volatiles, 0, sizeof(struct Volatiles));
                 for (i = 0; i < NUM_BATTLE_STATS; i++)

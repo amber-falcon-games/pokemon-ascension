@@ -4,6 +4,12 @@
   talent_trees.py generate   writes data/ascension/talent_trees.json from upstream level-up learnsets
   talent_trees.py check      validates the JSON (owner edits welcome)
   talent_trees.py compile    writes src/data/ascension/talent_trees.h (ROM tables) from the JSON
+  talent_trees.py roles      fills in each branch's missing "role" (F027), keeping hand edits
+
+Roles (F027, D039): every branch belongs to Assault, Defence or Tactics. Its nodes unlock with the
+Pokémon's affinity in that role (the C side gates them by node level). A branch's role is the
+majority role of its moves: damaging moves are Assault, unless they are on the Guard or Counter list
+(Defence) or the Trap list (Tactics); status moves are Defence on the Guard/Counter lists, else Tactics.
 
 Model: each species has up to 8 branches. A branch is a chain of nodes; a node unlocks at a level
 and holds one move, or 2-4 moves to choose from (a branch point). A later node replaces the
@@ -13,8 +19,39 @@ import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LEARNSETS = os.path.join(ROOT, "src/data/pokemon/level_up_learnsets/gen_9.h")
+TEACHABLE = os.path.join(ROOT, "src/data/pokemon/teachable_learnsets.h")
+EGG_MOVES = os.path.join(ROOT, "src/data/pokemon/egg_moves.h")
+ABILITY_LEVELS = (25, 40)   # F027: the second and hidden ability become role nodes at these levels
+# Ability role by keyword (D039-2); anything else is Assault. Hand-tune per species in the JSON.
+ABILITY_DEFENCE = ("STURDY", "SHELL", "ARMOR", "THICK", "GUARD", "FILTER", "SOLID", "MULTISCALE",
+                   "REGENERATOR", "INTIMIDATE", "BULLETPROOF", "FUR", "HEATPROOF", "LEVITATE", "IMMUNITY",
+                   "INSOMNIA", "OWN_TEMPO", "OBLIVIOUS", "LIMBER", "WATER_VEIL", "VITAL_SPIRIT", "MAGMA_ARMOR",
+                   "SAP_SIPPER", "STORM_DRAIN", "LIGHTNING_ROD", "VOLT_ABSORB", "WATER_ABSORB", "FLASH_FIRE",
+                   "DRY_SKIN", "MOTOR_DRIVE", "UNAWARE", "CLEAR_BODY", "WHITE_SMOKE", "HYPER_CUTTER", "BIG_PECKS",
+                   "KEEN_EYE", "SHIELD", "STAMINA", "WATER_BUBBLE", "FLUFFY", "ICE_SCALES", "PURIFYING_SALT",
+                   "WELL_BAKED", "BATTLE_ARMOR", "SHELL_ARMOR", "MARVEL_SCALE", "RAIN_DISH", "ICE_BODY",
+                   "SHED_SKIN", "HYDRATION", "NATURAL_CURE", "LEAF_GUARD", "OVERCOAT", "SUCTION_CUPS", "STICKY_HOLD")
+ABILITY_TACTICS = ("DRIZZLE", "DROUGHT", "SAND_STREAM", "SNOW_WARNING", "PRANKSTER", "STATIC", "FLAME_BODY",
+                   "POISON_POINT", "EFFECT_SPORE", "CUTE_CHARM", "SPEED_BOOST", "SWIFT_SWIM", "CHLOROPHYLL",
+                   "SAND_RUSH", "SLUSH_RUSH", "UNBURDEN", "FRISK", "FOREWARN", "ANTICIPATION", "SHADOW_TAG",
+                   "ARENA_TRAP", "MAGNET_PULL", "STENCH", "SYNCHRONIZE", "TRACE", "PICKPOCKET", "MAGICIAN",
+                   "ROUGH_SKIN", "IRON_BARBS", "AFTERMATH", "POISON_TOUCH", "CURSED_BODY", "MUMMY", "GOOEY",
+                   "TANGLING_HAIR", "COMPOUND_EYES", "NO_GUARD", "SERENE_GRACE", "PRESSURE", "MAGIC_BOUNCE",
+                   "TELEPATHY", "HARVEST", "PICKUP", "RUN_AWAY", "INFILTRATOR", "QUICK_FEET", "SNIPER",
+                   "SUPER_LUCK", "TINTED_LENS", "ELECTRIC_SURGE", "PSYCHIC_SURGE", "GRASSY_SURGE", "MISTY_SURGE",
+                   "HEALER", "DAMP", "FRIEND_GUARD", "SWEET_VEIL", "FLOWER_VEIL", "AROMA_VEIL", "CORROSION", "MOODY")
+ROLE_BRANCH_MOVES = 3        # F027: moves in a generated Defence or Tactics path
+ROLE_BRANCH_MIN_LEVEL = 12   # its first move unlocks no earlier (early game stays as it was)
+# Taught moves that make poor role paths (no tactical identity).
+ROLE_SKIP = {"MOVE_ATTRACT", "MOVE_MIMIC", "MOVE_FRUSTRATION", "MOVE_RETURN", "MOVE_HIDDEN_POWER",
+             "MOVE_SECRET_POWER", "MOVE_SNORE", "MOVE_SLEEP_TALK", "MOVE_CONFIDE", "MOVE_NATURAL_GIFT",
+             "MOVE_REST", "MOVE_CAPTIVATE", "MOVE_ROUND", "MOVE_ECHOED_VOICE", "MOVE_SWAGGER",
+             "MOVE_HELPING_HAND", "MOVE_ALLY_SWITCH", "MOVE_ENDEAVOR", "MOVE_FLING", "MOVE_SUBSTITUTE",
+             "MOVE_UNAVAILABLE", "MOVE_NONE", "MOVE_CURSE", "MOVE_DOUBLE_TEAM", "MOVE_MINIMIZE"}
 SPECIES_DIR = os.path.join(ROOT, "src/data/pokemon/species_info")
 MOVES = os.path.join(ROOT, "src/data/moves_info.h")
+ROLE_LISTS = os.path.join(ROOT, "src/data/ascension_move_roles.h")
+ROLES = ["Assault", "Defence", "Tactics"]
 JSON_OUT = os.path.join(ROOT, "data/ascension/talent_trees.json")
 H_OUT = os.path.join(ROOT, "src/data/ascension/talent_trees.h")
 MAX_BRANCHES = 8
@@ -31,6 +68,12 @@ def parse_learnsets():
     return sets
 
 
+def parse_move_lists(path):
+    text = open(path).read()
+    return {m.group(1): re.findall(r"MOVE_\w+", m.group(2))
+            for m in re.finditer(r"static const u16 (\w+)\[\] = \{(.*?)\};", text, re.S)}
+
+
 def parse_species():
     species = {}
     for fn in sorted(os.listdir(SPECIES_DIR)):
@@ -41,6 +84,9 @@ def parse_species():
         for i in range(1, len(blocks), 2):
             name, body = blocks[i], blocks[i + 1]
             ls = re.search(r"\.levelUpLearnset\s*=\s*(\w+)", body)
+            tl = re.search(r"\.teachableLearnset\s*=\s*(\w+)", body)
+            el = re.search(r"\.eggMoveLearnset\s*=\s*(\w+)", body)
+            ab = re.search(r"\.abilities\s*=\s*\{([^}]*)\}", body)
             evo = re.search(r"\.evolutions\s*=\s*EVOLUTION\((.*?)\),\n", body, re.S)
             evos = []   # (target, level or None)
             if evo:
@@ -48,7 +94,9 @@ def parse_species():
                     lvl = int(param) if method == "EVO_LEVEL" and param.strip().isdigit() else None
                     evos.append((target, lvl))
             if ls:
-                species[name] = {"learnset": ls.group(1), "evolves_to": evos}
+                species[name] = {"learnset": ls.group(1), "evolves_to": evos,
+                                 "teachable": tl.group(1) if tl else None, "egg": el.group(1) if el else None,
+                                 "abilities": re.findall(r"ABILITY_\w+", ab.group(1)) if ab else []}
     return species
 
 
@@ -69,13 +117,90 @@ def parse_moves():
     return moves
 
 
+def parse_role_lists():
+    text = open(ROLE_LISTS).read()
+    lists = {}
+    for name, body in re.findall(r"static const u16 (sAsc\w+Moves)\[\] =\s*\{(.*?)\};", text, re.S):
+        lists[name] = set(re.findall(r"MOVE_\w+", body)) - {"MOVE_NONE"}
+    return lists
+
+
+def move_role(move, moves, lists):
+    status = moves[move]["category"] == "DAMAGE_CATEGORY_STATUS"
+    if move in lists.get("sAscGuardMoves", ()) or move in lists.get("sAscCounterMoves", ()):
+        return "Defence"
+    if move in lists.get("sAscTrapMoves", ()):
+        return "Tactics"
+    return "Tactics" if status else "Assault"
+
+
+def branch_role(branch, moves, lists):
+    counts = {r: 0 for r in ROLES}
+    for n in branch["nodes"]:
+        for mv in n["moves"]:
+            if mv in moves:
+                counts[move_role(mv, moves, lists)] += 1
+    return max(ROLES, key=lambda r: (counts[r], -ROLES.index(r)))
+
+
+def fill_roles(data, moves, lists):
+    added = 0
+    for tree in data["species"].values():
+        for b in tree["branches"]:
+            if "role" not in b:
+                b["role"] = branch_role(b, moves, lists)
+                added += 1
+    return added
+
+
 def chain_key(move, moves):
     info = moves[move]
     cat = {"DAMAGE_CATEGORY_PHYSICAL": "PHYSICAL", "DAMAGE_CATEGORY_SPECIAL": "SPECIAL"}.get(info["category"], "STATUS")
     return info["type"][5:] + "_" + cat
 
 
-def build_branches(learned, moves, keep=()):
+def ability_role(ability):
+    name = ability[len("ABILITY_"):]
+    if name in ABILITY_DEFENCE or any(k in name for k in ("ARMOR", "SHELL", "SHIELD")):
+        return "Defence"
+    if name in ABILITY_TACTICS or name.endswith("_SURGE"):
+        return "Tactics"
+    return "Assault"
+
+
+def ability_nodes(info):
+    """F027 (D039-2): the species' second and hidden abilities as role nodes. A Pokémon starts with
+    its first ability and only ever has the latest unlocked node's."""
+    abil = info.get("abilities", []) + ["ABILITY_NONE"] * 3
+    base, out = abil[0], []
+    for ability, level in zip((abil[1], abil[2]), ABILITY_LEVELS):
+        if ability not in ("ABILITY_NONE", base) and ability not in [a["ability"] for a in out]:
+            out.append({"level": level, "role": ability_role(ability), "ability": ability})
+    return out
+
+
+def role_paths(root_info, learned_moves, moves, lists, typical, taught):
+    """F027 (D039): Defence and Tactics paths for a line whose level-up moves lack them, from the
+    moves its root species can be taught or inherit. [(level, move, role)]."""
+    pool = [m for m in taught.get(root_info["teachable"], []) + taught.get(root_info["egg"], [])
+            if m in moves and m not in ROLE_SKIP and m not in learned_moves]
+    have = {move_role(m, moves, lists) for m in learned_moves if m in moves}
+    out = []
+    for role in ("Defence", "Tactics"):
+        cands = sorted({m for m in pool if move_role(m, moves, lists) == role},
+                       key=lambda m: (0 if m in lists.get("sAscTrapMoves", ()) or m in lists.get("sAscGuardMoves", ()) else 1,
+                                      typical(m), m))
+        if not cands or sum(1 for m in learned_moves if m in moves and move_role(m, moves, lists) == role) >= 2:
+            continue
+        picked = sorted(cands[:ROLE_BRANCH_MOVES], key=lambda m: (typical(m), m))
+        last = ROLE_BRANCH_MIN_LEVEL - 1
+        for m in picked:
+            last = min(100, max(last + 1, typical(m), ROLE_BRANCH_MIN_LEVEL))
+            out.append((last, m, role))
+    return out
+
+
+def build_branches(learned, moves, keep=(), forced=None):
     """learned: [(level, move)] for one species including its pre-evolutions (earliest level kept).
     keep: the pre-evolution's branch names, kept first and in the same slots (saved choices, TM
     jumps and joins are stored per slot, so evolving must not move a branch)."""
@@ -83,9 +208,10 @@ def build_branches(learned, moves, keep=()):
     for lvl, mv in learned:
         if mv in moves and mv != "MOVE_NONE":
             first[mv] = min(first.get(mv, 999), max(lvl, 1))
+    forced = forced or {}
     groups = {}
     for mv, lvl in first.items():
-        groups.setdefault(chain_key(mv, moves), []).append((lvl, mv))
+        groups.setdefault(forced.get(mv) or chain_key(mv, moves), []).append((lvl, mv))
     branches = []
     for key, items in groups.items():
         items.sort(key=lambda x: (x[0], moves[x[1]]["power"]))
@@ -99,6 +225,9 @@ def build_branches(learned, moves, keep=()):
         nodes[0]["level"] = min(nodes[0]["level"], items[0][0])
         damaging = not key.endswith("STATUS")
         score = (damaging, len(nodes), max(moves[m]["power"] for n in nodes for m in n["moves"]))
+        if key.startswith("PATH_"):   # F027 role path: always kept, named and tagged by its role
+            branches.append(((2, 0, 0), {"name": key[5:].title() + " Path", "role": key[5:].title(), "nodes": nodes}))
+            continue
         branches.append((score, {"name": key.replace("_", " ").title(), "nodes": nodes}))
     branches.sort(key=lambda b: b[0], reverse=True)
     by_name = {b["name"]: b for _, b in branches}
@@ -108,12 +237,13 @@ def build_branches(learned, moves, keep=()):
     rest = [(s, b) for s, b in branches if b["name"] not in keep]
     if kept:   # an evolution: the pre-evolution's slots, then its best new branches (status cap kept)
         room_status = max(0, 2 - sum(1 for b in kept if b["name"].endswith("Status")))
-        new = [b for sc, b in rest if sc[0]] + [b for sc, b in rest if not sc[0]][:room_status]
+        new = [b for sc, b in rest if sc[0] == 2] + [b for sc, b in rest if sc[0] == 1] + [b for sc, b in rest if not sc[0]][:room_status]
         return kept + new[:MAX_BRANCHES - len(kept)]
-    # keep at most 2 status branches, then the best damaging ones, up to MAX_BRANCHES
+    # role paths, at most 2 status branches, then the best damaging ones, up to MAX_BRANCHES
+    paths = [b for s, b in rest if s[0] == 2]
     status = [b for s, b in rest if not s[0]][:2]
-    damaging = [b for s, b in rest if s[0]][:MAX_BRANCHES - len(status)]
-    return damaging + status
+    damaging = [b for s, b in rest if s[0] == 1][:MAX_BRANCHES - len(status) - len(paths)]
+    return damaging + status + paths
 
 
 def write_json(data, path):
@@ -129,7 +259,10 @@ def write_json(data, path):
         br = tree["branches"]
         for j, b in enumerate(br):
             out.append('   ' + json.dumps(b, separators=(", ", ": ")) + (',' if j < len(br) - 1 else ''))
-        out.append('  ]}' + (',' if i < len(sp) - 1 else ''))
+        if "abilities" in tree:
+            out.append('  ], "abilities": ' + json.dumps(tree["abilities"], separators=(", ", ": ")) + '}' + (',' if i < len(sp) - 1 else ''))
+        else:
+            out.append('  ]}' + (',' if i < len(sp) - 1 else ''))
     out += [' }', '}']
     with open(path, "w") as f:
         f.write("\n".join(out) + "\n")
@@ -147,6 +280,20 @@ def generate():
         while cur in pre and cur not in seen:
             seen.add(cur); cur = pre[cur][0]; d += 1
         return d
+    # Typical level of each move: the median level at which species learn it naturally (level 2+).
+    learned_at = {}
+    for entries in sets.values():
+        for lvl, mv in entries:
+            if lvl > 1:
+                learned_at.setdefault(mv, []).append(lvl)
+    def typical(mv):
+        lv = sorted(learned_at.get(mv, []))
+        if lv:
+            return lv[len(lv) // 2]
+        return max(1, min(100, moves[mv]["power"] // 2))   # never learned by level: guess from power
+    taught = parse_move_lists(TEACHABLE)
+    taught.update(parse_move_lists(EGG_MOVES))
+    lists = parse_role_lists()
     for sp in sorted(species, key=depth):   # pre-evolutions first, so evolutions can keep their slots
         info = species[sp]
         chain, cur, seen = [], sp, set()
@@ -164,20 +311,17 @@ def generate():
                 learned.append((lvl, mv))
             known |= {mv for _, mv in sets.get(species[member]["learnset"], [])}
         if learned:
+            # F027: the line's role paths come from its root species, so every stage has the same ones.
+            root_learned = {mv for _, mv in sets.get(species[chain[0]]["learnset"], [])}
+            paths = role_paths(species[chain[0]], root_learned, moves, lists, typical, taught)
+            forced = {mv: "PATH_" + role.upper() for _, mv, role in paths}
+            learned += [(lvl, mv) for lvl, mv, _ in paths]
             parent = pre.get(sp, (None, None))[0]
             keep = [b["name"] for b in lines[parent]["branches"]] if parent in lines else []
-            lines[sp] = {"branches": build_branches(learned, moves, keep)}
-    # Typical level of each move: the median level at which species learn it naturally (level 2+).
-    learned_at = {}
-    for entries in sets.values():
-        for lvl, mv in entries:
-            if lvl > 1:
-                learned_at.setdefault(mv, []).append(lvl)
-    def typical(mv):
-        lv = sorted(learned_at.get(mv, []))
-        if lv:
-            return lv[len(lv) // 2]
-        return max(1, min(100, moves[mv]["power"] // 2))   # never learned by level: guess from power
+            lines[sp] = {"branches": build_branches(learned, moves, keep, forced)}
+            ab = ability_nodes(info)
+            if ab:
+                lines[sp]["abilities"] = ab
     glob = {}
     for mv, info in moves.items():
         if mv == "MOVE_NONE" or (info["power"] == 0 and info["category"] != "DAMAGE_CATEGORY_STATUS"):
@@ -185,6 +329,7 @@ def generate():
         glob.setdefault(chain_key(mv, moves), []).append([mv, typical(mv)])
     for key in glob:
         glob[key].sort(key=lambda e: (e[1], moves[e[0]]["power"], e[0]))   # by typical level
+    fill_roles({"species": lines}, moves, parse_role_lists())
     data = {"version": 1,
             "note": "Talent trees (F015, D027). Generated by tools/ascension/talent_trees.py generate; edit freely, then run check.",
             "global": dict(sorted(glob.items())), "species": dict(sorted(lines.items()))}
@@ -203,6 +348,8 @@ def check(path=JSON_OUT):
             errors.append(f"{sp}: {len(br)} branches (max {MAX_BRANCHES})")
         for b in br:
             last = 0
+            if b.get("role") not in ROLES:
+                errors.append(f"{sp} {b['name']}: role must be one of {ROLES} (run: talent_trees.py roles)")
             if len(b["nodes"]) > MAX_NODES:
                 errors.append(f"{sp} {b['name']}: {len(b['nodes'])} nodes (max {MAX_NODES})")
             for n in b["nodes"]:
@@ -214,6 +361,9 @@ def check(path=JSON_OUT):
                 for mv in n["moves"]:
                     if mv not in moves:
                         errors.append(f"{sp} {b['name']}: unknown move {mv}")
+        for a in tree.get("abilities", []):
+            if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
+                errors.append(f"{sp}: bad ability node {a}")
     # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches.
     for sp, info in parse_species().items():
         for evo, _ in info["evolves_to"]:
@@ -251,9 +401,14 @@ def compile_header(path=JSON_OUT, out=H_OUT):
         for bi, b in enumerate(tree["branches"]):
             nodes = ", ".join("{%d, %d, {%s}}" % (n["level"], len(n["moves"]), ", ".join(n["moves"])) for n in b["nodes"])
             lines.append("static const struct TalentNode %s_%d[] = {%s};" % (sym, bi, nodes))
-        branches = ", ".join("{%d, %s_%d}" % (len(b["nodes"]), sym, bi) for bi, b in enumerate(tree["branches"]))
+        branches = ", ".join("{%d, %s_%d, %s}" % (len(b["nodes"]), sym, bi, "ASC_ROLE_" + b.get("role", "Assault").upper())
+                             for bi, b in enumerate(tree["branches"]))
         lines.append("static const struct TalentBranch %s[] = {%s};" % (sym, branches))
-        tables.append("    [%s] = {%d, %s}," % (sp, len(tree["branches"]), sym))
+        ab = tree.get("abilities", [])
+        if ab:
+            lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
+                "{%s, %d, ASC_ROLE_%s}" % (a["ability"], a["level"], a["role"].upper()) for a in ab)))
+        tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
     for key, chain in data["global"].items():
         lines.append("static const struct TalentGlobalMove sTalentGlobal_%s[] = {%s, {MOVE_NONE, 0}};" % (key, ", ".join("{%s, %d}" % (m, l) for m, l in chain)))
@@ -273,7 +428,12 @@ if __name__ == "__main__":
         generate()
     elif cmd == "compile":
         compile_header(*(sys.argv[2:4]))
+    elif cmd == "roles":
+        data = json.load(open(JSON_OUT))
+        n = fill_roles(data, parse_moves(), parse_role_lists())
+        write_json(data, JSON_OUT)
+        print(f"filled {n} branch role(s) in {JSON_OUT}")
     elif cmd == "check":
         sys.exit(0 if check(sys.argv[2] if len(sys.argv) > 2 else JSON_OUT) else 1)
     else:
-        sys.exit("usage: talent_trees.py generate|check [file]|compile [json] [header]")
+        sys.exit("usage: talent_trees.py generate|roles|check [file]|compile [json] [header]")
