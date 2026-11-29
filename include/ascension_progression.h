@@ -31,6 +31,12 @@ u32 Ascension_OpponentAffinity(u32 species, u32 level);
 // F027 spec item 9: old EVs (6 raw bytes, HP Atk Def Spe SpA SpD) as affinity, once, for old saves.
 u32 Ascension_AffinityFromOldEvs(const u8 *evs);
 
+// F027 spec item 9 (D038): once per save, with the move library on, every Pokémon's old EVs become
+// role affinity and the contest fields the talent data now uses are cleared. New games start migrated.
+void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon);
+void Ascension_MigrateSaveIfNeeded(void);
+void Ascension_MarkSaveMigrated(void);
+
 // Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).
 #define ASC_USES_PER_PIP   5    // uses of a branch's moves for one mastery pip
 #define ASC_MAX_PIPS       7    // 3 bits per branch

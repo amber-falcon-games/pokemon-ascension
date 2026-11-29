@@ -170,3 +170,9 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
     - Soak's drip showed before its animation finished.
   - **Timeline:** "Snorlax showing as faster than Machamp". The order matched the clock: in the reproduction, Body Slam had paralysed Machamp (half Speed), and Cross Chop is a heavy move with a longer recovery. No change; explained to the owner.
   - **Talent tree screen** (F028): "either a separate menu item next to SUMMARY in the list of items when selecting a Pokemon from the party menu or in the box, or when you go into SUMMARY displayed as a 5th page (probably the first idea)". Built as a separate TALENTS item next to SUMMARY in the party menu and the PC.
+- D041 (2026-11-29): **0.6.0 evolution (F029–F031)** (owner answers, dashboard a019).
+  1. **Mid-battle evolution:** right after the level-up message, the Pokémon evolves on the spot (short animation), keeping its HP and energy percentages. B cancels, as now.
+  2. **Experience:** as now, on a knockout.
+  3. **Contextual triggers:** both role milestones and clutch triggers. Clutch triggers must be expandable, "such as surviving on 1HP then knocking out the opponent's pokemon, maybe with the counter mechanism".
+  4. **Megas:** a Mega Stone unlocks the Mega at level 50+. "Mega stones act like elemental stones": used from the bag on the Pokémon. Where there are two forms (Charizard X or Y), the role mix picks. The Mega is permanent outside battle and closes that Pokémon's other branches.
+  5. **Alternate evolutions:** keep upstream's methods for now, unless a species has varieties. "These should match anime lore, but new evos may have different approaches."

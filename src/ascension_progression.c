@@ -3,6 +3,10 @@
 #include "pokemon.h"
 #include "ascension_progression.h"
 #include "constants/pokemon.h"
+#include "constants/flags.h"
+#include "event_data.h"
+#include "pokemon_storage_system.h"
+#include "ascension_moves.h"
 
 const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
 {
@@ -126,4 +130,51 @@ void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount)
     u32 updated = Ascension_AffinityAdd(packed, role, amount);
     if (updated != packed)
         SetMonData(mon, MON_DATA_ASC_AFFINITY, &updated);
+}
+
+void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon)
+{
+    static const u32 sCleared[] = {MON_DATA_COOL, MON_DATA_BEAUTY, MON_DATA_CUTE, MON_DATA_SMART, MON_DATA_TOUGH,
+                                   MON_DATA_SHEEN, MON_DATA_COOL_RIBBON, MON_DATA_BEAUTY_RIBBON, MON_DATA_CUTE_RIBBON,
+                                   MON_DATA_SMART_RIBBON, MON_DATA_TOUGH_RIBBON, MON_DATA_ARTIST_RIBBON,
+                                   MON_DATA_TALENT_CHOICES};
+    u32 raw, rawMastery, affinity, zero = 0, i;
+    u8 evs[NUM_STATS];
+    if (GetBoxMonData(boxMon, MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+    // The EV bytes, read raw: HP Atk Def in the "affinity" half, Spe SpA SpD in the "mastery" half.
+    raw = GetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY);
+    rawMastery = GetBoxMonData(boxMon, MON_DATA_ASC_MASTERY);
+    evs[0] = raw; evs[1] = raw >> 8; evs[2] = raw >> 16;
+    evs[3] = rawMastery; evs[4] = rawMastery >> 8; evs[5] = rawMastery >> 16;
+    affinity = Ascension_AffinityFromOldEvs(evs);
+    SetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY, &affinity);
+    SetBoxMonData(boxMon, MON_DATA_ASC_MASTERY, &zero);
+    for (i = 0; i < ARRAY_COUNT(sCleared); i++)
+        SetBoxMonData(boxMon, sCleared[i], &zero);
+}
+
+void Ascension_MarkSaveMigrated(void)
+{
+    FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
+}
+
+void Ascension_MigrateSaveIfNeeded(void)
+{
+    u32 i, box;
+    if (!ASCENSION_MOVE_LIST || FlagGet(FLAG_ASCENSION_SAVE_MIGRATED))
+        return;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+            continue;
+        Ascension_MigrateBoxMon(&mon->box);
+        CalculateMonStats(mon);
+        Ascension_RefreshMoveCache(mon);
+    }
+    for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+        for (i = 0; i < IN_BOX_COUNT; i++)
+            Ascension_MigrateBoxMon(GetBoxedMonPtr(box, i));
+    FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
 }

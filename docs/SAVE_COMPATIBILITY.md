@@ -16,6 +16,8 @@ SaveBlock2 84 B free of 3,968; SaveBlock1 304 B free of 15,872; PokemonStorage 1
 
 **F015 note.** A 0.1.0/0.2.0 save stays loadable, but a Pokémon fed Pokéblocks or holding contest ribbons would have those values read as talent data once the move library is on. Release builds keep it off, so this matters only for dev builds today. Before the overhaul ships, a one-time migration must clear those fields in old saves (a save-block flag marks it done). This is tracked in F015.
 
+| F027 (behind `ASCENSION_MOVE_LIST`) | role affinity (3 x 8 bits) and mastery pips (8 x 3 bits) in the six EV bytes; EVs are derived from affinity | 14,160 | 2,544 | 24,504 | once per save on continue (`FLAG_ASCENSION_SAVE_MIGRATED`, was unused flag 0x20): old EVs become affinity (Assault = (Atk + Spe + SpA) / 2, Defence = (HP + Def + SpD) / 2), mastery is cleared, and the contest stats, contest ribbons and talent choices are cleared (the F015 note). New games are marked migrated. Dev saves that already used the overhaul lose their TM jumps and choices once |
+
 `test/save.c` holds the current sizes and fails on any unintended change; update it together with this table.
 
 ## Options for more save space (reference for F015; none decided)

@@ -177,3 +177,28 @@ TEST("Progression (F027d): an opponent's affinity grows with level and leans on 
     EXPECT_EQ(Ascension_LeadingRole(snorlax), ASC_ROLE_DEFENCE);
     EXPECT_LE(Ascension_AffinityTotal(Ascension_OpponentAffinity(SPECIES_MACHAMP, 100)), ASC_AFFINITY_TOTAL_MAX);
 }
+
+// An old save's Pokémon: real EVs (HP 4, Atk 252, Spe 252) and contest data in the fields the
+// talent data now uses. Migrated once: EVs become affinity, mastery and contest fields are cleared.
+TEST("Progression (F027d): migrating an old save turns EVs into affinity and clears contest data")
+{
+    struct Pokemon mon;
+    u32 hp = 4, atk = 252, spe = 252, cool = 90, ribbon = 3, v;
+    CreateMon(&mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    gAscensionMoveListTestOverride = FALSE;   // an old save: classic EVs
+    SetMonData(&mon, MON_DATA_HP_EV, &hp);
+    SetMonData(&mon, MON_DATA_ATK_EV, &atk);
+    SetMonData(&mon, MON_DATA_SPEED_EV, &spe);
+    SetMonData(&mon, MON_DATA_COOL, &cool);
+    SetMonData(&mon, MON_DATA_SMART_RIBBON, &ribbon);
+    gAscensionMoveListTestOverride = TRUE;
+    Ascension_MigrateBoxMon(&mon.box);
+    v = GetMonData(&mon, MON_DATA_ASC_AFFINITY);
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_ASSAULT), 252);    // (252 + 252) / 2
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_DEFENCE), 2);      // 4 / 2
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_TACTICS), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MASTERY), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_COOL), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_FATIGUE), 0);         // full energy
+    gAscensionMoveListTestOverride = FALSE;
+}
