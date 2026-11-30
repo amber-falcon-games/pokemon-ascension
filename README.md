@@ -50,6 +50,8 @@ Run `./scripts/release.sh` and follow the prompts. It:
 
 Nothing is tagged or published until you say yes at the last step.
 
+To release an earlier commit on `main` (for example 0.6.0 after 0.7.0 work has merged), add `--commit`: `./scripts/release.sh 0.6.0 --commit dbffaa42b9`. It builds that commit in a temporary worktree under `.local/` (your checkout stays on `main`), uses that commit's changelog for the notes, and tags that commit.
+
 ## Start development on Apple Silicon macOS
 
 1. Clone this repository:

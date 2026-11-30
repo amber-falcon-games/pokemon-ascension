@@ -6,18 +6,22 @@
 #   ./scripts/release.sh 0.2.0           same, with the version given
 #   ./scripts/release.sh 0.2.0 --base PATH --no-publish
 #                                        build and verify the patch only (no prompts to publish)
+#   ./scripts/release.sh 0.6.0 --commit dbffaa42b9
+#                                        release an earlier commit on main (built in a temporary
+#                                        worktree; your checkout stays on main)
 #
 # Your Emerald dump stays on this Mac (.local/base/emerald.gba, git-ignored).
 # Only the .bps patch is published.
 source "$(dirname "$0")/lib/common.sh"
 cd "$ROOT"
 
-version=""; base="${ASCENSION_BASE_ROM:-$LOCAL_DIR/base/emerald.gba}"; publish=1; guided=1
+version=""; base="${ASCENSION_BASE_ROM:-$LOCAL_DIR/base/emerald.gba}"; publish=1; guided=1; at_commit=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
     --no-publish) publish=0; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    --commit) at_commit="${2:-}"; [ -n "$at_commit" ] || die "--commit needs a commit, e.g. --commit dbffaa42b9"; shift 2 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     [0-9]*) version="$1"; shift ;;
     *) die "Unknown option: $1" ;;
   esac
@@ -71,7 +75,15 @@ if [ "$publish" = 1 ]; then
   fi
   ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || die "$tag already exists. Pick another version."
 fi
-commit="$(git rev-parse --short HEAD)"
+full_commit="$(git rev-parse HEAD)"
+changelog="$ROOT/CHANGELOG.md"
+if [ -n "$at_commit" ]; then
+  # An earlier release (e.g. 0.6.0 after 0.7.0 is on main): the commit must be on GitHub's main.
+  full_commit="$(git rev-parse -q --verify "$at_commit^{commit}")" || die "No commit $at_commit here. Run: git fetch origin"
+  git merge-base --is-ancestor "$full_commit" origin/main 2>/dev/null \
+    || die "$at_commit isn't on GitHub's main. Releases are made from main."
+fi
+commit="$(git rev-parse --short=10 "$full_commit")"
 ok "main @ $commit"
 
 # ---------------------------------------------------------------- 3. Base ROM
@@ -95,11 +107,26 @@ ok "Base ROM verified"
 
 # ---------------------------------------------------------------- 4. Build and smoke test
 step 4 "Build the release ROM and smoke test it"
-"$ROOT/scripts/build.sh" --release
+built="$ROM_COPY"
+if [ -n "$at_commit" ]; then
+  # Build the earlier commit in a temporary worktree, with this checkout's toolchain.
+  wt="$LOCAL_DIR/release-$tag"
+  git worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+  git worktree add -q --detach "$wt" "$full_commit"
+  trap 'git -C "$ROOT" worktree remove --force "$wt" >/dev/null 2>&1 || true' EXIT
+  mkdir -p "$wt/.local"
+  [ -d "$TOOLCHAIN_DIR" ] && ln -sfn "$TOOLCHAIN_DIR" "$wt/.local/arm-gnu-toolchain"
+  info "Building $commit in .local/release-$tag (a full build: a few minutes)"
+  "$wt/scripts/build.sh" --release
+  built="$wt/build/pokemon-ascension.gba"
+  changelog="$wt/CHANGELOG.md"
+else
+  "$ROOT/scripts/build.sh" --release
+fi
 mkdir -p "$ROOT/dist"
 rom="$ROOT/dist/pokemon-ascension-$tag.gba"      # local only (dist/ is git-ignored)
 patch="$ROOT/dist/pokemon-ascension-$tag.bps"
-cp "$ROM_COPY" "$rom"
+cp "$built" "$rom"
 if [ "$guided" = 1 ]; then
   if is_macos && { [ -d /Applications/mGBA.app ] || [ -d "$HOME/Applications/mGBA.app" ]; }; then
     open -a mGBA "$rom"; ok "Opened the release build in mGBA"
@@ -151,10 +178,10 @@ notes="$ROOT/dist/release-notes-$tag.md"
   echo
   echo "Apply \`pokemon-ascension-$tag.bps\` to your own Pokémon Emerald (USA/Europe) ROM, SHA-1 \`$expected\`, with Rom Patcher JS: https://www.marcrobledo.com/RomPatcher.js/ . See the README for full steps."
   echo
-  awk '/^## /{n++} n==1' CHANGELOG.md
+  awk '/^## /{n++} n==1' "$changelog"
 } > "$notes"
 confirm "Tag $tag at $commit and publish the patch on GitHub?" || { ok "Stopped before publishing. The patch is in dist/."; exit 0; }
-git tag -a "$tag" -m "Pokémon Ascension $version"
+git tag -a "$tag" -m "Pokémon Ascension $version" "$full_commit"
 info "Pushing the tag to GitHub"
 git push -q origin "$tag"
 ok "Tagged and pushed $tag"
