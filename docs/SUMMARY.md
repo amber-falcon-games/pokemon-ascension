@@ -196,6 +196,7 @@
         - [F027 Role progression](./features/F027-role-progression.md)
         - [F028 The TALENTS screen](./features/F028-talent-screen.md)
             - [TALENTS mockup prompt](./design/TALENTS_MOCKUP_PROMPT.md)
+        - [F028b TALENTS move lines and summary moves page](./features/F028b-talents-move-lines.md)
         - [F029 Mid-battle level evolution](./features/F029-battle-evolution.md)
         - [F030 Contextual evolution triggers](./features/F030-contextual-evolution.md)
         - [F031 Permanent Megas and alternate branches](./features/F031-megas-and-branches.md)
