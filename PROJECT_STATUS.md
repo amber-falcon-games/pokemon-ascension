@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-11-30 05:53 UTC (Claude session: 0.6.0 ready for the owner playtest: PR #34, CI green; full suite at 152c7e00b0: 5,521 passed, 19 known-failing, exit 0; Codex findings fixed; dashboard a020).
+Last updated: 2026-11-30 05:51 UTC (Claude session: 0.6.0 ready for the owner playtest: PR #34, CI green; full suite at 152c7e00b0: 5,521 passed, 19 known-failing, exit 0; Codex findings fixed; dashboard a020).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: 0.6.0 complete for playtest: F027 role progression (affinity, mastery, three-role trees, abilities, opponents, save migration), F028 TALENTS screen, F029 mid-battle evolution, F030 contextual triggers, F031 permanent Megas; the overhaul is on in release builds (D038). Not merged to main until the owner accepts (subjective gameplay).
 Done: F000–F013, F007b and F017 (spike). Releases: v0.1.0 (c204b79399) and v0.2.0 (3faa92d298, Battle Lab foundation; player build unchanged from 0.1.0).
