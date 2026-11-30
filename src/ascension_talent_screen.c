@@ -171,26 +171,30 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
             s32 cur = Ascension_BranchCurrentNode(mon, b);
             u32 fork = br->nodeCount, options = 1, choice = 0;
             bool32 settled;
+            // The first fork, and the most options any node from it offers: a later node can offer
+            // more (Claydol: 2 at Lv 21, 3 at Lv 36), and the saved choice counts against each
+            // node's own options, as in battle (PR #36 review).
             for (i = 0; i < br->nodeCount; i++)
             {
-                if (br->nodes[i].count > 1)
-                {
+                if (br->nodes[i].count > 1 && fork == br->nodeCount)
                     fork = i;
-                    options = br->nodes[i].count;
-                    break;
-                }
+                if (fork < br->nodeCount)
+                    options = max(options, br->nodes[i].count);
             }
-            choice = Ascension_GetTalentChoice(mon, b) % (options ? options : 1);
+            choice = Ascension_GetTalentChoice(mon, b) % options;
             settled = fork < br->nodeCount && cur >= (s32)fork;
             nextShown = FALSE;
-            // Row 0 holds the line up to the fork and, once settled, the option taken; the other
-            // options follow on rows of their own from the fork onwards.
+            // Row 0 holds the line up to the fork and, once settled, the option taken; each other
+            // option follows on a row of its own from the first node that offers it.
             for (k = 0; k < options; k++)
             {
-                u32 option = k;
+                u32 option = k, start = 0;
                 if (settled)
                     option = (k == 0) ? choice : (k <= choice ? k - 1 : k);
-                for (i = (k == 0 ? 0 : fork); i < br->nodeCount; i++)
+                if (k > 0)
+                    for (start = fork; start < br->nodeCount && br->nodes[start].count <= option; start++)
+                        ;
+                for (i = start; i < br->nodeCount; i++)
                 {
                     const struct TalentNode *nd = &br->nodes[i];
                     bool32 onFork = i >= fork, taken = !onFork || (settled && option == choice);
@@ -202,7 +206,7 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
                     v.node = i;
                     v.row = row + k;
                     v.col = i;
-                    v.forkFrom = (k > 0 && i == fork && fork > 0) ? fork - 1 : 0xFF;
+                    v.forkFrom = (k > 0 && i == start && start > 0) ? start - 1 : 0xFF;
                     v.reached = taken && (s32)i <= cur;
                     if (v.reached)
                         v.state = TALENT_NODE_REACHED;

@@ -193,3 +193,30 @@ TEST("Talent screen (F028b): the summary moves page groups the battle moves by r
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
+
+// PR #36 review: a later node can offer more options than the first fork (Claydol's branch 5:
+// Imprison / Cosmic Power at Lv 21, then Guard Split / Power Split / Teleport at Lv 36). The
+// saved choice counts against each node's own options, as in battle: choice 2 is Teleport.
+TEST("Talent screen (F028b): a later node with more options shows the option actually taken")
+{
+    struct Pokemon mon;
+    struct TalentNodeView nodes[MAX_TALENT_NODES];
+    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u32 i, teleport = 0, guardSplitReached = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_CLAYDOL, 40, 0, OTID_STRUCT_PRESET(0));
+    Ascension_SetTalentChoice(&mon, 5, 2);
+    AscensionTalents_BuildModel(&mon, nodes, &count, &rows, roleRow);
+    for (i = 0; i < count; i++)
+    {
+        if (nodes[i].isAbility || nodes[i].branch != 5)
+            continue;
+        if (nodes[i].id == MOVE_TELEPORT)
+            teleport++;
+        if (nodes[i].id == MOVE_GUARD_SPLIT && nodes[i].reached)
+            guardSplitReached++;
+    }
+    EXPECT_EQ(teleport, 1);
+    EXPECT_EQ(guardSplitReached, 0);
+    gAscensionMoveListTestOverride = FALSE;
+}

@@ -4119,7 +4119,8 @@ static void Task_PrintBattleMoves(u8 taskId)
 static bool32 AscMoveList(void)
 {
     return ASCENSION_MOVE_LIST && sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
-        && sMonSummaryScreen->mode == SUMMARY_MODE_NORMAL && Ascension_UsesTalentTree(&sMonSummaryScreen->currentMon);
+        && sMonSummaryScreen->mode != SUMMARY_MODE_SELECT_MOVE   // the party, the PC and battle; not learning a move (PR #36 review)
+        && Ascension_UsesTalentTree(&sMonSummaryScreen->currentMon);
 }
 
 static u32 AscVisibleRows(void)
