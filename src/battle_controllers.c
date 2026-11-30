@@ -294,7 +294,7 @@ static void InitBtlControllersInternal(void)
                 SetBattlerControllerFunc(GetBattlerPosition(B_BATTLER_0), IS_FRLG ? SetControllerToOakOrOldMan : SetControllerToWally);
             else if (IS_FRLG && (gBattleTypeFlags & BATTLE_TYPE_FIRST_BATTLE))
                 SetBattlerControllerFunc(gBattlerPositions[B_BATTLER_0], SetControllerToOakOrOldMan);
-            else if (isAIvsAI)
+            else if (isAIvsAI && !ASCENSION_COMBAT)   // Pokémon Ascension F034a: energy battles keep the player's controller, which asks the AI
                 SetBattlerControllerFunc(GetBattlerPosition(B_BATTLER_0), SetControllerToPlayerPartner);
             else
                 SetBattlerControllerFunc(GetBattlerPosition(B_BATTLER_0), SetControllerToPlayer);
@@ -329,7 +329,7 @@ static void InitBtlControllersInternal(void)
                         SetBattlerControllerFunc(GetBattlerPosition(B_BATTLER_2), SetControllerToRecordedPartner);
                 }
                 else if ((isInGamePartner && !isRecorded)
-                        || isAIvsAI)
+                        || (isAIvsAI && !ASCENSION_COMBAT))
                 {
                     SetBattlerControllerFunc(GetBattlerPosition(B_BATTLER_2), SetControllerToPlayerPartner);
                 }

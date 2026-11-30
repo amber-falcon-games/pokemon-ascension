@@ -1,15 +1,15 @@
 # Project status
 
-Last updated: 2026-11-30 15:07 UTC (Claude session: 0.7.0 content complete on main. F028b, F032, F033a/b, F036 and the F033c pacing readout (PR #41) merged; CI green on every PR; full suite 5,543 passed, 19 known-failing, exit 0; strict release build rc 0).
+Last updated: 2026-11-30 19:58 UTC (Claude session: F034a gym regression on feature/F034a-gym-regression: every gym checkpoint's auto battle completes; it found and fixed a sprite-tile leak in long energy battles; full suite 5,545 passed, 19 known-failing, exit 0; release build OK).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: 0.7.0 release candidate from main (the owner builds it). Then gate tuning from the owner's pacing readouts, and F034.
+Current feature: F034 (regression, economy, polish). F034a built (PR open); F034b waits on D050 (vitamins, EV berries, PP Up / PP Max); F034c from the owner's 0.7.0 playtests.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F032, F033a/b/c readout, F036 (merged on the owner's "keep merging"; owner playtests still apply). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); the owner builds later releases locally.
-Next eligible step: the owner builds 0.7.0 from main and playtests it (a022, a024, a027, with pacing readouts at each gym); playtest fixes; gate tuning (F033c) from the readouts; then F034 (regression, economy, polish).
+Next eligible step: merge F034a; the owner releases 0.6.0 (dbffaa42b9, a028) and 0.7.0 (227599b824, a021) with `release.sh --commit` and playtests; D050 answers for F034b; gate tuning from pacing readouts.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at 9f3d3c9dbe (F036 with main merged, i.e. main 8afbfe3344): 5,543 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
-Pending owner decisions: none blocking. Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
+Pending owner decisions: D050 (F034b economy items, proposals in the F034 spec). Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
 Owner actions: build and publish 0.7.0 from main (`./scripts/release.sh 0.7.0`: the script would otherwise suggest 0.3.0, since the last tag is v0.2.0); playtest 0.7.0 (a022 F028b, a024 F032, a027 F033 + F036 + pacing readouts).
 
 ## Session handoff

@@ -4,6 +4,7 @@
 
 ## 0.7.0 (unreleased) — Clearer talents, a smarter campaign
 **For players:**
+- **Fixed:** very long energy battles could crash with "Out of sprite slots": the energy-regen "+N" popup leaked sprite memory (found by the F034a gym regression).
 - **TALENTS redesign:**
   - Each move line is a row of named boxes joined by arrows (Ember → Flamethrower), in its role's section.
   - Forks show the path taken, with the other path struck through. Abilities are diamonds.
@@ -29,6 +30,7 @@
 **Dev:**
 - The strict nightly release build compiles again.
 - R+START → **Pacing readout** (F033c): per party Pokémon, its role affinity, talents reached, and the nodes it is high enough level for but can't reach yet, and why (role affinity or mastery).
+- R+START → **Gym leader (auto)** (F034a): the AI plays your side against the next gym leader. `tools/ascension/shots/gym_regression.py` runs it headless from every gym checkpoint.
 
 ## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution
 **For players** (the combat overhaul is on in release builds from this version, D038):
