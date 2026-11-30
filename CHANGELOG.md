@@ -2,7 +2,7 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## 0.7.0 (unreleased) — Clearer talents
+## 0.7.0 (unreleased) — Clearer talents, a smarter campaign
 **For players:**
 - **TALENTS redesign:**
   - Each move line is a row of named boxes joined by arrows (Ember → Flamethrower), in its role's section.

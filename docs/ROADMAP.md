@@ -45,8 +45,8 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F029 | Mid-battle level evolution | F028 |
 | F030 | Contextual evolution triggers (incl. role-affinity gates, D039). Retired at the 0.6.0 playtest (D042, D043) | F029 |
 | F031 | Permanent Mega and alternate evolution branches (chosen by role mix, D039) | F030 |
-| F032 | Campaign trainer/gym AI and wild balance | F031 |
-| F033 | Boss scenarios, tutorials and progression | F032 |
+| F032 | Campaign trainer/gym AI and wild balance, difficulty and VS Seeker, 0.7.0 (D046, D047) | F031 |
+| F033 | Boss scenarios, tutorials and progression: tips and bosses 0.7.0; pacing readout 0.7.0, gate tuning after playtest (D049) | F032 |
 | F034 | Full campaign regression, economy and polish | F033 |
 | F035 | Original quests, exploration and mythology (decompose later) | F034 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
