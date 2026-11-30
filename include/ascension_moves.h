@@ -75,7 +75,6 @@ u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate); 
 s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
 // F031 (D041-4): the Mega a stone makes of this Pokémon (Lv 50+; where there are two, its leading
 // role picks); SPECIES_NONE if none. ITEM_NONE: whether it has any Mega at all (ignoring the level).
-#define ASC_MEGA_MIN_LEVEL 50
 u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);
 // Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
 void Ascension_ProgressionBattleStart(void);
@@ -85,9 +84,7 @@ bool32 Ascension_GrowthPending(u32 partyIndex);   // the gate moved since the sn
 void Ascension_CountMoveUse(u32 partyIndex, u16 move);
 void Ascension_ProgressionBattleEnd(void);
 // F030 (D041-3): contextual evolution triggers, tracked per battle for the player's party.
-enum AscEvoTrigger { ASC_TRIGGER_CLUTCH_KO, ASC_TRIGGER_ROLE_MILESTONE, ASC_TRIGGER_COUNT };
-void Ascension_MarkClutch(u32 partyIndex);              // it is on 1 HP after an opposing hit
-bool32 Ascension_HasClutch(u32 partyIndex);
+enum AscEvoTrigger { ASC_TRIGGER_ROLE_MILESTONE, ASC_TRIGGER_COUNT };   // D042: the clutch knockout was removed
 bool32 Ascension_RoleMilestoneThisBattle(u32 partyIndex);   // a role crossed 100 this battle
 bool32 Ascension_TakeTrigger(u32 partyIndex);           // once per battle: TRUE the first time   // settles branch-point choices reached without a growth shown
 

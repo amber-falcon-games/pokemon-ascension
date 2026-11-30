@@ -4504,6 +4504,23 @@ enum Species GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode m
     enum HoldEffect holdEffect;
     const struct Evolution *evolutions = GetSpeciesEvolutions(species);
 
+    // Pokémon Ascension F031 (D042): holding its Mega Stone when it levels up Mega Evolves a
+    // Pokémon for good, and uses up the stone.
+    if (ASCENSION_MOVE_LIST && (mode == EVO_MODE_NORMAL || mode == EVO_MODE_BATTLE_ONLY)
+     && GetItemHoldEffect(heldItem) == HOLD_EFFECT_MEGA_STONE)
+    {
+        enum Species mega = Ascension_MegaTargetForStone(mon, heldItem);
+        if (mega != SPECIES_NONE)
+        {
+            if (evoState == DO_EVO)
+            {
+                enum Item none = ITEM_NONE;
+                SetMonData(mon, MON_DATA_HELD_ITEM, &none);
+            }
+            return mega;
+        }
+    }
+
     if (evolutions == NULL)
         return SPECIES_NONE;
 

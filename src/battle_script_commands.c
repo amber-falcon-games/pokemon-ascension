@@ -12631,7 +12631,6 @@ void Ascension_NoteLevelUp(u32 monId)
 struct AscEvoTriggerRule { u8 levelsEarly; };
 static const struct AscEvoTriggerRule sAscEvoTriggerRules[ASC_TRIGGER_COUNT] =
 {
-    [ASC_TRIGGER_CLUTCH_KO]      = {.levelsEarly = 5},   // survived on 1 HP, then knocked out a foe
     [ASC_TRIGGER_ROLE_MILESTONE] = {.levelsEarly = 3},   // a role reached 100 this battle
 };
 
@@ -12650,9 +12649,6 @@ static u32 AscEarlyLevelEvolution(struct Pokemon *mon, u32 levelsEarly)
 
 static u32 AscContextualTrigger(u32 monId, enum BattlerId battler)
 {
-    // Experience is given inside the knocking-out move's script: its attacker scored the knockout.
-    if (Ascension_HasClutch(monId) && gBattlerAttacker == battler && !IsBattlerAlly(gBattlerFainted, battler))
-        return ASC_TRIGGER_CLUTCH_KO;
     if (Ascension_RoleMilestoneThisBattle(monId))
         return ASC_TRIGGER_ROLE_MILESTONE;
     return ASC_TRIGGER_COUNT;
@@ -12726,6 +12722,13 @@ void BS_AscEvolveApply(void)
     GetMonData(mon, MON_DATA_NICKNAME, gStringVar1);
     if (StringCompare(gStringVar1, GetSpeciesName(oldSpecies)) == 0)
         PREPARE_SPECIES_BUFFER(gBattleTextBuff1, oldSpecies);   // not nicknamed: it is renamed below
+    if (gSpeciesInfo[newSpecies].isMegaEvolution && GetItemHoldEffect(GetMonData(mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_MEGA_STONE)
+    {
+        u32 none = ITEM_NONE;   // F031 (D042): the Mega Stone is used up
+        SetMonData(mon, MON_DATA_HELD_ITEM, &none);
+        gBattleMons[battler].item = ITEM_NONE;
+        GetLostItemState(B_TRAINER_PLAYER, sAscEvolveMon)->originalItem = ITEM_NONE;   // not handed back after battle
+    }
     SetMonData(mon, MON_DATA_SPECIES, &newSpecies);
     CalculateMonStats(mon);
     newMax = GetMonData(mon, MON_DATA_MAX_HP);

@@ -69,8 +69,8 @@ WILD_BATTLE_TEST("Battle evolution (F030): no trigger, no early evolution")
     }
 }
 
-// F030 (D041-3): on 1 HP, knocking out a foe is a clutch play: up to 5 levels early.
-WILD_BATTLE_TEST("Battle evolution (F030): a clutch knockout on 1 HP lets Mudkip evolve 5 levels early")
+// D042 (0.6.0 playtest): the clutch knockout no longer evolves a Pokémon early.
+WILD_BATTLE_TEST("Battle evolution (F030): a knockout on 1 HP no longer evolves Mudkip early")
 {
     GIVEN {
         gAscensionCombatTestOverride = TRUE;
@@ -81,10 +81,29 @@ WILD_BATTLE_TEST("Battle evolution (F030): a clutch knockout on 1 HP lets Mudkip
         TURN { MOVE(player, MOVE_TACKLE); }
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("Mudkip pulled through on\nthe brink!\p");
-        MESSAGE("What? Mudkip is evolving!\n(B: stop)");
+        NOT MESSAGE("What? Mudkip is evolving!\n(B: stop)");
     } THEN {
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
-        EXPECT_GE(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HP), 1);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MUDKIP);
+    }
+}
+
+// F031 (D042): holding its Mega Stone at a level-up Mega Evolves it on the spot, using up the stone.
+WILD_BATTLE_TEST("Battle evolution (F031): Venusaur holding Venusaurite levels up and Mega Evolves, using it up")
+{
+    GIVEN {
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][41] - 1;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_VENUSAUR) { Level(40); Item(ITEM_VENUSAURITE); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("What? Venusaur is evolving!\n(B: stop)");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_VENUSAUR_MEGA);
+        EXPECT_EQ(gBattleMons[0].species, SPECIES_VENUSAUR_MEGA);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_NONE);
     }
 }

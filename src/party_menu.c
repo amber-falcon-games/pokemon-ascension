@@ -6560,27 +6560,6 @@ static void Task_SacredAshDisplayHPRestored(u8 taskId)
 #undef tHadEffect
 #undef tLastSlotUsed
 
-// Pokémon Ascension F031 (D041-4): a permanent Mega Evolution, at Lv 50+, through the evolution scene.
-void ItemUseCB_AscMegaStone(u8 taskId, TaskFunc task)
-{
-    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
-    u32 target = Ascension_MegaTargetForStone(mon, gSpecialVar_ItemId);
-    PlaySE(SE_SELECT);
-    if (target == SPECIES_NONE)
-    {
-        gPartyMenuUseExitCallback = FALSE;
-        DisplayPartyMenuMessage(GetMonData(mon, MON_DATA_LEVEL) < ASC_MEGA_MIN_LEVEL && Ascension_MegaTargetForStone(mon, ITEM_NONE) != SPECIES_NONE
-                                ? COMPOUND_STRING("It needs to reach Lv. 50 first.{PAUSE_UNTIL_PRESS}") : gText_WontHaveEffect, TRUE);
-        ScheduleBgCopyTilemapToVram(2);
-        gTasks[taskId].func = task;
-        return;
-    }
-    gCB2_AfterEvolution = gPartyMenu.exitCallback;
-    RemoveBagItem(gSpecialVar_ItemId, 1);
-    FreePartyPointers();
-    BeginEvolutionScene(mon, target, FALSE, gPartyMenu.slotId);
-}
-
 void ItemUseCB_EvolutionStone(u8 taskId, TaskFunc task)
 {
     PlaySE(SE_SELECT);

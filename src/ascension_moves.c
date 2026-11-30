@@ -606,7 +606,6 @@ u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *g
 static EWRAM_DATA struct AscGate sAscSnapshot[PARTY_SIZE] = {0};
 static EWRAM_DATA u8 sAscMoveUses[PARTY_SIZE][MAX_BATTLE_MOVES] = {0};
 static EWRAM_DATA u32 sAscStartAffinity[PARTY_SIZE] = {0};
-static EWRAM_DATA u8 sAscClutchMask = 0;
 static EWRAM_DATA u8 sAscTriggerUsed = 0;
 
 void Ascension_TakeGrowthSnapshot(u32 partyIndex)
@@ -672,7 +671,6 @@ void Ascension_ProgressionBattleStart(void)
         sAscStartAffinity[i] = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_ASC_AFFINITY);
     }
     memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
-    sAscClutchMask = 0;
     sAscTriggerUsed = 0;
     GiveOpponentsAffinity();
 }
@@ -767,17 +765,6 @@ s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch)
     return MonBranchNode(mon, species, branch, GetJumps(mon));
 }
 
-void Ascension_MarkClutch(u32 partyIndex)
-{
-    if (partyIndex < PARTY_SIZE)
-        sAscClutchMask |= 1u << partyIndex;
-}
-
-bool32 Ascension_HasClutch(u32 partyIndex)
-{
-    return partyIndex < PARTY_SIZE && (sAscClutchMask & (1u << partyIndex));
-}
-
 bool32 Ascension_RoleMilestoneThisBattle(u32 partyIndex)
 {
     u32 now, role;
@@ -832,7 +819,7 @@ u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item)
     }
     if (item == ITEM_NONE)
         return n > 0 ? forms[0] : SPECIES_NONE;
-    if (own == SPECIES_NONE || GetMonData(mon, MON_DATA_LEVEL) < ASC_MEGA_MIN_LEVEL)
+    if (own == SPECIES_NONE)
         return SPECIES_NONE;
     if (n < 2)
         return own;

@@ -3089,12 +3089,6 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
-    {
-        u32 b;   // F030: a Pokémon of yours left on 1 HP by the last action may pull off a clutch play
-        for (b = 0; b < gBattlersCount; b++)
-            if (IsOnPlayerSide(b) && gBattleMons[b].hp == 1)
-                Ascension_MarkClutch(gBattlerPartyIndexes[b]);
-    }
     if (action == B_ACTION_USE_MOVE)
     {
         LabGainRole(battler, gBattlerPartyIndexes[battler], LabActionRole(battler));   // F027
