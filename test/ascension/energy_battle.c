@@ -26,12 +26,72 @@ SINGLE_BATTLE_TEST("Energy items (F019): a Max Elixir in a campaign battle resto
         gAscensionCombatTestOverride = TRUE;
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);
-        SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_FATIGUE, &fatigue);
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_FATIGUE, &fatigue);
     } WHEN {
         TURN { USE_ITEM(player, ITEM_MAX_ELIXIR, partyIndex: 0); MOVE(opponent, MOVE_CELEBRATE); }
     } SCENE {
         MESSAGE("Wobbuffet's energy was restored!");
     } THEN {
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_FATIGUE), 0);
+    }
+}
+
+// F036: in an energy battle a Leppa Berry restores a quarter of the holder's energy once it is
+// Exhausted (25% or less), in place of PP (which doesn't run down there).
+SINGLE_BATTLE_TEST("Energy items (F036): a held Leppa Berry restores energy when its holder is Exhausted")
+{
+    u32 fatigue = 80;   // the battle starts at 20% energy: Exhausted
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_LEPPA_BERRY); }
+        OPPONENT(SPECIES_WOBBUFFET);
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_FATIGUE, &fatigue);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        MESSAGE("Wobbuffet\nregained energy!");
+    } THEN {
+        EXPECT_LT(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_FATIGUE), 80);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Energy items (F036): a Leppa Berry waits while its holder has energy to spare")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET) { Item(ITEM_LEPPA_BERRY); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        NOT MESSAGE("Wobbuffet\nregained energy!");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_LEPPA_BERRY);
+    }
+}
+
+// F036 (D048): an effect on a Pokémon (here Taunt) counts that Pokémon's own actions, so a slow
+// Pokémon stays taunted for its next actions even while a fast foe acts many times.
+SINGLE_BATTLE_TEST("Effect timing (F036): Taunt on a slow Pokemon lasts through its own next action")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET) { Speed(10); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(200); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_TAUNT); MOVE(player, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }   // 9 fast actions: 4+ clock beats, past Taunt's length
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet used Taunt!");
+        NOT MESSAGE("Wobbuffet's Taunt wore off!");   // the slow Wobbuffet hasn't acted again yet
     }
 }

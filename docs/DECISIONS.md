@@ -236,3 +236,11 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
 - D047 (2026-11-30): **Tate & Liza are a yin and yang** (owner: "more of a Ying Yang - so average is balanced but they use a blend of some assault and some defence"). This replaces D046-4's Defence for the twins.
   - Their Pokémon lean Assault and Defence in turn: slots 0 and 3 lean Assault (Solrock, Tate's sun, among them), and slots 1 and 2 lean Defence (Lunatone, Liza's moon).
   - So each pair sent out in the double battle has one of each, and the team is half and half, with a little Tactics.
+- D048 (2026-11-30): **Effects on a Pokémon count its own actions** (owner: "Go with recommended", dashboard a025).
+  - Taunt, Torment, Encore, Disable, Heal Block, Embargo, Magnet Rise, Telekinesis, Yawn and Leech Seed tick at the end of a round only for a Pokémon that acted in it, like Wet (D042).
+  - Sleep and confusion already count the Pokémon's own move attempts (upstream).
+  - Field effects (weather, screens, terrain, rooms) and damage over time (poison, burn, binding) keep the clock beat (F018).
+- D049 (2026-11-30): **F033 direction** (owner: "Go with recommended", dashboard a026).
+  1. Short in-story tips, shown once each, with a Tips ON/OFF option.
+  2. Boss battles: a signature tactic per leader, plus an ace comeback (one line, and a stat surge or energy refill once).
+  3. Pacing: a player who doesn't grind reaches each gym with that tier's talent nodes open in their main role.

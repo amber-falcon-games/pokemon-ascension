@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 15:00 UTC (Claude session: F033a/b built on feature/F033-tips (stacked on F032); full suite at eac068e2ae: 5,540 passed, 19 known-failing, exit 0; PRs #38 (F032), #39 (F036), F033 PR open, all awaiting the owner's playtest).
+Last updated: 2026-11-30 14:14 UTC (Claude session: owner asked to keep merging toward 0.7.0. F032 (PR #38) and F033a/b (PR #40) merged to main; F036 (PR #39) brought up to date with main and merging next).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F033 (tips, bosses; D049) on feature/F033-tips, stacked on F032 (PR #38). F036 on PR #39. F033c pacing waits on playtest data.
-Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
-Next eligible step: the owner playtests F032, F036 and F033; merge in order (F032, then F033, then F036). Then F033c pacing with numbers from play, and F034.
+Current feature: 0.7.0 integration on main: F028b, F032, F033a/b, F036. Owner playtests still apply; findings become fixes on main.
+Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F032, F033a/b (merged on the owner's "keep merging"). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
+Next eligible step: F033c pacing readout (debug), then F034 regression, economy and polish, then the 0.7.0 release candidate.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at the F028b code commit: 5,527 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0 (the nightly's strict setting; fixed on this branch).
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking. Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
-Owner actions: publish the release from main @ f3f54c56ef (a021); playtest F028b on main (a022); playtest F032 (a024), F036 and F033 (a027).
+Owner actions: playtest 0.7.0 content on main (a022 F028b, a024 F032, a027 F036 + F033).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.

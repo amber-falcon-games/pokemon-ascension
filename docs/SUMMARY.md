@@ -202,3 +202,4 @@
         - [F031 Permanent Megas and alternate branches](./features/F031-megas-and-branches.md)
         - [F032 Campaign AI, balance and rematches](./features/F032-campaign-ai-and-balance.md)
         - [F033 Boss battles, tutorials and pacing](./features/F033-bosses-tutorials-pacing.md)
+        - [F036 Energy items and battle timing polish](./features/F036-energy-items-and-timing.md)

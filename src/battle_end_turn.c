@@ -1683,6 +1683,13 @@ bool32 DoEndTurnEffects(void)
 
         battler = gBattlerAttacker = gBattlerByTurnOrder[gBattleStruct->eventState.endTurnBattler];
 
+        // Pokémon Ascension F036 (D048): an effect on a Pokémon ticks when that Pokémon acted.
+        if (BattleLab_EndTurnSkipsBattler(gBattleStruct->eventState.endTurn, battler))
+        {
+            gBattleStruct->eventState.endTurnBattler++;
+            continue;
+        }
+
         if (sEndTurnEffectHandlers[gBattleStruct->eventState.endTurn](battler))
             return TRUE;
     }

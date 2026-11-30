@@ -49,6 +49,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F033 | Boss scenarios, tutorials and progression | F032 |
 | F034 | Full campaign regression, economy and polish | F033 |
 | F035 | Original quests, exploration and mythology (decompose later) | F034 |
+| F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
 Milestone releases: F006 baseline; F013 foundation; F016 expanded commands; F021 dynamic combat; F026 reactive combat; F031 evolution/mastery; F034 integrated campaign. F035 open-ended. Assess scheduler and move-library feasibility during F001, before investing; escalate if GBA constraints undermine vision.
 

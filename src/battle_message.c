@@ -620,6 +620,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     // Text is built at run time (BattleLab_PendingMessageText); this sample keeps the string tests honest.
     [STRINGID_LABMESSAGE]                           = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s stamina\nwas sapped by the blow!\p"),
     [STRINGID_ASCEVOLVING]                          = COMPOUND_STRING("What? {B_BUFF1} is evolving!\n(B: stop)"),
+    [STRINGID_ASCBERRYRESTOREDENERGY]               = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}\nregained energy!"),   // the item pop-up names the berry
     [STRINGID_ASCTIP]                               = COMPOUND_STRING("TIP: Water moves make a Pokémon\nWet: Electric hits it harder.\p"),   // sample; text from Ascension_TipText
     [STRINGID_ASCEVOLVED]                           = COMPOUND_STRING("{B_BUFF1} evolved into\n{B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),

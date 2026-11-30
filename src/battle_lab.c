@@ -986,10 +986,43 @@ static void LabPlanRound(void)
 // F018: TRUE = skip this end-of-turn step this round (no new beat). Steps that keep the battle
 // itself going (turn order, replacements, fainting, form changes, Eject Pack, trainer slides)
 // always run.
+// F036 (D048): timed effects on a Pokémon count its own actions (as Wet does, D042), so a slow
+// Pokémon isn't freed of Taunt or Encore before it has acted. Field effects keep the beat.
+static bool32 LabPerHolderEndTurn(u32 state)
+{
+    switch (state)
+    {
+    case ENDTURN_LEECH_SEED:
+    case ENDTURN_TAUNT:
+    case ENDTURN_TORMENT:
+    case ENDTURN_ENCORE:
+    case ENDTURN_DISABLE:
+    case ENDTURN_MAGNET_RISE:
+    case ENDTURN_TELEKINESIS:
+    case ENDTURN_HEAL_BLOCK:
+    case ENDTURN_EMBARGO:
+    case ENDTURN_YAWN:
+        return TRUE;
+    default:
+        return FALSE;
+    }
+}
+
+// F036 (D048): TRUE = this battler's per-holder effect doesn't tick at this end of round: it
+// didn't act in the round.
+bool32 BattleLab_EndTurnSkipsBattler(u32 state, u32 battler)
+{
+    if (!BattleLab_StaminaMode() || !sLabTimelineStarted || !LabPerHolderEndTurn(state) || battler >= MAX_BATTLERS_COUNT)
+        return FALSE;
+    return !(sLabActors & (1u << battler));
+}
+
 bool32 BattleLab_EndTurnSkips(u32 state)
 {
     if (!BattleLab_StaminaMode() || !sLabTimelineStarted || sLabBeat)
         return FALSE;
+    if (LabPerHolderEndTurn(state))
+        return FALSE;   // F036: decided per battler (BattleLab_EndTurnSkipsBattler)
     switch (state)
     {
     case ENDTURN_ORDER:
@@ -4988,6 +5021,19 @@ u32 BattleLab_EnergyItemPercent(u32 item)
     case ITEM_MAX_ELIXIR: return 100;
     default:              return 0;
     }
+}
+
+// F036: restore a share of a battler's max energy (a Leppa Berry). FALSE if it was already full.
+bool32 BattleLab_GainEnergyPercent(u32 battler, u32 percent)
+{
+    u16 *energy = LabEnergyPtr(battler);
+    u32 max = LabEnergyCap(battler), gain = LabEnergyMax(battler) * percent / 100;
+    if (!BattleLab_DualMode() || battler >= gBattlersCount || *energy >= max)
+        return FALSE;
+    DebugPrintf("LAB energy: %S regains %d%% (%d -> %d)", GetSpeciesName(gBattleMons[battler].species), percent, *energy, min(*energy + gain, max));
+    *energy = min(*energy + gain, max);
+    LabSyncEnergy(battler);
+    return TRUE;
 }
 
 // TRUE while PP items work on energy: in a Lab or campaign battle with energy, or (outside battle)

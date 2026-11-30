@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_lab.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_ai_record.h"
@@ -840,6 +841,18 @@ static enum ItemEffect ItemRestorePp(enum BattlerId battler, enum Item itemId)
     u32 ppBonuses = GetMonData(mon, MON_DATA_PP_BONUSES);
     bool32 override = gBattleScripting.overrideBerryRequirements;
     enum Ability ability = GetBattlerAbility(battler);
+
+    if (BattleLab_DualMode())   // Pokémon Ascension F036: energy, not PP
+    {
+        u32 percent = BattleLab_EnergyItemPercent(ITEM_ETHER) * (ability == ABILITY_RIPEN ? 2 : 1);
+        if ((!BattleLab_IsExhausted(battler) && !override) || !BattleLab_GainEnergyPercent(battler, percent))
+            return ITEM_NO_EFFECT;
+        if (ability == ABILITY_RIPEN)
+            gBattlerAbility = battler;
+        gBattleScripting.battler = battler;
+        BattleScriptCall(BattleScript_AscBerryEnergyHeal);
+        return ITEM_PP_CHANGE;
+    }
 
     for (u32 i = 0; i < MAX_MON_MOVES; i++)
     {
