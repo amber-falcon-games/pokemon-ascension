@@ -56,3 +56,29 @@ TEST("Talent screen (F028): nodes in a cell are in level order")
                 EXPECT_LE(nodes[i].level, nodes[j].level);
     gAscensionMoveListTestOverride = FALSE;
 }
+
+// D042: a dev checkpoint's party has grown as if played to its level (Taillow Lv 13 had a
+// locked Lv 13 node), and was met early enough to obey.
+TEST("Talent screen (F028): a checkpoint party is seasoned: nodes up to its level reached, met early")
+{
+    struct TalentNodeView nodes[MAX_TALENT_NODES];
+    u8 count, rows, tierRow[TALENT_TIERS];
+    u32 i, zero = 0;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_TAILLOW, 13, 0, OTID_STRUCT_PRESET(0));
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &zero);
+    SetMonData(mon, MON_DATA_ASC_MASTERY, &zero);
+    Ascension_SeasonCheckpointParty();
+    EXPECT_EQ(GetMonData(mon, MON_DATA_MET_LEVEL), 5);
+    EXPECT_GT(GetMonData(mon, MON_DATA_ASC_AFFINITY), 0);
+    AscensionTalents_BuildModel(mon, nodes, &count, &rows, tierRow);
+    for (i = 0; i < count; i++)
+        if (!nodes[i].isAbility && nodes[i].level <= 13)
+            EXPECT(nodes[i].reached);
+    ZeroPlayerPartyMons();
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}

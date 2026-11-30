@@ -630,6 +630,36 @@ bool32 Ascension_GrowthPending(u32 partyIndex)
 
 // F027 spec item 8: opponents (campaign battles) grow along their trees by level. Lab battles keep
 // what the scenario set.
+// Role growth as if a Pokémon had battled its way to its level: the opponents' affinity by level
+// (split by base stats). Mastery is full for opponents, which can't earn it in your battles (their
+// trees open by level and role alone; PR #34 review). A checkpoint Pokémon gets the pips that the
+// nodes up to its level need, so later nodes still wait for mastery (D042).
+static void SeasonMon(struct Pokemon *mon, bool32 fullMastery)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
+    u32 affinity = Ascension_OpponentAffinity(species, level), mastery = 0, b, i;
+    u32 hp = GetMonData(mon, MON_DATA_HP), wasFull = hp >= GetMonData(mon, MON_DATA_MAX_HP);
+    if (fullMastery)
+        mastery = 0xFFFFFF;
+    for (b = 0; !fullMastery && b < Ascension_TalentBranchCount(species) && b < 8; b++)
+    {
+        const struct TalentBranch *br = &gTalentTrees[species].branches[b];
+        u32 last = 0;
+        for (i = 0; i < br->nodeCount; i++)
+            if (br->nodes[i].level <= level)
+                last = i;
+        mastery |= Ascension_PipsForNode(last) << (3 * b);
+    }
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
+    // New stats keep its HP as it was: full stays full, otherwise unchanged (a wild Pokémon met
+    // hurt, a scripted HP; PR #34 CI).
+    CalculateMonStats(mon);
+    hp = wasFull ? GetMonData(mon, MON_DATA_MAX_HP) : min(hp, GetMonData(mon, MON_DATA_MAX_HP));
+    SetMonData(mon, MON_DATA_HP, &hp);
+    Ascension_RefreshMoveCache(mon);
+}
+
 static void GiveOpponentsAffinity(void)
 {
     u32 side, i;
@@ -640,25 +670,28 @@ static void GiveOpponentsAffinity(void)
         for (i = 0; i < PARTY_SIZE; i++)
         {
             struct Pokemon *mon = &gParties[side][i];
-            u32 species = GetMonData(mon, MON_DATA_SPECIES), affinity, mastery;
+            u32 species = GetMonData(mon, MON_DATA_SPECIES);
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
-            affinity = Ascension_OpponentAffinity(species, GetMonData(mon, MON_DATA_LEVEL));
-            SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-            // Opponents can't earn mastery in your battles: their trees open by level and role
-            // alone (full pips on every branch; PR #34 review).
-            mastery = 0xFFFFFF;
-            SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
-            {
-                // New stats keep its HP as it was: full stays full, otherwise unchanged (a wild
-                // Pokémon met hurt, a scripted HP; PR #34 CI).
-                u32 hp = GetMonData(mon, MON_DATA_HP), wasFull = hp >= GetMonData(mon, MON_DATA_MAX_HP);
-                CalculateMonStats(mon);
-                hp = wasFull ? GetMonData(mon, MON_DATA_MAX_HP) : min(hp, GetMonData(mon, MON_DATA_MAX_HP));
-                SetMonData(mon, MON_DATA_HP, &hp);
-            }
-            Ascension_RefreshMoveCache(mon);
+            SeasonMon(mon, TRUE);
         }
+    }
+}
+
+// Special for the dev checkpoints (D042): the party has grown as if played to here, and was met
+// early enough to obey (Gen 8+ obedience goes by met level against the badges).
+void Ascension_SeasonCheckpointParty(void)
+{
+    u32 i, metLevel = 5;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+            continue;
+        if (GetMonData(mon, MON_DATA_MET_LEVEL) > metLevel)
+            SetMonData(mon, MON_DATA_MET_LEVEL, &metLevel);
+        if (ASCENSION_MOVE_LIST)
+            SeasonMon(mon, FALSE);
     }
 }
 

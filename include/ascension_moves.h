@@ -76,6 +76,7 @@ s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
 // F031 (D041-4): the Mega a stone makes of this Pokémon (Lv 50+; where there are two, its leading
 // role picks); SPECIES_NONE if none. ITEM_NONE: whether it has any Mega at all (ignoring the level).
 u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);
+void Ascension_SeasonCheckpointParty(void);   // special: dev checkpoints (D042)
 // Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
 void Ascension_ProgressionBattleStart(void);
 void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);

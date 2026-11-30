@@ -603,6 +603,7 @@ Ascension_Story_Gym7ToGym8::
 @ Money: start is ₽3,000; each block adds roughly gym prizes + trainer winnings so far.
 Ascension_CPTeam_PokeBalls::
 	givemon SPECIES_MUDKIP, 7
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym1::
@@ -611,6 +612,7 @@ Ascension_CPTeam_Gym1::
 	additem ITEM_POTION, 3
 	additem ITEM_ANTIDOTE, 1
 	addmoney 2400
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym2::
@@ -621,6 +623,7 @@ Ascension_CPTeam_Gym2::
 	additem ITEM_ANTIDOTE, 2
 	additem ITEM_POKE_BALL, 5
 	addmoney 4000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym3::
@@ -632,6 +635,7 @@ Ascension_CPTeam_Gym3::
 	additem ITEM_PARALYZE_HEAL, 2
 	additem ITEM_GREAT_BALL, 5
 	addmoney 7000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym4::
@@ -644,6 +648,7 @@ Ascension_CPTeam_Gym4::
 	additem ITEM_BURN_HEAL, 3
 	additem ITEM_GREAT_BALL, 5
 	addmoney 11000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym5::
@@ -657,6 +662,7 @@ Ascension_CPTeam_Gym5::
 	additem ITEM_FULL_HEAL, 2
 	additem ITEM_GREAT_BALL, 5
 	addmoney 15000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym6::
@@ -670,6 +676,7 @@ Ascension_CPTeam_Gym6::
 	additem ITEM_FULL_HEAL, 3
 	additem ITEM_ULTRA_BALL, 5
 	addmoney 20000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym7::
@@ -684,6 +691,7 @@ Ascension_CPTeam_Gym7::
 	additem ITEM_REVIVE, 2
 	additem ITEM_ULTRA_BALL, 10
 	addmoney 28000
+	special Ascension_SeasonCheckpointParty
 	return
 
 Ascension_CPTeam_Gym8::
@@ -698,4 +706,5 @@ Ascension_CPTeam_Gym8::
 	additem ITEM_REVIVE, 4
 	additem ITEM_ULTRA_BALL, 10
 	addmoney 36000
+	special Ascension_SeasonCheckpointParty
 	return
