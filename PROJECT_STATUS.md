@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 09:30 UTC (Claude session: F028b (0.7.0) built on feature/F028b-talents-redesign; full suite 5,527 passed, 19 known-failing, exit 0; PR open for the owner's playtest).
+Last updated: 2026-11-30 10:45 UTC (Claude session: F028b merged to main via PR #36 (9db0155bf7) at the owner's request; PR CI green; full suite 5,527 passed, 19 known-failing, exit 0).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F028b (0.7.0, D044): TALENTS move lines (owner mockup B) and the summary moves page by role. Built; awaiting the owner's playtest. Not merged before acceptance (subjective UI).
+Current feature: none in progress. F028b (0.7.0, D044, D045) is on main, awaiting the owner's playtest (dashboard a022); tweaks go in a follow-up PR.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
-Next eligible step: the owner playtests F028b from its PR, then merge; then F032 (campaign trainer/gym AI and wild balance), spec first.
+Next eligible step: write the F032 spec (campaign trainer/gym AI and wild balance), then build it; fold in F028b playtest tweaks as they come.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at the F028b code commit: 5,527 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0 (the nightly's strict setting; fixed on this branch).
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking.
-Owner actions: publish the 0.6.0 release from main (dashboard a021); playtest F028b (dashboard a022).
+Owner actions: publish the 0.6.0 release from main (a021); playtest F028b on main (a022).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
@@ -19,7 +19,7 @@ Owner actions: publish the 0.6.0 release from main (dashboard a021); playtest F0
 - Owner dashboard: https://claude.ai/artifact/TBcNe5AUVsVQBbduRuj2Wv (ArtifactData collections data/ascension/{features,actions,activity,state,shots}). Run `date -u` before writing timestamps. Check whether the owner pressed Done (`status: done`, `done_by: owner`). Set state to idle at the end of a turn.
 - F017 tooling: battle log lines "LAB clock", "LAB energy", "LAB ai" (timer 3, 4389 ticks = 1 frame). Headless comparison ROMs/scripts were scratch only.
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
-- Exact next action: wait for the owner's F028b playtest on its PR; fix findings on `feature/F028b-talents-redesign`; merge after acceptance. Then write the F032 spec (campaign trainer/gym AI and wild balance, including energy-aware AI move scoring).
+- Exact next action: write the F032 spec (campaign trainer/gym AI and wild balance, including energy-aware AI move scoring). F028b playtest tweaks go in a follow-up PR.
 - Follow-ups: Leppa Berry is not an energy item; doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.
