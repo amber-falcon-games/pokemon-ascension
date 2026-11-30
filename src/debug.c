@@ -414,6 +414,9 @@ extern const u8 Debug_BoxFilledMessage[];
 extern const u8 Debug_ShowExpansionVersion[];
 extern const u8 Debug_EventScript_EWRAMCounters[];
 extern const u8 Debug_EventScript_AscPacing[];   // Pokémon Ascension F033c
+extern const u8 Debug_EventScript_AscFindItem[];   // Pokémon Ascension F037
+extern const u8 Debug_EventScript_AscMegaKit[];
+extern const u8 Debug_EventScript_AscMegaKitUnevolved[];
 extern const u8 Debug_Follower_NPC_Event_Script[];
 extern const u8 Debug_Follower_NPC_Not_Enabled[];
 extern const u8 Debug_EventScript_Steven_Multi[];
@@ -668,6 +671,9 @@ static const struct DebugMenuOption sDebugMenu_Actions_Party[] =
 
 static const struct DebugMenuOption sDebugMenu_Actions_Give[] =
 {
+    { COMPOUND_STRING("Find item…"),        DebugAction_ExecuteScript, Debug_EventScript_AscFindItem },   // Pokémon Ascension F037
+    { COMPOUND_STRING("Mega kit…"),         DebugAction_ExecuteScript, Debug_EventScript_AscMegaKit },
+    { COMPOUND_STRING("Mega kit, unevolved…"), DebugAction_ExecuteScript, Debug_EventScript_AscMegaKitUnevolved },
     { COMPOUND_STRING("Give item XYZ…"),    DebugAction_Selection_Init, &sGiveItemSelection },
     { COMPOUND_STRING("Pokémon (Basic)"),   DebugAction_Selection_Init, &sSimplePokemonSelection },
     { COMPOUND_STRING("Pokémon (Complex)"), DebugAction_Selection_Init, &sComplexPokemonSelection },
