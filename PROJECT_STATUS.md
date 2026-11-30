@@ -1,13 +1,13 @@
 # Project status
 
-Last updated: 2026-11-29 17:45 UTC (Claude session: 0.6.0 built on `feature/F027-role-progression`: F027–F031, TALENTS screen, mid-battle/contextual evolution, permanent Megas, release switch-on; full suite, then PR and owner playtest).
+Last updated: 2026-11-30 05:53 UTC (Claude session: 0.6.0 ready for the owner playtest: PR #34, CI green; full suite at 152c7e00b0: 5,521 passed, 19 known-failing, exit 0; Codex findings fixed; dashboard a020).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: 0.6.0 complete for playtest: F027 role progression (affinity, mastery, three-role trees, abilities, opponents, save migration), F028 TALENTS screen, F029 mid-battle evolution, F030 contextual triggers, F031 permanent Megas; the overhaul is on in release builds (D038). Not merged to main until the owner accepts (subjective gameplay).
 Done: F000–F013, F007b and F017 (spike). Releases: v0.1.0 (c204b79399) and v0.2.0 (3faa92d298, Battle Lab foundation; player build unchanged from 0.1.0).
 Next eligible step: the owner playtests 0.6.0 from the PR branch (dashboard checklist). Tweaks follow on the branch, then merge to main and the 0.6.0 release.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
-Automated tests: CI runs on each PR. `make check TESTS=test/ascension/checkpoints.c`: 10/10 PASS locally; every checkpoint was screenshot-checked with gbashot; release build has no checkpoint or Lab symbols.
+Automated tests: full suite at 152c7e00b0 (0.6.0): 5,521 passed, 19 known-failing (upstream), exit 0; CI green on PR #34.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking. F027 numbers (gains, tiers, pips) are proposals to tune at the 0.6.0 playtest.
 Owner actions: playtest 0.6.0 (`git checkout feature/F027-role-progression`, build, LAB-016 + campaign; dashboard checklist).
