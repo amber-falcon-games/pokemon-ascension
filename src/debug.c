@@ -412,6 +412,7 @@ extern const u8 Debug_CheckROMSpace[];
 extern const u8 Debug_BoxFilledMessage[];
 extern const u8 Debug_ShowExpansionVersion[];
 extern const u8 Debug_EventScript_EWRAMCounters[];
+extern const u8 Debug_EventScript_AscPacing[];   // Pokémon Ascension F033c
 extern const u8 Debug_Follower_NPC_Event_Script[];
 extern const u8 Debug_Follower_NPC_Not_Enabled[];
 extern const u8 Debug_EventScript_Steven_Multi[];
@@ -799,6 +800,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Checkpoints[] =
 static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
 {
     { COMPOUND_STRING("Checkpoints…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_Checkpoints, },
+    { COMPOUND_STRING("Pacing readout"), DebugAction_ExecuteScript, Debug_EventScript_AscPacing, },   // F033c
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },

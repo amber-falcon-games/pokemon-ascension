@@ -31,6 +31,8 @@
 #include "text.h"
 #include "text_window.h"
 #include "window.h"
+#include "debug.h"
+#include "script.h"
 #include "constants/abilities.h"
 #include "constants/characters.h"
 #include "constants/rgb.h"
@@ -800,4 +802,126 @@ bool32 Ascension_BoxMonHasTalents(struct BoxPokemon *boxMon)
         return FALSE;
     BoxMonToMon(boxMon, &mon);
     return Ascension_UsesTalentTree(&mon);
+}
+
+// F033c (D049-3): the pacing readout (debug menu, "Pacing readout"). Recorded at each gym during the
+// owner's playtest, it shows whether a player who doesn't grind has that tier's nodes open, and if
+// not, which gate holds them: level, role affinity or mastery pips.
+void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
+{
+    struct TalentNodeView *nodes = Alloc(sizeof(struct TalentNodeView) * MAX_TALENT_NODES);
+    u8 count = 0, rows, roleRow[ASC_ROLE_COUNT];
+    u32 i, level = GetMonData(mon, MON_DATA_LEVEL), affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
+    u32 mastery = GetMonData(mon, MON_DATA_ASC_MASTERY), lineCounted = 0;
+    u8 lineReached[32] = {0};
+
+    memset(pacing, 0, sizeof(*pacing));
+    if (nodes == NULL)
+        return;
+    AscensionTalents_BuildModel(mon, nodes, &count, &rows, roleRow);
+    // A line's next node is the one after its reached ones. Before a fork is settled every option
+    // shows locked, so the line is counted once, by its first option.
+    for (i = 0; i < count; i++)
+        if (nodes[i].reached && !nodes[i].isAbility && nodes[i].branch < 32 && nodes[i].node + 1 > lineReached[nodes[i].branch])
+            lineReached[nodes[i].branch] = nodes[i].node + 1;
+    for (i = 0; i < count; i++)
+    {
+        const struct TalentNodeView *node = &nodes[i];
+        if (node->state == TALENT_NODE_NOT_TAKEN)
+            continue;
+        pacing->total++;
+        if (node->reached)
+        {
+            pacing->reached++;
+            continue;
+        }
+        if (node->isAbility ? node->state != TALENT_NODE_NEXT
+                            : (node->branch >= 32 || node->node != lineReached[node->branch] || (lineCounted & (1u << node->branch))))
+            continue;
+        if (!node->isAbility)
+            lineCounted |= 1u << node->branch;
+        pacing->next++;
+        if (node->level > level)
+            continue;
+        pacing->due++;
+        if (Ascension_AffinityOf(affinity, node->role) < Ascension_AffinityForLevel(node->level))
+        {
+            pacing->heldByRole++;
+            if (node->role == Ascension_LeadingRole(affinity))
+                pacing->heldInMainRole++;
+        }
+        if (!node->isAbility && node->node > 0
+         && Ascension_BranchPips(mastery, node->branch) < Ascension_PipsForNode(node->node))
+            pacing->heldByMastery++;
+    }
+    Free(nodes);
+}
+
+static u8 *AppendNumber(u8 *s, u32 n)
+{
+    return ConvertIntToDecimalStringN(s, n, STR_CONV_MODE_LEFT_ALIGN, 3);
+}
+
+// Four lines: name and level; role affinity; nodes reached; the due nodes and what holds them.
+u8 *Ascension_PacingText(u8 *dest, struct Pokemon *mon)
+{
+    struct AscPacing pacing;
+    u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY), role;
+    u8 *s = dest;
+
+    Ascension_PacingOf(mon, &pacing);
+    s = GetMonNickname(mon, s);
+    s = StringAppend(s, COMPOUND_STRING(" Lv "));
+    s = AppendNumber(s, GetMonData(mon, MON_DATA_LEVEL));
+    s = StringAppend(s, COMPOUND_STRING("\n"));
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+    {
+        if (role > 0)
+            s = StringAppend(s, COMPOUND_STRING("  "));
+        s = StringAppend(s, gAscRoleNames[role]);
+        s = StringAppend(s, COMPOUND_STRING(" "));
+        s = AppendNumber(s, Ascension_AffinityOf(affinity, role));
+    }
+    s = StringAppend(s, COMPOUND_STRING("\lTalents: "));
+    s = AppendNumber(s, pacing.reached);
+    s = StringAppend(s, COMPOUND_STRING(" of "));
+    s = AppendNumber(s, pacing.total);
+    s = StringAppend(s, COMPOUND_STRING(", "));
+    s = AppendNumber(s, pacing.next);
+    s = StringAppend(s, COMPOUND_STRING(" next.\lDue "));
+    s = AppendNumber(s, pacing.due);
+    s = StringAppend(s, COMPOUND_STRING(": role "));
+    s = AppendNumber(s, pacing.heldByRole);
+    s = StringAppend(s, COMPOUND_STRING(" (main "));
+    s = AppendNumber(s, pacing.heldInMainRole);
+    s = StringAppend(s, COMPOUND_STRING("), mastery "));
+    s = AppendNumber(s, pacing.heldByMastery);
+    return StringAppend(s, COMPOUND_STRING("."));
+}
+
+void Ascension_BufferPacingReadout(struct ScriptContext *ctx)
+{
+    u32 i, shown = 0;
+    u8 *s = gStringVar4;
+    *s = EOS;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+            continue;
+        if (shown++ > 0)
+            s = StringAppend(s, COMPOUND_STRING("\p"));
+        s = Ascension_PacingText(s, mon);
+        {
+            struct AscPacing p;
+            u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
+            Ascension_PacingOf(mon, &p);
+            DebugPrintf("PACING %S Lv%d A%d D%d T%d reached %d/%d next %d due %d held role %d main %d mastery %d",
+                GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)), GetMonData(mon, MON_DATA_LEVEL),
+                Ascension_AffinityOf(affinity, 0), Ascension_AffinityOf(affinity, 1), Ascension_AffinityOf(affinity, 2),
+                p.reached, p.total, p.next, p.due, p.heldByRole, p.heldInMainRole, p.heldByMastery);
+        }
+    }
+    if (shown == 0)
+        StringCopy(gStringVar4, COMPOUND_STRING("No Pokémon in the party."));
 }

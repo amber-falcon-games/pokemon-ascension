@@ -29,4 +29,19 @@ struct TalentNodeView
 #define MAX_TALENT_NODES 64
 void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *roleRow);
 
+// F033c (D049-3): the pacing readout. For one Pokémon: its talent nodes reached (not-taken fork
+// options left out) and the "next" nodes (one per line). Of those, "due" ones are at or below its
+// level: the pacing gap. heldByRole / heldByMastery count due nodes each gate holds back (a node
+// can be held by both).
+struct ScriptContext;
+struct AscPacing
+{
+    u8 reached, total, next, due;
+    u8 heldByRole, heldByMastery;
+    u8 heldInMainRole;   // due nodes in the leading role held by its affinity: the D049-3 target is 0
+};
+void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing);
+u8 *Ascension_PacingText(u8 *dest, struct Pokemon *mon);   // the readout's lines for one Pokémon
+void Ascension_BufferPacingReadout(struct ScriptContext *ctx);   // the whole party into gStringVar4 (debug menu)
+
 #endif // GUARD_ASCENSION_TALENT_SCREEN_H
