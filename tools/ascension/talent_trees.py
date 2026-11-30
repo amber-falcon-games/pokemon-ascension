@@ -6,10 +6,10 @@
   talent_trees.py compile    writes src/data/ascension/talent_trees.h (ROM tables) from the JSON
   talent_trees.py roles      fills in each branch's missing "role" (F027), keeping hand edits
 
-Roles (F027, D039): every branch belongs to Assault, Defence or Tactics. Its nodes unlock with the
+Roles (F027, D039): every branch belongs to Assault, Defense or Tactics. Its nodes unlock with the
 Pokémon's affinity in that role (the C side gates them by node level). A branch's role is the
 majority role of its moves: damaging moves are Assault, unless they are on the Guard or Counter list
-(Defence) or the Trap list (Tactics); status moves are Defence on the Guard/Counter lists, else Tactics.
+(Defense) or the Trap list (Tactics); status moves are Defense on the Guard/Counter lists, else Tactics.
 
 Model: each species has up to 8 branches. A branch is a chain of nodes; a node unlocks at a level
 and holds one move, or 2-4 moves to choose from (a branch point). A later node replaces the
@@ -40,7 +40,7 @@ ABILITY_TACTICS = ("DRIZZLE", "DROUGHT", "SAND_STREAM", "SNOW_WARNING", "PRANKST
                    "TELEPATHY", "HARVEST", "PICKUP", "RUN_AWAY", "INFILTRATOR", "QUICK_FEET", "SNIPER",
                    "SUPER_LUCK", "TINTED_LENS", "ELECTRIC_SURGE", "PSYCHIC_SURGE", "GRASSY_SURGE", "MISTY_SURGE",
                    "HEALER", "DAMP", "FRIEND_GUARD", "SWEET_VEIL", "FLOWER_VEIL", "AROMA_VEIL", "CORROSION", "MOODY")
-ROLE_BRANCH_MOVES = 3        # F027: moves in a generated Defence or Tactics path
+ROLE_BRANCH_MOVES = 3        # F027: moves in a generated Defense or Tactics path
 ROLE_BRANCH_MIN_LEVEL = 12   # its first move unlocks no earlier (early game stays as it was)
 # Taught moves that make poor role paths (no tactical identity).
 ROLE_SKIP = {"MOVE_ATTRACT", "MOVE_MIMIC", "MOVE_FRUSTRATION", "MOVE_RETURN", "MOVE_HIDDEN_POWER",
@@ -51,7 +51,22 @@ ROLE_SKIP = {"MOVE_ATTRACT", "MOVE_MIMIC", "MOVE_FRUSTRATION", "MOVE_RETURN", "M
 SPECIES_DIR = os.path.join(ROOT, "src/data/pokemon/species_info")
 MOVES = os.path.join(ROOT, "src/data/moves_info.h")
 ROLE_LISTS = os.path.join(ROOT, "src/data/ascension_move_roles.h")
-ROLES = ["Assault", "Defence", "Tactics"]
+ROLES = ["Assault", "Defense", "Tactics"]   # US spelling (owner, 2026-11-30); the older "Defence" is still read
+
+
+def normalise_roles(data):
+    """Accept the older spelling "Defence" in hand-edited JSON."""
+    for tree in data.get("species", {}).values() if isinstance(data.get("species"), dict) else []:
+        for item in tree.get("branches", []) + tree.get("abilities", []):
+            if item.get("role") == "Defence":
+                item["role"] = "Defense"
+    return data
+
+
+def role_enum(role):
+    return "ASC_ROLE_" + ("DEFENCE" if role in ("Defense", "Defence") else role.upper())
+
+
 JSON_OUT = os.path.join(ROOT, "data/ascension/talent_trees.json")
 H_OUT = os.path.join(ROOT, "src/data/ascension/talent_trees.h")
 MAX_BRANCHES = 8
@@ -128,7 +143,7 @@ def parse_role_lists():
 def move_role(move, moves, lists):
     status = moves[move]["category"] == "DAMAGE_CATEGORY_STATUS"
     if move in lists.get("sAscGuardMoves", ()) or move in lists.get("sAscCounterMoves", ()):
-        return "Defence"
+        return "Defense"
     if move in lists.get("sAscTrapMoves", ()):
         return "Tactics"
     return "Tactics" if status else "Assault"
@@ -162,7 +177,7 @@ def chain_key(move, moves):
 def ability_role(ability):
     name = ability[len("ABILITY_"):]
     if name in ABILITY_DEFENCE or any(k in name for k in ("ARMOR", "SHELL", "SHIELD")):
-        return "Defence"
+        return "Defense"
     if name in ABILITY_TACTICS or name.endswith("_SURGE"):
         return "Tactics"
     return "Assault"
@@ -180,13 +195,13 @@ def ability_nodes(info):
 
 
 def role_paths(root_info, learned_moves, moves, lists, typical, taught):
-    """F027 (D039): Defence and Tactics paths for a line whose level-up moves lack them, from the
+    """F027 (D039): Defense and Tactics paths for a line whose level-up moves lack them, from the
     moves its root species can be taught or inherit. [(level, move, role)]."""
     pool = [m for m in taught.get(root_info["teachable"], []) + taught.get(root_info["egg"], [])
             if m in moves and m not in ROLE_SKIP and m not in learned_moves]
     have = {move_role(m, moves, lists) for m in learned_moves if m in moves}
     out = []
-    for role in ("Defence", "Tactics"):
+    for role in ("Defense", "Tactics"):
         cands = sorted({m for m in pool if move_role(m, moves, lists) == role},
                        key=lambda m: (0 if m in lists.get("sAscTrapMoves", ()) or m in lists.get("sAscGuardMoves", ()) else 1,
                                       typical(m), m))
@@ -340,7 +355,7 @@ def generate():
 
 def check(path=JSON_OUT):
     moves = parse_moves()
-    data = json.load(open(path))
+    data = normalise_roles(json.load(open(path)))
     errors = []
     for sp, tree in data["species"].items():
         br = tree["branches"]
@@ -392,7 +407,7 @@ def check(path=JSON_OUT):
 
 def compile_header(path=JSON_OUT, out=H_OUT):
     """ROM tables: per species, its branches; per branch, its nodes (level, up to 4 moves)."""
-    data = json.load(open(path))
+    data = normalise_roles(json.load(open(path)))
     lines = ["// Generated by tools/ascension/talent_trees.py compile from data/ascension/talent_trees.json.",
              "// Do not edit: edit the JSON and rebuild (F015, D027).", ""]
     tables = []
@@ -401,13 +416,13 @@ def compile_header(path=JSON_OUT, out=H_OUT):
         for bi, b in enumerate(tree["branches"]):
             nodes = ", ".join("{%d, %d, {%s}}" % (n["level"], len(n["moves"]), ", ".join(n["moves"])) for n in b["nodes"])
             lines.append("static const struct TalentNode %s_%d[] = {%s};" % (sym, bi, nodes))
-        branches = ", ".join("{%d, %s_%d, %s}" % (len(b["nodes"]), sym, bi, "ASC_ROLE_" + b.get("role", "Assault").upper())
+        branches = ", ".join("{%d, %s_%d, %s}" % (len(b["nodes"]), sym, bi, role_enum(b.get("role", "Assault")))
                              for bi, b in enumerate(tree["branches"]))
         lines.append("static const struct TalentBranch %s[] = {%s};" % (sym, branches))
         ab = tree.get("abilities", [])
         if ab:
             lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
-                "{%s, %d, ASC_ROLE_%s}" % (a["ability"], a["level"], a["role"].upper()) for a in ab)))
+                "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
         tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
     for key, chain in data["global"].items():
@@ -429,7 +444,7 @@ if __name__ == "__main__":
     elif cmd == "compile":
         compile_header(*(sys.argv[2:4]))
     elif cmd == "roles":
-        data = json.load(open(JSON_OUT))
+        data = normalise_roles(json.load(open(JSON_OUT)))
         n = fill_roles(data, parse_moves(), parse_role_lists())
         write_json(data, JSON_OUT)
         print(f"filled {n} branch role(s) in {JSON_OUT}")

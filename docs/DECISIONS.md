@@ -244,3 +244,19 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   1. Short in-story tips, shown once each, with a Tips ON/OFF option.
   2. Boss battles: a signature tactic per leader, plus an ace comeback (one line, and a stat surge or energy refill once).
   3. Pacing: a player who doesn't grind reaches each gym with that tier's talent nodes open in their main role.
+- D050 (2026-11-30): **Economy items** (owner: "1. a 2. a", dashboard a029). Built in F034b.
+  1. Each vitamin adds 10 role affinity (Protein and Calcium: Assault; HP Up, Iron and Zinc: Defense; Carbos: Tactics), within the usual caps. Each EV berry takes 10 from its role, as a way to reshape a Pokémon.
+  2. PP Up raises the Pokémon's maximum energy by 5% (up to three times); PP Max raises it by 15% at once.
+- D051 (2026-11-30): **0.7.0 feedback** (owner, after playing the TALENTS and summary screens). Built in F028c and F037.
+  1. **Spelling:** American "Defense" in the game and the tree data (identifiers in code stay as they are).
+  2. **TALENTS:**
+     - make the requirements (level, role, mastery) clear;
+     - the next node shows "???", like later ones;
+     - more vertical padding around each role section and under its heading;
+     - nodes coloured by move type, with a green tick when learned;
+     - make it obvious that a row continues off screen (the arrow into the next box is hidden today);
+     - columns roughly follow level, with a ghost node marking where a late move's line starts (e.g. Taillow's Air Slash), abilities too;
+     - a fork's options merge back into a shared later move (Mudkip: Protect or Supersonic, then Screech).
+  3. **Header:** "Leaning" shows the leading role's name in its colour, and one bar split by colour in proportion to the three roles replaces the per-role headers and values. The Pokémon's animated icon sits by its name, as in the party menu.
+  4. **Summary:** the contest moves page is removed.
+  5. **Debug tools:** an easier way to give items (type to search, e.g. Rare Candy), and a "give mega" kit: a list of only the Pokémon that Mega Evolve, which builds the Pokémon (stats and moves) and gives its Mega Stone.
