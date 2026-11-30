@@ -154,3 +154,42 @@ TEST("Talent screen (F028): a checkpoint party is seasoned: nodes up to its leve
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
+
+// F028b (D044): the summary moves page lists the whole battle move list grouped by role: a header
+// row per role that has moves, in role order, then that role's moves (each move once).
+TEST("Talent screen (F028b): the summary moves page groups the battle moves by role")
+{
+    struct Pokemon mon;
+    u16 rows[ASC_SUMMARY_MAX_ROWS], list[MAX_BATTLE_MOVES];
+    u32 count, moves = 0, listCount, i, role = 0, lastRole = 0;
+    bool32 seenHeader = FALSE;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MUDKIP, 30, 0, OTID_STRUCT_PRESET(0));
+    Ascension_SeasonMon(&mon, FALSE);
+    count = Ascension_SummaryMoveRows(&mon, rows);
+    listCount = Ascension_BuildTalentList(&mon, list, NULL);
+    EXPECT_GT(count, 0);
+    EXPECT_GE(rows[0], ASC_SUMMARY_ROLE_ROW);   // it starts with a header
+    for (i = 0; i < count; i++)
+    {
+        if (rows[i] >= ASC_SUMMARY_ROLE_ROW)
+        {
+            role = rows[i] & 0xFF;
+            if (seenHeader)
+                EXPECT_GT(role, lastRole);   // roles in order, each once
+            lastRole = role;
+            seenHeader = TRUE;
+            EXPECT_LT(i + 1, count);         // and never empty
+            EXPECT_LT(rows[i + 1], ASC_SUMMARY_ROLE_ROW);
+        }
+        else
+        {
+            moves++;
+            EXPECT_EQ(Ascension_MoveRole(&mon, rows[i]), role);
+        }
+    }
+    EXPECT_EQ(moves, listCount);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}

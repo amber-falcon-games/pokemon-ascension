@@ -1,6 +1,8 @@
 #include "global.h"
 #include "battle_lab.h"
 #include "ascension_moves.h"
+#include "ascension_progression.h"
+#include "list_menu.h"
 #include "main.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -63,6 +65,26 @@
 // Pokémon Ascension D036-6: SELECT while picking a move shows its talent branch in the description
 // box instead (future moves stay hidden), until SELECT again or leaving move selection.
 static EWRAM_DATA bool8 sAscTalentView = FALSE;
+
+// Pokémon Ascension F028b (D044): with a talent tree, the battle moves page lists the whole battle
+// move list (up to 8), grouped by role under header rows, and scrolls; picking a move shows its
+// details, and there is no reordering (the list comes from the tree). 4 rows show, 5 while picking.
+static EWRAM_DATA u16 sAscRows[ASC_SUMMARY_MAX_ROWS] = {0};
+static EWRAM_DATA u8 sAscRowCount = 0;
+static EWRAM_DATA u8 sAscSel = 0;
+static EWRAM_DATA bool8 sAscSelecting = FALSE;
+static EWRAM_DATA bool8 sAscHasArrows = FALSE;
+static EWRAM_DATA u8 sAscArrowTask = 0;
+static EWRAM_DATA u16 sAscScroll = 0;   // the first row shown (read by the scroll arrows)
+#define ASC_ARROW_TAG 0x5AC3
+static bool32 AscMoveList(void);
+static void AscBuildRows(void);
+static bool32 AscStep(s32 dir);
+static void AscRedrawList(void);
+static void AscAddArrows(void);
+static void AscRemoveArrows(void);
+static enum Type SummaryScreen_GetDynamicMoveType(struct Pokemon *mon, enum Move move, enum Type type);
+void SetTypeSpritePosAndPal(enum Type typeId, u8 x, u8 y, u8 spriteArrayId);
 
 // Button control text (upper right)
 #define PSS_LABEL_WINDOW_PROMPT_UTILITY 4 // Handles "Switch", "Info", and "Cancel" prompts. Also handles the "Rename" and "IVs"/"EVs"/"STATS" prompts if P_SUMMARY_SCREEN_RENAME and P_SUMMARY_SCREEN_IV_EV_INFO are true, respectively
@@ -2297,6 +2319,16 @@ static void SwitchToMoveSelection(u8 taskId)
     sMonSummaryScreen->firstMoveIndex = 0;
     sAscTalentView = FALSE;
     move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
+    if (AscMoveList())   // Pokémon Ascension F028b: pick from the role-grouped list, no reordering
+    {
+        AscBuildRows();
+        sAscSelecting = TRUE;
+        sAscSel = 0;
+        if (sAscRowCount == 0 || !AscStep(1))
+            sAscSelecting = FALSE;
+        if (sAscSelecting)
+            move = sAscRows[sAscSel];
+    }
     ClearWindowTilemap(PSS_LABEL_WINDOW_PORTRAIT_SPECIES);
     if (!gSprites[sMonSummaryScreen->spriteIds[SPRITE_ARR_ID_STATUS]].invisible)
         ClearWindowTilemap(PSS_LABEL_WINDOW_POKEMON_SKILLS_STATUS);
@@ -2317,8 +2349,17 @@ static void SwitchToMoveSelection(u8 taskId)
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_BATTLE_MOVES][0], 3, FALSE);
     TilemapFiveMovesDisplay(sMonSummaryScreen->bgTilemapBuffers[PSS_PAGE_CONTEST_MOVES][0], 1, FALSE);
     PrintMoveDetails(move);
-    PrintNewMoveDetailsOrCancelText();
-    SetNewMoveTypeIcon();
+    if (sAscSelecting)
+    {
+        ShowUtilityPrompt(SUMMARY_MODE_NORMAL);   // no SWITCH: the list comes from the tree
+        AscRedrawList();
+        AscAddArrows();
+    }
+    else
+    {
+        PrintNewMoveDetailsOrCancelText();
+        SetNewMoveTypeIcon();
+    }
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
     ScheduleBgCopyTilemapToVram(2);
@@ -2332,6 +2373,18 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
 
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE)
     {
+        if (sAscSelecting && (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN) || JOY_NEW(A_BUTTON)))   // Pokémon Ascension F028b
+        {
+            if (!JOY_NEW(A_BUTTON) && AscStep(JOY_NEW(DPAD_UP) ? -1 : 1))
+            {
+                PlaySE(SE_SELECT);
+                AscRedrawList();
+                PrintMoveDetails(sAscRows[sAscSel]);
+                ScheduleBgCopyTilemapToVram(0);
+                KeepMoveSelectorVisible(SPRITE_ARR_ID_MOVE_SELECTOR1);
+            }
+            return;
+        }
         if (JOY_NEW(DPAD_UP))
         {
             data[0] = 4;
@@ -2374,7 +2427,7 @@ static void Task_HandleInput_MoveSelect(u8 taskId)
         {
             PlaySE(SE_SELECT);
             sAscTalentView = !sAscTalentView;
-            PrintMoveDetails(sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
+            PrintMoveDetails(sAscSelecting ? sAscRows[sAscSel] : sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex]);
         }
     }
 }
@@ -2450,6 +2503,8 @@ static void ChangeSelectedMove(s16 *taskData, s8 direction, u8 *moveIndexPtr)
 
 static void CloseMoveSelectMode(u8 taskId)
 {
+    if (sAscSelecting)   // Pokémon Ascension F028b: the fifth row is a move here, not CANCEL
+        sMonSummaryScreen->firstMoveIndex = 0;
     DestroyMoveSelectorSprites(SPRITE_ARR_ID_MOVE_SELECTOR1);
     if (ShouldShowMoveRelearner())
         PutWindowTilemap(PSS_LABEL_WINDOW_PROMPT_RELEARN);
@@ -2466,6 +2521,14 @@ static void CloseMoveSelectMode(u8 taskId)
         DestroyCategoryIcon();
         PositionPowerAccSlidingWindow(0, 3);
         PositionAppealJamSlidingWindow(0, 3, 0);
+    }
+    if (sAscSelecting)   // Pokémon Ascension F028b: back to the first rows
+    {
+        sAscSelecting = FALSE;
+        sAscScroll = 0;
+        sMonSummaryScreen->firstMoveIndex = 0;
+        AscRemoveArrows();
+        AscRedrawList();
     }
     ScheduleBgCopyTilemapToVram(0);
     ScheduleBgCopyTilemapToVram(1);
@@ -4053,6 +4116,115 @@ static void Task_PrintBattleMoves(u8 taskId)
     data[0]++;
 }
 
+static bool32 AscMoveList(void)
+{
+    return ASCENSION_MOVE_LIST && sMonSummaryScreen->currPageIndex == PSS_PAGE_BATTLE_MOVES
+        && sMonSummaryScreen->mode == SUMMARY_MODE_NORMAL && Ascension_UsesTalentTree(&sMonSummaryScreen->currentMon);
+}
+
+static u32 AscVisibleRows(void)
+{
+    return sAscSelecting ? 5 : 4;
+}
+
+static void AscBuildRows(void)
+{
+    sAscRowCount = Ascension_SummaryMoveRows(&sMonSummaryScreen->currentMon, sAscRows);
+    sAscScroll = 0;
+}
+
+static void AscPrintSlot(u32 slot)
+{
+    u8 nameWin = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_NAMES);
+    u8 enWin = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
+    u32 row = sAscScroll + slot, y = slot * 16 + 1;
+    FillWindowPixelRect(nameWin, PIXEL_FILL(0), 0, slot * 16, 72, 16);
+    FillWindowPixelRect(enWin, PIXEL_FILL(0), 0, slot * 16, 48, 16);
+    if (slot >= AscVisibleRows())
+    {
+        // hidden: the fifth row shows only while picking
+    }
+    else if (row < sAscRowCount && sAscRows[row] >= ASC_SUMMARY_ROLE_ROW)
+    {
+        PrintTextOnWindow(nameWin, gAscRoleNames[sAscRows[row] & 0xFF], 0, y, 0, 6);   // a role's header
+    }
+    else if (row < sAscRowCount)
+    {
+        u32 move = sAscRows[row], cost = BattleLab_CampaignMoveCost(move, GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_MAX_HP));
+        u8 *end = StringCopy(gStringVar4, COMPOUND_STRING("EN "));
+        PrintTextOnWindowToFit(nameWin, GetMoveName(move), 0, y, 0, 1);
+        if (cost == 0)
+            StringCopy(end, COMPOUND_STRING("free"));
+        else
+            ConvertIntToDecimalStringN(end, cost, STR_CONV_MODE_LEFT_ALIGN, 3);
+        PrintTextOnWindow(enWin, gStringVar4, GetStringRightAlignXOffset(FONT_NORMAL, gStringVar4, 44), y, 0, 9);
+    }
+    CopyWindowToVram(nameWin, COPYWIN_GFX);
+    CopyWindowToVram(enWin, COPYWIN_GFX);
+}
+
+static void AscSetTypeIcons(void)
+{
+    u32 slot;
+    for (slot = 0; slot < 5; slot++)
+    {
+        u32 row = sAscScroll + slot;
+        if (slot < AscVisibleRows() && row < sAscRowCount && sAscRows[row] < ASC_SUMMARY_ROLE_ROW)
+        {
+            enum Type type = GetMoveType(sAscRows[row]);
+            type = SummaryScreen_GetDynamicMoveType(&sMonSummaryScreen->currentMon, sAscRows[row], type);
+            SetTypeSpritePosAndPal(type, 85, 32 + (slot * 16), slot + SPRITE_ARR_ID_TYPE);
+        }
+        else
+        {
+            SetSpriteInvisibility(slot + SPRITE_ARR_ID_TYPE, TRUE);
+        }
+    }
+}
+
+static void AscRedrawList(void)
+{
+    u32 slot;
+    for (slot = 0; slot < 5; slot++)
+        AscPrintSlot(slot);
+    AscSetTypeIcons();
+}
+
+static void AscRemoveArrows(void)
+{
+    if (sAscHasArrows)
+        RemoveScrollIndicatorArrowPair(sAscArrowTask);
+    sAscHasArrows = FALSE;
+}
+
+static void AscAddArrows(void)
+{
+    u32 max = sAscRowCount > 5 ? sAscRowCount - 5 : 0;
+    AscRemoveArrows();
+    sAscArrowTask = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 114, 31, 95, max, ASC_ARROW_TAG, ASC_ARROW_TAG, &sAscScroll);
+    sAscHasArrows = TRUE;
+}
+
+// Moves the selection to the next move row that way, scrolling to keep it (and its role's header,
+// where it fits) in view. FALSE if there is none.
+static bool32 AscStep(s32 dir)
+{
+    s32 row = sAscSel, top;
+    do
+        row += dir;
+    while (row >= 0 && row < sAscRowCount && sAscRows[row] >= ASC_SUMMARY_ROLE_ROW);
+    if (row < 0 || row >= sAscRowCount)
+        return FALSE;
+    sAscSel = row;
+    top = (row > 0 && sAscRows[row - 1] >= ASC_SUMMARY_ROLE_ROW) ? row - 1 : row;
+    if (top < sAscScroll)
+        sAscScroll = top;
+    if (row >= sAscScroll + (s32)AscVisibleRows())
+        sAscScroll = row - AscVisibleRows() + 1;
+    sMonSummaryScreen->firstMoveIndex = sAscSel - sAscScroll;
+    return TRUE;
+}
+
 static void PrintMoveNameAndPP(u8 moveIndex)
 {
     u8 pp;
@@ -4063,6 +4235,13 @@ static void PrintMoveNameAndPP(u8 moveIndex)
     u8 ppValueWindowId = AddWindowFromTemplateList(sPageMovesTemplate, PSS_DATA_WINDOW_MOVE_PP);
     enum Move move = summary->moves[moveIndex];
 
+    if (AscMoveList())   // Pokémon Ascension F028b
+    {
+        if (moveIndex == 0 && !sAscSelecting)
+            AscBuildRows();
+        AscPrintSlot(moveIndex);
+        return;
+    }
     if (move != 0 && ASCENSION_COMBAT)
     {
         // Pokémon Ascension F019: energy replaces PP; show what the move costs (max energy = max HP).
@@ -4434,6 +4613,14 @@ static void SetMoveTypeIcons(void)
     struct PokeSummary *summary = &sMonSummaryScreen->summary;
     struct Pokemon *mon = &sMonSummaryScreen->currentMon;
     enum Type type;
+
+    if (AscMoveList())   // Pokémon Ascension F028b
+    {
+        if (!sAscSelecting)
+            AscBuildRows();
+        AscSetTypeIcons();
+        return;
+    }
 
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
