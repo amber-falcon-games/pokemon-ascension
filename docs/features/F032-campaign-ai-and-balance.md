@@ -72,7 +72,10 @@ Revert the branch. Classic battles never reach the energy scoring.
   - `BattleLab_AiEnergyPenalty` (pure): an Exhaustion mark-down of 8 unless the move knocks out, and a low-energy cost of cost×16/max below half energy.
   - `BattleLab_AiAdjustEnergyScores`: applies the penalty and the stat-drop repeat mark-down (6, when every stat the move lowers is already at −2). It is called in `ChooseMoveOrAction_Singles` after upstream scoring.
   - Scores are only lowered, never below 1.
-- **Tests:** `make check TESTS="AI energy"` gives 2/2 pass.
+- **Tests:**
+  - `make check TESTS="AI energy"`: 2/2 pass.
+  - `make check TESTS="AI"`: 435 passed, 5 known-failing (upstream).
+  - Full suite at 965e0d60a3: 5,530 passed, 19 known-failing (upstream), exit 0.
 - **Headless LAB-017** (smart AI, same inputs), the opponent's first moves:
   - main: Taunt, Scary Face, Scary Face, Taunt, Scary Face, Taunt, Assurance…
   - F032a: Taunt, Scary Face, Assurance, Taunt, Assurance, Taunt, Assurance…
