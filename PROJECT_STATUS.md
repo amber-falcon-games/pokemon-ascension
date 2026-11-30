@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 19:58 UTC (Claude session: F034a gym regression on feature/F034a-gym-regression: every gym checkpoint's auto battle completes; it found and fixed a sprite-tile leak in long energy battles; full suite 5,545 passed, 19 known-failing, exit 0; release build OK).
+Last updated: 2026-11-30 20:15 UTC (Claude session: F034a merged (PR #44); this follow-up compares the regen popup's tag as u16 (Codex finding on #44). Gyms 5 and 6 re-run clean, Gym 6 217 turns with no crash).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F034 (regression, economy, polish). F034a built (PR open); F034b waits on D050 (vitamins, EV berries, PP Up / PP Max); F034c from the owner's 0.7.0 playtests.
+Current feature: F034 (regression, economy, polish). F034a merged; F034b waits on D050 (vitamins, EV berries, PP Up / PP Max); F034c from the owner's 0.7.0 playtests.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F032, F033a/b/c readout, F036 (merged on the owner's "keep merging"; owner playtests still apply). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); the owner builds later releases locally.
-Next eligible step: merge F034a; the owner releases 0.6.0 (dbffaa42b9, a028) and 0.7.0 (227599b824, a021) with `release.sh --commit` and playtests; D050 answers for F034b; gate tuning from pacing readouts.
+Next eligible step: the owner releases 0.6.0 (dbffaa42b9, a028), then 0.7.0 from main after this fix (it carries the sprite-leak fix; dashboard a021 has the commit), and playtests; D050 answers for F034b; gate tuning from pacing readouts.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at 9f3d3c9dbe (F036 with main merged, i.e. main 8afbfe3344): 5,543 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: D050 (F034b economy items, proposals in the F034 spec). Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
-Owner actions: build and publish 0.7.0 from main (`./scripts/release.sh 0.7.0`: the script would otherwise suggest 0.3.0, since the last tag is v0.2.0); playtest 0.7.0 (a022 F028b, a024 F032, a027 F033 + F036 + pacing readouts).
+Owner actions: release 0.6.0 (`./scripts/release.sh 0.6.0 --commit dbffaa42b9`), then 0.7.0 (`./scripts/release.sh 0.7.0 --commit <a021>`); playtest 0.7.0 (a022, a024, a027); answer D050 (a029).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.

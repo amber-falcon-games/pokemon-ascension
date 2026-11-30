@@ -2244,7 +2244,7 @@ static void SpriteCB_LabRegenPopup(struct Sprite *sprite)
         sprite->invisible = (sprite->data[0] & 2) != 0; // flickers out
     if (sprite->data[0] > 46)
     {
-        u32 tag = sprite->data[1];
+        u16 tag = sprite->data[1];
         DestroySprite(sprite);
         FreeSpriteTilesByTag(tag);
     }
@@ -2267,7 +2267,7 @@ static void LabShowRegenPopup(u32 battler, u32 amount)
     // range under the tag. A popup cleared some other way used to leave its tiles allocated, so a
     // long battle ran out of sprite tiles.
     spriteId = sLabPopupSprite[battler];
-    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse && gSprites[spriteId].data[1] == LAB_POPUP_TAG + battler)
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse && (u16)gSprites[spriteId].data[1] == LAB_POPUP_TAG + battler)   // data[] is s16: 0xA5C0 reads negative
         DestroySprite(&gSprites[spriteId]);
     sLabPopupSprite[battler] = 0xFF;
     while (GetSpriteTileStartByTag(LAB_POPUP_TAG + battler) != 0xFFFF)
