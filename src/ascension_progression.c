@@ -7,6 +7,9 @@
 #include "event_data.h"
 #include "pokemon_storage_system.h"
 #include "ascension_moves.h"
+#include "party_menu.h"
+#include "string_util.h"
+#include "constants/items.h"
 
 const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
 {
@@ -254,4 +257,75 @@ u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
     for (role = 0; role < ASC_ROLE_COUNT; role++)
         out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
     return out;
+}
+
+// ---- F034b (D050): economy items.
+struct AscEconomyItem { u16 item; s8 amount; u8 role; };
+static const struct AscEconomyItem sAscEconomyItems[] =
+{
+    {ITEM_PROTEIN, ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},  {ITEM_CALCIUM, ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},
+    {ITEM_HP_UP, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},    {ITEM_IRON, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},
+    {ITEM_ZINC, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},     {ITEM_CARBOS, ASC_ITEM_AFFINITY, ASC_ROLE_TACTICS},
+    {ITEM_MUSCLE_FEATHER, 1, ASC_ROLE_ASSAULT},           {ITEM_GENIUS_FEATHER, 1, ASC_ROLE_ASSAULT},
+    {ITEM_HEALTH_FEATHER, 1, ASC_ROLE_DEFENCE},           {ITEM_RESIST_FEATHER, 1, ASC_ROLE_DEFENCE},
+    {ITEM_CLEVER_FEATHER, 1, ASC_ROLE_DEFENCE},           {ITEM_SWIFT_FEATHER, 1, ASC_ROLE_TACTICS},
+    {ITEM_KELPSY_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT}, {ITEM_HONDEW_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},
+    {ITEM_POMEG_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},  {ITEM_QUALOT_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},
+    {ITEM_GREPA_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},  {ITEM_TAMATO_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_TACTICS},
+};
+
+u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item)
+{
+    u32 i, packed, before, after, ups;
+    u8 *s;
+    if (item == ITEM_PP_UP || item == ITEM_PP_MAX)
+    {
+        if (!ASCENSION_COMBAT)
+            return ASC_ITEM_NOT_OURS;
+        ups = GetMonData(mon, MON_DATA_ASC_ENERGY_UPS);
+        if (ups >= ASC_ENERGY_UPS_MAX)
+            return ASC_ITEM_NO_EFFECT;
+        ups = (item == ITEM_PP_MAX) ? ASC_ENERGY_UPS_MAX : ups + 1;
+        SetMonData(mon, MON_DATA_ASC_ENERGY_UPS, &ups);
+        s = GetMonNickname(mon, gStringVar4);
+        s = StringAppend(s, COMPOUND_STRING("'s energy rose!\nMax energy +"));
+        s = ConvertIntToDecimalStringN(s, ups * ASC_ENERGY_UP_PERCENT, STR_CONV_MODE_LEFT_ALIGN, 2);
+        StringAppend(s, COMPOUND_STRING("%."));
+        return ASC_ITEM_USED;
+    }
+    if (!ASCENSION_MOVE_LIST)
+        return ASC_ITEM_NOT_OURS;
+    for (i = 0; i < ARRAY_COUNT(sAscEconomyItems); i++)
+    {
+        const struct AscEconomyItem *e = &sAscEconomyItems[i];
+        if (e->item != item)
+            continue;
+        packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);
+        before = Ascension_AffinityOf(packed, e->role);
+        if (e->amount > 0)
+        {
+            packed = Ascension_AffinityAdd(packed, e->role, e->amount);
+        }
+        else
+        {
+            u32 drop = min(before, (u32)(-e->amount));
+            packed &= ~(0xFFu << (8 * e->role));
+            packed |= (before - drop) << (8 * e->role);
+        }
+        after = Ascension_AffinityOf(packed, e->role);
+        if (after == before)
+            return ASC_ITEM_NO_EFFECT;
+        SetMonData(mon, MON_DATA_ASC_AFFINITY, &packed);
+        CalculateMonStats(mon);
+        s = GetMonNickname(mon, gStringVar4);
+        s = StringAppend(s, COMPOUND_STRING("'s "));
+        s = StringAppend(s, gAscRoleNames[e->role]);
+        s = StringAppend(s, after > before ? COMPOUND_STRING(" rose!\n") : COMPOUND_STRING(" fell!\n"));
+        s = StringAppend(s, gAscRoleNames[e->role]);
+        s = StringAppend(s, COMPOUND_STRING(" affinity is now "));
+        s = ConvertIntToDecimalStringN(s, after, STR_CONV_MODE_LEFT_ALIGN, 3);
+        StringAppend(s, COMPOUND_STRING("."));
+        return ASC_ITEM_USED;
+    }
+    return ASC_ITEM_NOT_OURS;
 }

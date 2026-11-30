@@ -74,6 +74,7 @@ enum MonData {
     MON_DATA_POKEBALL,
     MON_DATA_TALENT_CHOICES,   // Pokémon Ascension (F015): 2 bits per talent-tree branch (8 branches)
     MON_DATA_ASC_FATIGUE,      // Pokémon Ascension (F019): energy spent, % of max (0 = full), kept between battles
+    MON_DATA_ASC_ENERGY_UPS,   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
     MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, in the EV bytes
     MON_DATA_HP_IV,
@@ -158,7 +159,8 @@ struct PokemonSubstruct1
     enum Move move3:11; // 2047 moves.
     u16 talentChoicesD:5;   // Pokémon Ascension (F015): bits 11-15
     enum Move move4:11; // 2047 moves.
-    u16 unused_06:3;
+    u16 ascEnergyUps:2;   // Pokémon Ascension (F034b): PP Ups used, each +5% max energy (was unused)
+    u16 unused_06:1;
     u16 hyperTrainedHP:1;
     u16 hyperTrainedAttack:1;
     u8 pp1:7; // 127 PP.

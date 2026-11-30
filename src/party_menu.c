@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
 #include "battle.h"
@@ -4919,6 +4920,36 @@ void ItemUseCB_BattleChooseMove(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_HandleWhichMoveInput;
 }
 
+// Pokémon Ascension F034b (D050): vitamins, feathers and EV berries change role affinity, and PP Up
+// and PP Max raise maximum energy (Ascension_UseEconomyItem). TRUE if it handled the item.
+static bool32 TryAscensionEconomyItem(u8 taskId, TaskFunc task)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    enum Item item = gSpecialVar_ItemId;
+    u32 result = Ascension_UseEconomyItem(mon, item);
+    if (result == ASC_ITEM_NOT_OURS)
+        return FALSE;
+    if (result == ASC_ITEM_NO_EFFECT)
+    {
+        gPartyMenuUseExitCallback = FALSE;
+        PlaySE(SE_SELECT);
+        DisplayPartyMenuMessage(gText_WontHaveEffect, TRUE);
+    }
+    else
+    {
+        gPartyMenuUseExitCallback = TRUE;
+        PlaySE(SE_USE_ITEM);
+        RemoveBagItem(item, 1);
+        DisplayPartyMenuMessage(gStringVar4, TRUE);
+    }
+    ScheduleBgCopyTilemapToVram(2);
+    if (gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD)
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+    else
+        gTasks[taskId].func = task;
+    return TRUE;
+}
+
 void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
 {
     u16 hp = 0;
@@ -4929,6 +4960,9 @@ void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
     enum Item item = gSpecialVar_ItemId;
     bool8 canHeal, cannotUse;
     u32 oldStatus = GetMonData(mon, MON_DATA_STATUS);
+
+    if (TryAscensionEconomyItem(taskId, task))
+        return;
 
     if (NotUsingHPEVItemOnShedinja(mon, item) == FALSE)
     {
@@ -5335,6 +5369,8 @@ void ItemUseCB_ResetEVs(u8 taskId, TaskFunc task)
 
 void ItemUseCB_ReduceEV(u8 taskId, TaskFunc task)
 {
+    if (TryAscensionEconomyItem(taskId, task))   // Pokémon Ascension F034b
+        return;
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
     enum Item item = gSpecialVar_ItemId;
     enum ItemEffectType effectType = GetItemEffectType(item);
@@ -5604,6 +5640,8 @@ static void TryUseItemOnMove(u8 taskId)
 
 void ItemUseCB_PPUp(u8 taskId, TaskFunc task)
 {
+    if (TryAscensionEconomyItem(taskId, task))   // Pokémon Ascension F034b: energy, no move to pick
+        return;
     PlaySE(SE_SELECT);
     DisplayPartyMenuStdMessage(PARTY_MSG_BOOST_PP_WHICH_MOVE);
     ShowMoveSelectWindow(gPartyMenu.slotId);
