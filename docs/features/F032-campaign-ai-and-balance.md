@@ -88,7 +88,8 @@ Revert the branch. Classic battles never reach the energy scoring.
   - They never drop below the route's level, so a fresh team meets vanilla levels.
   - Applied in `ChooseWildMonLevel`, which covers grass, water, fishing and Feebas.
 - **F032b, gym leader roles** (`Ascension_TrainerRole`, `Ascension_RoleAffinity`):
-  - Roxanne and Tate & Liza are Defence. Brawly and Flannery are Assault. Wattson, Winona and Juan are Tactics. Norman is balanced. Rematch versions match their leader.
+  - Roxanne is Defence. Brawly and Flannery are Assault. Wattson, Winona and Juan are Tactics. Norman is balanced. Rematch versions match their leader.
+  - Tate & Liza are a yin and yang (D047): their Pokémon lean Assault and Defence in turn (`Ascension_YinYangRole`), so each pair sent out has one of each.
   - A leader's Pokémon get the same role growth an opponent of that level would, split 60% to the role and 20% to each other role (a third each when balanced).
 - **F032d, VS Seeker:**
   - `I_VS_SEEKER_CHARGING` is set to the freed flag 0x21 (`FLAG_ASCENSION_VS_SEEKER`).

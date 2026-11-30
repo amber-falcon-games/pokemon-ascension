@@ -233,3 +233,6 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
      | Winona | Tactics |
      | Tate & Liza | Defence |
      | Juan | Tactics |
+- D047 (2026-11-30): **Tate & Liza are a yin and yang** (owner: "more of a Ying Yang - so average is balanced but they use a blend of some assault and some defence"). This replaces D046-4's Defence for the twins.
+  - Their Pokémon lean Assault and Defence in turn: slots 0 and 3 lean Assault (Solrock, Tate's sun, among them), and slots 1 and 2 lean Defence (Lunatone, Liza's moon).
+  - So each pair sent out in the double battle has one of each, and the team is half and half, with a little Tactics.

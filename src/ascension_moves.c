@@ -670,6 +670,7 @@ static void SeasonMonWith(struct Pokemon *mon, u32 affinity, bool32 fullMastery)
 // F032b (D046-4): each gym leader (and their rematches) has a role identity. ASC_ROLE_COUNT is
 // balanced; other trainers (ASC_ROLE_COUNT + 1) grow by their species' base stats.
 #define ASC_NO_TRAINER_ROLE (ASC_ROLE_COUNT + 1)
+#define ASC_TRAINER_ROLE_YIN_YANG (ASC_ROLE_COUNT + 2)   // D047: Tate & Liza
 static const u8 sGymLeaderRoles[8] =
 {
     ASC_ROLE_DEFENCE,   // Roxanne
@@ -678,7 +679,7 @@ static const u8 sGymLeaderRoles[8] =
     ASC_ROLE_ASSAULT,   // Flannery
     ASC_ROLE_COUNT,     // Norman: balanced
     ASC_ROLE_TACTICS,   // Winona
-    ASC_ROLE_DEFENCE,   // Tate & Liza
+    ASC_TRAINER_ROLE_YIN_YANG,   // Tate & Liza (D047): a blend, Assault and Defence in turn
     ASC_ROLE_TACTICS,   // Juan
 };
 
@@ -693,6 +694,14 @@ static void ShiftTrainerMonLevel(struct Pokemon *mon, s32 shift)
     exp = gExperienceTables[gSpeciesInfo[species].growthRate][level];
     SetMonData(mon, MON_DATA_EXP, &exp);
     CalculateMonStats(mon);
+}
+
+// D047: Tate & Liza are a yin and yang. Their Pokémon lean Assault and Defence in turn, so each pair
+// sent out together has one of each (slots 0 and 3 Assault, Tate's Solrock among them; 1 and 2
+// Defence, Liza's Lunatone among them) and the team as a whole is a blend of the two.
+u32 Ascension_YinYangRole(u32 slot)
+{
+    return ((slot ^ (slot >> 1)) & 1) ? ASC_ROLE_DEFENCE : ASC_ROLE_ASSAULT;
 }
 
 u32 Ascension_TrainerRole(u32 trainerId)
@@ -724,7 +733,8 @@ static void GiveOpponentsAffinity(void)
                 ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty()));   // F032e
             {
                 u32 level = GetMonData(mon, MON_DATA_LEVEL);
-                u32 affinity = role == ASC_NO_TRAINER_ROLE ? Ascension_OpponentAffinity(species, level) : Ascension_RoleAffinity(level, role);
+                u32 monRole = role == ASC_TRAINER_ROLE_YIN_YANG ? Ascension_YinYangRole(i) : role;
+                u32 affinity = monRole == ASC_NO_TRAINER_ROLE ? Ascension_OpponentAffinity(species, level) : Ascension_RoleAffinity(level, monRole);
                 if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                     affinity = Ascension_DifficultyAffinity(affinity, Ascension_GetDifficulty());
                 SeasonMonWith(mon, affinity, TRUE);

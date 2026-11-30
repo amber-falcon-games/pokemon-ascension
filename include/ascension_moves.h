@@ -78,7 +78,9 @@ s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
 u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);
 void Ascension_SeasonCheckpointParty(void);   // special: dev checkpoints (D042)
 void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery);
-u32 Ascension_TrainerRole(u32 trainerId);   // F032b: a gym leader's role (ASC_ROLE_COUNT balanced); else ASC_ROLE_COUNT + 1   // role growth as if played to its level
+u32 Ascension_TrainerRole(u32 trainerId);
+u32 Ascension_YinYangRole(u32 slot);   // D047: Tate & Liza's Pokémon, Assault and Defence in turn
+#define ASC_TRAINER_ROLE_YIN_YANG_ID (ASC_ROLE_COUNT + 2)   // F032b: a gym leader's role (ASC_ROLE_COUNT balanced); else ASC_ROLE_COUNT + 1   // role growth as if played to its level
 // Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
 void Ascension_ProgressionBattleStart(void);
 void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);

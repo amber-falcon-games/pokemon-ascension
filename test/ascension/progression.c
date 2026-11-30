@@ -243,6 +243,7 @@ TEST("Progression (F032b): gym leaders have role identities, others none")
     EXPECT_EQ(Ascension_TrainerRole(TRAINER_WATTSON_1), ASC_ROLE_TACTICS);
     EXPECT_EQ(Ascension_TrainerRole(TRAINER_NORMAN_1), ASC_ROLE_COUNT);   // balanced
     EXPECT_EQ(Ascension_TrainerRole(TRAINER_JUAN_5), ASC_ROLE_TACTICS);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_TATE_AND_LIZA_1), ASC_TRAINER_ROLE_YIN_YANG_ID);
     EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_1 - 1), ASC_ROLE_COUNT + 1);
     EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_DEFENCE), 108);   // 180 total: 60% / 20% / 20%
     EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_ASSAULT), 36);
@@ -268,4 +269,24 @@ TEST("Progression (F032e): difficulty is stored with Normal as the default, and 
     EXPECT_EQ(Ascension_DifficultyAffinity(packed, DIFFICULTY_NORMAL), packed);
     EXPECT_LT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_EASY), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
     EXPECT_GT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_HARD), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
+}
+
+// D047: Tate & Liza's Pokémon lean Assault and Defence in turn: each pair sent out together has
+// one of each, and the team is half and half.
+TEST("Progression (F032b): Tate & Liza are a yin and yang of Assault and Defence")
+{
+    u32 slot, assault = 0, defence = 0;
+    for (slot = 0; slot < 4; slot++)
+    {
+        if (Ascension_YinYangRole(slot) == ASC_ROLE_ASSAULT)
+            assault++;
+        else if (Ascension_YinYangRole(slot) == ASC_ROLE_DEFENCE)
+            defence++;
+    }
+    EXPECT_EQ(assault, 2);
+    EXPECT_EQ(defence, 2);
+    EXPECT_NE(Ascension_YinYangRole(0), Ascension_YinYangRole(1));   // the first pair out
+    EXPECT_NE(Ascension_YinYangRole(2), Ascension_YinYangRole(3));   // and the second
+    EXPECT_EQ(Ascension_YinYangRole(3), ASC_ROLE_ASSAULT);          // Solrock, Tate's sun
+    EXPECT_EQ(Ascension_YinYangRole(2), ASC_ROLE_DEFENCE);          // Lunatone, Liza's moon
 }
