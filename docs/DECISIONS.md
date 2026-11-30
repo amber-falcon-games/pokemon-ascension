@@ -211,3 +211,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **Summary moves page:** shows the full battle move list, selectable to view, with no reordering. It is grouped by the **3 roles** "for now". The battle-menu groups are different from roles: "A tactical move could theoretically still be an ATTACK. Similarly, an Assault move could appear under both ATTACK and COUNTER."
   3. **Order:** both come before F032, as part of 0.7.0. The owner builds the 0.6.0 release from main now.
   4. **Dashboard:** keep it current at every step (owner: "it keeps becoming outdated").
+- D045 (2026-11-30): **No move relearner in the summary for talent-tree Pokémon** (owner: "Just noticed a relearn feature in the pokemon summary moves page. This isn't needed anymore"). Their moves come from the talent tree, so the summary's START RELEARN prompt and button are off for them. Classic mode is unchanged. Done in F028b (PR #36).

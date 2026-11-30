@@ -13,6 +13,7 @@
   - All battle moves (up to 8), grouped by role.
   - Pick one to read its details.
   - No reordering (the list comes from the talent tree).
+  - No move relearner prompt, for the same reason (D045).
 
 **Dev:** the strict nightly release build compiles again.
 

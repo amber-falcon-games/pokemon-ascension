@@ -1,7 +1,7 @@
 # F028b — TALENTS move lines, and the summary MOVES page by role
 Status: BUILT, awaiting the owner's 0.7.0 playtest
 Dependencies: F028 (TALENTS), F027 (role trees), F015 (battle move list)
-Owner decision IDs: D044 (redesign from the owner's mockup B), D042-3
+Owner decision IDs: D044 (redesign from the owner's mockup B), D045 (no relearner), D042-3
 Branch / commit: `feature/F028b-talents-redesign` (from `main` dbffaa42b9)
 
 ## Objective and scope
@@ -37,6 +37,7 @@ With the move library on, the summary's battle moves page shows **all** battle m
 - The D-pad selects a move to view its details: type, category, power, accuracy, energy cost and description.
 - There is no reordering, since in Ascension mode the battle list comes from the talent tree.
 - Classic mode keeps the original page.
+- The START RELEARN prompt is off for talent-tree Pokémon (D045).
 
 ## Explicit exclusions
 - Level markers above the columns (the mockup's Lv 15 / 30 / 45). Columns are steps along a line, not levels; the level is in the details box.
