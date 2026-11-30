@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 10:45 UTC (Claude session: F028b merged to main via PR #36 (9db0155bf7) at the owner's request; PR CI green; full suite 5,527 passed, 19 known-failing, exit 0).
+Last updated: 2026-11-30 14:00 UTC (Claude session: F036 built (Leppa energy, per-holder effect timing D048); full suite at e3cb8d0908: 5,531 passed, 19 known-failing, exit 0; F032 PR #38 awaits the owner's playtest).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: none in progress. F028b (0.7.0, D044, D045) is on main, awaiting the owner's playtest (dashboard a022); tweaks go in a follow-up PR.
+Current feature: F036 (energy items and effect timing) on feature/F036-battle-timing, PR open; F032 (PR #38) awaits the owner's playtest; F033 next (D049).
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
-Next eligible step: write the F032 spec (campaign trainer/gym AI and wild balance), then build it; fold in F028b playtest tweaks as they come.
+Next eligible step: F033a in-story tips (stacked on F032 for the OPTION row), then F033b bosses and F033c pacing.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at the F028b code commit: 5,527 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0 (the nightly's strict setting; fixed on this branch).
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking.
-Owner actions: publish the 0.6.0 release from main (a021); playtest F028b on main (a022).
+Owner actions: publish the release from main @ f3f54c56ef (a021); playtest F028b on main (a022); playtest F032 (a024).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
