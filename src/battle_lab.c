@@ -858,7 +858,10 @@ static EWRAM_DATA u32 sLabNextAct[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabPartyIndex[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabChosenSwitch = 0;   // F024: battlers that switched by choice this round (half-step join)
 // F025 (D033): each battler's elemental conditions (one per row of sAscElementRules).
-struct LabElementState { u32 until; u8 partyIndex; bool8 active; };
+// actionsLeft: the element lasts for the Pokémon's own next `beats` actions (0.6.0 playtest: clock
+// beats passed before slow, low-level Pokémon acted again, so Wet dried at once).
+// dry: 1 = its last action is under way, 2 = that action is over and the element goes at the next boundary.
+struct LabElementState { u8 actionsLeft; u8 partyIndex; bool8 active; u8 dry; };
 static EWRAM_DATA struct LabElementState sLabElement[MAX_BATTLERS_COUNT][ASC_ELEMENT_COUNT] = {0};
 IWRAM_DATA u8 gAscElementMask = 0;   // IWRAM: read on the AI's hot path (type effectiveness)
 
@@ -912,6 +915,7 @@ static void LabEnsureEnergyBars(void);
 static void LabTrapsOnPlanRound(void);
 static bool32 LabCounterPending(u32 battler);
 static void LabElementsOnPlanRound(void);
+static void LabElementsTickAction(u32 battler);
 
 static void LabPlanRound(void)
 {
@@ -1255,7 +1259,9 @@ static void SpriteCB_LabEnBar(struct Sprite *sprite)
         sprite->x2 = gSprites[healthbox].x2;
         sprite->y2 = gSprites[healthbox].y2;
     }
-    sprite->invisible = gSprites[healthbox].invisible || gBattleMons[battler].hp == 0;
+    // It follows its healthbox: it stays while a fainted Pokémon's box slides away (0.6.0 playtest:
+    // it vanished at 0 HP, before the box).
+    sprite->invisible = gSprites[healthbox].invisible;
     // Battle animations raise the healthboxes above their effect layer (UpdateOamPriorityInAllHealthboxes);
     // the bar follows, or a stat animation's background covers it (0.5.0 playtest).
     sprite->oam.priority = gSprites[healthbox].oam.priority;
@@ -2166,6 +2172,12 @@ static void LabShowRegenPopup(u32 battler, u32 amount)
     sLabPopupSprite[battler] = spriteId;
 }
 
+// The health each battler had when last checked, so the cap's "sapped by the blow" message only
+// follows a real loss of health (0.6.0 playtest: a Pokémon sent in hurt, or one you switched to,
+// was "sapped" without being hit).
+static EWRAM_DATA u16 sLabSeenHp[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabSeenParty[MAX_BATTLERS_COUNT] = {0};
+
 static void LabRegenEnergy(void)
 {
     u32 battler, elapsed = sLabNow - sLabRegenAt;
@@ -2175,10 +2187,15 @@ static void LabRegenEnergy(void)
         for (battler = 0; battler < gBattlersCount; battler++)
         {
             u16 *energy = LabEnergyPtr(battler);
+            bool32 hurtSinceSeen = sLabSeenParty[battler] == gBattlerPartyIndexes[battler] + 1
+                                && gBattleMons[battler].hp < sLabSeenHp[battler];
+            sLabSeenParty[battler] = gBattlerPartyIndexes[battler] + 1;
+            sLabSeenHp[battler] = gBattleMons[battler].hp;
             if (gBattleMons[battler].hp > 0 && *energy > LabEnergyCap(battler))
             {
                 DebugPrintf("LAB energy: %S capped by health (%d -> %d)", GetSpeciesName(gBattleMons[battler].species), *energy, LabEnergyCap(battler));
-                sLabSapped |= 1u << battler;
+                if (hurtSinceSeen)
+                    sLabSapped |= 1u << battler;
                 *energy = LabEnergyCap(battler);
                 LabSyncEnergy(battler);
             }
@@ -2211,6 +2228,45 @@ static void LabRegenEnergy(void)
 static EWRAM_DATA u8 sLabMessage[200] = {0};
 static EWRAM_DATA u8 sLabWasExhausted = 0;   // battler mask, for the exhausted / second-wind messages
 
+// Messages about a Pokémon's state ("is soaked") are dropped if it has fainted or left the field
+// by the time they show (0.6.0 playtest: a fainted Zigzagoon's "is soaked" showed for the next one).
+#define LAB_MAX_STAYING_MSGS 4
+struct LabStayingMsg { u8 battler; u8 party; u16 start; u16 end; };
+static EWRAM_DATA struct LabStayingMsg sLabStayingMsgs[LAB_MAX_STAYING_MSGS] = {0};
+static EWRAM_DATA u8 sLabStayingCount = 0;
+static void LabQueueMessage(u32 battler, const u8 *what);
+
+static void LabQueueMessageIfStays(u32 battler, const u8 *what)
+{
+    u32 start = StringLength(sLabMessage);
+    LabQueueMessage(battler, what);
+    if (StringLength(sLabMessage) == start || sLabStayingCount >= LAB_MAX_STAYING_MSGS)
+        return;
+    sLabStayingMsgs[sLabStayingCount].battler = battler;
+    sLabStayingMsgs[sLabStayingCount].party = gBattlerPartyIndexes[battler];
+    sLabStayingMsgs[sLabStayingCount].start = start;
+    sLabStayingMsgs[sLabStayingCount].end = StringLength(sLabMessage);
+    sLabStayingCount++;
+}
+
+static void LabDropStaleMessages(void)
+{
+    s32 i;
+    for (i = (s32)sLabStayingCount - 1; i >= 0; i--)   // last first, so earlier offsets stay valid
+    {
+        const struct LabStayingMsg *m = &sLabStayingMsgs[i];
+        u32 start = m->start, end = m->end;
+        if (gBattleMons[m->battler].hp > 0 && gBattlerPartyIndexes[m->battler] == m->party)
+            continue;
+        if (start >= 2)
+            start -= 2;   // its "\p" separator
+        else if (sLabMessage[end] != EOS)
+            end += 2;     // the first message: drop the separator after it instead
+        memmove(&sLabMessage[start], &sLabMessage[end], StringLength(&sLabMessage[end]) + 1);
+    }
+    sLabStayingCount = 0;
+}
+
 static void LabQueueMessage(u32 battler, const u8 *what)
 {
     u8 nick[POKEMON_NAME_LENGTH + 1];
@@ -2219,7 +2275,7 @@ static void LabQueueMessage(u32 battler, const u8 *what)
     if (sLabMessage[0] != EOS)
         StringAppend(sLabMessage, COMPOUND_STRING("\p"));
     if (!IsOnPlayerSide(battler))
-        StringAppend(sLabMessage, COMPOUND_STRING("The opposing "));
+        StringAppend(sLabMessage, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? COMPOUND_STRING("The opposing ") : COMPOUND_STRING("The wild "));
     GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nick);
     StringGet_Nickname(nick);
     StringAppend(sLabMessage, nick);
@@ -2228,11 +2284,14 @@ static void LabQueueMessage(u32 battler, const u8 *what)
 
 bool32 BattleLab_TakePendingMessage(void)
 {
+    if (BattleLab_StaminaMode())
+        LabDropStaleMessages();
     return BattleLab_StaminaMode() && sLabMessage[0] != EOS;
 }
 
 const u8 *BattleLab_PendingMessageText(void)
 {
+    LabDropStaleMessages();
     // Copied out so the next round can queue new messages while this one prints.
     StringCopy(gStringVar4, sLabMessage);
     sLabMessage[0] = EOS;
@@ -2611,14 +2670,15 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
     bool32 had = LabHasElement(battler, element);
     if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
         return;
-    st->until = sLabNow + sAscElementRules[element].beats * LAB_TIMELINE_SCALE;
+    st->actionsLeft = sAscElementRules[element].beats;
+    st->dry = 0;
     st->partyIndex = gBattlerPartyIndexes[battler];
     st->active = TRUE;
     LabUpdateElementMask();
     if (!had)
     {
         if (!quiet)
-            LabQueueMessage(battler, sAscElementRules[element].onText);
+            LabQueueMessageIfStays(battler, sAscElementRules[element].onText);
         DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
         LabStartDripWait(battler);
         LabEnsureDrips();
@@ -2708,6 +2768,23 @@ static void LabHoldElementsForAction(u32 battler, u32 move)
     }
 }
 
+// The Pokémon takes an action: its elements have one action fewer left.
+// It still holds during that last action, and goes at the next action boundary after it.
+static void LabElementsTickAction(u32 battler)
+{
+    u32 b, e;
+    for (b = 0; b < gBattlersCount; b++)
+        for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+            if (sLabElement[b][e].dry == 1)
+                sLabElement[b][e].dry = 2;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        struct LabElementState *st = &sLabElement[battler][e];
+        if (LabHasElement(battler, e) && st->actionsLeft > 0 && --st->actionsLeft == 0)
+            st->dry = 1;
+    }
+}
+
 static void LabElementsOnPlanRound(void)
 {
     u32 b, e, weather = gBattleWeather;
@@ -2729,7 +2806,7 @@ static void LabElementsOnPlanRound(void)
                 LabClearElement(b, e);
             else if (r->applyWeather & weather)
                 LabSetElement(b, e, LabHasElement(b, e));   // rain keeps it soaked
-            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until && !(sLabElementHold[e] & (1u << b)))
+            else if (LabHasElement(b, e) && sLabElement[b][e].dry == 2 && !(sLabElementHold[e] & (1u << b)))
                 LabClearElement(b, e);
         }
     }
@@ -3025,6 +3102,7 @@ void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
             Ascension_CountMoveUse(gBattlerPartyIndexes[battler], GetBattlerChosenMove(battler));
     }
     LabHoldElementsForAction(battler, action == B_ACTION_USE_MOVE ? GetBattlerChosenMove(battler) : MOVE_NONE);
+    LabElementsTickAction(battler);
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
@@ -4633,6 +4711,7 @@ static void LabResetBattleState(void)
     sLabSpringText = 0;
     sLabCountering = 0;
     sLabShellTrapArm = 0;
+    memset(sLabSeenParty, 0, sizeof(sLabSeenParty));
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;
     sLabAiTicksTotal = 0;
@@ -4645,6 +4724,7 @@ static void LabResetBattleState(void)
     memset(sLabEnBarSprite, 0xFF, sizeof(sLabEnBarSprite));
     sLabTintedMask = 0;
     sLabMessage[0] = EOS;
+    sLabStayingCount = 0;
     sLabWasExhausted = 0;
     sLabSapped = 0;
     sLabBenchRegenAt = 0;
