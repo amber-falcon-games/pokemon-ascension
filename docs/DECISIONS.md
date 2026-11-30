@@ -215,7 +215,7 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
 - D046 (2026-11-30): **F032 campaign balance** (owner answers, dashboard a023).
   1. **Difficulty:** "Whatever the game currently is. If possible to allow the player to choose difficulty." Today's game is Normal. Easy and Hard are added as a player choice: a Difficulty row in the Options menu, changeable at any time, with Normal as the default.
      - The difficulty adjusts opponents' levels, role growth and AI (numbers in the F032 spec, to tune at playtest).
-     - Upstream's difficulty variable (`B_VAR_DIFFICULTY`) carries it, so per-trainer Hard variants can be added later.
+     - It is stored in its own variable, `VAR_ASCENSION_DIFFICULTY`, where 0 means Normal. That way older saves play as today's game; upstream's `B_VAR_DIFFICULTY` reads 0 as Easy.
   2. **Wild levels:** "like now but scale a little so they are relative to the player's progression. Not so extreme that the player can't do a new team, but not so weak that areas become annoying to go back through."
      - Wild Pokémon stay at their route's levels until the party outgrows them.
      - Then they rise by half the gap to the party's **median** level, up to +10.

@@ -15,6 +15,13 @@
   - No reordering (the list comes from the talent tree).
   - No move relearner prompt, for the same reason (D045).
 
+- **Campaign balance (F032):**
+  - Opponents use energy sensibly: no running themselves dry, and no repeated stat drops.
+  - Gym leaders have role identities.
+  - Wild Pokémon rise gently with your party.
+  - Norman gives you the VS Seeker for rematches.
+  - Pick EASY / NORMAL / HARD in OPTION.
+
 **Dev:** the strict nightly release build compiles again.
 
 ## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution

@@ -1,7 +1,7 @@
 # F032 — Campaign trainer and gym AI, wild balance, rematches
-Status: SPEC (increment F032a in progress; F032b–d wait on owner answers, D046)
+Status: BUILT (F032a–e), awaiting the owner's playtest
 Dependencies: F031 (0.6.0 on main), F028b (0.7.0 screens), F021 (AI Boost), F022–F024 (guard, trap, counter AI)
-Owner decision IDs: D046 (pending: difficulty, scaling, rematches)
+Owner decision IDs: D046 (difficulty choice, wild scaling, VS Seeker, gym roles)
 Branch / commit: `feature/F032-campaign-ai` (from `main` f3f54c56ef)
 
 ## Objective and scope
@@ -81,3 +81,26 @@ Revert the branch. Classic battles never reach the energy scoring.
   - F032a: Taunt, Scary Face, Assurance, Taunt, Assurance, Taunt, Assurance…
   - Scary Face is no longer repeated. Taunt recurs because it wears off: end-of-turn effects tick per action in energy battles, a known F017 finding to re-time.
 - **Doubles:** `ChooseMoveOrAction_Doubles` applies the same adjustment per opposing target (never against an ally).
+
+## Evidence: F032b–e (2026-11-30, D046)
+- **F032c, wild levels** (`Ascension_ScaledWildLevel`, `Ascension_PartyMedianLevel`, `ASCENSION_WILD_SCALING`):
+  - Once the party's median level (eggs left out) passes a route's level, wild Pokémon rise by half the gap, up to +10.
+  - They never drop below the route's level, so a fresh team meets vanilla levels.
+  - Applied in `ChooseWildMonLevel`, which covers grass, water, fishing and Feebas.
+- **F032b, gym leader roles** (`Ascension_TrainerRole`, `Ascension_RoleAffinity`):
+  - Roxanne and Tate & Liza are Defence. Brawly and Flannery are Assault. Wattson, Winona and Juan are Tactics. Norman is balanced. Rematch versions match their leader.
+  - A leader's Pokémon get the same role growth an opponent of that level would, split 60% to the role and 20% to each other role (a third each when balanced).
+- **F032d, VS Seeker:**
+  - `I_VS_SEEKER_CHARGING` is set to the freed flag 0x21 (`FLAG_ASCENSION_VS_SEEKER`).
+  - Norman gives the VS Seeker with TM Facade after the fifth badge, which is when upstream lets it work. Checkpoints from Gym 6 include it.
+  - Upstream rematch tiers scale with badges.
+  - **Trade-off (upstream):** with the VS Seeker on, Match Call rematches stop. That includes gym leader rematches by phone, since the VS Seeker skips gym leaders and the Elite Four.
+- **F032e, difficulty:**
+  - OPTION has a DIFFICULTY row: EASY / NORMAL / HARD. The rows are now 14 px so it fits.
+  - It is stored in `VAR_ASCENSION_DIFFICULTY` (0x404E, was unused) as 0 Normal, 1 Easy, 2 Hard.
+  - Trainers' Pokémon on Easy: 2 levels lower and 75% role growth. On Hard: 2 levels higher and 125% (proposal, to tune).
+  - A choice made in OPTION before NEW GAME is kept.
+- **Tests:**
+  - `TESTS="Progression"`: 18/18, including wild scaling, the party median, gym roles and the difficulty store.
+  - `TESTS="Progression (F032e)"`: Normal 20, Hard 22, Easy 18 in a trainer battle.
+- **Screenshots** (kept out of the repo): the OPTION menu with DIFFICULTY at NORMAL, then HARD, then EASY.
