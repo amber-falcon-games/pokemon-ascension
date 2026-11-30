@@ -916,6 +916,7 @@ void Ascension_BufferPacingReadout(struct ScriptContext *ctx)
             struct AscPacing p;
             u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
             Ascension_PacingOf(mon, &p);
+            (void)affinity;   // only the debug log reads it; release builds drop DebugPrintf
             DebugPrintf("PACING %S Lv%d A%d D%d T%d reached %d/%d next %d due %d held role %d main %d mastery %d",
                 GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)), GetMonData(mon, MON_DATA_LEVEL),
                 Ascension_AffinityOf(affinity, 0), Ascension_AffinityOf(affinity, 1), Ascension_AffinityOf(affinity, 2),
