@@ -39,3 +39,20 @@ TEST("Talent screen (F028): nodes go to their role column and tier, reached or l
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
+
+// 0.6.0 playtest: within a role's tier, nodes are listed in level order.
+TEST("Talent screen (F028): nodes in a cell are in level order")
+{
+    struct Pokemon mon;
+    struct TalentNodeView nodes[MAX_TALENT_NODES];
+    u8 count, rows, tierRow[TALENT_TIERS];
+    u32 i, j;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_TAILLOW, 13, 0, OTID_STRUCT_PRESET(0));
+    AscensionTalents_BuildModel(&mon, nodes, &count, &rows, tierRow);
+    for (i = 0; i < count; i++)
+        for (j = 0; j < count; j++)
+            if (nodes[i].role == nodes[j].role && nodes[i].tier == nodes[j].tier && nodes[i].row < nodes[j].row)
+                EXPECT_LE(nodes[i].level, nodes[j].level);
+    gAscensionMoveListTestOverride = FALSE;
+}

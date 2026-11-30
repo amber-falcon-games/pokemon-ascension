@@ -38,6 +38,8 @@ enum { WIN_HEAD, WIN_GRID, WIN_INFO, WIN_COUNT };
 #define TEXT_PAL   15
 #define MAX_GRID_ROWS (MAX_TALENT_NODES + TALENT_TIERS)
 #define GRID_LINE_H 10
+#define GRID_RULE_Y 11   // the line under the role names, with a pixel of space above it (0.6.0 playtest)
+#define GRID_TOP 14      // the first row below it
 #define GRID_VISIBLE_LINES 5   // 56 px: a header line + 4 rows
 #define COLUMN_W 74
 
@@ -82,8 +84,8 @@ static const u8 sRoleColors[ASC_ROLE_COUNT][3] = {{TEXT_COLOR_TRANSPARENT, 4, 5}
 static const u8 sRoleBarColor[ASC_ROLE_COUNT] = {4, 8, 6};
 static const u8 *const sTierNames[TALENT_TIERS] =
 {
-    COMPOUND_STRING("Up to Lv 15"), COMPOUND_STRING("Lv 16-30  (role 40)"),
-    COMPOUND_STRING("Lv 31-45  (role 100)"), COMPOUND_STRING("Lv 46+  (role 180)"),
+    COMPOUND_STRING("Up to Lv 15"), COMPOUND_STRING("Lv 16-30"),
+    COMPOUND_STRING("Lv 31-45"), COMPOUND_STRING("Lv 46+"),
 };
 
 static u32 TierOf(u32 level)
@@ -147,8 +149,17 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
         n++;
     }
     (void)ability;
+    // Level order (0.6.0 playtest): a stable insertion sort, so equal levels keep tree order.
+    for (i = 1; i < n; i++)
+    {
+        struct TalentNodeView v = nodes[i];
+        u32 j = i;
+        for (; j > 0 && nodes[j - 1].level > v.level; j--)
+            nodes[j] = nodes[j - 1];
+        nodes[j] = v;
+    }
     // Rows: per tier, a label row, then as many rows as its fullest role column. Within a cell,
-    // nodes keep tree order (branch, then node).
+    // nodes go in level order.
     for (tier = 0; tier < TALENT_TIERS; tier++)
     {
         u32 most = 0;
@@ -193,9 +204,9 @@ static void DrawHeader(void)
     for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
         u32 x = 2 + role * COLUMN_W, value = Ascension_AffinityOf(affinity, role), fill = value * (COLUMN_W - 30) / ASC_AFFINITY_ROLE_MAX;
-        AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL_NARROW, x, 10, sRoleColors[role], TEXT_SKIP_DRAW, gAscRoleNames[role]);
+        AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL_NARROW, x, 8, sRoleColors[role], TEXT_SKIP_DRAW, gAscRoleNames[role]);
         ConvertIntToDecimalStringN(gStringVar2, value, STR_CONV_MODE_RIGHT_ALIGN, 3);
-        AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL_NARROW, x + COLUMN_W - 22, 10, sColorNormal, TEXT_SKIP_DRAW, gStringVar2);
+        AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL_NARROW, x + COLUMN_W - 22, 8, sColorNormal, TEXT_SKIP_DRAW, gStringVar2);
         FillWindowPixelRect(WIN_HEAD, PIXEL_FILL(3), x, 22, COLUMN_W - 30, 2);
         if (fill > 0)
             FillWindowPixelRect(WIN_HEAD, PIXEL_FILL(sRoleBarColor[role]), x, 22, fill, 2);
@@ -223,13 +234,13 @@ static void DrawGrid(void)
     FillWindowPixelBuffer(WIN_GRID, PIXEL_FILL(1));
     for (role = 0; role < ASC_ROLE_COUNT; role++)
         AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 10 + role * COLUMN_W, 0, sRoleColors[role], TEXT_SKIP_DRAW, gAscRoleNames[role]);
-    FillWindowPixelRect(WIN_GRID, PIXEL_FILL(3), 0, GRID_LINE_H, WindowWidthPx(WIN_GRID), 1);
+    FillWindowPixelRect(WIN_GRID, PIXEL_FILL(3), 0, GRID_RULE_Y, WindowWidthPx(WIN_GRID), 1);
     for (tier = 0; tier < TALENT_TIERS; tier++)
     {
         u32 r = sTalents->tierRow[tier];
         if (r == 0xFF || r < top || r >= top + GRID_VISIBLE_LINES - 1)
             continue;
-        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 2, GRID_LINE_H + 2 + (r - top) * GRID_LINE_H, sColorLocked, TEXT_SKIP_DRAW, sTierNames[tier]);
+        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 2, GRID_TOP + (r - top) * GRID_LINE_H, sColorLocked, TEXT_SKIP_DRAW, sTierNames[tier]);
     }
     for (i = 0; i < sTalents->count; i++)
     {
@@ -237,13 +248,8 @@ static void DrawGrid(void)
         u32 y, x = 10 + node->role * COLUMN_W;
         if (node->row < top || node->row >= top + GRID_VISIBLE_LINES - 1)
             continue;
-        y = GRID_LINE_H + 2 + (node->row - top) * GRID_LINE_H;
-        NodeName(node, gStringVar1);
-        if (!node->reached)
-        {
-            u8 *s = StringAppend(gStringVar1, COMPOUND_STRING(" Lv"));
-            ConvertIntToDecimalStringN(s, node->level, STR_CONV_MODE_LEFT_ALIGN, 3);
-        }
+        y = GRID_TOP + (node->row - top) * GRID_LINE_H;
+        NodeName(node, gStringVar1);   // a locked node is just "???": its level is in the details box
         if (i == sTalents->cursor)
             AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x - 8, y, sColorNormal, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
         AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x, y, node->reached ? sColorNormal : sColorLocked, TEXT_SKIP_DRAW, gStringVar1);
