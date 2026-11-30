@@ -1,5 +1,5 @@
 # F034 — Full campaign regression, economy and polish
-Status: F034a (gym regression) BUILT; F034b (economy) needs D050; F034c (polish) from playtests
+Status: F034a (gym regression) merged; F034b (economy, D050) BUILT; F034c (polish) from playtests
 Dependencies: F032, F033 (0.7.0 on main), F036
 Owner decision IDs: D050 (economy items, proposed below)
 Branch / commit: `feature/F034a-gym-regression` (from `main` 514c83f130)
@@ -23,7 +23,7 @@ Make the whole campaign safe to play end to end under the new combat, make every
 - New story, maps or characters (F035).
 - Talent tree data changes beyond playtest tuning.
 
-## Owner questions (D050, proposed)
+## Owner questions (D050: answered 1a, 2a)
 1. **Vitamins and EV berries:**
    - (a) each vitamin adds 10 role affinity (Protein and Calcium: Assault; HP Up, Iron and Zinc: Defence; Carbos: Tactics), within the usual caps; each EV berry takes 10 from its role, as a way to reshape a Pokémon (recommended);
    - (b) remove them from shops and item balls;
@@ -80,3 +80,16 @@ Revert the branch. `B_FLAG_AI_VS_AI_BATTLE` returns to 0 and the controller hook
 
   - The AI isn't a human player, so wins and losses aren't a balance verdict. The point is that every battle completes.
   - **Battle length:** later gyms run long with two AIs (Gym 5: 116 turns, Gym 6: 152, Gym 8: 195). A human player usually finishes faster, but it's a pacing point for the playtest and F034c.
+
+## Evidence: F034b economy items (2026-11-30, D050: 1a, 2a)
+- **`Ascension_UseEconomyItem`** (`src/ascension_progression.c`), called first by the party menu's Medicine, ReduceEV and PP Up callbacks:
+  - **Vitamins:** +10 to their role's affinity, within the caps. Protein and Calcium: Assault. HP Up, Iron and Zinc: Defense. Carbos: Tactics.
+  - **Feathers:** +1 to the same roles.
+  - **EV berries:** −10 from their role, never below 0.
+  - The Pokémon's stats are recalculated, and a message names the role and its new value. At a cap, or at 0 for berries, the item "won't have any effect" and isn't used.
+  - **PP Up:** +5% maximum energy, up to three uses. **PP Max:** straight to three (+15%). There's no move to pick. Stored in 2 spare bits beside move 4 (`MON_DATA_ASC_ENERGY_UPS`).
+  - Maximum energy at battle start (`BattleLab_ScaleStartingEnergy`) is multiplied by (100 + 5 × uses)%.
+- **Tests:** `TESTS="Economy"` 2/2.
+  - Protein, Iron, Carbos, Pomeg, Qualot: each changes the right role by 10. Grepa at 0 has no effect. A Potion isn't handled.
+  - PP Up, then PP Max, reach 3; a fourth has no effect; move 4 is untouched.
+- **Classic mode:** unchanged, because the hook returns "not ours" unless the move library (vitamins) or energy combat (PP items) is on.

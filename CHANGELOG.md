@@ -15,6 +15,10 @@
   - More room around each role section.
   - Header: the Pokémon's animated icon, "Leaning" in its role's colour, and one bar split by role.
 - **Summary:** the contest moves page is gone (contests are cut).
+- **Items that do something again (F034b, D050):**
+  - Vitamins add 10 to a role's affinity: Protein and Calcium (Assault), HP Up, Iron and Zinc (Defense), Carbos (Tactics).
+  - Feathers add 1. The EV berries (Pomeg and the rest) take 10 away, so you can reshape a Pokémon.
+  - PP Up raises a Pokémon's maximum energy by 5% (up to three times); PP Max gives all 15% at once. No move to pick.
 
 **Dev:** R+START → Give X… → **Find item…** and **Mega kit…** (F037).
 
