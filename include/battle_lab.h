@@ -68,7 +68,8 @@ struct LabRules
     u8 ai;
     u8 fixedSeed:1;
     u8 talentMoves:1;   // F015: moves come from the talent tree (this byte was bool8 fixedSeed, so old records read as hand-set moves)
-    u8 unusedRules:6;
+    u8 grown:1;         // D042: both teams have grown as if played to their levels (campaign opponents' growth)
+    u8 unusedRules:5;
     // F017 spike (D023). This byte was padding, so old scenario records read as Classic x1/100%/100%.
     u8 combat:2;        // enum LabCombat
     u8 energyScale:2;   // enum LabEnergyScale: max energy x1, x1.5, x2, x3

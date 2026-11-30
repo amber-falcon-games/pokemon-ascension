@@ -1,0 +1,23 @@
+{
+  "id": "LAB-017",
+  "name": "Grown by level",
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "smart",
+    "seed": 1700,
+    "moves": "tree",
+    "growth": "level"
+  },
+  "player": [
+    {"species": "MUDKIP", "level": 30},
+    {"species": "TAILLOW", "level": 30}
+  ],
+  "opponent": [
+    {"species": "POOCHYENA", "level": 30},
+    {"species": "ZIGZAGOON", "level": 30}
+  ]
+}

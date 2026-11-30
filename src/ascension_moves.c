@@ -634,7 +634,7 @@ bool32 Ascension_GrowthPending(u32 partyIndex)
 // (split by base stats). Mastery is full for opponents, which can't earn it in your battles (their
 // trees open by level and role alone; PR #34 review). A checkpoint Pokémon gets the pips that the
 // nodes up to its level need, so later nodes still wait for mastery (D042).
-static void SeasonMon(struct Pokemon *mon, bool32 fullMastery)
+void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery)
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     u32 affinity = Ascension_OpponentAffinity(species, level), mastery = 0, b, i;
@@ -673,7 +673,7 @@ static void GiveOpponentsAffinity(void)
             u32 species = GetMonData(mon, MON_DATA_SPECIES);
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
-            SeasonMon(mon, TRUE);
+            Ascension_SeasonMon(mon, TRUE);
         }
     }
 }
@@ -691,7 +691,7 @@ void Ascension_SeasonCheckpointParty(void)
         if (GetMonData(mon, MON_DATA_MET_LEVEL) > metLevel)
             SetMonData(mon, MON_DATA_MET_LEVEL, &metLevel);
         if (ASCENSION_MOVE_LIST)
-            SeasonMon(mon, FALSE);
+            Ascension_SeasonMon(mon, FALSE);
     }
 }
 

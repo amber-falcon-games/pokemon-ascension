@@ -146,7 +146,7 @@ enum
     EDIT_ROW_ABILITY, EDIT_ROW_ITEM, EDIT_ROW_NATURE, EDIT_ROW_IVS, EDIT_ROW_HP, EDIT_ROW_STATUS,
     EDIT_ROW_RESET, EDIT_ROW_CLEAR, EDIT_ROW_COUNT
 };
-enum { RULES_ROW_FORMAT, RULES_ROW_COMBAT, RULES_ROW_ENERGY, RULES_ROW_DAMAGE, RULES_ROW_COST, RULES_ROW_MOVES, RULES_ROW_WEATHER, RULES_ROW_TERRAIN, RULES_ROW_AI, RULES_ROW_SEED_MODE, RULES_ROW_SEED, RULES_ROW_COUNT };
+enum { RULES_ROW_FORMAT, RULES_ROW_COMBAT, RULES_ROW_ENERGY, RULES_ROW_DAMAGE, RULES_ROW_COST, RULES_ROW_MOVES, RULES_ROW_GROWTH, RULES_ROW_WEATHER, RULES_ROW_TERRAIN, RULES_ROW_AI, RULES_ROW_SEED_MODE, RULES_ROW_SEED, RULES_ROW_COUNT };
 #define RULES_VISIBLE_ROWS 10
 #define LAB_VISIBLE_ROWS 6
 static EWRAM_DATA u8 sLabMode = 0;
@@ -3639,6 +3639,17 @@ void BattleLab_SetupScenarioParties(void)
     ZeroEnemyPartyMons();
     BattleLab_BuildSide(LAB_SIDE_PLAYER, gParties[B_TRAINER_PLAYER]);
     BattleLab_BuildSide(LAB_SIDE_OPPONENT, gParties[B_TRAINER_OPPONENT_A]);
+    if (gBattleLabRules.grown)   // D042: test level growth and campaign opponents without playing there
+    {
+        u32 i;
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE)
+                Ascension_SeasonMon(&gParties[B_TRAINER_PLAYER][i], FALSE);
+            if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][i], MON_DATA_SPECIES) != SPECIES_NONE)
+                Ascension_SeasonMon(&gParties[B_TRAINER_OPPONENT_A][i], TRUE);
+        }
+    }
     CalculatePlayerPartyCount();
     CalculateEnemyPartyCount();
 }
@@ -4441,6 +4452,7 @@ static const u8 *const sLabRulesLabels[RULES_ROW_COUNT] =
     [RULES_ROW_DAMAGE]    = COMPOUND_STRING(" Damage"),
     [RULES_ROW_COST]      = COMPOUND_STRING(" Cost"),
     [RULES_ROW_MOVES]     = COMPOUND_STRING("Moves"),
+    [RULES_ROW_GROWTH]    = COMPOUND_STRING(" Growth"),
     [RULES_ROW_WEATHER]   = COMPOUND_STRING("Weather"),
     [RULES_ROW_TERRAIN]   = COMPOUND_STRING("Terrain"),
     [RULES_ROW_AI]        = COMPOUND_STRING("Foe AI"),
@@ -4498,6 +4510,7 @@ static void BattleLab_DrawRules(void)
         case RULES_ROW_DAMAGE:    StringAppend(buf, sLabDamageScaleNames[r->damageScale]); changed = r->damageScale != sLabCurrent.rules.damageScale; break;
         case RULES_ROW_COST:      StringAppend(buf, sLabCostScaleNames[r->costScale]);     changed = r->costScale != sLabCurrent.rules.costScale; break;
         case RULES_ROW_MOVES:     StringAppend(buf, r->talentMoves ? COMPOUND_STRING("Tree") : COMPOUND_STRING("Set")); changed = r->talentMoves != sLabCurrent.rules.talentMoves; break;
+        case RULES_ROW_GROWTH:    StringAppend(buf, r->grown ? COMPOUND_STRING("By level") : COMPOUND_STRING("Fresh")); changed = r->grown != sLabCurrent.rules.grown; break;
         case RULES_ROW_FORMAT:    StringAppend(buf, sLabFormatNames[r->format]);   changed = r->format != sLabCurrent.rules.format; break;
         case RULES_ROW_WEATHER:   StringAppend(buf, sLabWeatherNames[r->weather]); changed = r->weather != sLabCurrent.rules.weather; break;
         case RULES_ROW_TERRAIN:   StringAppend(buf, sLabTerrainNames[r->terrain]); changed = r->terrain != sLabCurrent.rules.terrain; break;
@@ -4582,6 +4595,7 @@ static void BattleLab_HandleRulesInput(void)
     case RULES_ROW_DAMAGE:    r->damageScale = (r->damageScale + LAB_DAMAGE_COUNT + delta) % LAB_DAMAGE_COUNT; break;
     case RULES_ROW_COST:      r->costScale   = (r->costScale   + LAB_COST_COUNT   + delta) % LAB_COST_COUNT;   break;
     case RULES_ROW_MOVES:     if (delta != 0) r->talentMoves = !r->talentMoves; break;
+    case RULES_ROW_GROWTH:    if (delta != 0) r->grown = !r->grown; break;
     case RULES_ROW_WEATHER:   r->weather = (r->weather + LAB_WEATHER_COUNT + delta) % LAB_WEATHER_COUNT; break;
     case RULES_ROW_TERRAIN:   r->terrain = (r->terrain + LAB_TERRAIN_COUNT + delta) % LAB_TERRAIN_COUNT; break;
     case RULES_ROW_AI:        r->ai      = (r->ai      + LAB_AI_COUNT      + delta) % LAB_AI_COUNT;      break;
