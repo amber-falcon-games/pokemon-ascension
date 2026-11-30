@@ -2507,6 +2507,12 @@ static void PlayerHandleChooseAction(enum BattlerId battler)
 {
     s32 i;
 
+    if (IsAiVsAiBattle())   // Pokémon Ascension F034a: an auto battle (dev regression)
+    {
+        PlayerPartner_AutoChooseAction(battler);
+        return;
+    }
+
     gBattlerControllerFuncs[battler] = HandleChooseActionAfterDma3;
     BattleTv_ClearExplosionFaintCause();
     BattlePutTextOnWindow(gText_BattleMenu, B_WIN_ACTION_MENU);
@@ -2602,6 +2608,11 @@ static void PlayerChooseMoveInBattlePalace(enum BattlerId battler)
 
 void PlayerHandleChooseMove(enum BattlerId battler)
 {
+    if (IsAiVsAiBattle())   // Pokémon Ascension F034a
+    {
+        PlayerPartner_AutoChooseMove(battler);
+        return;
+    }
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
     {
         gBattleStruct->arenaMindPoints[battler] = 8;
@@ -2659,6 +2670,12 @@ static void PlayerHandleChooseItem(enum BattlerId battler)
 static void PlayerHandleChoosePokemon(enum BattlerId battler)
 {
     s32 i;
+
+    if (IsAiVsAiBattle())   // Pokémon Ascension F034a
+    {
+        PlayerPartner_AutoChoosePokemon(battler);
+        return;
+    }
 
     for (i = 0; i < ARRAY_COUNT(gBattlePartyCurrentOrder); i++)
         gBattlePartyCurrentOrder[i] = gBattleResources->bufferA[battler][4 + i];

@@ -24,6 +24,7 @@
 #include "battle_message.h"
 #include "battle_main.h"
 #include "battle_setup.h"
+#include "event_data.h"
 #include "battle_stat_change.h"
 #include "bg.h"
 #include "data.h"
@@ -1688,7 +1689,8 @@ static bool32 LabAiStatDropsAlreadyIn(u32 target, u32 move)
 void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
 {
     u32 i;
-    if (!BattleLab_StaminaMode() || IsOnPlayerSide(battler) || target >= gBattlersCount)
+    // F034a: an auto battle's player side (the AI plays it) uses the same energy sense.
+    if (!BattleLab_StaminaMode() || (IsOnPlayerSide(battler) && !IsAiVsAiBattle()) || target >= gBattlersCount)
         return;
     for (i = 0; i < MAX_BATTLE_MOVES; i++)
     {
@@ -2260,13 +2262,16 @@ static void LabShowRegenPopup(u32 battler, u32 amount)
     s32 dx, dy;
     if (amount == 0 || healthbox >= MAX_SPRITES || gSprites[healthbox].invisible)
         return;
-    // Replace any popup still showing for this battler.
+    // Replace any popup still showing for this battler. F034a (found by the gym regression): match it
+    // by the tag it keeps in data[1], not its callback (a move animation can swap the callback), and free every tile
+    // range under the tag. A popup cleared some other way used to leave its tiles allocated, so a
+    // long battle ran out of sprite tiles.
     spriteId = sLabPopupSprite[battler];
-    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse && gSprites[spriteId].callback == SpriteCB_LabRegenPopup)
-    {
+    if (spriteId < MAX_SPRITES && gSprites[spriteId].inUse && gSprites[spriteId].data[1] == LAB_POPUP_TAG + battler)
         DestroySprite(&gSprites[spriteId]);
+    sLabPopupSprite[battler] = 0xFF;
+    while (GetSpriteTileStartByTag(LAB_POPUP_TAG + battler) != 0xFFFF)
         FreeSpriteTilesByTag(LAB_POPUP_TAG + battler);
-    }
     if (amount > 999)
         amount = 999;
     digits[n++] = 10;   // '+'
@@ -3623,6 +3628,18 @@ void BattleLab_LogBattleEnd(void)
     {
         LabSaveCampaignEnergy();
         sAscCampaignBattle = FALSE;   // F019: the campaign battle is over
+        if (B_FLAG_AI_VS_AI_BATTLE && FlagGet(B_FLAG_AI_VS_AI_BATTLE))   // F034a: the regression's result
+        {
+            u32 alive = 0, j;
+            for (j = 0; j < PARTY_SIZE; j++)
+                if (GetMonData(&gParties[B_TRAINER_PLAYER][j], MON_DATA_SPECIES) != SPECIES_NONE
+                 && GetMonData(&gParties[B_TRAINER_PLAYER][j], MON_DATA_HP) > 0)
+                    alive++;
+            DebugPrintf("CAMPAIGN end: %S vs trainer %d after %d turn(s), %d of the party standing",
+                        BattleLab_ResultName(BattleLab_ResultFromOutcome(gBattleOutcome, FALSE, FALSE)),
+                        TRAINER_BATTLE_PARAM.opponentA, BattleLab_TurnsPlayed(gBattleResults.battleTurnCounter), alive);
+            FlagClear(B_FLAG_AI_VS_AI_BATTLE);
+        }
         sActiveCombat = LAB_COMBAT_CLASSIC;
         return;
     }

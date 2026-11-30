@@ -1,0 +1,82 @@
+# F034 — Full campaign regression, economy and polish
+Status: F034a (gym regression) BUILT; F034b (economy) needs D050; F034c (polish) from playtests
+Dependencies: F032, F033 (0.7.0 on main), F036
+Owner decision IDs: D050 (economy items, proposed below)
+Branch / commit: `feature/F034a-gym-regression` (from `main` 514c83f130)
+
+## Objective and scope
+Make the whole campaign safe to play end to end under the new combat, make every item worth buying, and fix what the playtests find. In increments:
+
+1. **F034a: gym regression (engineering, no decision needed).** An automated way to play every gym battle headless:
+   - R+START → **Gym leader (auto)** fights the next leader for your badge count (none: Roxanne … seven: Juan). The AI plays your side too, using the same energy sense as opponents (F032a).
+   - The debug log records `CAMPAIGN start` and `CAMPAIGN end: Won/Lost … after N turn(s), K of the party standing`.
+   - Run from each gym checkpoint, it plays the real leader team with the real energy battle code, so long battles, switching, comebacks and the HUD are all exercised.
+2. **F034b: economy (needs D050).** Items made useless by the overhaul:
+   - Vitamins (HP Up, Protein, Iron, Calcium, Zinc, Carbos) and the EV berries (Pomeg and the rest) change EVs, which Ascension replaces with role affinity (D039-5). Today they do nothing.
+   - PP Up and PP Max raise PP, which energy battles don't use (F019). Today they do nothing.
+   - Ethers and Elixirs already restore energy (F019), and the Leppa Berry does too (F036).
+   - Prices, shop stock and prize money are checked against the new pacing once the gate tuning (F033c) settles.
+3. **F034c: polish.** Fixes and tuning from the 0.7.0 playtests (a022, a024, a027), each as its own small PR.
+4. **F034d: full regression.** The gym regression at every checkpoint, plus the Elite Four and Champion (a checkpoint before the League is added), on Normal, Easy and Hard.
+
+## Explicit exclusions
+- New story, maps or characters (F035).
+- Talent tree data changes beyond playtest tuning.
+
+## Owner questions (D050, proposed)
+1. **Vitamins and EV berries:**
+   - (a) each vitamin adds 10 role affinity (Protein and Calcium: Assault; HP Up, Iron and Zinc: Defence; Carbos: Tactics), within the usual caps; each EV berry takes 10 from its role, as a way to reshape a Pokémon (recommended);
+   - (b) remove them from shops and item balls;
+   - (c) leave them as they are (no effect).
+2. **PP Up and PP Max:**
+   - (a) raise the Pokémon's maximum energy: PP Up +5% (up to three times), PP Max +15% at once, stored in the now-unused PP bonus byte (recommended);
+   - (b) remove them from shops and item balls;
+   - (c) leave them as they are.
+
+## Acceptance criteria
+- [x] F034a: every gym checkpoint's auto battle runs to a result (won or lost) with no crash or assert.
+- [ ] F034b: per D050.
+- [ ] F034c: each playtest finding fixed or answered.
+- [ ] F034d: every checkpoint, the League, and all three difficulties.
+
+## Technical approach and risks
+- **F034a:**
+  - `B_FLAG_AI_VS_AI_BATTLE` is set to the freed flag 0x28 (`FLAG_ASCENSION_AUTO_BATTLE`). Only the debug menu sets it, and the battle end clears it.
+  - Upstream's AI-vs-AI mode swaps the player's side to the partner controller, which doesn't have our energy battle screens. In energy battles the player's own controller stays, and it answers with the AI's choices (`PlayerPartner_AutoChoose*`).
+  - Upstream fix: the partner controller picked a replacement from the partner's party (empty in AI-vs-AI) instead of the battler's own.
+  - The auto battle uses the Set battle style, so there's no "Will you switch?" prompt.
+- **Risk:** the AI-vs-AI path is dev-only. A player never sets the flag, and the controller changes only act when it is set.
+
+## Automated tests and regression
+- `tools/ascension/shots/gym_regression.py`: writes a gbashot script per gym checkpoint, runs it and prints each result.
+- The full suite.
+
+## Manual playtest
+None for F034a (a dev tool). Optional: R+START → Checkpoints → Gym 2, then R+START → Gym leader (auto), and watch both sides play.
+
+## Resource budgets and save compatibility
+- Flag 0x28 (was unused) is set only from the debug menu and cleared at the battle's end. Older saves read it as clear.
+- No other save change.
+
+## Rollback
+Revert the branch. `B_FLAG_AI_VS_AI_BATTLE` returns to 0 and the controller hooks are never reached.
+
+## Evidence: F034a (2026-11-30)
+- **Found and fixed by the first run:**
+  - **Sprite tiles ran out in long battles** (a fatal "Out of sprite slots" at Gym 6, after over 100 turns). The energy-regen "+N" popup's tiles were left allocated when a popup was cleared by anything other than its own timer: 47 copies of its tile tag were held at the crash. Now each new popup frees every range under its tag first, and finds the old popup by the tag it keeps rather than its callback. This affects players too, in long battles.
+  - Upstream's AI-vs-AI replacement picked party slot 6 (an assert), and the partner controller crashed in energy battles. Both fixed as above.
+- **Gym results** (AI vs AI at each checkpoint, one run each, Normal):
+
+  | Gym | Result |
+  | --- | --- |
+  | 1 Roxanne | Lost, 37 turns |
+  | 2 Brawly | Won, 45 turns, 2 standing; Meditite's comeback fired |
+  | 3 Wattson | Won, 79 turns, 3 standing |
+  | 4 Flannery | Won, 77 turns, 1 standing |
+  | 5 Norman | Won, 116 turns, 4 standing; Vigoroth's comeback fired |
+  | 6 Winona | Lost, 152 turns (after the sprite fix) |
+  | 7 Tate & Liza | Lost, 42 turns |
+  | 8 Juan | Won, 195 turns, 4 standing; Whiscash's comeback fired |
+
+  - The AI isn't a human player, so wins and losses aren't a balance verdict. The point is that every battle completes.
+  - **Battle length:** later gyms run long with two AIs (Gym 5: 116 turns, Gym 6: 152, Gym 8: 195). A human player usually finishes faster, but it's a pacing point for the playtest and F034c.

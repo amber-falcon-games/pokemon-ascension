@@ -59,7 +59,7 @@
 #define FLAG_ASCENSION_TIP_TALENTS 0x25 // (was unused)
 #define FLAG_ASCENSION_TIP_TRAP    0x26 // (was unused)
 #define FLAG_ASCENSION_TIP_WET     0x27 // (was unused)
-#define FLAG_UNUSED_0x028    0x28 // Unused Flag
+#define FLAG_ASCENSION_AUTO_BATTLE 0x28 // Pokémon Ascension F034a: dev regression, the AI plays the player's side (was unused; set only from the debug menu)
 #define FLAG_UNUSED_0x029    0x29 // Unused Flag
 #define FLAG_UNUSED_0x02A    0x2A // Unused Flag
 #define FLAG_UNUSED_0x02B    0x2B // Unused Flag

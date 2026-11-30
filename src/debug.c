@@ -291,6 +291,7 @@ static void DebugAction_Util_Fly(u8 taskId);
 static void DebugAction_Util_WatchCredits(u8 taskId);
 static void DebugAction_Util_CheatStart(u8 taskId);
 static void DebugAction_AscensionCheckpoint(u8 taskId, void *script);
+static void DebugAction_AscensionGymLeaderAuto(u8 taskId);
 
 static void DebugAction_TimeMenu_ChangeTimeOfDay(u8 taskId);
 static void DebugAction_TimeMenu_ChangeWeekdays(u8 taskId);
@@ -801,6 +802,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
 {
     { COMPOUND_STRING("Checkpoints…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_Checkpoints, },
     { COMPOUND_STRING("Pacing readout"), DebugAction_ExecuteScript, Debug_EventScript_AscPacing, },   // F033c
+    { COMPOUND_STRING("Gym leader (auto)"), DebugAction_AscensionGymLeaderAuto, },   // F034a
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },
@@ -2049,6 +2051,31 @@ static void DebugAction_AscensionCheckpoint(u8 taskId, void *script)
         RtcInitLocalTimeOffset(0, 0);
     InitTimeBasedEvents();
     Debug_DestroyMenu_Full_Script(taskId, (const u8 *)script);
+}
+
+// Pokémon Ascension F034a: the campaign regression. Fights the next gym leader (by badges: none is
+// Roxanne, seven is Juan) with the AI playing the player's side too, so headless runs can play every
+// gym from its checkpoint. The battle log ends with "CAMPAIGN end". The AI-vs-AI flag clears after.
+static void DebugAction_AscensionGymLeaderAuto(u8 taskId)
+{
+    u32 badges = 0, i;
+    u16 leader;
+    for (i = FLAG_BADGE01_GET; i < FLAG_BADGE01_GET + NUM_BADGES; i++)
+        badges += FlagGet(i) ? 1 : 0;
+    leader = TRAINER_ROXANNE_1 + min(badges, NUM_BADGES - 1);
+    FlagSet(FLAG_ASCENSION_AUTO_BATTLE);
+    gSaveBlock2Ptr->optionsBattleStyle = OPTIONS_BATTLE_STYLE_SET;   // no "Will you switch?" prompt for the AI to answer
+    gBattleTypeFlags = BATTLE_TYPE_TRAINER;
+    TRAINER_BATTLE_PARAM.opponentA = leader;
+    TRAINER_BATTLE_PARAM.opponentB = 0xFFFF;
+    CreateNPCTrainerPartyFromTrainer(gParties[B_TRAINER_OPPONENT_A], GetTrainerStructFromId(leader));
+    if (GetTrainerStructFromId(leader)->battleType == TRAINER_BATTLE_TYPE_DOUBLES)
+        gBattleTypeFlags |= BATTLE_TYPE_DOUBLE;
+    DebugPrintf("CAMPAIGN start: trainer %d, %d badges", leader, badges);
+    gBattleEnvironment = BattleSetup_GetEnvironmentId();
+    CalculateEnemyPartyCount();
+    BattleSetup_StartTrainerBattle_Debug();
+    Debug_DestroyMenu_Full(taskId);
 }
 
 void BufferExpansionVersion(struct ScriptContext *ctx)

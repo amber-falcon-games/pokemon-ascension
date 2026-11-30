@@ -266,6 +266,12 @@ static void PlayerPartnerHandleTrainerSlideBack(enum BattlerId battler)
     BtlController_HandleTrainerSlideBack(battler, 35, FALSE);
 }
 
+// Pokémon Ascension F034a: an auto battle keeps the player's own controller (its energy battle
+// screens), which answers with these AI choices instead of its menus.
+void PlayerPartner_AutoChooseAction(enum BattlerId battler) { PlayerPartnerHandleChooseAction(battler); }
+void PlayerPartner_AutoChooseMove(enum BattlerId battler) { PlayerPartnerHandleChooseMove(battler); }
+void PlayerPartner_AutoChoosePokemon(enum BattlerId battler) { PlayerPartnerHandleChoosePokemon(battler); }
+
 static void PlayerPartnerHandleChooseAction(enum BattlerId battler)
 {
     AI_TrySwitchOrUseItem(battler);
@@ -281,23 +287,26 @@ static void PlayerPartnerHandleChooseMove(enum BattlerId battler)
 static void PlayerPartnerHandleChoosePokemon(enum BattlerId battler)
 {
     s32 chosenMonId;
+    // Pokémon Ascension F034a: the battler's own party. Upstream read the partner's party here, which
+    // is empty in an AI-vs-AI battle (the player's side), so a fainted Pokémon was replaced by slot 6.
+    struct Pokemon *party = GetTrainerParty(GetBattlerTrainer(battler));
     // Choosing Revival Blessing target
     if (gBattleResources->bufferA[battler][1] == PARTY_ACTION_CHOOSE_FAINTED_MON)
     {
         chosenMonId = gSelectedMonPartyId = GetFirstFaintedPartyIndex(battler);
     }
     // Switching out
-    else if (gBattleStruct->monToSwitchIntoId[battler] >= PARTY_SIZE || !IsValidForBattle(&gParties[B_TRAINER_PARTNER][gBattleStruct->monToSwitchIntoId[battler]]))
+    else if (gBattleStruct->monToSwitchIntoId[battler] >= PARTY_SIZE || !IsValidForBattle(&party[gBattleStruct->monToSwitchIntoId[battler]]))
     {
         chosenMonId = GetMostSuitableMonToSwitchInto(battler, SWITCH_AFTER_KO);
-        if (chosenMonId == PARTY_SIZE || !IsValidForBattle(&gParties[B_TRAINER_PARTNER][chosenMonId])) // just switch to the next mon
+        if (chosenMonId == PARTY_SIZE || !IsValidForBattle(&party[chosenMonId])) // just switch to the next mon
         {
             enum BattlerId battler1 = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
             enum BattlerId battler2 = IsDoubleBattle() ? GetBattlerAtPosition(B_POSITION_PLAYER_RIGHT) : battler1;
 
             for (chosenMonId = 0; chosenMonId < PARTY_SIZE; chosenMonId++)
             {
-                if (GetMonData(&gParties[B_TRAINER_PARTNER][chosenMonId], MON_DATA_HP) != 0
+                if (GetMonData(&party[chosenMonId], MON_DATA_HP) != 0
                     && !(chosenMonId == gBattlerPartyIndexes[battler1] && BattlersShareParty(battler, battler1))
                     && !(chosenMonId == gBattlerPartyIndexes[battler2] && BattlersShareParty(battler, battler2)))
                 {

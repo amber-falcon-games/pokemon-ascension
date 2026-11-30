@@ -68,4 +68,5 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 
 ## F033a (0.7.0)
 - **Flags 0x22–0x27** (were unused): Tips OFF, and the five tips already shown. Older saves read as Tips ON with no tips shown yet.
+- **Flag 0x28** (was unused): `FLAG_ASCENSION_AUTO_BATTLE` (F034a), set only from the debug menu for one auto battle and cleared when it ends. Older saves read it as clear.
 - No layout change.
