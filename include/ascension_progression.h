@@ -51,4 +51,11 @@ u32 Ascension_ScaledWildLevel(u32 level, u32 partyMedian);
 u32 Ascension_RoleAffinity(u32 level, u32 role);   // F032b: a trainer's role identity (role ASC_ROLE_COUNT: balanced)
 u32 Ascension_PartyMedianLevel(void);
 
+// F032e (D046-1): the player's difficulty (Options menu), and what it does to trainers.
+#include "constants/difficulty.h"
+enum DifficultyLevel Ascension_GetDifficulty(void);
+void Ascension_SetDifficulty(enum DifficultyLevel difficulty);
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty);
+u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty);
+
 #endif // GUARD_ASCENSION_PROGRESSION_H

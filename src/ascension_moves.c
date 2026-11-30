@@ -682,6 +682,19 @@ static const u8 sGymLeaderRoles[8] =
     ASC_ROLE_TACTICS,   // Juan
 };
 
+// F032e: a trainer's Pokémon moves up or down levels with the difficulty (2 to 100).
+static void ShiftTrainerMonLevel(struct Pokemon *mon, s32 shift)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), exp;
+    s32 level = (s32)GetMonData(mon, MON_DATA_LEVEL) + shift;
+    if (shift == 0)
+        return;
+    level = level < 2 ? 2 : (level > MAX_LEVEL ? MAX_LEVEL : level);
+    exp = gExperienceTables[gSpeciesInfo[species].growthRate][level];
+    SetMonData(mon, MON_DATA_EXP, &exp);
+    CalculateMonStats(mon);
+}
+
 u32 Ascension_TrainerRole(u32 trainerId)
 {
     if (trainerId >= TRAINER_ROXANNE_1 && trainerId <= TRAINER_JUAN_1)
@@ -707,10 +720,15 @@ static void GiveOpponentsAffinity(void)
             u32 species = GetMonData(mon, MON_DATA_SPECIES);
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
-            if (role == ASC_NO_TRAINER_ROLE)
-                Ascension_SeasonMon(mon, TRUE);
-            else
-                SeasonMonWith(mon, Ascension_RoleAffinity(GetMonData(mon, MON_DATA_LEVEL), role), TRUE);
+            if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty()));   // F032e
+            {
+                u32 level = GetMonData(mon, MON_DATA_LEVEL);
+                u32 affinity = role == ASC_NO_TRAINER_ROLE ? Ascension_OpponentAffinity(species, level) : Ascension_RoleAffinity(level, role);
+                if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                    affinity = Ascension_DifficultyAffinity(affinity, Ascension_GetDifficulty());
+                SeasonMonWith(mon, affinity, TRUE);
+            }
         }
     }
 }

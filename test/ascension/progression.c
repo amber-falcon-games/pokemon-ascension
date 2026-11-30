@@ -3,6 +3,7 @@
 #include "constants/opponents.h"
 #include "ascension_moves.h"
 #include "pokemon.h"
+#include "event_data.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
 
@@ -247,4 +248,24 @@ TEST("Progression (F032b): gym leaders have role identities, others none")
     EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_ASSAULT), 36);
     EXPECT_EQ(Ascension_LeadingRole(a), ASC_ROLE_DEFENCE);
     EXPECT_EQ(Ascension_AffinityOf(b, ASC_ROLE_TACTICS), 60);    // balanced: a third each
+}
+
+// F032e (D046-1): the player's difficulty. An unset variable (saves from before it) is Normal.
+TEST("Progression (F032e): difficulty is stored with Normal as the default, and shifts trainers")
+{
+    u32 packed = Ascension_RoleAffinity(40, ASC_ROLE_ASSAULT);
+    VarSet(VAR_ASCENSION_DIFFICULTY, 0);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_NORMAL);
+    Ascension_SetDifficulty(DIFFICULTY_HARD);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_HARD);
+    Ascension_SetDifficulty(DIFFICULTY_EASY);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_EASY);
+    Ascension_SetDifficulty(DIFFICULTY_NORMAL);
+    EXPECT_EQ(VarGet(VAR_ASCENSION_DIFFICULTY), 0);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_EASY), -2);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL), 0);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_HARD), 2);
+    EXPECT_EQ(Ascension_DifficultyAffinity(packed, DIFFICULTY_NORMAL), packed);
+    EXPECT_LT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_EASY), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
+    EXPECT_GT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_HARD), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
 }

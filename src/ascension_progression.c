@@ -221,3 +221,37 @@ u32 Ascension_PartyMedianLevel(void)
     }
     return n ? levels[(n - 1) / 2] : 0;
 }
+
+// F032e (D046-1): the player's difficulty, from the Options menu. Stored as 0 Normal, 1 Easy,
+// 2 Hard, so saves from before it (0) play as today's game.
+enum DifficultyLevel Ascension_GetDifficulty(void)
+{
+    switch (VarGet(VAR_ASCENSION_DIFFICULTY))
+    {
+    case 1:  return DIFFICULTY_EASY;
+    case 2:  return DIFFICULTY_HARD;
+    default: return DIFFICULTY_NORMAL;
+    }
+}
+
+void Ascension_SetDifficulty(enum DifficultyLevel difficulty)
+{
+    VarSet(VAR_ASCENSION_DIFFICULTY, difficulty == DIFFICULTY_EASY ? 1 : (difficulty == DIFFICULTY_HARD ? 2 : 0));
+}
+
+// What a difficulty does to trainers' Pokémon (proposal, tuned at the playtest): Easy, 2 levels
+// lower and three-quarters of the role growth; Hard, 2 levels higher and a quarter more.
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty)
+{
+    return difficulty == DIFFICULTY_EASY ? -2 : (difficulty == DIFFICULTY_HARD ? 2 : 0);
+}
+
+u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
+{
+    u32 out = 0, role, percent = difficulty == DIFFICULTY_EASY ? 75 : (difficulty == DIFFICULTY_HARD ? 125 : 100);
+    if (percent == 100)
+        return packed;
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+        out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
+    return out;
+}
