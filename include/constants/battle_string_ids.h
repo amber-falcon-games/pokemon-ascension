@@ -734,6 +734,7 @@ enum StringID
     STRINGID_ASCABILITYGREW,          // F027: a talent ability node unlocked
     STRINGID_ASCEVOLVING,             // F029: mid-battle evolution
     STRINGID_ASCEVOLVED,
+    STRINGID_ASCTIP,                  // F033a: in-story tips (text built at run time)
     STRINGID_ASCEVOLVESTOPPED,
     STRINGID_COUNT
 };

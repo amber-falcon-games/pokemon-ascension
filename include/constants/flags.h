@@ -53,12 +53,12 @@
 
 #define FLAG_ASCENSION_SAVE_MIGRATED 0x20 // Pokémon Ascension F027: old EVs and contest data converted (was unused)
 #define FLAG_ASCENSION_VS_SEEKER 0x21 // Pokémon Ascension F032d (D046-3): the VS Seeker's charge (was unused)
-#define FLAG_UNUSED_0x022    0x22 // Unused Flag
-#define FLAG_UNUSED_0x023    0x23 // Unused Flag
-#define FLAG_UNUSED_0x024    0x24 // Unused Flag
-#define FLAG_UNUSED_0x025    0x25 // Unused Flag
-#define FLAG_UNUSED_0x026    0x26 // Unused Flag
-#define FLAG_UNUSED_0x027    0x27 // Unused Flag
+#define FLAG_ASCENSION_TIPS_OFF  0x22 // Pokémon Ascension F033a (D049): OPTION Tips OFF (was unused)
+#define FLAG_ASCENSION_TIP_ENERGY 0x23 // F033a: tips already shown (was unused)
+#define FLAG_ASCENSION_TIP_COUNTER 0x24 // (was unused)
+#define FLAG_ASCENSION_TIP_TALENTS 0x25 // (was unused)
+#define FLAG_ASCENSION_TIP_TRAP    0x26 // (was unused)
+#define FLAG_ASCENSION_TIP_WET     0x27 // (was unused)
 #define FLAG_UNUSED_0x028    0x28 // Unused Flag
 #define FLAG_UNUSED_0x029    0x29 // Unused Flag
 #define FLAG_UNUSED_0x02A    0x2A // Unused Flag

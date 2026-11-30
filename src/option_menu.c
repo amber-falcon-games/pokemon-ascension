@@ -1,6 +1,7 @@
 #include "global.h"
 #include "option_menu.h"
 #include "ascension_progression.h"
+#include "ascension_tips.h"
 #include "bg.h"
 #include "gpu_regs.h"
 #include "international_string_util.h"
@@ -25,6 +26,7 @@
 #define tButtonMode data[5]
 #define tWindowFrameType data[6]
 #define tDifficulty data[7]   // Pokémon Ascension F032e (D046-1)
+#define tTips data[8]         // Pokémon Ascension F033a (D049)
 
 enum
 {
@@ -35,6 +37,7 @@ enum
     MENUITEM_BUTTONMODE,
     MENUITEM_FRAMETYPE,
     MENUITEM_DIFFICULTY,   // Pokémon Ascension F032e (D046-1)
+    MENUITEM_TIPS,         // Pokémon Ascension F033a (D049)
     MENUITEM_CANCEL,
     MENUITEM_COUNT,
 };
@@ -46,7 +49,7 @@ enum
 };
 
 // Pokémon Ascension F032e: rows are 14 pixels (were 16) so DIFFICULTY fits in the window.
-#define OPTION_ROW_H 14
+#define OPTION_ROW_H 12   // F033a: 12 so TIPS fits too
 #define YPOS_TEXTSPEED    (MENUITEM_TEXTSPEED * OPTION_ROW_H)
 #define YPOS_BATTLESCENE  (MENUITEM_BATTLESCENE * OPTION_ROW_H)
 #define YPOS_BATTLESTYLE  (MENUITEM_BATTLESTYLE * OPTION_ROW_H)
@@ -54,6 +57,7 @@ enum
 #define YPOS_BUTTONMODE   (MENUITEM_BUTTONMODE * OPTION_ROW_H)
 #define YPOS_FRAMETYPE    (MENUITEM_FRAMETYPE * OPTION_ROW_H)
 #define YPOS_DIFFICULTY   (MENUITEM_DIFFICULTY * OPTION_ROW_H)
+#define YPOS_TIPS         (MENUITEM_TIPS * OPTION_ROW_H)
 
 static void Task_OptionMenuFadeIn(u8 taskId);
 static void Task_OptionMenuProcessInput(u8 taskId);
@@ -61,6 +65,7 @@ static void Task_OptionMenuSave(u8 taskId);
 static void Task_OptionMenuFadeOut(u8 taskId);
 static void HighlightOptionMenuItem(u8 selection);
 static u8 Difficulty_ProcessInput(u8 selection);
+static void Tips_DrawChoices(u8 selection);
 static void Difficulty_DrawChoices(u8 selection);
 static u8 TextSpeed_ProcessInput(u8 selection);
 static void TextSpeed_DrawChoices(u8 selection);
@@ -109,6 +114,7 @@ static const u8 *const sOptionMenuItemsNames[MENUITEM_COUNT] =
     [MENUITEM_BUTTONMODE]  = COMPOUND_STRING("BUTTON MODE"),
     [MENUITEM_FRAMETYPE]   = COMPOUND_STRING("FRAME"),
     [MENUITEM_DIFFICULTY]  = COMPOUND_STRING("DIFFICULTY"),
+    [MENUITEM_TIPS]        = COMPOUND_STRING("TIPS"),
     [MENUITEM_CANCEL]      = COMPOUND_STRING("CANCEL"),
 };
 
@@ -260,6 +266,7 @@ void CB2_InitOptionMenu(void)
         gTasks[taskId].tButtonMode = gSaveBlock2Ptr->optionsButtonMode;
         gTasks[taskId].tWindowFrameType = gSaveBlock2Ptr->optionsWindowFrameType;
         gTasks[taskId].tDifficulty = Ascension_GetDifficulty();
+        gTasks[taskId].tTips = Ascension_TipsOn();
 
         TextSpeed_DrawChoices(gTasks[taskId].tTextSpeed);
         BattleScene_DrawChoices(gTasks[taskId].tBattleSceneOff);
@@ -268,6 +275,7 @@ void CB2_InitOptionMenu(void)
         ButtonMode_DrawChoices(gTasks[taskId].tButtonMode);
         FrameType_DrawChoices(gTasks[taskId].tWindowFrameType);
         Difficulty_DrawChoices(gTasks[taskId].tDifficulty);
+        Tips_DrawChoices(gTasks[taskId].tTips);
         HighlightOptionMenuItem(gTasks[taskId].tMenuSelection);
 
         CopyWindowToVram(WIN_OPTIONS, COPYWIN_FULL);
@@ -370,6 +378,14 @@ static void Task_OptionMenuProcessInput(u8 taskId)
             if (previousOption != gTasks[taskId].tDifficulty)
                 Difficulty_DrawChoices(gTasks[taskId].tDifficulty);
             break;
+        case MENUITEM_TIPS:
+            if (JOY_NEW(DPAD_LEFT | DPAD_RIGHT))
+            {
+                gTasks[taskId].tTips ^= 1;
+                sArrowPressed = TRUE;
+                Tips_DrawChoices(gTasks[taskId].tTips);
+            }
+            break;
         default:
             return;
         }
@@ -391,6 +407,7 @@ static void Task_OptionMenuSave(u8 taskId)
     gSaveBlock2Ptr->optionsButtonMode = gTasks[taskId].tButtonMode;
     gSaveBlock2Ptr->optionsWindowFrameType = gTasks[taskId].tWindowFrameType;
     Ascension_SetDifficulty(gTasks[taskId].tDifficulty);
+    Ascension_SetTipsOn(gTasks[taskId].tTips);
 
     BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
     gTasks[taskId].func = Task_OptionMenuFadeOut;
@@ -451,6 +468,16 @@ static u8 TextSpeed_ProcessInput(u8 selection)
         sArrowPressed = TRUE;
     }
     return selection;
+}
+
+// Pokémon Ascension F033a (D049): in-story tips ON / OFF.
+static void Tips_DrawChoices(u8 selection)
+{
+    static const u8 sOn[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}ON");
+    static const u8 sOff[] = _("{COLOR GREEN}{SHADOW LIGHT_GREEN}OFF");
+    FillWindowPixelRect(WIN_OPTIONS, PIXEL_FILL(1), 104, YPOS_TIPS, 198 - 104, OPTION_ROW_H);
+    DrawOptionMenuChoice(sOn, 104, YPOS_TIPS, selection != 0);
+    DrawOptionMenuChoice(sOff, GetStringRightAlignXOffset(FONT_NORMAL, sOff, 198), YPOS_TIPS, selection == 0);
 }
 
 // Pokémon Ascension F032e (D046-1): EASY / NORMAL / HARD, held in enum DifficultyLevel order.
