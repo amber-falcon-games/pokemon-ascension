@@ -29,9 +29,8 @@ WILD_BATTLE_TEST("Battle evolution (F029): Mudkip levels up to 16 and evolves in
     }
 }
 
-// F030 (D041-3): a role reaching 100 this battle lets a Pokémon up to 3 levels short of its
-// level evolution evolve now. Mudkip (evolves at 16) is Lv 13 with Assault 99; one attack makes 100.
-WILD_BATTLE_TEST("Battle evolution (F030): a role milestone lets Mudkip evolve 3 levels early")
+// D042: a role reaching 100 in a battle no longer evolves a Pokémon early (Mudkip evolves at 16).
+WILD_BATTLE_TEST("Battle evolution (F030): a role reaching 100 no longer evolves Mudkip early")
 {
     GIVEN {
         u32 affinity = 99;
@@ -44,11 +43,9 @@ WILD_BATTLE_TEST("Battle evolution (F030): a role milestone lets Mudkip evolve 3
         TURN { MOVE(player, MOVE_TACKLE); }
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("Mudkip's fighting style\nawakened something!\p");
-        MESSAGE("What? Mudkip is evolving!\n(B: stop)");
-        MESSAGE("Mudkip evolved into\nMarshtomp!{WAIT_SE}\p");
+        NOT MESSAGE("What? Mudkip is evolving!\n(B: stop)");
     } THEN {
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MUDKIP);
     }
 }
 

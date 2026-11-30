@@ -198,3 +198,7 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
     - A Lab rule, Growth: Fresh / By level. "By level" grows both teams as if played to their levels; opponents get the campaign's growth.
     - LAB-017 "Grown by level" (Lv 30 teams).
     - Owner: opponent progression is otherwise checked in a full play-through.
+- D043 (2026-11-30): **0.6.0 accepted for main** (owner, after D042).
+  1. **No switch-in delay after a faint:** "No". A Pokémon sent in after a faint can act at once, as now (the LAB-016 Baby-Doll Eyes chain stays).
+  2. **The role-milestone early evolution is removed:** "Also remove the role 100 early evo." With the clutch trigger gone (D042), F030 has no triggers left and is retired. Level evolutions (F029) and held-stone Megas (F031) stay.
+  3. **Merge:** "Continue with the rest - get merging into main, then I'll build the release, once all issues resolved." PR #34 merges to main once CI is green; the owner builds the 0.6.0 release from main.

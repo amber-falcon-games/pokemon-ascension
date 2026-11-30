@@ -12626,40 +12626,13 @@ void Ascension_NoteLevelUp(u32 monId)
 
 // After the level-up script (and its move learning) has run: an active, evolvable Pokémon
 // evolves now. TRUE = the evolution script was queued (getexp runs this state again after it).
-// F030 (D041-3): contextual triggers, a data table to add to. Each lets a Pokémon whose level
-// evolution is at most `levelsEarly` levels away evolve now. Proposal, tuned at the playtest.
-struct AscEvoTriggerRule { u8 levelsEarly; };
-static const struct AscEvoTriggerRule sAscEvoTriggerRules[ASC_TRIGGER_COUNT] =
-{
-    [ASC_TRIGGER_ROLE_MILESTONE] = {.levelsEarly = 3},   // a role reached 100 this battle
-};
-
-// The species a plain level evolution (no extra conditions) leads to, if its level is within reach.
-static u32 AscEarlyLevelEvolution(struct Pokemon *mon, u32 levelsEarly)
-{
-    const struct Evolution *evo = GetSpeciesEvolutions(GetMonData(mon, MON_DATA_SPECIES));
-    u32 level = GetMonData(mon, MON_DATA_LEVEL), i;
-    if (evo == NULL || GetMonData(mon, MON_DATA_HELD_ITEM) == ITEM_EVERSTONE)
-        return SPECIES_NONE;
-    for (i = 0; evo[i].method != EVOLUTIONS_END; i++)
-        if (evo[i].method == EVO_LEVEL && evo[i].params == NULL && level + levelsEarly >= evo[i].param)
-            return evo[i].targetSpecies;
-    return SPECIES_NONE;
-}
-
-static u32 AscContextualTrigger(u32 monId, enum BattlerId battler)
-{
-    if (Ascension_RoleMilestoneThisBattle(monId))
-        return ASC_TRIGGER_ROLE_MILESTONE;
-    return ASC_TRIGGER_COUNT;
-}
-
+// F030's early-evolution triggers were removed (D042: clutch knockout, then role milestone).
 bool32 Ascension_TryQueueBattleEvolution(u32 monId)
 {
     struct Pokemon *mon;
     enum BattlerId battler;
     bool32 canStop = TRUE, levelled = (sAscEvolvePending & (1u << monId)) != 0;
-    u32 target = SPECIES_NONE, trigger = ASC_TRIGGER_COUNT;
+    u32 target = SPECIES_NONE;
     sAscEvolvePending &= ~(1u << monId);
     if (!ASCENSION_MOVE_LIST || gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER))
         return FALSE;
@@ -12671,28 +12644,13 @@ bool32 Ascension_TryQueueBattleEvolution(u32 monId)
     if (levelled)
         target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO);
     if (target == SPECIES_NONE)
-    {
-        trigger = AscContextualTrigger(monId, battler);
-        if (trigger == ASC_TRIGGER_COUNT)
-            return FALSE;
-        target = AscEarlyLevelEvolution(mon, sAscEvoTriggerRules[trigger].levelsEarly);
-        if (target == SPECIES_NONE || !Ascension_TakeTrigger(monId))
-            return FALSE;
-    }
+        return FALSE;
     sAscEvolveTarget = target;
     sAscEvolveMon = monId;
     sAscEvolveWait = 0;
     gBattleScripting.battler = battler;
     PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, battler, monId);
-    if (trigger != ASC_TRIGGER_COUNT)
-    {
-        gBattleCommunication[MULTISTRING_CHOOSER] = trigger;
-        BattleScriptCall(BattleScript_AscEvolveTriggered);
-    }
-    else
-    {
-        BattleScriptCall(BattleScript_AscEvolveInBattle);
-    }
+    BattleScriptCall(BattleScript_AscEvolveInBattle);
     return TRUE;
 }
 

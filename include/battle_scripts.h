@@ -756,7 +756,6 @@ extern const u8 BattleScript_AscTalentBranchPoint[];
 extern const u8 BattleScript_AscRoleGrowth[];
 extern const u8 BattleScript_AscAbilityGrew[];
 extern const u8 BattleScript_AscEvolveInBattle[];
-extern const u8 BattleScript_AscEvolveTriggered[];
 extern const u8 BattleScript_AscItemRestoredEnergy[];
 
 #endif // GUARD_BATTLE_SCRIPTS_H

@@ -21,7 +21,6 @@
   - What each node still needs.
 - **Evolution:**
   - Pokémon evolve mid-battle on the spot when they level up (B stops it).
-  - A role reaching 100 in a battle can trigger evolution up to 3 levels early.
   - A Pokémon holding its Mega Stone Mega Evolves when it levels up, using up the stone. Megas are permanent, and where there are two, the role mix picks.
 - **Old saves** convert once on loading: EVs become role affinity.
 
@@ -38,7 +37,7 @@
 - Messages about a Pokémon that has left the field are dropped.
 - Wet lasts for the soaked Pokémon's own next two actions, so slow Pokémon stay wet.
 - A wild Pokémon is "The wild X".
-- The clutch knockout no longer evolves a Pokémon early.
+- Early evolutions are removed: neither a clutch knockout nor a role reaching 100 triggers one (D042, D043).
 - Megas need no level: you hold the stone at a level-up.
 - TALENTS:
   - Plain "???" on locked nodes.

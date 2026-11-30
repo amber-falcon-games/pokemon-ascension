@@ -735,7 +735,6 @@ enum StringID
     STRINGID_ASCEVOLVING,             // F029: mid-battle evolution
     STRINGID_ASCEVOLVED,
     STRINGID_ASCEVOLVESTOPPED,
-    STRINGID_ASCTRIGGERROLE,          // F030: contextual evolution triggers
     STRINGID_COUNT
 };
 

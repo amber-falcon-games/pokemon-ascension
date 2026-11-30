@@ -621,7 +621,6 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_ASCEVOLVING]                          = COMPOUND_STRING("What? {B_BUFF1} is evolving!\n(B: stop)"),
     [STRINGID_ASCEVOLVED]                           = COMPOUND_STRING("{B_BUFF1} evolved into\n{B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),
-    [STRINGID_ASCTRIGGERROLE]                       = COMPOUND_STRING("{B_BUFF1}'s fighting style\nawakened something!\p"),
     [STRINGID_ASCABILITYGREW]                       = COMPOUND_STRING("{B_BUFF1}'s ability\nbecame {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTGREW]                        = COMPOUND_STRING("{B_BUFF1}'s {B_BUFF3} grew into {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTBRANCHES]                    = COMPOUND_STRING("{B_BUFF1}'s talent can grow in more than one way!\p"),
@@ -1435,8 +1434,6 @@ const u16 gRemoveHazardsStringIds[] =
     [HAZARDS_STEELSURGE] = STRINGID_SHARPSTEELDISAPPEAREDFROMTEAM,
 };
 
-// Pokémon Ascension F030: the contextual evolution triggers' messages (enum AscEvoTrigger).
-const u16 gAscEvoTriggerStringIds[] = {STRINGID_ASCTRIGGERROLE};
 
 const u16 gZenModeStringIds[] =
 {
