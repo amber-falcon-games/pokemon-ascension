@@ -1,5 +1,5 @@
 # F028b — TALENTS move lines, and the summary MOVES page by role
-Status: IN PROGRESS (0.7.0)
+Status: BUILT, awaiting the owner's 0.7.0 playtest
 Dependencies: F028 (TALENTS), F027 (role trees), F015 (battle move list)
 Owner decision IDs: D044 (redesign from the owner's mockup B), D042-3
 Branch / commit: `feature/F028b-talents-redesign` (from `main` dbffaa42b9)
@@ -90,3 +90,20 @@ At the 0.7.0 playtest:
 
 ## Rollback
 Revert the branch. F028's grid returns.
+
+## Evidence (2026-11-30)
+- **TALENTS** (`src/ascension_talent_screen.c`):
+  - The move-line model and drawing: its own 16-colour palette, node boxes, arrows, fork connectors, struck-through not-taken options and ability diamonds.
+  - Full names, and the ▶ cursor moving in four directions.
+  - At the end of a row, RIGHT goes on to the nearest node in the next column, so the view scrolls into the rest of the tree.
+  - The view scrolls by whole columns and rows. Bouncing scroll arrows show left/right beside the grid and up/down at its right edge.
+- **Summary** (`src/pokemon_summary_screen.c`, with a talent tree):
+  - The battle moves page lists `Ascension_SummaryMoveRows`: role headers, then that role's moves. A move's role is its talent branch's role (`Ascension_MoveRole`).
+  - 4 rows show, 5 while picking, with bouncing up/down arrows.
+  - A picks; up/down shows each move's details; there is no SWITCH.
+  - Upstream reads the fifth row as CANCEL, so the picker resets that slot before closing.
+- **Also fixed:** the release build with the nightly's `UNUSED_ERROR=1` (two log-only locals). The nightly release build had failed on 2026-11-29.
+- **Tests:** `make check TESTS="Talent screen"` gives 5/5 pass: line model, settled fork, abilities row, summary grouping, seasoned checkpoint. `make release UNUSED_ERROR=1` gives rc 0.
+- **Headless screenshots** (Gym 1 checkpoint, kept out of the repo):
+  - TALENTS for Mudkip and Taillow: moving right, then down through all sections; the Protect / Supersonic fork; the Damp diamond; scrolled views with left arrows.
+  - The summary list scrolled to Tactics → Protect, and closed cleanly.
