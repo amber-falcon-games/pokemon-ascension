@@ -11,7 +11,7 @@
 const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
 {
     [ASC_ROLE_ASSAULT] = COMPOUND_STRING("Assault"),
-    [ASC_ROLE_DEFENCE] = COMPOUND_STRING("Defence"),
+    [ASC_ROLE_DEFENCE] = COMPOUND_STRING("Defense"),
     [ASC_ROLE_TACTICS] = COMPOUND_STRING("Tactics"),
 };
 

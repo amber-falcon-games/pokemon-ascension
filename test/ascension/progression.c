@@ -273,7 +273,7 @@ TEST("Progression (F032e): difficulty is stored with Normal as the default, and 
 
 // D047: Tate & Liza's Pokémon lean Assault and Defence in turn: each pair sent out together has
 // one of each, and the team is half and half.
-TEST("Progression (F032b): Tate & Liza are a yin and yang of Assault and Defence")
+TEST("Progression (F032b): Tate & Liza are a yin and yang of Assault and Defense")
 {
     u32 slot, assault = 0, defence = 0;
     for (slot = 0; slot < 4; slot++)

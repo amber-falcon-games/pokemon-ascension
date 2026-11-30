@@ -2,6 +2,10 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
+## 0.8.0 (unreleased)
+**For players:**
+- **Defense** is spelled the American way everywhere (D051).
+
 ## 0.7.0 (unreleased) — Clearer talents, a smarter campaign
 **For players:**
 - **Fixed:** very long energy battles could crash with "Out of sprite slots": the energy-regen "+N" popup leaked sprite memory (found by the F034a gym regression).
