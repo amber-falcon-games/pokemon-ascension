@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 10:45 UTC (Claude session: F028b merged to main via PR #36 (9db0155bf7) at the owner's request; PR CI green; full suite 5,527 passed, 19 known-failing, exit 0).
+Last updated: 2026-11-30 12:30 UTC (Claude session: F032a-e built on feature/F032-campaign-ai; full suite 5,535 passed, 19 known-failing, exit 0; PR open for the owner's playtest).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: none in progress. F028b (0.7.0, D044, D045) is on main, awaiting the owner's playtest (dashboard a022); tweaks go in a follow-up PR.
+Current feature: F032 (campaign AI and balance, D046): AI energy scoring, gym leader roles, wild level scaling, VS Seeker, difficulty option. Built; awaiting the owner's playtest. Not merged before acceptance (subjective gameplay).
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
-Next eligible step: write the F032 spec (campaign trainer/gym AI and wild balance), then build it; fold in F028b playtest tweaks as they come.
+Next eligible step: the owner playtests F032 from its PR (dashboard a024), then merge; then F033 (boss scenarios, tutorials, progression), spec first.
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at the F028b code commit: 5,527 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0 (the nightly's strict setting; fixed on this branch).
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
-Pending owner decisions: none blocking.
-Owner actions: publish the 0.6.0 release from main (a021); playtest F028b on main (a022).
+Pending owner decisions: none blocking. Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
+Owner actions: publish the release from main @ f3f54c56ef (a021); playtest F028b on main (a022); playtest F032 (a024).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
@@ -19,7 +19,7 @@ Owner actions: publish the 0.6.0 release from main (a021); playtest F028b on mai
 - Owner dashboard: https://claude.ai/artifact/TBcNe5AUVsVQBbduRuj2Wv (ArtifactData collections data/ascension/{features,actions,activity,state,shots}). Run `date -u` before writing timestamps. Check whether the owner pressed Done (`status: done`, `done_by: owner`). Set state to idle at the end of a turn.
 - F017 tooling: battle log lines "LAB clock", "LAB energy", "LAB ai" (timer 3, 4389 ticks = 1 frame). Headless comparison ROMs/scripts were scratch only.
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
-- Exact next action: write the F032 spec (campaign trainer/gym AI and wild balance, including energy-aware AI move scoring). F028b playtest tweaks go in a follow-up PR.
+- Exact next action: wait for the owner's F032 playtest on its PR; tweaks on `feature/F032-campaign-ai`; merge after acceptance. Then the F033 spec.
 - Follow-ups: Leppa Berry is not an energy item; doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.

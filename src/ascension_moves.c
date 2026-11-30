@@ -1,5 +1,7 @@
 #include "global.h"
 #include "ascension_moves.h"
+#include "battle.h"
+#include "battle_setup.h"
 #include "ascension_progression.h"
 #include "battle_lab.h"
 #include "move.h"
@@ -632,10 +634,17 @@ bool32 Ascension_GrowthPending(u32 partyIndex)
 // (split by base stats). Mastery is full for opponents, which can't earn it in your battles (their
 // trees open by level and role alone; PR #34 review). A checkpoint Pokémon gets the pips that the
 // nodes up to its level need, so later nodes still wait for mastery (D042).
+static void SeasonMonWith(struct Pokemon *mon, u32 affinity, bool32 fullMastery);
+
 void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery)
 {
+    SeasonMonWith(mon, Ascension_OpponentAffinity(GetMonData(mon, MON_DATA_SPECIES), GetMonData(mon, MON_DATA_LEVEL)), fullMastery);
+}
+
+static void SeasonMonWith(struct Pokemon *mon, u32 affinity, bool32 fullMastery)
+{
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
-    u32 affinity = Ascension_OpponentAffinity(species, level), mastery = 0, b, i;
+    u32 mastery = 0, b, i;
     u32 hp = GetMonData(mon, MON_DATA_HP), wasFull = hp >= GetMonData(mon, MON_DATA_MAX_HP);
     if (fullMastery)
         mastery = 0xFFFFFF;
@@ -658,6 +667,52 @@ void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery)
     Ascension_RefreshMoveCache(mon);
 }
 
+// F032b (D046-4): each gym leader (and their rematches) has a role identity. ASC_ROLE_COUNT is
+// balanced; other trainers (ASC_ROLE_COUNT + 1) grow by their species' base stats.
+#define ASC_NO_TRAINER_ROLE (ASC_ROLE_COUNT + 1)
+#define ASC_TRAINER_ROLE_YIN_YANG (ASC_ROLE_COUNT + 2)   // D047: Tate & Liza
+static const u8 sGymLeaderRoles[8] =
+{
+    ASC_ROLE_DEFENCE,   // Roxanne
+    ASC_ROLE_ASSAULT,   // Brawly
+    ASC_ROLE_TACTICS,   // Wattson
+    ASC_ROLE_ASSAULT,   // Flannery
+    ASC_ROLE_COUNT,     // Norman: balanced
+    ASC_ROLE_TACTICS,   // Winona
+    ASC_TRAINER_ROLE_YIN_YANG,   // Tate & Liza (D047): a blend, Assault and Defence in turn
+    ASC_ROLE_TACTICS,   // Juan
+};
+
+// F032e: a trainer's Pokémon moves up or down levels with the difficulty (2 to 100).
+static void ShiftTrainerMonLevel(struct Pokemon *mon, s32 shift)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), exp;
+    s32 level = (s32)GetMonData(mon, MON_DATA_LEVEL) + shift;
+    if (shift == 0)
+        return;
+    level = level < 2 ? 2 : (level > MAX_LEVEL ? MAX_LEVEL : level);
+    exp = gExperienceTables[gSpeciesInfo[species].growthRate][level];
+    SetMonData(mon, MON_DATA_EXP, &exp);
+    CalculateMonStats(mon);
+}
+
+// D047: Tate & Liza are a yin and yang. Their Pokémon lean Assault and Defence in turn, so each pair
+// sent out together has one of each (slots 0 and 3 Assault, Tate's Solrock among them; 1 and 2
+// Defence, Liza's Lunatone among them) and the team as a whole is a blend of the two.
+u32 Ascension_YinYangRole(u32 slot)
+{
+    return ((slot ^ (slot >> 1)) & 1) ? ASC_ROLE_DEFENCE : ASC_ROLE_ASSAULT;
+}
+
+u32 Ascension_TrainerRole(u32 trainerId)
+{
+    if (trainerId >= TRAINER_ROXANNE_1 && trainerId <= TRAINER_JUAN_1)
+        return sGymLeaderRoles[trainerId - TRAINER_ROXANNE_1];
+    if (trainerId >= TRAINER_ROXANNE_2 && trainerId <= TRAINER_JUAN_5)
+        return sGymLeaderRoles[(trainerId - TRAINER_ROXANNE_2) / 4];
+    return ASC_NO_TRAINER_ROLE;
+}
+
 static void GiveOpponentsAffinity(void)
 {
     u32 side, i;
@@ -665,13 +720,25 @@ static void GiveOpponentsAffinity(void)
         return;
     for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
     {
+        u32 role = ASC_NO_TRAINER_ROLE;
+        if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+            role = Ascension_TrainerRole(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB);
         for (i = 0; i < PARTY_SIZE; i++)
         {
             struct Pokemon *mon = &gParties[side][i];
             u32 species = GetMonData(mon, MON_DATA_SPECIES);
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
-            Ascension_SeasonMon(mon, TRUE);
+            if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty()));   // F032e
+            {
+                u32 level = GetMonData(mon, MON_DATA_LEVEL);
+                u32 monRole = role == ASC_TRAINER_ROLE_YIN_YANG ? Ascension_YinYangRole(i) : role;
+                u32 affinity = monRole == ASC_NO_TRAINER_ROLE ? Ascension_OpponentAffinity(species, level) : Ascension_RoleAffinity(level, monRole);
+                if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+                    affinity = Ascension_DifficultyAffinity(affinity, Ascension_GetDifficulty());
+                SeasonMonWith(mon, affinity, TRUE);
+            }
         }
     }
 }

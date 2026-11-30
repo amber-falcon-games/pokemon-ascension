@@ -1,6 +1,9 @@
 #include "global.h"
 #include "test/test.h"
+#include "constants/opponents.h"
+#include "ascension_moves.h"
 #include "pokemon.h"
+#include "event_data.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
 
@@ -201,4 +204,89 @@ TEST("Progression (F027d): migrating an old save turns EVs into affinity and cle
     EXPECT_EQ(GetMonData(&mon, MON_DATA_COOL), 0);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_FATIGUE), 0);         // full energy
     gAscensionMoveListTestOverride = FALSE;
+}
+
+// F032c (D046-2): wild levels rise by half the gap to the party's median level (up to +10) once
+// the party outgrows the route, and never drop.
+TEST("Progression (F032c): wild levels scale gently with the party's median level")
+{
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 0), 10);    // no party
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 8), 10);    // a fresh, lower team: the route's level
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 10), 10);
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 20), 15);   // half the gap
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 50), 20);   // capped at +10
+    EXPECT_EQ(Ascension_ScaledWildLevel(98, 100), 99);
+}
+
+TEST("Progression (F032c): the party's median level leaves out eggs")
+{
+    u32 egg = TRUE;
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_MUDKIP, 30, 0, OTID_STRUCT_PRESET(0));
+    CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_TAILLOW, 10, 0, OTID_STRUCT_PRESET(0));
+    CreateMon(&gParties[B_TRAINER_PLAYER][2], SPECIES_ZIGZAGOON, 20, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 20);
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_WURMPLE, 5, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 10);   // 5, 10, 20, 30: the lower middle
+    SetMonData(&gParties[B_TRAINER_PLAYER][3], MON_DATA_IS_EGG, &egg);
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 20);
+    ZeroPlayerPartyMons();
+}
+
+// F032b (D046-4): gym leaders (and their rematches) have role identities.
+TEST("Progression (F032b): gym leaders have role identities, others none")
+{
+    u32 a = Ascension_RoleAffinity(30, ASC_ROLE_DEFENCE), b = Ascension_RoleAffinity(30, ASC_ROLE_COUNT);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_1), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_5), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_BRAWLY_3), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_WATTSON_1), ASC_ROLE_TACTICS);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_NORMAN_1), ASC_ROLE_COUNT);   // balanced
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_JUAN_5), ASC_ROLE_TACTICS);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_TATE_AND_LIZA_1), ASC_TRAINER_ROLE_YIN_YANG_ID);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_1 - 1), ASC_ROLE_COUNT + 1);
+    EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_DEFENCE), 108);   // 180 total: 60% / 20% / 20%
+    EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_ASSAULT), 36);
+    EXPECT_EQ(Ascension_LeadingRole(a), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_AffinityOf(b, ASC_ROLE_TACTICS), 60);    // balanced: a third each
+}
+
+// F032e (D046-1): the player's difficulty. An unset variable (saves from before it) is Normal.
+TEST("Progression (F032e): difficulty is stored with Normal as the default, and shifts trainers")
+{
+    u32 packed = Ascension_RoleAffinity(40, ASC_ROLE_ASSAULT);
+    VarSet(VAR_ASCENSION_DIFFICULTY, 0);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_NORMAL);
+    Ascension_SetDifficulty(DIFFICULTY_HARD);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_HARD);
+    Ascension_SetDifficulty(DIFFICULTY_EASY);
+    EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_EASY);
+    Ascension_SetDifficulty(DIFFICULTY_NORMAL);
+    EXPECT_EQ(VarGet(VAR_ASCENSION_DIFFICULTY), 0);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_EASY), -2);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL), 0);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_HARD), 2);
+    EXPECT_EQ(Ascension_DifficultyAffinity(packed, DIFFICULTY_NORMAL), packed);
+    EXPECT_LT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_EASY), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
+    EXPECT_GT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_HARD), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
+}
+
+// D047: Tate & Liza's Pokémon lean Assault and Defence in turn: each pair sent out together has
+// one of each, and the team is half and half.
+TEST("Progression (F032b): Tate & Liza are a yin and yang of Assault and Defence")
+{
+    u32 slot, assault = 0, defence = 0;
+    for (slot = 0; slot < 4; slot++)
+    {
+        if (Ascension_YinYangRole(slot) == ASC_ROLE_ASSAULT)
+            assault++;
+        else if (Ascension_YinYangRole(slot) == ASC_ROLE_DEFENCE)
+            defence++;
+    }
+    EXPECT_EQ(assault, 2);
+    EXPECT_EQ(defence, 2);
+    EXPECT_NE(Ascension_YinYangRole(0), Ascension_YinYangRole(1));   // the first pair out
+    EXPECT_NE(Ascension_YinYangRole(2), Ascension_YinYangRole(3));   // and the second
+    EXPECT_EQ(Ascension_YinYangRole(3), ASC_ROLE_ASSAULT);          // Solrock, Tate's sun
+    EXPECT_EQ(Ascension_YinYangRole(2), ASC_ROLE_DEFENCE);          // Lunatone, Liza's moon
 }

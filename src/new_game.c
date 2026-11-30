@@ -170,6 +170,7 @@ void NewGameInitData(void)
 #if IS_FRLG
     StringCopy(rivalName, gSaveBlock1Ptr->rivalName);
 #endif
+    enum DifficultyLevel ascDifficulty = Ascension_GetDifficulty();   // Pokémon Ascension F032e: chosen in OPTION before NEW GAME
     gDifferentSaveFile = TRUE;
     gSaveBlock2Ptr->encryptionKey = 0;
     ZeroPlayerPartyMons();
@@ -236,6 +237,7 @@ void NewGameInitData(void)
     ResetDexNav();
     ClearFollowerNPCData();
     Ascension_MarkSaveMigrated();   // Pokémon Ascension F027: a new game has nothing to convert (after the flags are cleared)
+    Ascension_SetDifficulty(ascDifficulty);   // F032e: kept through the cleared variables
 }
 
 static void ResetMiniGamesRecords(void)

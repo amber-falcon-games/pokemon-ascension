@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "battle_setup.h"
 #include "battle_pike.h"
 #include "battle_pyramid.h"
@@ -369,7 +370,15 @@ static u32 ChooseWildMonIndex_Fishing(u8 rod)
     return wildMonIndex;
 }
 
+static u8 ChooseWildMonLevelBase(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area);
+
+// Pokémon Ascension F032c (D046-2): wild Pokémon rise with the party once it outgrows the route.
 u8 ChooseWildMonLevel(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area)
+{
+    return Ascension_ScaledWildLevel(ChooseWildMonLevelBase(wildPokemon, wildMonIndex, area), Ascension_PartyMedianLevel());
+}
+
+static u8 ChooseWildMonLevelBase(const struct WildPokemon *wildPokemon, u8 wildMonIndex, enum WildPokemonArea area)
 {
     u8 min;
     u8 max;

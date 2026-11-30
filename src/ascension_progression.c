@@ -116,6 +116,16 @@ u32 Ascension_OpponentAffinity(u32 species, u32 level)
     return packed;
 }
 
+// F032b (D046-4): a trainer's role identity: the same total as an opponent of that level, 60% to
+// the role and 20% to each other (a third each when balanced, role ASC_ROLE_COUNT).
+u32 Ascension_RoleAffinity(u32 level, u32 role)
+{
+    u32 total = min(level * 6, ASC_AFFINITY_TOTAL_MAX), packed = 0, r;
+    for (r = 0; r < ASC_ROLE_COUNT; r++)
+        packed = Ascension_AffinityAdd(packed, r, role >= ASC_ROLE_COUNT ? total / 3 : (r == role ? total * 3 / 5 : total / 5));
+    return packed;
+}
+
 u32 Ascension_AffinityFromOldEvs(const u8 *evs)
 {
     u32 packed = 0;
@@ -177,4 +187,71 @@ void Ascension_MigrateSaveIfNeeded(void)
         for (i = 0; i < IN_BOX_COUNT; i++)
             Ascension_MigrateBoxMon(GetBoxedMonPtr(box, i));
     FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
+}
+
+// F032c (D046-2): "scale a little so they are relative to the player's progression. Not so extreme
+// that the player can't do a new team, but not so weak that areas become annoying to go back
+// through." Once the party's median level passes the route's level, wild Pokémon rise by half the
+// gap, up to ASC_WILD_SCALE_MAX levels; they never drop below the route's level.
+u32 Ascension_ScaledWildLevel(u32 level, u32 partyMedian)
+{
+    u32 bump;
+    if (!ASCENSION_WILD_SCALING || partyMedian <= level)
+        return level;
+    bump = min((partyMedian - level) / 2, ASC_WILD_SCALE_MAX);
+    return min(level + bump, MAX_LEVEL);
+}
+
+// The party's median level (the lower middle for an even count), eggs left out; 0 for none.
+u32 Ascension_PartyMedianLevel(void)
+{
+    u8 levels[PARTY_SIZE];
+    u32 n = 0, i, j;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        u32 level;
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+            continue;
+        level = GetMonData(mon, MON_DATA_LEVEL);
+        for (j = n; j > 0 && levels[j - 1] > level; j--)
+            levels[j] = levels[j - 1];
+        levels[j] = level;
+        n++;
+    }
+    return n ? levels[(n - 1) / 2] : 0;
+}
+
+// F032e (D046-1): the player's difficulty, from the Options menu. Stored as 0 Normal, 1 Easy,
+// 2 Hard, so saves from before it (0) play as today's game.
+enum DifficultyLevel Ascension_GetDifficulty(void)
+{
+    switch (VarGet(VAR_ASCENSION_DIFFICULTY))
+    {
+    case 1:  return DIFFICULTY_EASY;
+    case 2:  return DIFFICULTY_HARD;
+    default: return DIFFICULTY_NORMAL;
+    }
+}
+
+void Ascension_SetDifficulty(enum DifficultyLevel difficulty)
+{
+    VarSet(VAR_ASCENSION_DIFFICULTY, difficulty == DIFFICULTY_EASY ? 1 : (difficulty == DIFFICULTY_HARD ? 2 : 0));
+}
+
+// What a difficulty does to trainers' Pokémon (proposal, tuned at the playtest): Easy, 2 levels
+// lower and three-quarters of the role growth; Hard, 2 levels higher and a quarter more.
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty)
+{
+    return difficulty == DIFFICULTY_EASY ? -2 : (difficulty == DIFFICULTY_HARD ? 2 : 0);
+}
+
+u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
+{
+    u32 out = 0, role, percent = difficulty == DIFFICULTY_EASY ? 75 : (difficulty == DIFFICULTY_HARD ? 125 : 100);
+    if (percent == 100)
+        return packed;
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+        out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
+    return out;
 }

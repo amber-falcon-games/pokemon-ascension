@@ -23,6 +23,7 @@
 #include "battle_message.h"
 #include "battle_main.h"
 #include "battle_setup.h"
+#include "battle_stat_change.h"
 #include "bg.h"
 #include "data.h"
 #include "debug.h"
@@ -1609,6 +1610,66 @@ static bool32 LabMoveDamageScalesWithPower(u32 move)
 }
 
 // Called once an AI battler's move is chosen (battle_main.c).
+// F032a: how far to lower an AI move's score for what it costs. A move that would leave the AI
+// Exhausted (25% energy or less: Speed x0.25, no heavy moves) is marked down unless it knocks the
+// target out; below half energy, dearer moves lose a little, so a cheaper one of equal value wins.
+u32 BattleLab_AiEnergyPenalty(u32 cost, u32 energy, u32 maxEnergy, bool32 knocksOut)
+{
+    u32 penalty = 0;
+    if (maxEnergy == 0 || cost == 0 || cost > energy)
+        return 0;   // free, or unaffordable (the move can't be chosen anyway)
+    if ((energy - cost) * 4 <= maxEnergy && !knocksOut)
+        penalty += 8;
+    if (energy * 2 < maxEnergy)
+        penalty += cost * 16 / maxEnergy;
+    return penalty;
+}
+
+// F032a: a status move whose every stat drop on the target is already at -2 or lower (Scary Face
+// on an already slowed foe) wastes an action in an energy battle.
+static bool32 LabAiStatDropsAlreadyIn(u32 target, u32 move)
+{
+    u32 i, n = GetMoveAdditionalEffectCount(move), drops = 0;
+    if (GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS || GetMoveEffect(move) != EFFECT_STAT_CHANGE)
+        return FALSE;
+    for (i = 0; i < n; i++)
+    {
+        const struct AdditionalEffect *effect = GetMoveAdditionalEffectById(move, i);
+        enum Stat stat;
+        if (effect->moveEffect != STAT_CHANGE_EFFECT_MINUS)
+            continue;
+        for (stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+        {
+            if (GetStatStage(stat, effect) == 0)
+                continue;
+            drops++;
+            if (gBattleMons[target].statStages[stat] > DEFAULT_STAT_STAGE - 2)
+                return FALSE;
+        }
+    }
+    return drops > 0;
+}
+
+// F032a: called with the AI's move scores before it picks (singles), in energy battles only.
+void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
+{
+    u32 i;
+    if (!BattleLab_StaminaMode() || IsOnPlayerSide(battler) || target >= gBattlersCount)
+        return;
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        u32 move = gBattleMons[battler].moves[i], penalty;
+        if (move == MOVE_NONE || scores[i] == 0)
+            continue;
+        penalty = BattleLab_AiEnergyPenalty(LabBaseCost(battler, move), *LabEnergyPtr(battler), LabEnergyMax(battler),
+                                            GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS
+                                            && gAiLogicData->simulatedDmg[battler][target][i].median >= gBattleMons[target].hp);
+        if (LabAiStatDropsAlreadyIn(target, move))
+            penalty += 6;
+        scores[i] = scores[i] > (s32)penalty ? scores[i] - (s32)penalty : 1;   // lowered, never ruled out
+    }
+}
+
 void BattleLab_AiChooseBoost(u32 battler)
 {
     u32 move = gChosenMoveByBattler[battler], pos = gBattleStruct->chosenMovePositions[battler];
