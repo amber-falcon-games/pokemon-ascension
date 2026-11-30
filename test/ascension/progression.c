@@ -1,5 +1,7 @@
 #include "global.h"
 #include "test/test.h"
+#include "constants/opponents.h"
+#include "ascension_moves.h"
 #include "pokemon.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
@@ -228,4 +230,21 @@ TEST("Progression (F032c): the party's median level leaves out eggs")
     SetMonData(&gParties[B_TRAINER_PLAYER][3], MON_DATA_IS_EGG, &egg);
     EXPECT_EQ(Ascension_PartyMedianLevel(), 20);
     ZeroPlayerPartyMons();
+}
+
+// F032b (D046-4): gym leaders (and their rematches) have role identities.
+TEST("Progression (F032b): gym leaders have role identities, others none")
+{
+    u32 a = Ascension_RoleAffinity(30, ASC_ROLE_DEFENCE), b = Ascension_RoleAffinity(30, ASC_ROLE_COUNT);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_1), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_5), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_BRAWLY_3), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_WATTSON_1), ASC_ROLE_TACTICS);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_NORMAN_1), ASC_ROLE_COUNT);   // balanced
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_JUAN_5), ASC_ROLE_TACTICS);
+    EXPECT_EQ(Ascension_TrainerRole(TRAINER_ROXANNE_1 - 1), ASC_ROLE_COUNT + 1);
+    EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_DEFENCE), 108);   // 180 total: 60% / 20% / 20%
+    EXPECT_EQ(Ascension_AffinityOf(a, ASC_ROLE_ASSAULT), 36);
+    EXPECT_EQ(Ascension_LeadingRole(a), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_AffinityOf(b, ASC_ROLE_TACTICS), 60);    // balanced: a third each
 }

@@ -116,6 +116,16 @@ u32 Ascension_OpponentAffinity(u32 species, u32 level)
     return packed;
 }
 
+// F032b (D046-4): a trainer's role identity: the same total as an opponent of that level, 60% to
+// the role and 20% to each other (a third each when balanced, role ASC_ROLE_COUNT).
+u32 Ascension_RoleAffinity(u32 level, u32 role)
+{
+    u32 total = min(level * 6, ASC_AFFINITY_TOTAL_MAX), packed = 0, r;
+    for (r = 0; r < ASC_ROLE_COUNT; r++)
+        packed = Ascension_AffinityAdd(packed, r, role >= ASC_ROLE_COUNT ? total / 3 : (r == role ? total * 3 / 5 : total / 5));
+    return packed;
+}
+
 u32 Ascension_AffinityFromOldEvs(const u8 *evs)
 {
     u32 packed = 0;
