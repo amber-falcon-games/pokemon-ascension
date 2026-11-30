@@ -1,8 +1,8 @@
 # F033 — Boss battles, tutorials and progression pacing
-Status: SPEC (direction agreed, D049; build next)
+Status: F033a (tips) and F033b (bosses) BUILT; F033c (pacing) needs playtest data
 Dependencies: F032 (campaign AI and balance), F028b (TALENTS), F036
 Owner decision IDs: D049
-Branch / commit: not started
+Branch / commit: `feature/F033-tips` (stacked on `feature/F032-campaign-ai`, for the OPTION row)
 
 ## Objective and scope
 Teach the new systems inside the story, make the big fights feel like events, and pace growth so each gym tests what the player has learned. Proposal, in increments:
@@ -53,3 +53,40 @@ Set once D048 is answered.
 
 ## Rollback
 Each increment on its own branch, reverted on its own.
+
+## Evidence: F033a tips (2026-11-30)
+- **`src/ascension_tips.c`:** five tips (energy, COUNTER, TALENTS, TRAP / SUPPORT, Wet), each shown once (flags 0x23–0x27), never in the Lab or link battles.
+  - **At battle start** (a new first-turn step): the energy tip in the first energy battle, then the COUNTER tip in the first trainer battle, then the TRAP / SUPPORT tip when a Tactics move is to hand. At most one per battle.
+  - **TALENTS tip:** after the first talent or ability growth message.
+  - **Wet tip:** at the end of the round in which something first gets Wet.
+- **OPTION:** a TIPS row (ON / OFF, flag 0x22). The rows are now 12 px so nine rows fit. A choice made before NEW GAME is kept.
+- **The Rustboro grunt tutorial** in the original proposal is folded into the TRAP / SUPPORT tip. No new scripted battle.
+- **Tests:** `TESTS="Tips (F033a)"` 3/3:
+  - every tip line fits the battle box (208 px);
+  - the first energy battle sets the energy tip and not COUNTER (wild);
+  - Tips OFF shows nothing.
+  - Tips stay out of every other battle test (`gAscensionTipsTestOverride`).
+- **Screenshots** (kept out of the repo): OPTION with DIFFICULTY and TIPS, TIPS switched to OFF.
+
+## Evidence: F033b bosses (2026-11-30)
+- **Signature tactics:** in a gym leader battle (`BattleLab_SetBossBattle`, set from the leader's role), each boss Pokémon's leading role tilts its AI. The tested rules are unchanged; only their inputs are scaled at the call sites.
+  - **Assault:** Boosts keeping a third of its energy in reserve, not half.
+  - **Defence:** guards against a hit worth a third of its health (not half), and counters with a fifth of its energy left (not a quarter).
+  - **Tactics:** lays traps with more energy left to spare.
+  - Flannery's sun and Juan's rain come from their own moves.
+  - Tate & Liza's yin-yang Pokémon get the Assault and the Defence tilts in turn (D047).
+- **The ace's comeback:** each leader (and rematches) has a "last Pokémon, low HP" trainer slide:
+  - The leader slides in with a line, e.g. Roxanne: "My rock-hard will won't crack! We stand firm!"
+  - Once, their ace refills its energy (up to what its health allows) and gets +1 to its better attacking stat (`BattleLab_BossComeback`).
+- **Tests:** `TESTS="Bosses (F033b)"` 1/1: the comeback raises Machop's Attack only in a boss battle.
+- **Not yet checked headless:** a real gym battle (needs walking the gym). It's in the playtest checklist.
+
+## F033c pacing: plan
+Needs numbers from play:
+- how many battle actions a main Pokémon takes by each gym;
+- its level and role affinity at the gym.
+
+Plan:
+1. Add a debug readout: per party Pokémon, actions, affinity per role and pips. Record it at each gym during the owner's playtest.
+2. Compare against the node gates: tier 2 needs 40 role affinity and pips (5 uses each).
+3. If a non-grinding run falls short, ease the gates (affinity per action, or uses per pip) rather than the trainer levels, and re-check.

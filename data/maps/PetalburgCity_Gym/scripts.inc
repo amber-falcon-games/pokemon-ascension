@@ -330,8 +330,15 @@ PetalburgCity_Gym_EventScript_NormanPostBattle::
 	call PetalburgCity_Gym_EventScript_ShouldGiveEnigmaBerry
 	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_GiveEnigmaBerry
 	goto_if_unset FLAG_RECEIVED_TM_FACADE, PetalburgCity_Gym_EventScript_GiveFacade2
+	checkitem ITEM_VS_SEEKER   @ Pokémon Ascension F032d: saves that had Facade before the VS Seeker existed
+	goto_if_eq VAR_RESULT, FALSE, PetalburgCity_Gym_EventScript_AscGiveVsSeekerLate
 	goto_if_set FLAG_SYS_GAME_CLEAR, PetalburgCity_Gym_EventScript_NoAmountOfTrainingIsEnough
 	msgbox PetalburgCity_Gym_Text_DadGoingToKeepTraining, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_Gym_EventScript_AscGiveVsSeekerLate::
+	call PetalburgCity_Gym_EventScript_AscGiveVsSeeker
 	release
 	end
 
@@ -406,6 +413,18 @@ PetalburgCity_Gym_EventScript_GiveFacade::
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_BagIsFull
 	setflag FLAG_RECEIVED_TM_FACADE
 	msgbox PetalburgCity_Gym_Text_ExplainFacade, MSGBOX_DEFAULT
+	call PetalburgCity_Gym_EventScript_AscGiveVsSeeker
+	return
+
+@ Pokémon Ascension F032d (D046-3): Norman hands over the VS Seeker with the fifth badge, when
+@ it starts to work (upstream needs five badges).
+PetalburgCity_Gym_EventScript_AscGiveVsSeeker::
+	checkitem ITEM_VS_SEEKER
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_AscVsSeekerDone
+	msgbox PetalburgCity_Gym_Text_AscVsSeekerIntro, MSGBOX_DEFAULT
+	giveitem ITEM_VS_SEEKER
+	msgbox PetalburgCity_Gym_Text_AscVsSeekerExplain, MSGBOX_DEFAULT
+PetalburgCity_Gym_EventScript_AscVsSeekerDone::
 	return
 
 PetalburgCity_Gym_EventScript_WallysDadArrivesNorth::
@@ -1589,3 +1608,14 @@ PetalburgCity_Gym_Text_NormanRematchNeedTwoMons:
 	.string "Sorry, but you'll have to come back\n"
 	.string "with at least two POKéMON.$"
 
+
+PetalburgCity_Gym_Text_AscVsSeekerIntro:
+	.string "DAD: One more thing. Trainers you've\n"
+	.string "beaten want to see how you've grown.\p"
+	.string "Take this with you.$"
+
+PetalburgCity_Gym_Text_AscVsSeekerExplain:
+	.string "DAD: Use the VS SEEKER outdoors near\n"
+	.string "trainers you've beaten, and they may\l"
+	.string "ask for a rematch.\p"
+	.string "It charges as you walk.$"

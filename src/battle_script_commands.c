@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_moves.h"
+#include "ascension_tips.h"
 void Ascension_StartSameLevelGrowth(void);   // F027, below
 void Ascension_NoteLevelUp(u32 monId);   // F029, below
 bool32 Ascension_TryQueueBattleEvolution(u32 monId);
@@ -12725,4 +12726,13 @@ void BS_AscEvolveApply(void)
     }
     BattleLab_OnBattlerEvolved(battler, oldMax, newMax);
     gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// Pokémon Ascension F033a (D049): after the first talent growth message, the TALENTS tip (once).
+void BS_AscTryTalentsTip(void)
+{
+    NATIVE_ARGS();
+    gBattlescriptCurrInstr = cmd->nextInstr;
+    if (Ascension_TryTip(ASC_TIP_TALENTS))
+        BattleScriptCall(BattleScript_AscTipRet);
 }

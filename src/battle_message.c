@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_tips.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
 #include "battle.h"
@@ -620,6 +621,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_LABMESSAGE]                           = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s stamina\nwas sapped by the blow!\p"),
     [STRINGID_ASCEVOLVING]                          = COMPOUND_STRING("What? {B_BUFF1} is evolving!\n(B: stop)"),
     [STRINGID_ASCBERRYRESTOREDENERGY]               = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}\nregained energy!"),   // the item pop-up names the berry
+    [STRINGID_ASCTIP]                               = COMPOUND_STRING("TIP: Water moves make a Pokémon\nWet: Electric hits it harder.\p"),   // sample; text from Ascension_TipText
     [STRINGID_ASCEVOLVED]                           = COMPOUND_STRING("{B_BUFF1} evolved into\n{B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),
     [STRINGID_ASCABILITYGREW]                       = COMPOUND_STRING("{B_BUFF1}'s ability\nbecame {B_BUFF2}!{WAIT_SE}\p"),
@@ -2859,6 +2861,9 @@ void BufferStringBattle(enum StringID stringID, enum BattlerId battler)
 #if ASCENSION_BATTLE_LAB
     case STRINGID_LABMESSAGE:   // Pokémon Ascension (F017 spike): "X is exhausted!" etc.
         stringPtr = BattleLab_PendingMessageText();
+        break;
+    case STRINGID_ASCTIP:       // Pokémon Ascension F033a: in-story tips
+        stringPtr = Ascension_TipText();
         break;
 #endif
     default: // load a string from the table

@@ -735,6 +735,7 @@ enum StringID
     STRINGID_ASCEVOLVING,             // F029: mid-battle evolution
     STRINGID_ASCBERRYRESTOREDENERGY,  // F036: Leppa Berry in energy battles
     STRINGID_ASCEVOLVED,
+    STRINGID_ASCTIP,                  // F033a: in-story tips (text built at run time)
     STRINGID_ASCEVOLVESTOPPED,
     STRINGID_COUNT
 };

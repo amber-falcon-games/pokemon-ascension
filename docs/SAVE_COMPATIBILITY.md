@@ -60,3 +60,12 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - 22 bits currently unused (`unused_02:6`, `unused_04:3`, `unused_0A:2`, `unused_04:5`, `unused_06:3`, `unused_0B:1`, `unused_13:1`, `unused_1E:1`; no code references outside `include/pokemon.h`).
 - Contest condition stats (cool, beauty, cute, smart, tough, sheen): 48 bits, freed if contests are cut.
 - Contest rank ribbons 15 bits; other ribbons 12 bits (several never obtainable); `isShadow` 1 bit.
+
+## F032 (0.7.0)
+- **Flag 0x21** (was unused) is the VS Seeker's charge (`FLAG_ASCENSION_VS_SEEKER`).
+- **Var 0x404E** (was unused) is the difficulty (`VAR_ASCENSION_DIFFICULTY`). 0 means Normal, so older saves read as Normal.
+- No layout change, and no migration needed.
+
+## F033a (0.7.0)
+- **Flags 0x22–0x27** (were unused): Tips OFF, and the five tips already shown. Older saves read as Tips ON with no tips shown yet.
+- No layout change.

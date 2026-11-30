@@ -759,4 +759,7 @@ extern const u8 BattleScript_AscAbilityGrew[];
 extern const u8 BattleScript_AscEvolveInBattle[];
 extern const u8 BattleScript_AscItemRestoredEnergy[];
 
+extern const u8 BattleScript_AscTipEnd2[];   // Pokémon Ascension F033a
+extern const u8 BattleScript_AscTipRet[];
+
 #endif // GUARD_BATTLE_SCRIPTS_H

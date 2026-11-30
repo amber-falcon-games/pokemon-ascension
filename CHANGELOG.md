@@ -15,6 +15,14 @@
   - No reordering (the list comes from the talent tree).
   - No move relearner prompt, for the same reason (D045).
 
+- **Campaign balance (F032):**
+  - Opponents use energy sensibly: no running themselves dry, and no repeated stat drops.
+  - Gym leaders have role identities.
+  - Wild Pokémon rise gently with your party.
+  - Norman gives you the VS Seeker for rematches.
+  - Pick EASY / NORMAL / HARD in OPTION.
+- **Tips:** short tips the first time energy, COUNTER, TALENTS, TRAP / SUPPORT and Wet come up. Turn them off with TIPS in OPTION.
+- **Gym leaders:** each plays to their role (Defence bosses guard and counter, Assault bosses Boost, Tactics bosses trap), and their ace makes a comeback on low health (a line, full energy, +1 attack).
 - **Leppa Berry:** in energy battles it restores a quarter of the holder's energy once it's Exhausted.
 - **Effect timing:** Taunt, Encore, Disable, Yawn, Leech Seed and similar effects on a Pokémon count its own actions, so slow Pokémon aren't freed of them early.
 

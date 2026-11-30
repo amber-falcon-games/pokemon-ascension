@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_tips.h"
 #include "ascension_battle_dex.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -3541,6 +3542,11 @@ static void TryDoEventsBeforeFirstTurn(void)
         if (ShouldDoTrainerSlide(B_BATTLER_2, TRAINER_SLIDE_BEFORE_FIRST_TURN))
             BattleScriptExecute(BattleScript_TrainerPartnerSlideMsgEnd);
         gBattleStruct->eventState.beforeFirstTurn++;
+        break;
+    case FIRST_TURN_EVENTS_ASC_TIP:   // Pokémon Ascension F033a (D049): a tip, once, where it first matters
+        gBattleStruct->eventState.beforeFirstTurn++;
+        if (Ascension_BattleStartTip() != ASC_TIP_COUNT)
+            BattleScriptExecute(BattleScript_AscTipEnd2);
         break;
     case FIRST_TURN_EVENTS_END:
         for (enum BattlerId battler = 0; battler < MAX_BATTLERS_COUNT; battler++)

@@ -89,3 +89,23 @@ WILD_BATTLE_TEST("Progression (F027): a new ability node is announced")
         EXPECT_EQ(GetMonAbility(&gParties[B_TRAINER_PLAYER][0]), ABILITY_STEADFAST);
     }
 }
+
+// F032e (D046-1): on Hard, a trainer's Pokémon battle 2 levels higher; on Easy, 2 lower.
+SINGLE_BATTLE_TEST("Progression (F032e): the difficulty shifts trainers' levels")
+{
+    u32 difficulty, level;
+    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; level = 20; }
+    PARAMETRIZE { difficulty = DIFFICULTY_HARD; level = 22; }
+    PARAMETRIZE { difficulty = DIFFICULTY_EASY; level = 18; }
+    GIVEN {
+        gAscensionMoveListTestOverride = TRUE;
+        Ascension_SetDifficulty(difficulty);
+        PLAYER(SPECIES_WOBBUFFET) { Level(20); }
+        OPPONENT(SPECIES_WOBBUFFET) { Level(20); }
+    } WHEN {
+        TURN { }
+    } THEN {
+        EXPECT_EQ(gBattleMons[1].level, level);
+        Ascension_SetDifficulty(DIFFICULTY_NORMAL);
+    }
+}

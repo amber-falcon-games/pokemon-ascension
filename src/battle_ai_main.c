@@ -7,6 +7,7 @@
 #include "battle_ai_items.h"
 #include "battle_ai_switch.h"
 #include "battle_ai_main.h"
+#include "battle_lab.h"
 #include "battle_ai_record.h"
 #include "battle_stat_change.h"
 #include "battle_controllers.h"
@@ -990,6 +991,7 @@ static struct ChosenAction ChooseMoveOrAction_Singles(enum BattlerId battler)
     gAiLogicData->partnerMove = MOVE_NONE;   // no ally
 
     DoAIScoreProcessing(battler, opposingBattler);
+    BattleLab_AiAdjustEnergyScores(battler, opposingBattler, gAiThinkingStruct->score);   // Pokémon Ascension F032a
 
     for (u32 moveIndex = 0; moveIndex < MAX_BATTLE_MOVES; moveIndex++)
     {
@@ -1052,6 +1054,8 @@ static struct ChosenAction ChooseMoveOrAction_Doubles(enum BattlerId battlerAtk)
         else
         {
             DoAIScoreProcessing(battlerAtk, battlerDef);
+            if (!IsBattlerAlly(battlerAtk, battlerDef))   // Pokémon Ascension F032a: only against foes
+                BattleLab_AiAdjustEnergyScores(battlerAtk, battlerDef, gAiThinkingStruct->score);
 
             mostViableMovesScores[0] = gAiThinkingStruct->score[0];
             mostViableMovesIndices[0] = 0;

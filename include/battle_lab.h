@@ -177,6 +177,10 @@ struct AscAiBoostCheck
 };
 u32 BattleLab_AiBoostChoice(const struct AscAiBoostCheck *c);   // enum LabBoost
 void BattleLab_AiChooseBoost(u32 battler);
+void BattleLab_SetBossBattle(bool32 boss);   // F033b: a gym leader battle
+void BattleLab_BossComeback(u32 battler);   // F033b: the ace's comeback (once)
+u32 BattleLab_AiEnergyPenalty(u32 cost, u32 energy, u32 maxEnergy, bool32 knocksOut);   // F032a, pure
+void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores);               // F032a
 // F022 guard and counter (D030)
 struct AscAiGuardCheck
 {
@@ -261,6 +265,9 @@ static inline void BattleLab_QueueArm(u32 battler) {}
 static inline bool32 BattleLab_TakeQueuedMove(u32 battler, u32 *slot, u32 *target) { return FALSE; }
 static inline void BattleLab_ClearQueue(u32 battler) {}
 static inline void BattleLab_AiChooseBoost(u32 battler) {}
+static inline void BattleLab_SetBossBattle(bool32 boss) {}
+static inline void BattleLab_BossComeback(u32 battler) {}
+static inline void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores) {}
 static inline bool32 BattleLab_GuardStartsAction(u32 battler) { return FALSE; }
 static inline bool32 BattleLab_MoveFitsAction(u32 move, u32 action) { return FALSE; }
 static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FALSE; }

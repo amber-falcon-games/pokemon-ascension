@@ -212,6 +212,30 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Order:** both come before F032, as part of 0.7.0. The owner builds the 0.6.0 release from main now.
   4. **Dashboard:** keep it current at every step (owner: "it keeps becoming outdated").
 - D045 (2026-11-30): **No move relearner in the summary for talent-tree Pokémon** (owner: "Just noticed a relearn feature in the pokemon summary moves page. This isn't needed anymore"). Their moves come from the talent tree, so the summary's START RELEARN prompt and button are off for them. Classic mode is unchanged. Done in F028b (PR #36).
+- D046 (2026-11-30): **F032 campaign balance** (owner answers, dashboard a023).
+  1. **Difficulty:** "Whatever the game currently is. If possible to allow the player to choose difficulty." Today's game is Normal. Easy and Hard are added as a player choice: a Difficulty row in the Options menu, changeable at any time, with Normal as the default.
+     - The difficulty adjusts opponents' levels, role growth and AI (numbers in the F032 spec, to tune at playtest).
+     - It is stored in its own variable, `VAR_ASCENSION_DIFFICULTY`, where 0 means Normal. That way older saves play as today's game; upstream's `B_VAR_DIFFICULTY` reads 0 as Easy.
+  2. **Wild levels:** "like now but scale a little so they are relative to the player's progression. Not so extreme that the player can't do a new team, but not so weak that areas become annoying to go back through."
+     - Wild Pokémon stay at their route's levels until the party outgrows them.
+     - Then they rise by half the gap to the party's **median** level, up to +10.
+     - They never go down. A fresh low-level team keeps the vanilla levels.
+  3. **Rematches:** the VS Seeker, with rematch teams scaling with badges (upstream's rematch tiers).
+  4. **Gym leader roles:** as proposed.
+
+     | Leader | Role |
+     | --- | --- |
+     | Roxanne | Defence |
+     | Brawly | Assault |
+     | Wattson | Tactics |
+     | Flannery | Assault |
+     | Norman | Balanced |
+     | Winona | Tactics |
+     | Tate & Liza | Defence |
+     | Juan | Tactics |
+- D047 (2026-11-30): **Tate & Liza are a yin and yang** (owner: "more of a Ying Yang - so average is balanced but they use a blend of some assault and some defence"). This replaces D046-4's Defence for the twins.
+  - Their Pokémon lean Assault and Defence in turn: slots 0 and 3 lean Assault (Solrock, Tate's sun, among them), and slots 1 and 2 lean Defence (Lunatone, Liza's moon).
+  - So each pair sent out in the double battle has one of each, and the team is half and half, with a little Tactics.
 - D048 (2026-11-30): **Effects on a Pokémon count its own actions** (owner: "Go with recommended", dashboard a025).
   - Taunt, Torment, Encore, Disable, Heal Block, Embargo, Magnet Rise, Telekinesis, Yawn and Leech Seed tick at the end of a round only for a Pokémon that acted in it, like Wet (D042).
   - Sleep and confusion already count the Pokémon's own move attempts (upstream).
