@@ -7,6 +7,7 @@
 #include "global.h"
 #include "ascension_debug_give.h"
 #include "ascension_moves.h"
+#include "debug.h"
 #include "event_data.h"
 #include "item.h"
 #include "malloc.h"
@@ -27,6 +28,9 @@
 
 #define FIND_MAX_MATCHES 60
 #define MEGA_KIT_LEVEL   50
+// List ids carry bit 15, so none can equal MULTI_B_PRESSED (127: Pinsir, Dire Hit; PR #49 review).
+#define LIST_ID(value)   ((value) | 0x8000)
+#define LIST_VALUE(id)   ((id) & 0x7FFF)
 
 static EWRAM_DATA u8 sFindText[BOX_NAME_LENGTH + 1] = {0};
 static EWRAM_DATA struct Pokemon sKitMon = {0};
@@ -80,7 +84,7 @@ void Ascension_DebugFindItemList(struct ScriptContext *ctx)
         const u8 *name = GetItemName(item);
         if (name == NULL || name[0] == EOS || !Ascension_DebugTextContains(name, sFindText))
             continue;
-        PushEntry(name, item);
+        PushEntry(name, LIST_ID(item));
         found++;
     }
     gSpecialVar_Result = found;
@@ -97,8 +101,8 @@ static u32 GiveCount(u32 item)
 // into STR_VAR_1/2 for the message.
 void Ascension_DebugFindItemGive(struct ScriptContext *ctx)
 {
-    u32 item = gSpecialVar_Result, count;
-    if (item == MULTI_B_PRESSED || item == 0 || item >= ITEMS_COUNT)
+    u32 item = LIST_VALUE(gSpecialVar_Result), count;
+    if (gSpecialVar_Result == MULTI_B_PRESSED || item == 0 || item >= ITEMS_COUNT)
     {
         gSpecialVar_Result = FALSE;
         return;
@@ -130,17 +134,21 @@ void Ascension_DebugMegaList(struct ScriptContext *ctx)
     u32 species, which, found = 0;
     for (species = 1; species < NUM_SPECIES; species++)
     {
-        if (!IsSpeciesEnabled(species))
+        // Battle-only forms share their base form's form changes: list each stone once, for the
+        // Pokémon that holds it (PR #49 review).
+        if (!IsSpeciesEnabled(species) || gSpeciesInfo[species].isMegaEvolution || gSpeciesInfo[species].isGigantamax
+         || gSpeciesInfo[species].isPrimalReversion || gSpeciesInfo[species].isUltraBurst || gSpeciesInfo[species].isTeraForm)
             continue;
         for (which = 0; which < 4; which++)
         {
             u32 stone = MegaStoneOf(species, which);
             if (stone == ITEM_NONE)
                 break;
-            PushEntry(GetItemName(stone), species | (which << 12));
+            PushEntry(GetItemName(stone), LIST_ID(species | (which << 12)));
             found++;
         }
     }
+    DebugPrintf("MEGA KIT: %d stones", found);
     gSpecialVar_Result = found;
 }
 
@@ -162,9 +170,9 @@ static u32 FirstStage(u32 species)
 // STR_VAR_1: the Pokémon, STR_VAR_2: the stone.
 void Ascension_DebugMegaGive(struct ScriptContext *ctx)
 {
-    u32 choice = gSpecialVar_Result, species, stone, give;
+    u32 choice = LIST_VALUE(gSpecialVar_Result), species, stone, give;
     struct Pokemon *mon;
-    if (choice == MULTI_B_PRESSED)
+    if (gSpecialVar_Result == MULTI_B_PRESSED)
     {
         gSpecialVar_Result = FALSE;
         return;
