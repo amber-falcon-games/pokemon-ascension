@@ -1,7 +1,7 @@
 # F033 — Boss battles, tutorials and progression pacing
-Status: SPEC (proposal; owner questions in dashboard a026)
+Status: SPEC (direction agreed, D049; build next)
 Dependencies: F032 (campaign AI and balance), F028b (TALENTS), F036
-Owner decision IDs: D048 (pending)
+Owner decision IDs: D049
 Branch / commit: not started
 
 ## Objective and scope
@@ -35,7 +35,7 @@ Teach the new systems inside the story, make the big fights feel like events, an
 - New story, maps or characters (F035).
 - The economy and the full regression (F034).
 
-## Owner questions (D048, dashboard a026)
+## Owner questions (answered D049: (a) for all three)
 1. **Tutorials:**
    - (a) short in-story tips, once each, with a Tips option; recommended;
    - (b) an optional tutorial NPC per town;

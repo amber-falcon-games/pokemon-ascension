@@ -212,3 +212,11 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Order:** both come before F032, as part of 0.7.0. The owner builds the 0.6.0 release from main now.
   4. **Dashboard:** keep it current at every step (owner: "it keeps becoming outdated").
 - D045 (2026-11-30): **No move relearner in the summary for talent-tree Pokémon** (owner: "Just noticed a relearn feature in the pokemon summary moves page. This isn't needed anymore"). Their moves come from the talent tree, so the summary's START RELEARN prompt and button are off for them. Classic mode is unchanged. Done in F028b (PR #36).
+- D048 (2026-11-30): **Effects on a Pokémon count its own actions** (owner: "Go with recommended", dashboard a025).
+  - Taunt, Torment, Encore, Disable, Heal Block, Embargo, Magnet Rise, Telekinesis, Yawn and Leech Seed tick at the end of a round only for a Pokémon that acted in it, like Wet (D042).
+  - Sleep and confusion already count the Pokémon's own move attempts (upstream).
+  - Field effects (weather, screens, terrain, rooms) and damage over time (poison, burn, binding) keep the clock beat (F018).
+- D049 (2026-11-30): **F033 direction** (owner: "Go with recommended", dashboard a026).
+  1. Short in-story tips, shown once each, with a Tips ON/OFF option.
+  2. Boss battles: a signature tactic per leader, plus an ace comeback (one line, and a stat surge or energy refill once).
+  3. Pacing: a player who doesn't grind reaches each gym with that tier's talent nodes open in their main role.

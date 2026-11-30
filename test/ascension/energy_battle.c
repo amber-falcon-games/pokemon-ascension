@@ -49,7 +49,7 @@ SINGLE_BATTLE_TEST("Energy items (F036): a held Leppa Berry restores energy when
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
     } SCENE {
-        MESSAGE("Wobbuffet regained energy\nusing its Leppa Berry!");
+        MESSAGE("Wobbuffet\nregained energy!");
     } THEN {
         EXPECT_LT(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_FATIGUE), 80);
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_NONE);
@@ -65,8 +65,33 @@ SINGLE_BATTLE_TEST("Energy items (F036): a Leppa Berry waits while its holder ha
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
     } SCENE {
-        NOT MESSAGE("Wobbuffet regained energy\nusing its Leppa Berry!");
+        NOT MESSAGE("Wobbuffet\nregained energy!");
     } THEN {
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_LEPPA_BERRY);
+    }
+}
+
+// F036 (D048): an effect on a Pokémon (here Taunt) counts that Pokémon's own actions, so a slow
+// Pokémon stays taunted for its next actions even while a fast foe acts many times.
+SINGLE_BATTLE_TEST("Effect timing (F036): Taunt on a slow Pokemon lasts through its own next action")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET) { Speed(10); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(200); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_TAUNT); MOVE(player, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }   // 9 fast actions: 4+ clock beats, past Taunt's length
+        TURN { MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        MESSAGE("The opposing Wobbuffet used Taunt!");
+        NOT MESSAGE("Wobbuffet's Taunt wore off!");   // the slow Wobbuffet hasn't acted again yet
     }
 }

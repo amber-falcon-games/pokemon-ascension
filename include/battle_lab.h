@@ -143,6 +143,7 @@ bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool32 apply);
 bool32 BattleLab_TalentMoves(void);
 bool32 BattleLab_TallHealthboxes(void);               // Dual bars, singles: energy bar inside a taller healthbox
 bool32 BattleLab_EndTurnSkips(u32 state);              // F018: no new timeline beat, skip this end-of-turn step
+bool32 BattleLab_EndTurnSkipsBattler(u32 state, u32 battler);   // F036 (D048): per-holder effects
 bool32 BattleLab_TimelineBeat(void);
 bool32 BattleLab_SatOutLastRound(u32 battler);       // F018: timeline round where this battler did not act
 u32 BattleLab_PredictOrder(u8 *battlers, u32 count);   // F018: who acts next (timeline battles)
@@ -311,6 +312,7 @@ static inline bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool
 static inline bool32 BattleLab_TalentMoves(void) { return FALSE; }
 static inline bool32 BattleLab_TallHealthboxes(void) { return FALSE; }
 static inline bool32 BattleLab_EndTurnSkips(u32 state) { return FALSE; }
+static inline bool32 BattleLab_EndTurnSkipsBattler(u32 state, u32 battler) { return FALSE; }
 static inline bool32 BattleLab_TimelineBeat(void) { return FALSE; }
 static inline bool32 BattleLab_SatOutLastRound(u32 battler) { return FALSE; }
 static inline u32 BattleLab_PredictOrder(u8 *battlers, u32 count) { return 0; }

@@ -16,6 +16,7 @@
   - No move relearner prompt, for the same reason (D045).
 
 - **Leppa Berry:** in energy battles it restores a quarter of the holder's energy once it's Exhausted.
+- **Effect timing:** Taunt, Encore, Disable, Yawn, Leech Seed and similar effects on a Pokémon count its own actions, so slow Pokémon aren't freed of them early.
 
 **Dev:** the strict nightly release build compiles again.
 
