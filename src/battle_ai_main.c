@@ -1054,6 +1054,8 @@ static struct ChosenAction ChooseMoveOrAction_Doubles(enum BattlerId battlerAtk)
         else
         {
             DoAIScoreProcessing(battlerAtk, battlerDef);
+            if (!IsBattlerAlly(battlerAtk, battlerDef))   // Pokémon Ascension F032a: only against foes
+                BattleLab_AiAdjustEnergyScores(battlerAtk, battlerDef, gAiThinkingStruct->score);
 
             mostViableMovesScores[0] = gAiThinkingStruct->score[0];
             mostViableMovesIndices[0] = 0;
