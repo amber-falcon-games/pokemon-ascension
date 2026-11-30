@@ -836,3 +836,47 @@ Debug_EventScript_TellTheTime_Text_0:
 
 DebugEventScript_PrintWeekday_Text_0:
 	.string "Time of day: {STR_VAR_1}$"
+
+@ Pokémon Ascension F037 (D051-5): debug give tools (src/ascension_debug_give.c).
+Debug_EventScript_AscFindItem::
+	callnative Ascension_DebugFindItemAsk
+	waitstate
+	lockall
+	callnative Ascension_DebugFindItemList
+	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindItem_None
+	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugFindItemGive
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscGive_End
+	msgbox Debug_EventScript_AscFindItem_Text_Got, MSGBOX_DEFAULT
+Debug_EventScript_AscGive_End::
+	releaseall
+	end
+
+Debug_EventScript_AscFindItem_None::
+	msgbox Debug_EventScript_AscFindItem_Text_None, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscMegaKit::
+	setvar VAR_0x8004, FALSE
+	goto Debug_EventScript_AscMegaKit_List
+Debug_EventScript_AscMegaKitUnevolved::
+	setvar VAR_0x8004, TRUE
+Debug_EventScript_AscMegaKit_List::
+	lockall
+	callnative Ascension_DebugMegaList
+	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugMegaGive
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscGive_End
+	msgbox Debug_EventScript_AscMegaKit_Text_Got, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscFindItem_Text_Got:
+	.string "Got {STR_VAR_1} x{STR_VAR_2}.$"
+
+Debug_EventScript_AscFindItem_Text_None:
+	.string "No item has that in its name.$"
+
+Debug_EventScript_AscMegaKit_Text_Got:
+	.string "Got {STR_VAR_1} (Lv 50), holding\n{STR_VAR_2}, and a spare {STR_VAR_2}.$"

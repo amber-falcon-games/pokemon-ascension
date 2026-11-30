@@ -1,0 +1,193 @@
+// Pokémon Ascension F037 (D051-5): debug give tools, from the R+START menu's "Give X…".
+// - Find item: type part of a name (the naming screen), pick from the matches, get a stack of it
+//   (a key item or Mega Stone: one).
+// - Mega kit: a list of Mega Stones; picking one gives the Pokémon that uses it (or the first
+//   stage of its line), Lv 50 and grown as if played (its talents and moves), holding the stone,
+//   plus a spare stone in the bag.
+#include "global.h"
+#include "ascension_debug_give.h"
+#include "ascension_moves.h"
+#include "event_data.h"
+#include "item.h"
+#include "malloc.h"
+#include "pokemon_storage_system.h"
+#include "naming_screen.h"
+#include "overworld.h"
+#include "pokedex.h"
+#include "pokemon.h"
+#include "random.h"
+#include "script.h"
+#include "script_menu.h"
+#include "string_util.h"
+#include "constants/characters.h"
+#include "constants/form_change_types.h"
+#include "constants/hold_effects.h"
+#include "constants/items.h"
+#include "constants/species.h"
+
+#define FIND_MAX_MATCHES 60
+#define MEGA_KIT_LEVEL   50
+
+static EWRAM_DATA u8 sFindText[BOX_NAME_LENGTH + 1] = {0};
+static EWRAM_DATA struct Pokemon sKitMon = {0};
+
+// The list frees each entry's name when it closes (dynmultipush gives it heap copies), so push copies.
+static void PushEntry(const u8 *name, s32 id)
+{
+    u8 *copy = Alloc(StringLength(name) + 1);
+    if (copy == NULL)
+        return;
+    StringCopy(copy, name);
+    MultichoiceDynamic_PushElement((struct ListMenuItem){.name = copy, .id = id});
+}
+
+static u32 FoldCase(u32 c)
+{
+    if (c >= CHAR_a && c <= CHAR_a + 25)
+        return c - CHAR_a + CHAR_A;
+    return c;
+}
+
+// TRUE if `text` contains `part`, ignoring case.
+bool32 Ascension_DebugTextContains(const u8 *text, const u8 *part)
+{
+    u32 i, j;
+    if (part[0] == EOS)
+        return TRUE;
+    for (i = 0; text[i] != EOS; i++)
+    {
+        for (j = 0; part[j] != EOS && text[i + j] != EOS && FoldCase(text[i + j]) == FoldCase(part[j]); j++)
+            ;
+        if (part[j] == EOS)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// callnative, then waitstate: type the search text.
+void Ascension_DebugFindItemAsk(struct ScriptContext *ctx)
+{
+    sFindText[0] = EOS;
+    DoNamingScreen(NAMING_SCREEN_BOX, sFindText, 0, 0, 0, CB2_ReturnToFieldContinueScript);
+}
+
+// Push every item whose name contains the text onto the dynamic list; VAR_RESULT: how many.
+void Ascension_DebugFindItemList(struct ScriptContext *ctx)
+{
+    u32 item, found = 0;
+    for (item = 1; item < ITEMS_COUNT && found < FIND_MAX_MATCHES; item++)
+    {
+        const u8 *name = GetItemName(item);
+        if (name == NULL || name[0] == EOS || !Ascension_DebugTextContains(name, sFindText))
+            continue;
+        PushEntry(name, item);
+        found++;
+    }
+    gSpecialVar_Result = found;
+}
+
+static u32 GiveCount(u32 item)
+{
+    if (GetItemImportance(item) || GetItemHoldEffect(item) == HOLD_EFFECT_MEGA_STONE)
+        return 1;
+    return 99;
+}
+
+// After the list: VAR_RESULT is the item chosen (or MULTI_B_PRESSED). Buffers its name and count
+// into STR_VAR_1/2 for the message.
+void Ascension_DebugFindItemGive(struct ScriptContext *ctx)
+{
+    u32 item = gSpecialVar_Result, count;
+    if (item == MULTI_B_PRESSED || item == 0 || item >= ITEMS_COUNT)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    count = GiveCount(item);
+    gSpecialVar_Result = AddBagItem(item, count);
+    StringCopy(gStringVar1, GetItemName(item));
+    ConvertIntToDecimalStringN(gStringVar2, count, STR_CONV_MODE_LEFT_ALIGN, 2);
+}
+
+// The Mega Stone a species uses, and the Mega form it becomes; returns the stone (ITEM_NONE if it
+// has none). `which` picks among several (Charizard X and Y).
+static u32 MegaStoneOf(u32 species, u32 which)
+{
+    const struct FormChange *changes = GetSpeciesFormChanges(species);
+    u32 i, n = 0;
+    if (changes == NULL)
+        return ITEM_NONE;
+    for (i = 0; changes[i].method != FORM_CHANGE_TERMINATOR; i++)
+        if (changes[i].method == FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM && n++ == which)
+            return changes[i].param1;
+    return ITEM_NONE;
+}
+
+// Push one entry per Mega Stone (named by the stone, e.g. "Charizardite X"); the id packs the
+// species and which stone. VAR_RESULT: how many.
+void Ascension_DebugMegaList(struct ScriptContext *ctx)
+{
+    u32 species, which, found = 0;
+    for (species = 1; species < NUM_SPECIES; species++)
+    {
+        if (!IsSpeciesEnabled(species))
+            continue;
+        for (which = 0; which < 4; which++)
+        {
+            u32 stone = MegaStoneOf(species, which);
+            if (stone == ITEM_NONE)
+                break;
+            PushEntry(GetItemName(stone), species | (which << 12));
+            found++;
+        }
+    }
+    gSpecialVar_Result = found;
+}
+
+static u32 FirstStage(u32 species)
+{
+    u32 guard;
+    for (guard = 0; guard < 4; guard++)
+    {
+        u32 pre = GetSpeciesPreEvolution(species);
+        if (pre == SPECIES_NONE)
+            break;
+        species = pre;
+    }
+    return species;
+}
+
+// After the list: VAR_0x8004 TRUE gives the first stage of the line instead. Gives the Pokémon
+// (party, else the PC), grown to its level as if played, holding its stone, and a spare stone.
+// STR_VAR_1: the Pokémon, STR_VAR_2: the stone.
+void Ascension_DebugMegaGive(struct ScriptContext *ctx)
+{
+    u32 choice = gSpecialVar_Result, species, stone, give;
+    struct Pokemon *mon;
+    if (choice == MULTI_B_PRESSED)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    species = choice & 0xFFF;
+    stone = MegaStoneOf(species, choice >> 12);
+    if (species >= NUM_SPECIES || stone == ITEM_NONE)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    give = gSpecialVar_0x8004 ? FirstStage(species) : species;
+    mon = &sKitMon;
+    ZeroMonData(mon);
+    CreateMon(mon, give, MEGA_KIT_LEVEL, Random32(), OTID_STRUCT_PLAYER_ID);
+    if (ASCENSION_MOVE_LIST)
+        Ascension_SeasonMon(mon, FALSE);   // its talents and moves, as if played to this level
+    SetMonData(mon, MON_DATA_HELD_ITEM, &stone);
+    GiveCapturedMonToPlayer(mon);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(give), FLAG_SET_SEEN);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(give), FLAG_SET_CAUGHT);
+    AddBagItem(stone, 1);
+    StringCopy(gStringVar1, GetSpeciesName(give));
+    StringCopy(gStringVar2, GetItemName(stone));
+    gSpecialVar_Result = TRUE;
+}
