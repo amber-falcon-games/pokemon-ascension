@@ -5,6 +5,16 @@
 ## 0.8.0 (unreleased)
 **For players:**
 - **Defense** is spelled the American way everywhere (D051).
+- **TALENTS, clearer (F028c, D051):**
+  - The next node to unlock shows "???", like later ones; only learned nodes show their names.
+  - The details box lists each requirement in green (met) or red (not yet): level, role affinity, and mastery pips for upgrades.
+  - Move boxes are coloured by type (related types share a colour), with a green tick when learned.
+  - Columns follow level. A line that starts late has a ghost "Lv 40" box in the first column pointing to it.
+  - A fork's options stack in one column and both lead on to the next move (Mudkip: Protect or Supersonic, then Screech).
+  - A row that continues off screen draws its arrow to the edge.
+  - More room around each role section.
+  - Header: the Pokémon's animated icon, "Leaning" in its role's colour, and one bar split by role.
+- **Summary:** the contest moves page is gone (contests are cut).
 
 **Dev:** R+START → Give X… → **Find item…** and **Mega kit…** (F037).
 

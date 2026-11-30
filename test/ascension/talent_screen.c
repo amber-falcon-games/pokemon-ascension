@@ -18,8 +18,9 @@ static void Build(struct Pokemon *mon, u32 species, u32 level, u32 affinity, u32
 }
 
 // Mudkip Lv 15, no affinity or mastery: Water Gun is reached in Assault; the Lv 12 branch point
-// (Protect or Supersonic) needs a pip, so both options show locked on rows of their own.
-TEST("Talent screen (F028b): lines go in their role's section, nodes in columns along them")
+// (Protect or Supersonic) is next (it needs a pip): both options show ???, stacked in one column.
+// F028c (D051): columns follow level (about 10 a column) and always move right along a line.
+TEST("Talent screen (F028c): lines go in their role's section, columns follow level along them")
 {
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
@@ -40,12 +41,20 @@ TEST("Talent screen (F028b): lines go in their role's section, nodes in columns 
         EXPECT_GT(nodes[i].row, roleRow[nodes[i].role]);
         if (nodes[i].role + 1 < ASC_ROLE_COUNT)
             EXPECT_LT(nodes[i].row, roleRow[nodes[i].role + 1]);
-        if (!nodes[i].isAbility)
-            EXPECT_EQ(nodes[i].col, nodes[i].node);   // a move's column is its step along the line
+        if (!nodes[i].isAbility && !nodes[i].isGhost)
+        {
+            EXPECT_GE(nodes[i].col, min(nodes[i].level / 10, 15));
+            for (j = 0; j < count; j++)   // later nodes of the line sit further right
+                if (!nodes[j].isGhost && nodes[j].branch == nodes[i].branch && !nodes[j].isAbility && nodes[j].node > nodes[i].node)
+                    EXPECT_GT(nodes[j].col, nodes[i].col);
+        }
         if (!nodes[i].isAbility && nodes[i].id == MOVE_WATER_GUN)
             waterGun = nodes[i].state == TALENT_NODE_REACHED && nodes[i].role == ASC_ROLE_ASSAULT;
         if (!nodes[i].isAbility && nodes[i].level == 12 && nodes[i].role == ASC_ROLE_TACTICS)
-            lockedFork |= nodes[i].state == TALENT_NODE_LOCKED;
+        {
+            lockedFork |= nodes[i].state == TALENT_NODE_NEXT;   // next (drawn ???), both options
+            EXPECT_EQ(nodes[i].col, 1);   // Lv 12: the second column, both options
+        }
         for (j = 0; j < count; j++)   // no two nodes share a place
             if (i != j)
                 EXPECT(nodes[i].row != nodes[j].row || nodes[i].col != nodes[j].col);
@@ -56,15 +65,15 @@ TEST("Talent screen (F028b): lines go in their role's section, nodes in columns 
     gAscensionMoveListTestOverride = FALSE;
 }
 
-// A settled fork: the option taken continues the line's row; the others get rows of their own,
-// struck through (not taken), branching from the node before the fork. Each line shows at most
-// one "next" node.
-TEST("Talent screen (F028b): a settled fork shows the option taken and the others not taken")
+// A settled fork: the option taken stays on the line's row; the others sit below it in the same
+// column, struck through (not taken). The line goes on (Screech) on its own row, right of the fork,
+// so every option joins it (F028c, D051). Each line shows at most one "next" node.
+TEST("Talent screen (F028c): a settled fork's options stack in one column and merge into the line")
 {
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
     u8 count, rows, roleRow[ASC_ROLE_COUNT];
-    u32 i, j, taken = 0, notTaken = 0;
+    u32 i, j, taken = 0, notTaken = 0, screech = 0;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
     Build(&mon, SPECIES_MUDKIP, 15, 36 | (30 << 8) | (24 << 16), 0xFFFFFF, nodes, &count, &rows, roleRow);
@@ -75,17 +84,25 @@ TEST("Talent screen (F028b): a settled fork shows the option taken and the other
         if (nodes[i].state == TALENT_NODE_REACHED)
         {
             taken++;
-            EXPECT_EQ(nodes[i].forkFrom, 0xFF);
+            EXPECT_EQ(nodes[i].row, nodes[i].lineRow);
         }
         else
         {
             notTaken++;
             EXPECT(nodes[i].state == TALENT_NODE_NOT_TAKEN);
-            EXPECT_EQ(nodes[i].forkFrom, nodes[i].col - 1);
+            EXPECT_GT(nodes[i].row, nodes[i].lineRow);
         }
+        for (j = 0; j < count; j++)   // Screech: one node, on the line's row, after the fork
+            if (!nodes[j].isAbility && nodes[j].id == MOVE_SCREECH)
+            {
+                EXPECT_EQ(nodes[j].row, nodes[i].lineRow);
+                EXPECT_GT(nodes[j].col, nodes[i].col);
+                screech++;
+            }
     }
     EXPECT_EQ(taken, 1);
     EXPECT_GE(notTaken, 1);
+    EXPECT_EQ(screech, taken + notTaken);   // counted once per option: a single Screech
     for (i = 0; i < count; i++)
     {
         u32 next = 0;
@@ -116,7 +133,7 @@ TEST("Talent screen (F028b): abilities are a row at the end of their role's sect
         abilities++;
         for (j = 0; j < count; j++)
         {
-            if (nodes[j].role != nodes[i].role || j == i)
+            if (nodes[j].role != nodes[i].role || j == i || nodes[j].isGhost)
                 continue;
             if (nodes[j].isAbility)
                 EXPECT_EQ(nodes[j].row, nodes[i].row);
@@ -273,4 +290,35 @@ TEST("Talent screen (F033c): the pacing readout lines fit the message box")
             line[j++] = text[i];
         }
     }
+}
+
+// F028c (D051): a line that starts late gets a ghost in the first column with its starting level,
+// e.g. Taillow's Air Slash line. A ghost is never a node: not reached, not next.
+TEST("Talent screen (F028c): a late line starts with a ghost marking its level")
+{
+    struct Pokemon mon;
+    struct TalentNodeView nodes[MAX_TALENT_NODES];
+    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u32 i, j, ghosts = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    Build(&mon, SPECIES_TAILLOW, 13, 0, 0, nodes, &count, &rows, roleRow);
+    for (i = 0; i < count; i++)
+    {
+        bool32 found = FALSE;
+        if (!nodes[i].isGhost)
+            continue;
+        ghosts++;
+        EXPECT_EQ(nodes[i].col, 0);
+        EXPECT(!nodes[i].reached && nodes[i].state == TALENT_NODE_LOCKED);
+        EXPECT_GE(nodes[i].level, 10);
+        for (j = 0; j < count; j++)   // the line it marks starts on its row, at its level, further right
+            if (!nodes[j].isGhost && nodes[j].row == nodes[i].row && nodes[j].level == nodes[i].level && nodes[j].col > 0
+             && (nodes[j].isAbility || nodes[j].node == 0))
+                found = TRUE;
+        EXPECT(found);
+    }
+    EXPECT_GT(ghosts, 0);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
 }

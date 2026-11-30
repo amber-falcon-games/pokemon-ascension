@@ -200,6 +200,7 @@
         - [F029 Mid-battle level evolution](./features/F029-battle-evolution.md)
         - [F030 Contextual evolution triggers](./features/F030-contextual-evolution.md)
         - [F031 Permanent Megas and alternate branches](./features/F031-megas-and-branches.md)
+        - [F028c TALENTS and summary polish](./features/F028c-talents-polish.md)
         - [F032 Campaign AI, balance and rematches](./features/F032-campaign-ai-and-balance.md)
         - [F033 Boss battles, tutorials and pacing](./features/F033-bosses-tutorials-pacing.md)
         - [F034 Full campaign regression, economy and polish](./features/F034-regression-economy-polish.md)
