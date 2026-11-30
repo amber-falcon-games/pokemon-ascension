@@ -1492,6 +1492,7 @@ void BattleLab_ScaleStartingEnergy(void)
         {
             struct Pokemon *mon = (i < PARTY_SIZE) ? &gParties[B_TRAINER_PLAYER][i] : &gParties[B_TRAINER_OPPONENT_A][i - PARTY_SIZE];
             u32 max = GetMonData(mon, MON_DATA_MAX_HP) * tenths / 10;
+            max = max * (100 + ASC_ENERGY_UP_PERCENT * GetMonData(mon, MON_DATA_ASC_ENERGY_UPS)) / 100;   // F034b (D050-2): PP Ups
             sLabEnergyMax[i / PARTY_SIZE][i % PARTY_SIZE] = max > 0xFFFF ? 0xFFFF : max;
             sLabEnergy[i / PARTY_SIZE][i % PARTY_SIZE] = sLabEnergyMax[i / PARTY_SIZE][i % PARTY_SIZE];
         }

@@ -68,5 +68,6 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 
 ## F033a (0.7.0)
 - **Flags 0x22–0x27** (were unused): Tips OFF, and the five tips already shown. Older saves read as Tips ON with no tips shown yet.
+- **Pokémon data, 2 spare bits** (`unused_06`, beside move 4; F034b): PP Ups used, 0–3, each +5% maximum energy (`MON_DATA_ASC_ENERGY_UPS`). They were always 0, so older Pokémon read as no PP Ups.
 - **Flag 0x28** (was unused): `FLAG_ASCENSION_AUTO_BATTLE` (F034a), set only from the debug menu for one auto battle and cleared when it ends. Older saves read it as clear.
 - No layout change.

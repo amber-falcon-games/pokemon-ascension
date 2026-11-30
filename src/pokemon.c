@@ -2229,6 +2229,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_POKEBALL:
             retVal = GetSubstruct0(boxMon)->pokeball;
             break;
+        case MON_DATA_ASC_ENERGY_UPS:   // F034b: spare bits beside move 4
+            retVal = GetSubstruct1(boxMon)->ascEnergyUps;
+            break;
         case MON_DATA_ASC_FATIGUE:   // Smart and Tough ribbon tiers + Artist ribbon (contests are cut)
             retVal = GetSubstruct3(boxMon)->smartRibbon | (GetSubstruct3(boxMon)->toughRibbon << 3)
                    | (GetSubstruct3(boxMon)->artistRibbon << 6);
@@ -2771,6 +2774,9 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             break;
         case MON_DATA_POKEBALL:
             SET8(GetSubstruct0(boxMon)->pokeball);
+            break;
+        case MON_DATA_ASC_ENERGY_UPS:
+            GetSubstruct1(boxMon)->ascEnergyUps = data[0] > 3 ? 3 : data[0];
             break;
         case MON_DATA_ASC_FATIGUE:
         {

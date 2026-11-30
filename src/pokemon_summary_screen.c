@@ -4151,7 +4151,7 @@ static void AscPrintSlot(u32 slot)
     }
     else if (row < sAscRowCount)
     {
-        u32 move = sAscRows[row], cost = BattleLab_CampaignMoveCost(move, GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_MAX_HP));
+        u32 move = sAscRows[row], cost = BattleLab_CampaignMoveCost(move, Ascension_MonMaxEnergy(&sMonSummaryScreen->currentMon));
         u8 *end = StringCopy(gStringVar4, COMPOUND_STRING("EN "));
         PrintTextOnWindowToFit(nameWin, GetMoveName(move), 0, y, 0, 1);
         if (cost == 0)
@@ -4246,7 +4246,7 @@ static void PrintMoveNameAndPP(u8 moveIndex)
     if (move != 0 && ASCENSION_COMBAT)
     {
         // Pokémon Ascension F019: energy replaces PP; show what the move costs (max energy = max HP).
-        u32 cost = BattleLab_CampaignMoveCost(move, GetMonData(&sMonSummaryScreen->currentMon, MON_DATA_MAX_HP));
+        u32 cost = BattleLab_CampaignMoveCost(move, Ascension_MonMaxEnergy(&sMonSummaryScreen->currentMon));
         u8 *end;
         PrintTextOnWindowToFit(moveNameWindowId, GetMoveName(move), 0, moveIndex * 16 + 1, 0, 1);
         end = StringCopy(gStringVar4, COMPOUND_STRING("EN "));
