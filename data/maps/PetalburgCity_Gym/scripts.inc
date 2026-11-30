@@ -330,8 +330,15 @@ PetalburgCity_Gym_EventScript_NormanPostBattle::
 	call PetalburgCity_Gym_EventScript_ShouldGiveEnigmaBerry
 	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_GiveEnigmaBerry
 	goto_if_unset FLAG_RECEIVED_TM_FACADE, PetalburgCity_Gym_EventScript_GiveFacade2
+	checkitem ITEM_VS_SEEKER   @ Pokémon Ascension F032d: saves that had Facade before the VS Seeker existed
+	goto_if_eq VAR_RESULT, FALSE, PetalburgCity_Gym_EventScript_AscGiveVsSeekerLate
 	goto_if_set FLAG_SYS_GAME_CLEAR, PetalburgCity_Gym_EventScript_NoAmountOfTrainingIsEnough
 	msgbox PetalburgCity_Gym_Text_DadGoingToKeepTraining, MSGBOX_DEFAULT
+	release
+	end
+
+PetalburgCity_Gym_EventScript_AscGiveVsSeekerLate::
+	call PetalburgCity_Gym_EventScript_AscGiveVsSeeker
 	release
 	end
 
