@@ -212,3 +212,24 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Order:** both come before F032, as part of 0.7.0. The owner builds the 0.6.0 release from main now.
   4. **Dashboard:** keep it current at every step (owner: "it keeps becoming outdated").
 - D045 (2026-11-30): **No move relearner in the summary for talent-tree Pokémon** (owner: "Just noticed a relearn feature in the pokemon summary moves page. This isn't needed anymore"). Their moves come from the talent tree, so the summary's START RELEARN prompt and button are off for them. Classic mode is unchanged. Done in F028b (PR #36).
+- D046 (2026-11-30): **F032 campaign balance** (owner answers, dashboard a023).
+  1. **Difficulty:** "Whatever the game currently is. If possible to allow the player to choose difficulty." Today's game is Normal. Easy and Hard are added as a player choice: a Difficulty row in the Options menu, changeable at any time, with Normal as the default.
+     - The difficulty adjusts opponents' levels, role growth and AI (numbers in the F032 spec, to tune at playtest).
+     - Upstream's difficulty variable (`B_VAR_DIFFICULTY`) carries it, so per-trainer Hard variants can be added later.
+  2. **Wild levels:** "like now but scale a little so they are relative to the player's progression. Not so extreme that the player can't do a new team, but not so weak that areas become annoying to go back through."
+     - Wild Pokémon stay at their route's levels until the party outgrows them.
+     - Then they rise by half the gap to the party's **median** level, up to +10.
+     - They never go down. A fresh low-level team keeps the vanilla levels.
+  3. **Rematches:** the VS Seeker, with rematch teams scaling with badges (upstream's rematch tiers).
+  4. **Gym leader roles:** as proposed.
+
+     | Leader | Role |
+     | --- | --- |
+     | Roxanne | Defence |
+     | Brawly | Assault |
+     | Wattson | Tactics |
+     | Flannery | Assault |
+     | Norman | Balanced |
+     | Winona | Tactics |
+     | Tate & Liza | Defence |
+     | Juan | Tactics |
