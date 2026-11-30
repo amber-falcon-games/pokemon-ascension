@@ -6,9 +6,13 @@
 WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and updates the saved moves")
 {
     GIVEN {
+        // One Exp. Point short of Lv 12, so any knockout levels it (a weak foe: since F027d,
+        // campaign opponents grow with their level and a Lv 30 one would knock Pikachu out first).
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_PIKACHU].growthRate][12] - 1;
         gAscensionMoveListTestOverride = TRUE;
         PLAYER(SPECIES_PIKACHU) { Level(11); }
-        OPPONENT(SPECIES_CATERPIE) { Level(30); HP(1); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
     } WHEN {
         TURN { MOVE(player, MOVE_THUNDER_SHOCK); }
     } SCENE {

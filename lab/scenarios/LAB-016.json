@@ -1,0 +1,23 @@
+{
+  "id": "LAB-016",
+  "name": "Growth and evolution",
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "random",
+    "seed": 1600,
+    "moves": "tree"
+  },
+  "player": [
+    {"species": "MUDKIP", "level": 15},
+    {"species": "MACHOP", "level": 27}
+  ],
+  "opponent": [
+    {"species": "ZIGZAGOON", "level": 30, "hp": 1},
+    {"species": "ZIGZAGOON", "level": 30, "hp": 1},
+    {"species": "ZIGZAGOON", "level": 30, "hp": 1}
+  ]
+}

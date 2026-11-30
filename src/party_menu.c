@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_talent_screen.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -114,6 +115,7 @@ enum {
     MENU_CHANGE_ABILITY,
     MENU_ASC_GUARD_IN,     // Pokémon Ascension F024 (D032)
     MENU_ASC_COUNTER_IN,
+    MENU_ASC_TALENTS,      // Pokémon Ascension F028 (D040): next to SUMMARY
     MENU_FIELD_MOVES
 };
 
@@ -190,7 +192,7 @@ struct PartyMenuInternal
     u32 spriteIdCancelPokeball:7;
     u32 messageId:14;
     u8 windowId[3];
-    u8 actions[8];
+    u8 actions[9];   // Pokémon Ascension F028: one more for TALENTS (the window fits 9 rows)
     u8 numActions;
     // In vanilla Emerald, only the first 0xB0 hwords (0x160 bytes) are actually used.
     // However, a full 0x100 hwords (0x200 bytes) are allocated.
@@ -480,6 +482,7 @@ static void CursorCb_Cancel2(u8);
 static void CursorCb_SendMon(u8);
 static void CursorCb_AscGuardIn(u8);
 static void CursorCb_AscCounterIn(u8);
+static void CursorCb_AscTalents(u8);
 static void CursorCb_Enter(u8);
 static void CursorCb_NoEntry(u8);
 static void CursorCb_Store(u8);
@@ -2968,6 +2971,8 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
 
     sPartyMenuInternal->numActions = 0;
     AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_SUMMARY);
+    if (Ascension_UsesTalentTree(&mons[slotId]))   // Pokémon Ascension F028 (D040)
+        AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_ASC_TALENTS);
 
     // Add field moves to action list
     for (i = 0; i < MAX_MON_MOVES; i++)
@@ -3142,6 +3147,20 @@ static void CursorCb_Summary(u8 taskId)
 {
     PlaySE(SE_SELECT);
     sPartyMenuInternal->exitCallback = CB2_ShowPokemonSummaryScreen;
+    Task_ClosePartyMenu(taskId);
+}
+
+// Pokémon Ascension F028 (D040): the TALENTS screen, from the field party menu.
+static void CB2_ShowAscTalentScreen(void)
+{
+    Ascension_ShowTalentScreen(gParties[B_TRAINER_PLAYER], gPartyMenu.slotId, gPartiesCount[B_TRAINER_PLAYER] - 1,
+                               CB2_ReturnToPartyMenuFromSummaryScreen);
+}
+
+static void CursorCb_AscTalents(u8 taskId)
+{
+    PlaySE(SE_SELECT);
+    sPartyMenuInternal->exitCallback = CB2_ShowAscTalentScreen;
     Task_ClosePartyMenu(taskId);
 }
 

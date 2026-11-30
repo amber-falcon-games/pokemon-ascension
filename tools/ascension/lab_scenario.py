@@ -53,6 +53,7 @@ def pick_scale(value, table, default, what):
 
 
 MOVE_SOURCES = ["set", "tree"]   # F015: hand-set moves, or the talent tree's battle list
+GROWTHS = ["fresh", "level"]     # D042: "level" = both teams grown as if played to their levels
 
 
 def pick_moves(value, where):
@@ -211,7 +212,8 @@ def pack_record(sc, consts, charmap):
                        pick(rules.get("weather"), WEATHERS, f"{where} weather"),
                        pick(rules.get("terrain"), TERRAINS, f"{where} terrain"),
                        pick(rules.get("ai"), AIS, f"{where} ai"),
-                       (1 if seed is not None else 0) | pick_moves(rules.get("moves"), f"{where} moves") << 1,
+                       (1 if seed is not None else 0) | pick_moves(rules.get("moves"), f"{where} moves") << 1
+                       | pick(rules.get("growth"), GROWTHS, f"{where} growth") << 2,
                        pack_combat(rules, where), int(seed or 0))
     for side in ("player", "opponent"):
         mons = sc[side] + [None] * (PARTY_SIZE - len(sc[side]))

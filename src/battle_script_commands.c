@@ -1,5 +1,8 @@
 #include "global.h"
 #include "ascension_moves.h"
+void Ascension_StartSameLevelGrowth(void);   // F027, below
+void Ascension_NoteLevelUp(u32 monId);   // F029, below
+bool32 Ascension_TryQueueBattleEvolution(u32 monId);
 #include "battle_lab.h"
 #include "battle.h"
 #include "battle_hold_effects.h"
@@ -2380,6 +2383,7 @@ static void Cmd_getexp(void)
                 PREPARE_BYTE_NUMBER_BUFFER(gBattleTextBuff2, 3, GetMonData(&gParties[B_TRAINER_PLAYER][*expMonId], MON_DATA_LEVEL));
 
                 gLeveledUpInBattle |= 1 << *expMonId;
+                Ascension_NoteLevelUp(*expMonId);   // Pokémon Ascension F029
                 BattleScriptCall(BattleScript_LevelUp);
                 gBattleStruct->battlerExpReward = T1_READ_32(&gBattleResources->bufferB[0][2]);
                 AdjustFriendship(&gParties[B_TRAINER_PLAYER][*expMonId], FRIENDSHIP_EVENT_GROW_LEVEL);
@@ -2406,10 +2410,20 @@ static void Cmd_getexp(void)
             {
                 gBattleStruct->battlerExpReward = 0;
                 gBattleScripting.getexpState = 5;
+                // F027: a move can grow from affinity or mastery without a level-up.
+                if (Ascension_GrowthPending(*expMonId))
+                {
+                    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, 0, *expMonId);
+                    gBattleResources->beforeLvlUp->level = GetMonData(&gParties[B_TRAINER_PLAYER][*expMonId], MON_DATA_LEVEL);
+                    Ascension_StartSameLevelGrowth();
+                    BattleScriptCall(BattleScript_AscRoleGrowth);
+                }
             }
         }
         break;
     case 5: // looper increment
+        if (Ascension_TryQueueBattleEvolution(*expMonId))   // Pokémon Ascension F029: evolve on the spot
+            break;
         if (gBattleStruct->battlerExpReward) // there is exp to give, goto case 3 that gives exp
         {
             gBattleScripting.getexpState = 3;
@@ -3245,7 +3259,8 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
-    gBattleMons[battler].ability = GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
+    gBattleMons[battler].ability = ASCENSION_MOVE_LIST ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability
+                                       : GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
     #if TESTING
     if (gTestRunnerEnabled)
     {
@@ -3772,35 +3787,92 @@ static EWRAM_DATA struct TalentGrowth sAscGrowth = {0};
 static EWRAM_DATA u8 sAscGrowLevel = 0;
 static EWRAM_DATA u8 sAscGrowOption = 0;
 static EWRAM_DATA u32 sAscGrowIter = 0;
+static EWRAM_DATA bool8 sAscGrowSameLevel = FALSE;   // F027: growth from affinity or mastery, no level-up
+
+// F027: the "before" state of a growth step. The first level walked (or a same-level check)
+// compares with the battle-start snapshot, so growth from affinity and mastery shows too.
+static void AscGrowthBefore(u32 monId, struct AscGate *before)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][monId];
+    if (sAscGrowSameLevel)
+    {
+        Ascension_GetGrowthSnapshot(monId, before);
+        before->level = sAscGrowLevel;
+    }
+    else if (sAscGrowLevel == gBattleResources->beforeLvlUp->level + 1)
+    {
+        Ascension_GetGrowthSnapshot(monId, before);
+        before->level = sAscGrowLevel - 1;
+    }
+    else
+    {
+        Ascension_MonGate(mon, before);
+        before->level = sAscGrowLevel - 1;
+    }
+}
+
+void Ascension_StartSameLevelGrowth(void)
+{
+    sAscGrowSameLevel = TRUE;
+}
 
 static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32 isFirst, u32 monId, u32 currLvl)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][monId];
+    struct AscGate before;
 
     if (!Ascension_UsesTalentTree(mon))
         return FALSE;
     if (isFirst)
     {
-        sAscGrowLevel = gBattleResources->beforeLvlUp->level + 1;
+        sAscGrowLevel = sAscGrowSameLevel ? currLvl : gBattleResources->beforeLvlUp->level + 1;
         sAscGrowIter = 0;
     }
-    while (sAscGrowLevel <= currLvl && !Ascension_NextTalentGrowth(mon, sAscGrowLevel, &sAscGrowIter, &sAscGrowth))
+    while (sAscGrowLevel <= currLvl)
     {
+        AscGrowthBefore(monId, &before);
+        if (Ascension_NextTalentGrowthFrom(mon, &before, sAscGrowLevel, &sAscGrowIter, &sAscGrowth))
+            break;
         sAscGrowLevel++;
         sAscGrowIter = 0;
     }
     if (sAscGrowLevel > currLvl)
     {
+        // F027: a new ability node is announced once the moves are done.
+        u16 abilityBefore, abilityNow;
+        Ascension_GetGrowthSnapshot(monId, &before);
+        if (!sAscGrowSameLevel)
+            before.level = gBattleResources->beforeLvlUp->level;
+        abilityBefore = Ascension_TalentAbilityAt(mon, &before);
+        abilityNow = Ascension_TalentAbility(mon);
         gBattleResources->beforeLvlUp->level = currLvl;
+        sAscGrowSameLevel = FALSE;
+        Ascension_TakeGrowthSnapshot(monId);
         Ascension_RefreshMoveCache(mon);
         gBattlescriptCurrInstr = nothingPtr;
+        if (abilityNow != ABILITY_NONE && abilityNow != abilityBefore)
+        {
+            enum BattlerId battler = GetBattlerFromPlayerPartyId(monId);
+            if (battler != MAX_BATTLERS_COUNT)
+                gBattleMons[battler].ability = abilityNow;   // takes effect now
+            PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, 0, monId);
+            PREPARE_ABILITY_BUFFER(gBattleTextBuff2, abilityNow);
+            gBattlescriptCurrInstr = BattleScript_AscAbilityGrew;
+        }
         return TRUE;
     }
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
+    if (ASCENSION_TALENT_GATES && sAscGrowth.count > 1)
+    {
+        // F027 (D039-7): play style picks the path; no prompt.
+        sAscGrowOption = Ascension_RoleGrowthOption(mon, &sAscGrowth);
+        if (sAscGrowth.source < MAX_BATTLE_MOVES)
+            Ascension_SetTalentChoice(mon, sAscGrowth.source, sAscGrowOption);
+    }
     gMoveToLearn = sAscGrowth.options[sAscGrowOption];
     PREPARE_MOVE_BUFFER(gBattleTextBuff3, sAscGrowth.from);
     // Recorded battles can't take input: a branch point keeps the saved choice.
-    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE)
+    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE && !ASCENSION_TALENT_GATES)
     {
         gBattlescriptCurrInstr = BattleScript_AscTalentBranchPoint;
         return TRUE;
@@ -12538,5 +12610,119 @@ void BS_TryDoMoveEffectsBeforeMoves(void)
         }
     }
 
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// ---- Pokémon Ascension F029 (D041-1): mid-battle level evolution.
+static EWRAM_DATA u8 sAscEvolvePending = 0;    // party bits: levelled up this getexp and may evolve
+static EWRAM_DATA u16 sAscEvolveTarget = 0;
+static EWRAM_DATA u8 sAscEvolveMon = 0;
+static EWRAM_DATA u8 sAscEvolveWait = 0;
+
+void Ascension_NoteLevelUp(u32 monId)
+{
+    sAscEvolvePending |= 1u << monId;
+}
+
+// After the level-up script (and its move learning) has run: an active, evolvable Pokémon
+// evolves now. TRUE = the evolution script was queued (getexp runs this state again after it).
+// F030's early-evolution triggers were removed (D042: clutch knockout, then role milestone).
+bool32 Ascension_TryQueueBattleEvolution(u32 monId)
+{
+    struct Pokemon *mon;
+    enum BattlerId battler;
+    bool32 canStop = TRUE, levelled = (sAscEvolvePending & (1u << monId)) != 0;
+    u32 target = SPECIES_NONE;
+    sAscEvolvePending &= ~(1u << monId);
+    if (!ASCENSION_MOVE_LIST || gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_FRONTIER))
+        return FALSE;
+    battler = GetBattlerFromPlayerPartyId(monId);
+    mon = &gParties[B_TRAINER_PLAYER][monId];
+    if (battler == MAX_BATTLERS_COUNT || gBattleMons[battler].hp == 0 || gBattleMons[battler].volatiles.transformed
+     || GetActiveGimmick(battler) != GIMMICK_NONE)
+        return FALSE;
+    if (levelled)
+        target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO);
+    if (target == SPECIES_NONE)
+        return FALSE;
+    sAscEvolveTarget = target;
+    sAscEvolveMon = monId;
+    sAscEvolveWait = 0;
+    gBattleScripting.battler = battler;
+    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, battler, monId);
+    BattleScriptCall(BattleScript_AscEvolveInBattle);
+    return TRUE;
+}
+
+void BS_AscEvolveWaitForCancel(void)
+{
+    NATIVE_ARGS(const u8 *stoppedInstr);
+    if (JOY_NEW(B_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        gBattlescriptCurrInstr = cmd->stoppedInstr;
+        return;
+    }
+    if (++sAscEvolveWait < 60 && !RECORDED_WILD_BATTLE && !TESTING)
+        return;   // the same instruction runs again next frame
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// The evolution itself: the party Pokémon and the battler, keeping HP and energy percentages.
+void BS_AscEvolveApply(void)
+{
+    NATIVE_ARGS();
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][sAscEvolveMon];
+    enum BattlerId battler = gBattleScripting.battler;
+    u32 oldSpecies = GetMonData(mon, MON_DATA_SPECIES), newSpecies = sAscEvolveTarget;
+    u32 oldMax = GetMonData(mon, MON_DATA_MAX_HP), hp = gBattleMons[battler].hp, newMax;
+    PREPARE_SPECIES_BUFFER(gBattleTextBuff2, newSpecies);
+    GetMonData(mon, MON_DATA_NICKNAME, gStringVar1);
+    if (StringCompare(gStringVar1, GetSpeciesName(oldSpecies)) == 0)
+        PREPARE_SPECIES_BUFFER(gBattleTextBuff1, oldSpecies);   // not nicknamed: it is renamed below
+    if (gSpeciesInfo[newSpecies].isMegaEvolution && GetItemHoldEffect(GetMonData(mon, MON_DATA_HELD_ITEM)) == HOLD_EFFECT_MEGA_STONE)
+    {
+        u32 none = ITEM_NONE;   // F031 (D042): the Mega Stone is used up
+        SetMonData(mon, MON_DATA_HELD_ITEM, &none);
+        gBattleMons[battler].item = ITEM_NONE;
+        GetLostItemState(B_TRAINER_PLAYER, sAscEvolveMon)->originalItem = ITEM_NONE;   // not handed back after battle
+    }
+    SetMonData(mon, MON_DATA_SPECIES, &newSpecies);
+    CalculateMonStats(mon);
+    newMax = GetMonData(mon, MON_DATA_MAX_HP);
+    hp = oldMax ? (hp * newMax + oldMax / 2) / oldMax : newMax;
+    if (hp == 0 && gBattleMons[battler].hp > 0)
+        hp = 1;
+    SetMonData(mon, MON_DATA_HP, &hp);
+    EvolutionRenameMon(mon, oldSpecies, newSpecies);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(newSpecies), FLAG_SET_SEEN);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(newSpecies), FLAG_SET_CAUGHT);
+    Ascension_OnEvolve(mon, oldSpecies);
+    gBattleMons[battler].species = newSpecies;
+    CopyMonLevelAndBaseStatsToBattleMon(battler, mon, TRUE);
+    gBattleMons[battler].hp = hp;
+    gBattleMons[battler].types[0] = GetSpeciesType(newSpecies, 0);
+    gBattleMons[battler].types[1] = GetSpeciesType(newSpecies, 1);
+    gBattleMons[battler].types[2] = TYPE_MYSTERY;
+    gBattleMons[battler].ability = GetMonAbility(mon);
+    GetMonData(mon, MON_DATA_NICKNAME, gBattleMons[battler].nickname);
+    {
+        // The evolved Pokémon's talent branches give it a new battle move list now (PR #34 review).
+        enum Move moves[MAX_BATTLE_MOVES];
+        u8 pp[MAX_BATTLE_MOVES];
+        u32 i;
+        for (i = 0; i < MAX_MON_MOVES; i++)
+        {
+            moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+            pp[i] = GetMonData(mon, MON_DATA_PP1 + i);
+        }
+        Ascension_FillExtraBattleMoves(mon, moves, pp);
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        {
+            gBattleMons[battler].moves[i] = moves[i];
+            gBattleMons[battler].pp[i] = pp[i];
+        }
+    }
+    BattleLab_OnBattlerEvolved(battler, oldMax, newMax);
     gBattlescriptCurrInstr = cmd->nextInstr;
 }

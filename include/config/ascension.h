@@ -3,27 +3,32 @@
 
 // Pokémon Ascension project switches.
 
-// Battle Lab (F007+): developer sandbox opened with L + SELECT on the title screen.
-// Disabled automatically in `make release` builds, so players never see it.
-#define ASCENSION_BATTLE_LAB    DISABLED_ON_RELEASE
+// The combat overhaul's engine (energy, timeline, guards, traps, switching, elements), which
+// lives in battle_lab.c with the Battle Lab. Compiled in every build since 0.6.0 (D038), when the
+// overhaul reached players.
+#define ASCENSION_BATTLE_LAB    TRUE
 
-// Move list (F014): battlers carry up to MAX_BATTLE_MOVES moves; until F015, slots 4+ are filled from
-// the species' level-up learnset. Off in release builds until the combat overhaul ships.
-// Off in the upstream test build (its tests define exactly 4 moves); F014's own tests turn it on
+// The Battle Lab itself (F007+): the developer sandbox opened with L + SELECT on the title screen
+// (or a Lab ROM's scenario). Disabled automatically in `make release` builds, so players never see it.
+#define ASCENSION_LAB_MENU      DISABLED_ON_RELEASE
+
+// Move library (F014, F015, F027): up to MAX_BATTLE_MOVES moves from each Pokémon's talent tree,
+// role progression, mid-battle evolution, permanent Megas. On for players since 0.6.0 (D038).
+// Off in the upstream test build (its tests define exactly 4 moves); Ascension tests turn it on
 // at run time with gAscensionMoveListTestOverride.
 #if TESTING
 #define ASCENSION_MOVE_LIST     (gAscensionMoveListTestOverride)
 #else
-#define ASCENSION_MOVE_LIST     DISABLED_ON_RELEASE
+#define ASCENSION_MOVE_LIST     TRUE
 #endif
 
 // Combat overhaul in the campaign (F019): every eligible campaign battle uses Dual bars (health and
-// energy) on the timeline. Off in release builds until the overhaul ships; off in the upstream
-// test build, where tests turn it on at run time with gAscensionCombatTestOverride.
+// energy) on the timeline. On for players since 0.6.0 (D038); off in the upstream test build,
+// where tests turn it on at run time with gAscensionCombatTestOverride.
 #if TESTING
 #define ASCENSION_COMBAT        (gAscensionCombatTestOverride)
 #else
-#define ASCENSION_COMBAT        DISABLED_ON_RELEASE
+#define ASCENSION_COMBAT        TRUE
 #endif
 
 // Battle pacing (F026, D034; D036-4): one damage dial for every campaign battle (wild, trainer and

@@ -1,0 +1,204 @@
+#include "global.h"
+#include "test/test.h"
+#include "pokemon.h"
+#include "ascension_moves.h"
+#include "ascension_progression.h"
+
+// Pokémon Ascension F027 (D039): role affinity, its caps, and the EVs derived from it.
+#define PACK(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
+
+TEST("Progression (F027): affinity rises per role, capped at 255 per role and 510 in total")
+{
+    u32 p = 0;
+    p = Ascension_AffinityAdd(p, ASC_ROLE_ASSAULT, 10);
+    p = Ascension_AffinityAdd(p, ASC_ROLE_TACTICS, 3);
+    EXPECT_EQ(Ascension_AffinityOf(p, ASC_ROLE_ASSAULT), 10);
+    EXPECT_EQ(Ascension_AffinityOf(p, ASC_ROLE_DEFENCE), 0);
+    EXPECT_EQ(Ascension_AffinityOf(p, ASC_ROLE_TACTICS), 3);
+    EXPECT_EQ(Ascension_AffinityOf(Ascension_AffinityAdd(PACK(250, 0, 0), ASC_ROLE_ASSAULT, 20), ASC_ROLE_ASSAULT), 255);
+    p = Ascension_AffinityAdd(PACK(255, 250, 0), ASC_ROLE_TACTICS, 20);   // total full at 510
+    EXPECT_EQ(Ascension_AffinityOf(p, ASC_ROLE_TACTICS), 5);
+    EXPECT_EQ(Ascension_AffinityTotal(p), 510);
+}
+
+TEST("Progression (F027): the leading role is the highest affinity; none when all are 0")
+{
+    EXPECT_EQ(Ascension_LeadingRole(0), ASC_ROLE_COUNT);
+    EXPECT_EQ(Ascension_LeadingRole(PACK(5, 9, 2)), ASC_ROLE_DEFENCE);
+    EXPECT_EQ(Ascension_LeadingRole(PACK(4, 4, 4)), ASC_ROLE_ASSAULT);   // ties: the earlier role
+}
+
+TEST("Progression (F027): EVs are derived from the role mix")
+{
+    // Machamp: Attack 130 > Sp. Atk 65. Assault feeds Attack and Speed.
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(255, 0, 0), STAT_ATK), 170);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(255, 0, 0), STAT_SPATK), 0);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(255, 0, 0), STAT_SPEED), 85);
+    // Alakazam: Sp. Atk is the higher attacking stat.
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_ALAKAZAM, PACK(255, 0, 0), STAT_SPATK), 170);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_ALAKAZAM, PACK(255, 0, 0), STAT_ATK), 0);
+    // Defence: a third each to HP, Defense and Sp. Def. Tactics: Speed, plus HP and Sp. Def.
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(0, 255, 0), STAT_DEF), 85);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(0, 255, 0), STAT_HP), 85);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(0, 0, 200), STAT_SPEED), 100);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(0, 0, 200), STAT_SPDEF), 50);
+    EXPECT_EQ(Ascension_DerivedEv(SPECIES_MACHAMP, PACK(0, 120, 200), STAT_SPDEF), 90);
+}
+
+TEST("Progression (F027): with the move library on, the EV bytes hold affinity and EVs are derived")
+{
+    struct Pokemon mon;
+    u32 affinity = PACK(0, 0, 0), ev = 100, mastery = 0x123456;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    SetMonData(&mon, MON_DATA_ATK_EV, &ev);              // EV writes do nothing
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 0);
+    Ascension_GainAffinity(&mon, ASC_ROLE_ASSAULT, 30);
+    Ascension_GainAffinity(&mon, ASC_ROLE_DEFENCE, 9);
+    affinity = GetMonData(&mon, MON_DATA_ASC_AFFINITY);
+    EXPECT_EQ(affinity, PACK(30, 9, 0));
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 20);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV), 3);
+    SetMonData(&mon, MON_DATA_ASC_MASTERY, &mastery);    // pips live in the other three bytes
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MASTERY), 0x123456);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_AFFINITY), PACK(30, 9, 0));
+    gAscensionMoveListTestOverride = FALSE;
+    SetMonData(&mon, MON_DATA_ATK_EV, &ev);              // classic mode: real EVs again
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 100);
+}
+
+static bool32 TreeHasMove(struct Pokemon *mon, u16 move)
+{
+    u16 list[MAX_BATTLE_MOVES];
+    u32 i, count = Ascension_BuildTalentList(mon, list, NULL);
+    for (i = 0; i < count; i++)
+        if (list[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
+static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
+{
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
+}
+
+// Squirtle's branch 1 (Assault): Water Gun (Lv 3) -> Water Pulse (Lv 15) -> Hydro Pump (Lv 33).
+TEST("Progression (F027): an upgrade needs the level, mastery pips and, past Lv 15, role affinity")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_SQUIRTLE, 20, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_GUN));           // no mastery yet
+    SetGate(&mon, 0, 1);                                 // 1 pip on branch 1
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    EXPECT(!TreeHasMove(&mon, MOVE_WATER_GUN));
+    CreateMon(&mon, SPECIES_SQUIRTLE, 35, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(99, 0, 0), 3);                    // 3 pips, Assault 99: not enough for Lv 33
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    SetGate(&mon, PACK(100, 0, 0), 3);
+    EXPECT(TreeHasMove(&mon, MOVE_HYDRO_PUMP));
+    SetGate(&mon, PACK(100, 0, 0), 2);                   // but 3 pips are needed for the 2nd upgrade
+    EXPECT(TreeHasMove(&mon, MOVE_WATER_PULSE));
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// Mudkip's branch 5 (Tactics): Growl, then at Lv 12 a branch point: Protect or Supersonic.
+TEST("Progression (F027): at a branch point, the leading role picks the option")
+{
+    struct Pokemon mon;
+    struct TalentGrowth growth;
+    struct AscGate before;
+    u32 iter = 0, mastery = 1u << (3 * 4);   // 1 pip on branch 5
+    bool32 found = FALSE;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MUDKIP, 12, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 9, 3), mastery);   // Defence leads
+    Ascension_MonGate(&mon, &before);
+    before.level = 11;
+    while (!found && Ascension_NextTalentGrowthFrom(&mon, &before, 12, &iter, &growth))
+        found = (growth.source == 4);
+    EXPECT(found);
+    EXPECT_EQ(growth.count, 2);
+    EXPECT_EQ(growth.options[Ascension_RoleGrowthOption(&mon, &growth)], MOVE_PROTECT);
+    SetGate(&mon, PACK(0, 3, 9), mastery);   // Tactics leads
+    EXPECT_EQ(growth.options[Ascension_RoleGrowthOption(&mon, &growth)], MOVE_SUPERSONIC);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Progression (F027): growth shows from mastery alone, at the same level")
+{
+    struct Pokemon mon;
+    struct TalentGrowth growth;
+    struct AscGate before;
+    u32 iter = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_SQUIRTLE, 20, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    Ascension_MonGate(&mon, &before);   // the snapshot: no pips
+    SetGate(&mon, 0, 1);                // a pip earned in battle
+    EXPECT(Ascension_NextTalentGrowthFrom(&mon, &before, 20, &iter, &growth));
+    EXPECT_EQ(growth.from, MOVE_WATER_GUN);
+    EXPECT_EQ(growth.options[0], MOVE_WATER_PULSE);
+    EXPECT(!Ascension_NextTalentGrowthFrom(&mon, &before, 20, &iter, &growth));
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// Machamp's ability nodes: No Guard (Tactics, Lv 25), Steadfast (Assault, Lv 40). It starts Guts.
+TEST("Progression (F027): the ability is the latest unlocked ability node")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, 0, 0);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_GUTS);
+    SetGate(&mon, PACK(0, 0, 40), 0);           // Tactics 40: No Guard (Lv 25 tier)
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_NO_GUARD);
+    SetGate(&mon, PACK(100, 0, 40), 0);         // Assault 100: Steadfast (Lv 40 tier), the latest
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_STEADFAST);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Progression (F027d): an opponent's affinity grows with level and leans on its base stats")
+{
+    u32 machamp = Ascension_OpponentAffinity(SPECIES_MACHAMP, 50), snorlax = Ascension_OpponentAffinity(SPECIES_SNORLAX, 50);
+    EXPECT_LE(Ascension_AffinityTotal(machamp), 300);
+    EXPECT_GE(Ascension_AffinityTotal(machamp), 297);   // 6 a level (rounding)
+    EXPECT_EQ(Ascension_LeadingRole(machamp), ASC_ROLE_ASSAULT);
+    EXPECT_EQ(Ascension_LeadingRole(snorlax), ASC_ROLE_DEFENCE);
+    EXPECT_LE(Ascension_AffinityTotal(Ascension_OpponentAffinity(SPECIES_MACHAMP, 100)), ASC_AFFINITY_TOTAL_MAX);
+}
+
+// An old save's Pokémon: real EVs (HP 4, Atk 252, Spe 252) and contest data in the fields the
+// talent data now uses. Migrated once: EVs become affinity, mastery and contest fields are cleared.
+TEST("Progression (F027d): migrating an old save turns EVs into affinity and clears contest data")
+{
+    struct Pokemon mon;
+    u32 hp = 4, atk = 252, spe = 252, cool = 90, ribbon = 3, v;
+    CreateMon(&mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    gAscensionMoveListTestOverride = FALSE;   // an old save: classic EVs
+    SetMonData(&mon, MON_DATA_HP_EV, &hp);
+    SetMonData(&mon, MON_DATA_ATK_EV, &atk);
+    SetMonData(&mon, MON_DATA_SPEED_EV, &spe);
+    SetMonData(&mon, MON_DATA_COOL, &cool);
+    SetMonData(&mon, MON_DATA_SMART_RIBBON, &ribbon);
+    gAscensionMoveListTestOverride = TRUE;
+    Ascension_MigrateBoxMon(&mon.box);
+    v = GetMonData(&mon, MON_DATA_ASC_AFFINITY);
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_ASSAULT), 252);    // (252 + 252) / 2
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_DEFENCE), 2);      // 4 / 2
+    EXPECT_EQ(Ascension_AffinityOf(v, ASC_ROLE_TACTICS), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MASTERY), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_COOL), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_FATIGUE), 0);         // full energy
+    gAscensionMoveListTestOverride = FALSE;
+}

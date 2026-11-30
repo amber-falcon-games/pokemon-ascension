@@ -149,6 +149,17 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **The 0.5.0 release stays dev-only**, as 0.2.0 did. The combat overhaul (`ASCENSION_COMBAT`, `ASCENSION_MOVE_LIST`) stays off in release builds, so the published patch plays like 0.1.0, with notes for the dev features. Players get the overhaul in 0.6.0.
   3. The save migration (old Pokéblock and ribbon fields read as talent data, F015) is done in 0.6.0, before the overhaul is turned on for players.
   - Owner, later the same day: "Crack on and merge and I'll play test again when 0.6.0 is ready." The re-test of the D036 fixes (dashboard a017) is folded into the 0.6.0 playtest. Running the dev-only 0.5.0 release is the owner's call; it is not blocking. Work moves on to 0.6.0 (F027–F031), spec first.
+- D039 (2026-11-29): **0.6.0 talent progression: everything evolves through play style** (owner answers).
+  1. **Growth:** move mastery (using moves) plus levels. No talent points to spend.
+  2. **Nodes:** moves and abilities. Some moves upgrade, others unlock. Abilities work the same way, but a Pokémon only ever has its latest ability. Stats still grow per level, tilted by the role archetype.
+  3. **Three roles:** Assault (attack, offence), Defence, and Tactics (support). The player steers which branches a Pokémon follows through how it battles. It can master one role or blend all three: "Sort of like how the player can control EVs now, but more visible."
+  4. **No respec** for now; revisit later.
+  - Follow-ups (owner picked the recommended option each time):
+    5. **EVs are replaced** by role affinity, stored in their place along with move-mastery pips. Vitamins and EV items get reworked later.
+    6. **Affinity comes from battle actions.** ATTACK builds Assault; GUARD, COUNTER and GUARD IN / COUNTER IN build Defence; TRAP and SUPPORT build Tactics. A capped total forces specialist-or-blend.
+    7. **Play style picks the path.** At an upgrade point the move follows the leading role, and the tree screen shows the lean.
+    8. **Trees are generated, then hand-tuned.** The tool sorts each species' moves and abilities into the three roles.
+  - **The goal** (owner): "2 players starting with a charmander can still end up with very different pkmn at the end. Especially when introducing new forms, evos, and megas." So role affinity is also the input for F029–F031: forms, evolution branches and Megas can be gated by the role mix (e.g. which Mega a Charizard takes). Trees must be deep enough per species that the three roles end up clearly different.
 - D040 (2026-11-29): **Re-test of the D036 fixes** (owner feedback).
   - **Bugs, fixed on main:**
     - The EN bar didn't appear as Pokémon entered battle.
@@ -159,3 +170,35 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
     - Soak's drip showed before its animation finished.
   - **Timeline:** "Snorlax showing as faster than Machamp". The order matched the clock: in the reproduction, Body Slam had paralysed Machamp (half Speed), and Cross Chop is a heavy move with a longer recovery. No change; explained to the owner.
   - **Talent tree screen** (F028): "either a separate menu item next to SUMMARY in the list of items when selecting a Pokemon from the party menu or in the box, or when you go into SUMMARY displayed as a 5th page (probably the first idea)". Built as a separate TALENTS item next to SUMMARY in the party menu and the PC.
+- D041 (2026-11-29): **0.6.0 evolution (F029–F031)** (owner answers, dashboard a019).
+  1. **Mid-battle evolution:** right after the level-up message, the Pokémon evolves on the spot (short animation), keeping its HP and energy percentages. B cancels, as now.
+  2. **Experience:** as now, on a knockout.
+  3. **Contextual triggers:** both role milestones and clutch triggers. Clutch triggers must be expandable, "such as surviving on 1HP then knocking out the opponent's pokemon, maybe with the counter mechanism".
+  4. **Megas:** a Mega Stone unlocks the Mega at level 50+. "Mega stones act like elemental stones": used from the bag on the Pokémon. Where there are two forms (Charizard X or Y), the role mix picks. The Mega is permanent outside battle and closes that Pokémon's other branches.
+  5. **Alternate evolutions:** keep upstream's methods for now, unless a species has varieties. "These should match anime lore, but new evos may have different approaches."
+- D042 (2026-11-30): **0.6.0 playtest, round 1** (owner feedback; fixed on `feature/F027-role-progression`, PR #34).
+  - **Bugs fixed:**
+    - The EN bar vanished when a Pokémon fainted. It now follows its healthbox until the box slides away.
+    - A Pokémon was "sapped by the blow" on switch-in, or when you switched, without being hit. The message now needs a real loss of health.
+    - Element messages for a Pokémon that had already left the field. They are now dropped.
+    - Wet in the campaign: Water Gun showed drops, then said "dried off" without ever saying "is soaked". Elements now last for the holder's own next actions (Wet: 2) instead of clock beats, so a slow Pokémon stays wet. A wild Pokémon is now "The wild X".
+    - Checkpoint Pokémon disobeyed. Gen 8+ obedience compares the *met* level to the badges, and they were met at their current level; they are now met at Lv 5.
+    - Gym 1 Taillow (Lv 13) had not unlocked its Lv 13 Assault move. Checkpoint teams had no affinity or mastery; they now grow as if played to their level.
+  - **Explained, no change yet:** in LAB-016, Machop's Revenge knocks out each Zigzagoon, but Revenge is a slow move and Machop is slow. Each new Zigzagoon comes in and acts straight away (several Baby-Doll Eyes) before Machop's next turn. Proposal (owner's call): a Pokémon sent in after a faint waits a short beat before it can act.
+  - **Design changes (owner):**
+    1. "Remove the clutch evos to evolve early." The clutch knockout trigger is removed; the role milestone stays.
+    2. Megas: "Remove the lv50 requirement on mega evos, the stone is enough. Change this to requiring the pokemon to be holding the stone when levelling up, that triggers the evo and consumes the stone." This supersedes D041-4's bag use and Lv 50. It works after battle, by Rare Candy and mid-battle; the role mix still picks between two Megas.
+    3. TALENTS:
+       - Locked nodes show just "???"; the level stays in the details box.
+       - Tier labels drop the role numbers.
+       - Nodes are in level order.
+       - There is padding above the dividers.
+       - A redesign that shows each move's line (Ember → Flamethrower) is to be mocked up by the owner from a written prompt (`docs/design/TALENTS_MOCKUP_PROMPT.md`).
+  - **Test aids:**
+    - A Lab rule, Growth: Fresh / By level. "By level" grows both teams as if played to their levels; opponents get the campaign's growth.
+    - LAB-017 "Grown by level" (Lv 30 teams).
+    - Owner: opponent progression is otherwise checked in a full play-through.
+- D043 (2026-11-30): **0.6.0 accepted for main** (owner, after D042).
+  1. **No switch-in delay after a faint:** "No". A Pokémon sent in after a faint can act at once, as now (the LAB-016 Baby-Doll Eyes chain stays).
+  2. **The role-milestone early evolution is removed:** "Also remove the role 100 early evo." With the clutch trigger gone (D042), F030 has no triggers left and is retired. Level evolutions (F029) and held-stone Megas (F031) stay.
+  3. **Merge:** "Continue with the rest - get merging into main, then I'll build the release, once all issues resolved." PR #34 merges to main once CI is green; the owner builds the 0.6.0 release from main.

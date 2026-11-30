@@ -824,6 +824,7 @@ struct
     [MENU_CHANGE_ABILITY]  = {COMPOUND_STRING("Change Ability"),  CursorCb_ChangeAbility},
     [MENU_ASC_GUARD_IN]    = {COMPOUND_STRING("GUARD IN"),        CursorCb_AscGuardIn},
     [MENU_ASC_COUNTER_IN]  = {COMPOUND_STRING("COUNTER IN"),      CursorCb_AscCounterIn},
+    [MENU_ASC_TALENTS]     = {COMPOUND_STRING("TALENTS"),         CursorCb_AscTalents},
 };
 
 static const u8 sPartyMenuAction_SummarySwitchCancel[] = {MENU_SUMMARY, MENU_SWITCH, MENU_CANCEL1};

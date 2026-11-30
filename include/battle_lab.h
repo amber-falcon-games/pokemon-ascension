@@ -68,7 +68,8 @@ struct LabRules
     u8 ai;
     u8 fixedSeed:1;
     u8 talentMoves:1;   // F015: moves come from the talent tree (this byte was bool8 fixedSeed, so old records read as hand-set moves)
-    u8 unusedRules:6;
+    u8 grown:1;         // D042: both teams have grown as if played to their levels (campaign opponents' growth)
+    u8 unusedRules:5;
     // F017 spike (D023). This byte was padding, so old scenario records read as Classic x1/100%/100%.
     u8 combat:2;        // enum LabCombat
     u8 energyScale:2;   // enum LabEnergyScale: max energy x1, x1.5, x2, x3
@@ -194,8 +195,10 @@ bool32 BattleLab_ActionIsStance(u32 move, u32 action);   // FALSE: the move is s
 void BattleLab_SetBoost(u32 battler, u32 boost);
 u32 BattleLab_GetBoost(u32 battler);
 bool32 BattleLab_IsStance(u32 battler);
+u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction);   // F027: enum AscRole
 void BattleLab_OnHealthboxShown(void);
-bool32 BattleLab_IsSpringingTrap(u32 battler);   // this action is a sprung trap (F023)   // energy bars are made with the healthboxes (re-test bug)
+void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp);   // F029: energy keeps its share
+bool32 BattleLab_IsSpringingTrap(u32 battler);   // this action is a sprung trap (F023)
 const u8 *BattleLab_BoostTag(u32 boost);
 bool32 BattleLab_AiTrapChoice(bool32 light, bool32 sideHasTrap, u32 energy, u32 cost, u32 maxEnergy);
 // F024 tactical switching (D032)
@@ -262,7 +265,9 @@ static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FAL
 static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
 static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
 static inline bool32 BattleLab_IsStance(u32 battler) { return FALSE; }
+static inline u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction) { return 3; }
 static inline void BattleLab_OnHealthboxShown(void) {}
+static inline void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp) {}
 static inline bool32 BattleLab_IsSpringingTrap(u32 battler) { return FALSE; }
 static inline const u8 *BattleLab_BoostTag(u32 boost) { return NULL; }
 static inline void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action) {}

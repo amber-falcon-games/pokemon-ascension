@@ -8,6 +8,8 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "ascension_moves.h"
+#include "ascension_progression.h"
 #include "battle_anim.h"
 #include "data/ascension_elements.h"
 #include "data/ascension_move_roles.h"
@@ -144,7 +146,7 @@ enum
     EDIT_ROW_ABILITY, EDIT_ROW_ITEM, EDIT_ROW_NATURE, EDIT_ROW_IVS, EDIT_ROW_HP, EDIT_ROW_STATUS,
     EDIT_ROW_RESET, EDIT_ROW_CLEAR, EDIT_ROW_COUNT
 };
-enum { RULES_ROW_FORMAT, RULES_ROW_COMBAT, RULES_ROW_ENERGY, RULES_ROW_DAMAGE, RULES_ROW_COST, RULES_ROW_MOVES, RULES_ROW_WEATHER, RULES_ROW_TERRAIN, RULES_ROW_AI, RULES_ROW_SEED_MODE, RULES_ROW_SEED, RULES_ROW_COUNT };
+enum { RULES_ROW_FORMAT, RULES_ROW_COMBAT, RULES_ROW_ENERGY, RULES_ROW_DAMAGE, RULES_ROW_COST, RULES_ROW_MOVES, RULES_ROW_GROWTH, RULES_ROW_WEATHER, RULES_ROW_TERRAIN, RULES_ROW_AI, RULES_ROW_SEED_MODE, RULES_ROW_SEED, RULES_ROW_COUNT };
 #define RULES_VISIBLE_ROWS 10
 #define LAB_VISIBLE_ROWS 6
 static EWRAM_DATA u8 sLabMode = 0;
@@ -856,7 +858,10 @@ static EWRAM_DATA u32 sLabNextAct[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabPartyIndex[MAX_BATTLERS_COUNT] = {0};
 static EWRAM_DATA u8 sLabChosenSwitch = 0;   // F024: battlers that switched by choice this round (half-step join)
 // F025 (D033): each battler's elemental conditions (one per row of sAscElementRules).
-struct LabElementState { u32 until; u8 partyIndex; bool8 active; };
+// actionsLeft: the element lasts for the Pokémon's own next `beats` actions (0.6.0 playtest: clock
+// beats passed before slow, low-level Pokémon acted again, so Wet dried at once).
+// dry: 1 = its last action is under way, 2 = that action is over and the element goes at the next boundary.
+struct LabElementState { u8 actionsLeft; u8 partyIndex; bool8 active; u8 dry; };
 static EWRAM_DATA struct LabElementState sLabElement[MAX_BATTLERS_COUNT][ASC_ELEMENT_COUNT] = {0};
 IWRAM_DATA u8 gAscElementMask = 0;   // IWRAM: read on the AI's hot path (type effectiveness)
 
@@ -910,6 +915,7 @@ static void LabEnsureEnergyBars(void);
 static void LabTrapsOnPlanRound(void);
 static bool32 LabCounterPending(u32 battler);
 static void LabElementsOnPlanRound(void);
+static void LabElementsTickAction(u32 battler);
 
 static void LabPlanRound(void)
 {
@@ -1253,7 +1259,9 @@ static void SpriteCB_LabEnBar(struct Sprite *sprite)
         sprite->x2 = gSprites[healthbox].x2;
         sprite->y2 = gSprites[healthbox].y2;
     }
-    sprite->invisible = gSprites[healthbox].invisible || gBattleMons[battler].hp == 0;
+    // It follows its healthbox: it stays while a fainted Pokémon's box slides away (0.6.0 playtest:
+    // it vanished at 0 HP, before the box).
+    sprite->invisible = gSprites[healthbox].invisible;
     // Battle animations raise the healthboxes above their effect layer (UpdateOamPriorityInAllHealthboxes);
     // the bar follows, or a stat animation's background covers it (0.5.0 playtest).
     sprite->oam.priority = gSprites[healthbox].oam.priority;
@@ -1369,6 +1377,24 @@ static void LabEnsureEnergyBars(void)
         }
         LabDrawEnergyBarValue(battler, *LabEnergyPtr(battler));
     }
+}
+
+// F029: an evolution mid-battle changes max HP; the energy bar scales with it (keeping its share).
+void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp)
+{
+    u32 side, idx;
+    if (!BattleLab_StaminaMode() || oldMaxHp == 0 || battler >= gBattlersCount)
+        return;
+    side = IsOnPlayerSide(battler) ? 0 : 1;
+    idx = gBattlerPartyIndexes[battler];
+    if (BattleLab_DualMode())
+    {
+        u32 oldMax = sLabEnergyMax[side][idx], newMax = min(oldMax * newMaxHp / oldMaxHp, 0xFFFF);
+        sLabEnergy[side][idx] = oldMax ? sLabEnergy[side][idx] * newMax / oldMax : newMax;
+        sLabEnergyMax[side][idx] = newMax;
+        LabDrawEnergyBarValue(battler, *LabEnergyPtr(battler));
+    }
+    LabRefreshEnergyLabel(battler);
 }
 
 // A healthbox appeared (send-out, switch-in): its energy bar comes with it, not at the first menu.
@@ -2146,6 +2172,12 @@ static void LabShowRegenPopup(u32 battler, u32 amount)
     sLabPopupSprite[battler] = spriteId;
 }
 
+// The health each battler had when last checked, so the cap's "sapped by the blow" message only
+// follows a real loss of health (0.6.0 playtest: a Pokémon sent in hurt, or one you switched to,
+// was "sapped" without being hit).
+static EWRAM_DATA u16 sLabSeenHp[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sLabSeenParty[MAX_BATTLERS_COUNT] = {0};
+
 static void LabRegenEnergy(void)
 {
     u32 battler, elapsed = sLabNow - sLabRegenAt;
@@ -2155,10 +2187,15 @@ static void LabRegenEnergy(void)
         for (battler = 0; battler < gBattlersCount; battler++)
         {
             u16 *energy = LabEnergyPtr(battler);
+            bool32 hurtSinceSeen = sLabSeenParty[battler] == gBattlerPartyIndexes[battler] + 1
+                                && gBattleMons[battler].hp < sLabSeenHp[battler];
+            sLabSeenParty[battler] = gBattlerPartyIndexes[battler] + 1;
+            sLabSeenHp[battler] = gBattleMons[battler].hp;
             if (gBattleMons[battler].hp > 0 && *energy > LabEnergyCap(battler))
             {
                 DebugPrintf("LAB energy: %S capped by health (%d -> %d)", GetSpeciesName(gBattleMons[battler].species), *energy, LabEnergyCap(battler));
-                sLabSapped |= 1u << battler;
+                if (hurtSinceSeen)
+                    sLabSapped |= 1u << battler;
                 *energy = LabEnergyCap(battler);
                 LabSyncEnergy(battler);
             }
@@ -2191,6 +2228,45 @@ static void LabRegenEnergy(void)
 static EWRAM_DATA u8 sLabMessage[200] = {0};
 static EWRAM_DATA u8 sLabWasExhausted = 0;   // battler mask, for the exhausted / second-wind messages
 
+// Messages about a Pokémon's state ("is soaked") are dropped if it has fainted or left the field
+// by the time they show (0.6.0 playtest: a fainted Zigzagoon's "is soaked" showed for the next one).
+#define LAB_MAX_STAYING_MSGS 4
+struct LabStayingMsg { u8 battler; u8 party; u16 start; u16 end; };
+static EWRAM_DATA struct LabStayingMsg sLabStayingMsgs[LAB_MAX_STAYING_MSGS] = {0};
+static EWRAM_DATA u8 sLabStayingCount = 0;
+static void LabQueueMessage(u32 battler, const u8 *what);
+
+static void LabQueueMessageIfStays(u32 battler, const u8 *what)
+{
+    u32 start = StringLength(sLabMessage);
+    LabQueueMessage(battler, what);
+    if (StringLength(sLabMessage) == start || sLabStayingCount >= LAB_MAX_STAYING_MSGS)
+        return;
+    sLabStayingMsgs[sLabStayingCount].battler = battler;
+    sLabStayingMsgs[sLabStayingCount].party = gBattlerPartyIndexes[battler];
+    sLabStayingMsgs[sLabStayingCount].start = start;
+    sLabStayingMsgs[sLabStayingCount].end = StringLength(sLabMessage);
+    sLabStayingCount++;
+}
+
+static void LabDropStaleMessages(void)
+{
+    s32 i;
+    for (i = (s32)sLabStayingCount - 1; i >= 0; i--)   // last first, so earlier offsets stay valid
+    {
+        const struct LabStayingMsg *m = &sLabStayingMsgs[i];
+        u32 start = m->start, end = m->end;
+        if (gBattleMons[m->battler].hp > 0 && gBattlerPartyIndexes[m->battler] == m->party)
+            continue;
+        if (start >= 2)
+            start -= 2;   // its "\p" separator
+        else if (sLabMessage[end] != EOS)
+            end += 2;     // the first message: drop the separator after it instead
+        memmove(&sLabMessage[start], &sLabMessage[end], StringLength(&sLabMessage[end]) + 1);
+    }
+    sLabStayingCount = 0;
+}
+
 static void LabQueueMessage(u32 battler, const u8 *what)
 {
     u8 nick[POKEMON_NAME_LENGTH + 1];
@@ -2199,7 +2275,7 @@ static void LabQueueMessage(u32 battler, const u8 *what)
     if (sLabMessage[0] != EOS)
         StringAppend(sLabMessage, COMPOUND_STRING("\p"));
     if (!IsOnPlayerSide(battler))
-        StringAppend(sLabMessage, COMPOUND_STRING("The opposing "));
+        StringAppend(sLabMessage, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? COMPOUND_STRING("The opposing ") : COMPOUND_STRING("The wild "));
     GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nick);
     StringGet_Nickname(nick);
     StringAppend(sLabMessage, nick);
@@ -2208,11 +2284,14 @@ static void LabQueueMessage(u32 battler, const u8 *what)
 
 bool32 BattleLab_TakePendingMessage(void)
 {
+    if (BattleLab_StaminaMode())
+        LabDropStaleMessages();
     return BattleLab_StaminaMode() && sLabMessage[0] != EOS;
 }
 
 const u8 *BattleLab_PendingMessageText(void)
 {
+    LabDropStaleMessages();
     // Copied out so the next round can queue new messages while this one prints.
     StringCopy(gStringVar4, sLabMessage);
     sLabMessage[0] = EOS;
@@ -2591,14 +2670,15 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
     bool32 had = LabHasElement(battler, element);
     if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
         return;
-    st->until = sLabNow + sAscElementRules[element].beats * LAB_TIMELINE_SCALE;
+    st->actionsLeft = sAscElementRules[element].beats;
+    st->dry = 0;
     st->partyIndex = gBattlerPartyIndexes[battler];
     st->active = TRUE;
     LabUpdateElementMask();
     if (!had)
     {
         if (!quiet)
-            LabQueueMessage(battler, sAscElementRules[element].onText);
+            LabQueueMessageIfStays(battler, sAscElementRules[element].onText);
         DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
         LabStartDripWait(battler);
         LabEnsureDrips();
@@ -2688,6 +2768,23 @@ static void LabHoldElementsForAction(u32 battler, u32 move)
     }
 }
 
+// The Pokémon takes an action: its elements have one action fewer left.
+// It still holds during that last action, and goes at the next action boundary after it.
+static void LabElementsTickAction(u32 battler)
+{
+    u32 b, e;
+    for (b = 0; b < gBattlersCount; b++)
+        for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+            if (sLabElement[b][e].dry == 1)
+                sLabElement[b][e].dry = 2;
+    for (e = 0; e < ASC_ELEMENT_COUNT; e++)
+    {
+        struct LabElementState *st = &sLabElement[battler][e];
+        if (LabHasElement(battler, e) && st->actionsLeft > 0 && --st->actionsLeft == 0)
+            st->dry = 1;
+    }
+}
+
 static void LabElementsOnPlanRound(void)
 {
     u32 b, e, weather = gBattleWeather;
@@ -2709,7 +2806,7 @@ static void LabElementsOnPlanRound(void)
                 LabClearElement(b, e);
             else if (r->applyWeather & weather)
                 LabSetElement(b, e, LabHasElement(b, e));   // rain keeps it soaked
-            else if (LabHasElement(b, e) && sLabNow >= sLabElement[b][e].until && !(sLabElementHold[e] & (1u << b)))
+            else if (LabHasElement(b, e) && sLabElement[b][e].dry == 2 && !(sLabElementHold[e] & (1u << b)))
                 LabClearElement(b, e);
         }
     }
@@ -2877,6 +2974,8 @@ static u32 LabStrongestMove(struct Pokemon *mon)
 }
 
 // A chosen switch is starting (B_ACTION_SWITCH): the retreat cost, then the newcomer's readiness.
+static void LabGainRole(u32 battler, u32 partyIndex, u32 role);
+
 static void LabOnChosenSwitch(u32 battler)
 {
     u16 *energy = LabEnergyPtr(battler);
@@ -2913,6 +3012,8 @@ static void LabOnChosenSwitch(u32 battler)
         sLabCounterReady[battler].active = TRUE;
     }
     if (ready->mode != LAB_SWITCH_PLAIN)
+        LabGainRole(battler, incoming, ASC_ROLE_DEFENCE);   // F027: GUARD IN / COUNTER IN build Defence
+    if (ready->mode != LAB_SWITCH_PLAIN)
         DebugPrintf("LAB switch: party %d comes in %s with %S", incoming,
                     ready->mode == LAB_SWITCH_GUARD ? "guarding" : "ready to counter", GetMoveName(ready->move));
     ready->mode = LAB_SWITCH_PLAIN;
@@ -2944,13 +3045,58 @@ static void LabCounterReadyOnHit(u32 attacker, u32 target, u32 move)
 
 // Every action a battler takes (a move, even one that sleep or a flinch stops; an item; a switch)
 // ends its previous guard. Called once per action from the turn's action loop (idempotent).
+// F027 (D039-6): which role an action builds. ATTACK builds Assault; GUARD and COUNTER (and a
+// counter striking back) build Defence; TRAP (and a sprung trap) and SUPPORT build Tactics.
+u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction)
+{
+    if (springingTrap)
+        return ASC_ROLE_TACTICS;
+    if (counterReaction)
+        return ASC_ROLE_DEFENCE;
+    if (boost == LAB_BOOST_GUARD || boost == LAB_BOOST_COUNTER)
+        return ASC_ROLE_DEFENCE;
+    if (boost >= LAB_BOOST_TRAP_SWITCH && boost <= LAB_BOOST_TRAP_TIMED)
+        return ASC_ROLE_TACTICS;
+    if (move == MOVE_NONE)
+        return ASC_ROLE_COUNT;
+    if (BattleLab_MoveFitsAction(move, ASC_ACTION_ATTACK))
+        return ASC_ROLE_ASSAULT;
+    if (BattleLab_MoveFitsAction(move, ASC_ACTION_GUARD) || BattleLab_MoveFitsAction(move, ASC_ACTION_COUNTER))
+        return ASC_ROLE_DEFENCE;
+    return ASC_ROLE_TACTICS;
+}
+
+static u32 LabActionRole(u32 battler)
+{
+    return BattleLab_ActionRole(GetBattlerChosenMove(battler), sLabBoost[battler],
+                                (sLabSpringNext & (1u << battler)) != 0, (sLabReactNext & (1u << battler)) != 0);
+}
+
+static void LabGainRole(u32 battler, u32 partyIndex, u32 role)
+{
+    struct Pokemon *mon;
+    if (!ASCENSION_MOVE_LIST || role >= ASC_ROLE_COUNT || !IsOnPlayerSide(battler) || partyIndex >= PARTY_SIZE)
+        return;
+    mon = &gParties[B_TRAINER_PLAYER][partyIndex];
+    Ascension_GainAffinity(mon, role, 1);
+    DebugPrintf("LAB role: %S +1 %S (affinity %d)", GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)),
+                gAscRoleNames[role], Ascension_AffinityOf(GetMonData(mon, MON_DATA_ASC_AFFINITY), role));
+}
+
 void BattleLab_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
 {
     u16 key = ((gBattleTurnCounter << 3) | actionNumber) + 1;
     if (!BattleLab_StaminaMode() || battler >= MAX_BATTLERS_COUNT || key == sLabActionKey)
         return;
     sLabActionKey = key;
+    if (action == B_ACTION_USE_MOVE)
+    {
+        LabGainRole(battler, gBattlerPartyIndexes[battler], LabActionRole(battler));   // F027
+        if (ASCENSION_MOVE_LIST && IsOnPlayerSide(battler))
+            Ascension_CountMoveUse(gBattlerPartyIndexes[battler], GetBattlerChosenMove(battler));
+    }
     LabHoldElementsForAction(battler, action == B_ACTION_USE_MOVE ? GetBattlerChosenMove(battler) : MOVE_NONE);
+    LabElementsTickAction(battler);
     LabElementsOnPlanRound();   // F025: weather changed by the last action (Rain Dance, Sunny Day) counts at once
     // The battler's own guard and counter-ready end (a switch-in's, keyed to the incoming
     // Pokémon, are set below and outlive this action).
@@ -3301,8 +3447,27 @@ void BattleLab_LogTurnEnd(void)
 // Final state, logged by the battle just before it clears its data (battle_main.c hook), so a
 // decisive turn (a knockout, end-of-turn damage) is always in the log even though the battle
 // leaves before the turn-end hook.
+// F027: role affinity changes the derived EVs, so the party's stats are refreshed after a battle.
+static void LabRefreshPartyStats(void)
+{
+    u32 i;
+    if (!ASCENSION_MOVE_LIST)
+        return;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG)
+         && GetMonData(mon, MON_DATA_HP) > 0)
+            CalculateMonStats(mon);
+    }
+}
+
 void BattleLab_LogBattleEnd(void)
 {
+    if ((sAscCampaignBattle || sLabInBattleFlag) && ASCENSION_MOVE_LIST)
+        Ascension_ProgressionBattleEnd();   // F027: settle branch points reached without a growth shown
+    if (sAscCampaignBattle || sLabInBattleFlag)
+        LabRefreshPartyStats();
     if (sAscCampaignBattle)
     {
         LabSaveCampaignEnergy();
@@ -3474,6 +3639,17 @@ void BattleLab_SetupScenarioParties(void)
     ZeroEnemyPartyMons();
     BattleLab_BuildSide(LAB_SIDE_PLAYER, gParties[B_TRAINER_PLAYER]);
     BattleLab_BuildSide(LAB_SIDE_OPPONENT, gParties[B_TRAINER_OPPONENT_A]);
+    if (gBattleLabRules.grown)   // D042: test level growth and campaign opponents without playing there
+    {
+        u32 i;
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE)
+                Ascension_SeasonMon(&gParties[B_TRAINER_PLAYER][i], FALSE);
+            if (GetMonData(&gParties[B_TRAINER_OPPONENT_A][i], MON_DATA_SPECIES) != SPECIES_NONE)
+                Ascension_SeasonMon(&gParties[B_TRAINER_OPPONENT_A][i], TRUE);
+        }
+    }
     CalculatePlayerPartyCount();
     CalculateEnemyPartyCount();
 }
@@ -4276,6 +4452,7 @@ static const u8 *const sLabRulesLabels[RULES_ROW_COUNT] =
     [RULES_ROW_DAMAGE]    = COMPOUND_STRING(" Damage"),
     [RULES_ROW_COST]      = COMPOUND_STRING(" Cost"),
     [RULES_ROW_MOVES]     = COMPOUND_STRING("Moves"),
+    [RULES_ROW_GROWTH]    = COMPOUND_STRING(" Growth"),
     [RULES_ROW_WEATHER]   = COMPOUND_STRING("Weather"),
     [RULES_ROW_TERRAIN]   = COMPOUND_STRING("Terrain"),
     [RULES_ROW_AI]        = COMPOUND_STRING("Foe AI"),
@@ -4333,6 +4510,7 @@ static void BattleLab_DrawRules(void)
         case RULES_ROW_DAMAGE:    StringAppend(buf, sLabDamageScaleNames[r->damageScale]); changed = r->damageScale != sLabCurrent.rules.damageScale; break;
         case RULES_ROW_COST:      StringAppend(buf, sLabCostScaleNames[r->costScale]);     changed = r->costScale != sLabCurrent.rules.costScale; break;
         case RULES_ROW_MOVES:     StringAppend(buf, r->talentMoves ? COMPOUND_STRING("Tree") : COMPOUND_STRING("Set")); changed = r->talentMoves != sLabCurrent.rules.talentMoves; break;
+        case RULES_ROW_GROWTH:    StringAppend(buf, r->grown ? COMPOUND_STRING("By level") : COMPOUND_STRING("Fresh")); changed = r->grown != sLabCurrent.rules.grown; break;
         case RULES_ROW_FORMAT:    StringAppend(buf, sLabFormatNames[r->format]);   changed = r->format != sLabCurrent.rules.format; break;
         case RULES_ROW_WEATHER:   StringAppend(buf, sLabWeatherNames[r->weather]); changed = r->weather != sLabCurrent.rules.weather; break;
         case RULES_ROW_TERRAIN:   StringAppend(buf, sLabTerrainNames[r->terrain]); changed = r->terrain != sLabCurrent.rules.terrain; break;
@@ -4417,6 +4595,7 @@ static void BattleLab_HandleRulesInput(void)
     case RULES_ROW_DAMAGE:    r->damageScale = (r->damageScale + LAB_DAMAGE_COUNT + delta) % LAB_DAMAGE_COUNT; break;
     case RULES_ROW_COST:      r->costScale   = (r->costScale   + LAB_COST_COUNT   + delta) % LAB_COST_COUNT;   break;
     case RULES_ROW_MOVES:     if (delta != 0) r->talentMoves = !r->talentMoves; break;
+    case RULES_ROW_GROWTH:    if (delta != 0) r->grown = !r->grown; break;
     case RULES_ROW_WEATHER:   r->weather = (r->weather + LAB_WEATHER_COUNT + delta) % LAB_WEATHER_COUNT; break;
     case RULES_ROW_TERRAIN:   r->terrain = (r->terrain + LAB_TERRAIN_COUNT + delta) % LAB_TERRAIN_COUNT; break;
     case RULES_ROW_AI:        r->ai      = (r->ai      + LAB_AI_COUNT      + delta) % LAB_AI_COUNT;      break;
@@ -4540,6 +4719,7 @@ static void LabResetBattleState(void)
     sLabSpringText = 0;
     sLabCountering = 0;
     sLabShellTrapArm = 0;
+    memset(sLabSeenParty, 0, sizeof(sLabSeenParty));
     sLabEndRequest = LAB_END_NONE;
     sLabProtectedThisTurn = 0;
     sLabAiTicksTotal = 0;
@@ -4552,6 +4732,7 @@ static void LabResetBattleState(void)
     memset(sLabEnBarSprite, 0xFF, sizeof(sLabEnBarSprite));
     sLabTintedMask = 0;
     sLabMessage[0] = EOS;
+    sLabStayingCount = 0;
     sLabWasExhausted = 0;
     sLabSapped = 0;
     sLabBenchRegenAt = 0;
