@@ -733,6 +733,7 @@ enum StringID
     STRINGID_ASCITEMRESTOREDENERGY,   // F019: PP items restore energy
     STRINGID_ASCABILITYGREW,          // F027: a talent ability node unlocked
     STRINGID_ASCEVOLVING,             // F029: mid-battle evolution
+    STRINGID_ASCBERRYRESTOREDENERGY,  // F036: Leppa Berry in energy battles
     STRINGID_ASCEVOLVED,
     STRINGID_ASCEVOLVESTOPPED,
     STRINGID_COUNT

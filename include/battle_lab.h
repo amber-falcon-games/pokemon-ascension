@@ -136,6 +136,7 @@ void BattleLab_OnPlayerStep(void);                   // walking recovers energy
 void BattleLab_RestoreAllEnergy(struct Pokemon *mon);  // full heals
 // PP items restore energy (F019). UseEnergyItem: apply = FALSE only checks it would do something.
 u32 BattleLab_EnergyItemPercent(u32 item);
+bool32 BattleLab_GainEnergyPercent(u32 battler, u32 percent);   // F036: Leppa Berry
 u32 BattleLab_CampaignMoveCost(u32 move, u32 maxEnergy);   // energy cost shown outside battle
 bool32 BattleLab_EnergyItemsActive(void);
 bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool32 apply);
@@ -303,6 +304,7 @@ static inline void BattleLab_OnBattleScreenReshown(void) {}
 static inline void BattleLab_OnPlayerStep(void) {}
 static inline void BattleLab_RestoreAllEnergy(struct Pokemon *mon) {}
 static inline u32 BattleLab_EnergyItemPercent(u32 item) { return 0; }
+static inline bool32 BattleLab_GainEnergyPercent(u32 battler, u32 percent) { return FALSE; }
 static inline u32 BattleLab_CampaignMoveCost(u32 move, u32 maxEnergy) { return 0; }
 static inline bool32 BattleLab_EnergyItemsActive(void) { return FALSE; }
 static inline bool32 BattleLab_UseEnergyItem(struct Pokemon *mon, u32 item, bool32 apply) { return FALSE; }

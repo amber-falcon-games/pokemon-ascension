@@ -200,3 +200,4 @@
         - [F029 Mid-battle level evolution](./features/F029-battle-evolution.md)
         - [F030 Contextual evolution triggers](./features/F030-contextual-evolution.md)
         - [F031 Permanent Megas and alternate branches](./features/F031-megas-and-branches.md)
+        - [F036 Energy items and battle timing polish](./features/F036-energy-items-and-timing.md)

@@ -15,6 +15,8 @@
   - No reordering (the list comes from the talent tree).
   - No move relearner prompt, for the same reason (D045).
 
+- **Leppa Berry:** in energy battles it restores a quarter of the holder's energy once it's Exhausted.
+
 **Dev:** the strict nightly release build compiles again.
 
 ## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution

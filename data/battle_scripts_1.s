@@ -5472,6 +5472,21 @@ BattleScript_BerryPPHeal_Anim:
 	waitabilitypopup
 	return
 
+@ Pokémon Ascension F036: a Leppa Berry restores energy in energy battles (PP doesn't run down there).
+BattleScript_AscBerryEnergyHeal::
+	jumpifability BS_SCRIPTING, ABILITY_RIPEN, BattleScript_AscBerryEnergyHeal_AbilityPopup
+	goto BattleScript_AscBerryEnergyHeal_Anim
+BattleScript_AscBerryEnergyHeal_AbilityPopup:
+	call BattleScript_AbilityPopUpScripting
+BattleScript_AscBerryEnergyHeal_Anim:
+	call BattleScript_ItemPopUp_Scripting
+	playanimation BS_SCRIPTING, B_ANIM_HELD_ITEM_BERRY
+	printstring STRINGID_ASCBERRYRESTOREDENERGY
+	waitmessage B_WAIT_TIME_LONG
+	removeitem BS_SCRIPTING
+	waitabilitypopup
+	return
+
 BattleScript_AirBalloonMsgInRet::
 	printstring STRINGID_AIRBALLOONFLOAT
 	waitmessage B_WAIT_TIME_LONG

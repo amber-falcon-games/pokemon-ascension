@@ -4873,6 +4873,19 @@ u32 BattleLab_EnergyItemPercent(u32 item)
     }
 }
 
+// F036: restore a share of a battler's max energy (a Leppa Berry). FALSE if it was already full.
+bool32 BattleLab_GainEnergyPercent(u32 battler, u32 percent)
+{
+    u16 *energy = LabEnergyPtr(battler);
+    u32 max = LabEnergyCap(battler), gain = LabEnergyMax(battler) * percent / 100;
+    if (!BattleLab_DualMode() || battler >= gBattlersCount || *energy >= max)
+        return FALSE;
+    DebugPrintf("LAB energy: %S regains %d%% (%d -> %d)", GetSpeciesName(gBattleMons[battler].species), percent, *energy, min(*energy + gain, max));
+    *energy = min(*energy + gain, max);
+    LabSyncEnergy(battler);
+    return TRUE;
+}
+
 // TRUE while PP items work on energy: in a Lab or campaign battle with energy, or (outside battle)
 // with the overhaul on.
 bool32 BattleLab_EnergyItemsActive(void)
