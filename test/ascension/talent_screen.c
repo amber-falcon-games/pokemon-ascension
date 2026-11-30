@@ -4,6 +4,7 @@
 #include "ascension_moves.h"
 #include "ascension_progression.h"
 #include "ascension_talent_screen.h"
+#include "text.h"
 
 // Pokémon Ascension F028b (D044): the TALENTS model. Each branch is a row (a move line) in its role's
 // section, its nodes in columns along it; role sections start with a row for the role's name.
@@ -219,4 +220,57 @@ TEST("Talent screen (F028b): a later node with more options shows the option act
     EXPECT_EQ(teleport, 1);
     EXPECT_EQ(guardSplitReached, 0);
     gAscensionMoveListTestOverride = FALSE;
+}
+
+// F033c (D049-3): the pacing readout. Mudkip Lv 15 with no affinity or mastery: Water Gun is
+// reached, and the Lv 12 branch point (Protect or Supersonic) is due (Lv 15 >= 12) but held by mastery.
+TEST("Talent screen (F033c): the pacing readout counts nodes and what holds the next ones")
+{
+    struct Pokemon mon;
+    struct AscPacing pacing;
+    u32 zero = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MUDKIP, 15, 0, OTID_STRUCT_PRESET(0));
+    SetMonData(&mon, MON_DATA_ASC_AFFINITY, &zero);
+    SetMonData(&mon, MON_DATA_ASC_MASTERY, &zero);
+    Ascension_PacingOf(&mon, &pacing);
+    EXPECT_GT(pacing.reached, 0);
+    EXPECT_GT(pacing.total, pacing.reached);
+    EXPECT_GT(pacing.next, 0);
+    EXPECT_LE(pacing.next, pacing.total - pacing.reached);
+    EXPECT_LE(pacing.due, pacing.next);
+    EXPECT_GT(pacing.due, 0);                    // the Lv 12 branch point
+    EXPECT_GT(pacing.heldByMastery, 0);
+    EXPECT_LE(pacing.heldByMastery, pacing.due);
+    EXPECT_LE(pacing.heldByRole, pacing.due);
+    EXPECT_LE(pacing.heldInMainRole, pacing.heldByRole);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// Every readout line fits the message box (208 px), with three-digit numbers everywhere.
+TEST("Talent screen (F033c): the pacing readout lines fit the message box")
+{
+    struct Pokemon mon;
+    u8 text[200], line[64];
+    u32 affinity = 180 | (180 << 8) | (180 << 16), i, j = 0;
+    CreateMon(&mon, SPECIES_CRAWDAUNT, 100, 0, OTID_STRUCT_PRESET(0));
+    SetMonData(&mon, MON_DATA_ASC_AFFINITY, &affinity);
+    Ascension_PacingText(text, &mon);
+    for (i = 0; ; i++)
+    {
+        if (text[i] == CHAR_NEWLINE || text[i] == CHAR_PROMPT_SCROLL || text[i] == EOS)
+        {
+            line[j] = EOS;
+            EXPECT_LE(GetStringWidth(FONT_NORMAL, line, 0), 208);
+            j = 0;
+            if (text[i] == EOS)
+                break;
+        }
+        else
+        {
+            line[j++] = text[i];
+        }
+    }
 }

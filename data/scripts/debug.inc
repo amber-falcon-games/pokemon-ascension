@@ -666,6 +666,13 @@ Debug_EventScript_EWRAMCounters::
 	release
 	end
 
+@ Pokémon Ascension F033c (D049-3): the party's pacing readout, a page per Pokémon.
+Debug_EventScript_AscPacing::
+	callnative Ascension_BufferPacingReadout
+	msgbox gStringVar4, MSGBOX_DEFAULT
+	release
+	end
+
 Debug_EventScript_EWRAMCounters_Text::
 	.string "Follower Steps: {STR_VAR_1}.\n"
 	.string "Fishing Chain: {STR_VAR_2}.$"

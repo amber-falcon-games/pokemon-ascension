@@ -26,7 +26,9 @@
 - **Leppa Berry:** in energy battles it restores a quarter of the holder's energy once it's Exhausted.
 - **Effect timing:** Taunt, Encore, Disable, Yawn, Leech Seed and similar effects on a Pokémon count its own actions, so slow Pokémon aren't freed of them early.
 
-**Dev:** the strict nightly release build compiles again.
+**Dev:**
+- The strict nightly release build compiles again.
+- R+START → **Pacing readout** (F033c): per party Pokémon, its role affinity, talents reached, and the nodes it is high enough level for but can't reach yet, and why (role affinity or mastery).
 
 ## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution
 **For players** (the combat overhaul is on in release builds from this version, D038):

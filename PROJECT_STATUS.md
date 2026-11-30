@@ -1,13 +1,13 @@
 # Project status
 
-Last updated: 2026-11-30 14:14 UTC (Claude session: owner asked to keep merging toward 0.7.0. F032 (PR #38) and F033a/b (PR #40) merged to main; F036 (PR #39) brought up to date with main and merging next).
+Last updated: 2026-11-30 14:45 UTC (Claude session: F032, F033a/b and F036 merged to main (8afbfe3344) on the owner's "keep merging"; F033c pacing readout built on feature/F033c-pacing; full suite on the F036 merge: 5,543 passed, 19 known-failing, exit 0).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: 0.7.0 integration on main: F028b, F032, F033a/b, F036. Owner playtests still apply; findings become fixes on main.
-Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F032, F033a/b (merged on the owner's "keep merging"). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
-Next eligible step: F033c pacing readout (debug), then F034 regression, economy and polish, then the 0.7.0 release candidate.
+Current feature: F033c pacing readout (debug menu), then the 0.7.0 release candidate. Owner playtests of F028b, F032, F033 and F036 apply to main.
+Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F032, F033a/b, F036 (merged on the owner's "keep merging"). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); 0.6.0 to be built by the owner from main.
+Next eligible step: merge F033c; 0.7.0 release candidate from main; owner playtest with pacing readouts at each gym; then F034 (regression, economy, polish).
 Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
-Automated tests: full suite at the F028b code commit: 5,527 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0 (the nightly's strict setting; fixed on this branch).
+Automated tests: full suite at 9f3d3c9dbe (F036 with main merged, i.e. main 8afbfe3344): 5,543 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
 Pending owner decisions: none blocking. Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
 Owner actions: playtest 0.7.0 content on main (a022 F028b, a024 F032, a027 F036 + F033).

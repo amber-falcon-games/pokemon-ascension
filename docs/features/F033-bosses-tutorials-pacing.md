@@ -1,5 +1,5 @@
 # F033 — Boss battles, tutorials and progression pacing
-Status: F033a (tips) and F033b (bosses) BUILT; F033c (pacing) needs playtest data
+Status: F033a (tips) and F033b (bosses) merged; F033c readout built; the gate tuning waits on the owner's play numbers
 Dependencies: F032 (campaign AI and balance), F028b (TALENTS), F036
 Owner decision IDs: D049
 Branch / commit: `feature/F033-tips` (stacked on `feature/F032-campaign-ai`, for the OPTION row)
@@ -90,3 +90,29 @@ Plan:
 1. Add a debug readout: per party Pokémon, actions, affinity per role and pips. Record it at each gym during the owner's playtest.
 2. Compare against the node gates: tier 2 needs 40 role affinity and pips (5 uses each).
 3. If a non-grinding run falls short, ease the gates (affinity per action, or uses per pip) rather than the trainer levels, and re-check.
+
+## Evidence: F033c pacing readout (2026-11-30)
+- **R+START → Pacing readout** (`Ascension_BufferPacingReadout`, a page per party Pokémon, four lines):
+  - name and level; affinity in each role;
+  - talents reached of the total (not-taken fork options left out), and how many lines have a next node;
+  - **Due:** next nodes at or below the Pokémon's level, and how many of those are held by role affinity (in its main role, in brackets) and by mastery pips.
+  - D049-3's target is no main-role holds at each gym.
+  - The same numbers go to the debug log (`PACING ...`), so headless runs can record them.
+- **Tests:** `TESTS="Talent screen"` 8/8, including the readout's counts (Mudkip Lv 15: the Lv 12 fork is due and held by mastery) and every line fitting the message box with three-digit numbers.
+- **Checkpoints, headless** (`GBASHOT_GAME_LOG=1`, the readout at each gym checkpoint). The checkpoint teams are seasoned with the opponent formula (level × 6 affinity in total, split by base stats), not real play:
+
+  | Gym | Main-role holds | Example |
+  | --- | --- | --- |
+  | 1–5 | none | Gym 4 Machop Lv 27: 2 due, both off-role |
+  | 6 | 2 of 6 Pokémon | Machoke Lv 32, Assault 81 (Lv 31+ nodes need 100); Numel Lv 31 |
+  | 7 | 1 of 6 | Graveler Lv 39, Assault 94: 2 held |
+  | 8 | none | every main role is past 100; no Lv 46+ node is due yet |
+
+  - Mastery never holds a due node at the checkpoints.
+  - **Reading:** under the opponent formula, the main role reaches 100 around Lv 35–40, while tier 3 (100) starts at Lv 31. Real play gives +1 affinity per action in its role, so a main Pokémon that battles every trainer likely runs ahead of this formula. **No gate change** until the owner's readout at real gyms shows a shortfall.
+  - If it does, the plan stands: ease the tier-3 and tier-4 gates (100 and 180) rather than trainer levels, and re-check with the readout.
+
+## Manual check (F033c)
+1. Play normally to a gym, battling the trainers on the way, without grinding.
+2. Before the leader, R+START → Pacing readout. Note each page (or a photo).
+3. Send the numbers: Pokémon, level, affinity, and the "Due: role (main …), mastery" line.
