@@ -10,6 +10,7 @@
 #include "battle_lab.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
+#include "ascension_tips.h"
 #include "battle_anim.h"
 #include "data/ascension_elements.h"
 #include "data/ascension_move_roles.h"
@@ -2299,6 +2300,16 @@ static EWRAM_DATA struct LabStayingMsg sLabStayingMsgs[LAB_MAX_STAYING_MSGS] = {
 static EWRAM_DATA u8 sLabStayingCount = 0;
 static void LabQueueMessage(u32 battler, const u8 *what);
 
+// F033a: a whole message (a tip) after any queued ones, on its own page.
+static void LabQueueRawText(const u8 *text)
+{
+    if (StringLength(sLabMessage) + StringLength(text) + 2 >= sizeof(sLabMessage))
+        return;
+    if (sLabMessage[0] != EOS)
+        StringAppend(sLabMessage, COMPOUND_STRING("\p"));
+    StringAppend(sLabMessage, text);
+}
+
 static void LabQueueMessageIfStays(u32 battler, const u8 *what)
 {
     u32 start = StringLength(sLabMessage);
@@ -2743,6 +2754,8 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
         if (!quiet)
             LabQueueMessageIfStays(battler, sAscElementRules[element].onText);
         DebugPrintf("LAB element: %S is %S", GetSpeciesName(gBattleMons[battler].species), sAscElementRules[element].name);
+        if (element == ASC_ELEMENT_WET && Ascension_TryTip(ASC_TIP_WET))   // F033a (D049): the Wet tip, once
+            LabQueueRawText(Ascension_TipText());
         LabStartDripWait(battler);
         LabEnsureDrips();
     }

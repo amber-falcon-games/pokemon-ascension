@@ -3154,6 +3154,7 @@ BattleScript_AscAbilityGrew::
 	fanfare MUS_LEVEL_UP
 	printstring STRINGID_ASCABILITYGREW
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_AscTryTalentsTip
 	return
 
 BattleScript_AscRoleGrowth::
@@ -3166,6 +3167,7 @@ BattleScript_AscTalentGrew::
 	fanfare MUS_LEVEL_UP
 	printstring STRINGID_ASCTALENTGREW
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_AscTryTalentsTip
 	goto BattleScript_TryLearnMoveLoop
 BattleScript_AscTalentBranchPoint::
 	printstring STRINGID_ASCTALENTBRANCHES
@@ -3757,6 +3759,17 @@ BattleScript_SlowStartEnds::
 BattleScript_SelectingNotAllowedMoveGravity::
 	printselectionstring STRINGID_GRAVITYPREVENTSUSAGE
 	endselectionscript
+
+@ Pokémon Ascension F033a (D049): an in-story tip.
+BattleScript_AscTipEnd2::
+	printstring STRINGID_ASCTIP
+	waitmessage B_WAIT_TIME_LONG
+	end
+
+BattleScript_AscTipRet::
+	printstring STRINGID_ASCTIP
+	waitmessage B_WAIT_TIME_LONG
+	return
 
 @ Pokémon Ascension (F017 spike): end-of-round messages in stamina battles (all builds since 0.6.0).
 BattleScript_LabMessageRet::

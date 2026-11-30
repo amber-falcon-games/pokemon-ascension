@@ -201,3 +201,4 @@
         - [F030 Contextual evolution triggers](./features/F030-contextual-evolution.md)
         - [F031 Permanent Megas and alternate branches](./features/F031-megas-and-branches.md)
         - [F032 Campaign AI, balance and rematches](./features/F032-campaign-ai-and-balance.md)
+        - [F033 Boss battles, tutorials and pacing](./features/F033-bosses-tutorials-pacing.md)

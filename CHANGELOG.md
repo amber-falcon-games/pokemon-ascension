@@ -21,6 +21,7 @@
   - Wild Pokémon rise gently with your party.
   - Norman gives you the VS Seeker for rematches.
   - Pick EASY / NORMAL / HARD in OPTION.
+- **Tips:** short tips the first time energy, COUNTER, TALENTS, TRAP / SUPPORT and Wet come up. Turn them off with TIPS in OPTION.
 
 **Dev:** the strict nightly release build compiles again.
 

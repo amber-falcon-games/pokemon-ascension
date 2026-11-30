@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_tips.h"
 #include "ascension_progression.h"
 #include "clock.h"
 #include "new_game.h"
@@ -171,6 +172,7 @@ void NewGameInitData(void)
     StringCopy(rivalName, gSaveBlock1Ptr->rivalName);
 #endif
     enum DifficultyLevel ascDifficulty = Ascension_GetDifficulty();   // Pokémon Ascension F032e: chosen in OPTION before NEW GAME
+    bool32 ascTipsOn = Ascension_TipsOn();   // F033a: likewise
     gDifferentSaveFile = TRUE;
     gSaveBlock2Ptr->encryptionKey = 0;
     ZeroPlayerPartyMons();
@@ -238,6 +240,7 @@ void NewGameInitData(void)
     ClearFollowerNPCData();
     Ascension_MarkSaveMigrated();   // Pokémon Ascension F027: a new game has nothing to convert (after the flags are cleared)
     Ascension_SetDifficulty(ascDifficulty);   // F032e: kept through the cleared variables
+    Ascension_SetTipsOn(ascTipsOn);
 }
 
 static void ResetMiniGamesRecords(void)

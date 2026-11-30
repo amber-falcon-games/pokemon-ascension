@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_tips.h"
 #include "battle.h"
 #include "ascension_moves.h"
 #include "battle_lab.h"
@@ -2391,6 +2392,7 @@ void ClearFlagAfterTest(void)
     gAscensionMoveListTestOverride = FALSE;   // Pokémon Ascension: tests that turn the move library on
     gAscensionTalentGatesTestOverride = FALSE;   // Pokémon Ascension F027
     gAscensionCombatTestOverride = FALSE;     // ... or the overhaul's combat
+    gAscensionTipsTestOverride = FALSE;       // ... or the F033a tips
     BattleLab_ResetForTest();
 
     if (DATA.flagId != 0)
