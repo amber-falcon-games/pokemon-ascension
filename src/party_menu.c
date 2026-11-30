@@ -4943,7 +4943,8 @@ static bool32 TryAscensionEconomyItem(u8 taskId, TaskFunc task)
         DisplayPartyMenuMessage(gStringVar4, TRUE);
     }
     ScheduleBgCopyTilemapToVram(2);
-    if (gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD)
+    // Back to choosing a Pokémon only while one is left in the bag, as Medicine does (PR #51 review).
+    if (gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(item, 1))
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
     else
         gTasks[taskId].func = task;

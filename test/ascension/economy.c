@@ -44,5 +44,6 @@ TEST("Economy (F034b): PP Up and PP Max raise maximum energy, up to three uses")
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_ENERGY_UPS), ASC_ENERGY_UPS_MAX);
     EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_PP_UP), ASC_ITEM_NO_EFFECT);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_MOVE4), move4);   // the spare bits beside move 4 leave it alone
+    EXPECT_EQ(Ascension_MonMaxEnergy(&mon), GetMonData(&mon, MON_DATA_MAX_HP) * 115 / 100);   // the summary's costs use it (PR #51 review)
     gAscensionCombatTestOverride = FALSE;
 }

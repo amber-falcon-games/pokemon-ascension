@@ -54,7 +54,8 @@ extern const u8 *const gAscRoleNames[ASC_ROLE_COUNT];
 #define ASC_ENERGY_UP_PERCENT  5
 #define ASC_ENERGY_UPS_MAX     3
 enum { ASC_ITEM_NOT_OURS, ASC_ITEM_NO_EFFECT, ASC_ITEM_USED };
-u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item);   // ASC_ITEM_*; on USED, gStringVar4 says what happened
+u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item);
+u32 Ascension_MonMaxEnergy(struct Pokemon *mon);   // max HP, raised 5% per PP Up (as in battle)   // ASC_ITEM_*; on USED, gStringVar4 says what happened
 u32 Ascension_ScaledWildLevel(u32 level, u32 partyMedian);
 u32 Ascension_RoleAffinity(u32 level, u32 role);   // F032b: a trainer's role identity (role ASC_ROLE_COUNT: balanced)
 u32 Ascension_PartyMedianLevel(void);

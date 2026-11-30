@@ -329,3 +329,10 @@ u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item)
     }
     return ASC_ITEM_NOT_OURS;
 }
+
+// The campaign's maximum energy for a party Pokémon: its max HP, +5% per PP Up (F034b). Battle
+// start does the same (BattleLab_ScaleStartingEnergy); the summary uses this for move costs.
+u32 Ascension_MonMaxEnergy(struct Pokemon *mon)
+{
+    return GetMonData(mon, MON_DATA_MAX_HP) * (100 + ASC_ENERGY_UP_PERCENT * GetMonData(mon, MON_DATA_ASC_ENERGY_UPS)) / 100;
+}
