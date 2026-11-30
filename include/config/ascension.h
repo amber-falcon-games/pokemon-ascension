@@ -45,4 +45,7 @@
 // The contest data the overhaul reuses (F015 talent data, F019 energy) is not shown as ribbons.
 #define ASCENSION_CONTEST_FIELDS_REUSED (ASCENSION_MOVE_LIST || ASCENSION_COMBAT)
 
+// F032c (D046-2): wild Pokémon rise with the party (half the gap to its median level, up to +10).
+#define ASCENSION_WILD_SCALING  TRUE
+
 #endif // GUARD_CONFIG_ASCENSION_H

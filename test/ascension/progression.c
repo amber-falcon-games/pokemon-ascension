@@ -202,3 +202,30 @@ TEST("Progression (F027d): migrating an old save turns EVs into affinity and cle
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_FATIGUE), 0);         // full energy
     gAscensionMoveListTestOverride = FALSE;
 }
+
+// F032c (D046-2): wild levels rise by half the gap to the party's median level (up to +10) once
+// the party outgrows the route, and never drop.
+TEST("Progression (F032c): wild levels scale gently with the party's median level")
+{
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 0), 10);    // no party
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 8), 10);    // a fresh, lower team: the route's level
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 10), 10);
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 20), 15);   // half the gap
+    EXPECT_EQ(Ascension_ScaledWildLevel(10, 50), 20);   // capped at +10
+    EXPECT_EQ(Ascension_ScaledWildLevel(98, 100), 99);
+}
+
+TEST("Progression (F032c): the party's median level leaves out eggs")
+{
+    u32 egg = TRUE;
+    ZeroPlayerPartyMons();
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_MUDKIP, 30, 0, OTID_STRUCT_PRESET(0));
+    CreateMon(&gParties[B_TRAINER_PLAYER][1], SPECIES_TAILLOW, 10, 0, OTID_STRUCT_PRESET(0));
+    CreateMon(&gParties[B_TRAINER_PLAYER][2], SPECIES_ZIGZAGOON, 20, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 20);
+    CreateMon(&gParties[B_TRAINER_PLAYER][3], SPECIES_WURMPLE, 5, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 10);   // 5, 10, 20, 30: the lower middle
+    SetMonData(&gParties[B_TRAINER_PLAYER][3], MON_DATA_IS_EGG, &egg);
+    EXPECT_EQ(Ascension_PartyMedianLevel(), 20);
+    ZeroPlayerPartyMons();
+}

@@ -45,4 +45,9 @@ u32 Ascension_PipsForNode(u32 nodeIndex);        // the branch pips an upgrade n
 static inline u32 Ascension_BranchPips(u32 mastery, u32 branch) { return branch < 8 ? (mastery >> (3 * branch)) & 7 : 0; }
 extern const u8 *const gAscRoleNames[ASC_ROLE_COUNT];
 
+// F032c (D046-2): wild levels relative to the party's progression.
+#define ASC_WILD_SCALE_MAX 10
+u32 Ascension_ScaledWildLevel(u32 level, u32 partyMedian);
+u32 Ascension_PartyMedianLevel(void);
+
 #endif // GUARD_ASCENSION_PROGRESSION_H

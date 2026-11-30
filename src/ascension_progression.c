@@ -178,3 +178,36 @@ void Ascension_MigrateSaveIfNeeded(void)
             Ascension_MigrateBoxMon(GetBoxedMonPtr(box, i));
     FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
 }
+
+// F032c (D046-2): "scale a little so they are relative to the player's progression. Not so extreme
+// that the player can't do a new team, but not so weak that areas become annoying to go back
+// through." Once the party's median level passes the route's level, wild Pokémon rise by half the
+// gap, up to ASC_WILD_SCALE_MAX levels; they never drop below the route's level.
+u32 Ascension_ScaledWildLevel(u32 level, u32 partyMedian)
+{
+    u32 bump;
+    if (!ASCENSION_WILD_SCALING || partyMedian <= level)
+        return level;
+    bump = min((partyMedian - level) / 2, ASC_WILD_SCALE_MAX);
+    return min(level + bump, MAX_LEVEL);
+}
+
+// The party's median level (the lower middle for an even count), eggs left out; 0 for none.
+u32 Ascension_PartyMedianLevel(void)
+{
+    u8 levels[PARTY_SIZE];
+    u32 n = 0, i, j;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        u32 level;
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
+            continue;
+        level = GetMonData(mon, MON_DATA_LEVEL);
+        for (j = n; j > 0 && levels[j - 1] > level; j--)
+            levels[j] = levels[j - 1];
+        levels[j] = level;
+        n++;
+    }
+    return n ? levels[(n - 1) / 2] : 0;
+}
