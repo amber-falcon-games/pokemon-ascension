@@ -835,3 +835,41 @@ u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item)
         return own;   // no lean yet: the stone's own form
     return MegaRoleFit(forms[0], lead) >= MegaRoleFit(forms[1], lead) ? forms[0] : forms[1];
 }
+
+// F028b (D044): the summary's moves page, grouped by role. A move's role is its talent branch's
+// role (the battle-menu groups are another thing: one move can sit under several). The rows are
+// each role in turn, a header row (ASC_SUMMARY_ROLE_ROW | role) then its moves in list order;
+// roles with no moves are left out. Returns the number of rows.
+u32 Ascension_MoveRole(struct Pokemon *mon, u16 move)
+{
+    const struct TalentTree *tree = &gTalentTrees[GetMonData(mon, MON_DATA_SPECIES)];
+    u32 b, i, c;
+    for (b = 0; b < tree->branchCount; b++)
+        for (i = 0; i < tree->branches[b].nodeCount; i++)
+            for (c = 0; c < tree->branches[b].nodes[i].count; c++)
+                if (tree->branches[b].nodes[i].moves[c] == move)
+                    return tree->branches[b].role;
+    return BattleLab_ActionRole(move, 0, FALSE, FALSE) % ASC_ROLE_COUNT;
+}
+
+u32 Ascension_SummaryMoveRows(struct Pokemon *mon, u16 rows[ASC_SUMMARY_MAX_ROWS])
+{
+    u16 list[MAX_BATTLE_MOVES];
+    u32 count = Ascension_BuildTalentList(mon, list, NULL), n = 0, role, i;
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+    {
+        bool32 header = FALSE;
+        for (i = 0; i < count && i < MAX_BATTLE_MOVES; i++)
+        {
+            if (list[i] == MOVE_NONE || Ascension_MoveRole(mon, list[i]) != role)
+                continue;
+            if (!header)
+            {
+                rows[n++] = ASC_SUMMARY_ROLE_ROW | role;
+                header = TRUE;
+            }
+            rows[n++] = list[i];
+        }
+    }
+    return n;
+}

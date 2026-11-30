@@ -96,5 +96,10 @@ u32 Ascension_TalentBranchCount(u32 species);
 u32 Ascension_GetTalentChoice(struct Pokemon *mon, u32 branch);
 void Ascension_SetTalentChoice(struct Pokemon *mon, u32 branch, u32 choice);
 u32 Ascension_FillExtraBattleMoves(struct Pokemon *mon, enum Move moves[MAX_BATTLE_MOVES], u8 pp[MAX_BATTLE_MOVES]);
+// F028b (D044): the summary moves page's rows, grouped by role (a header row, then its moves).
+#define ASC_SUMMARY_ROLE_ROW 0xFF00
+#define ASC_SUMMARY_MAX_ROWS (MAX_BATTLE_MOVES + 3)
+u32 Ascension_MoveRole(struct Pokemon *mon, u16 move);   // its talent branch's role (enum AscRole)
+u32 Ascension_SummaryMoveRows(struct Pokemon *mon, u16 rows[ASC_SUMMARY_MAX_ROWS]);
 
 #endif // GUARD_ASCENSION_MOVES_H

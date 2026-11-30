@@ -1,9 +1,12 @@
-// Pokémon Ascension F028 (D037, D039, D040): the TALENTS screen. Opened from TALENTS, next to
-// SUMMARY in the party menu. Header: name, level, leaning and the three role bars. Grid: one
-// column per role (Assault, Defence, Tactics), rows by tier (Lv 15 / 30 / 45 / 46+), every move
-// and ability node in place; future nodes are "???" (D037-3). A details box explains the
-// highlighted node: what it is and what it still needs (ability nodes read "Ab."). D-pad moves,
-// L/R change Pokémon, B leaves.
+// Pokémon Ascension F028 (D037, D039, D040) and F028b (D044, the owner's mockup B): the TALENTS
+// screen, opened from TALENTS next to SUMMARY in the party menu and the PC. Header: name, level,
+// leaning and the three role bars. Grid: a navy panel with a section per role (Assault, Defence,
+// Tactics); each branch of the tree is a row of nodes joined by arrows (a move line, e.g. Ember ->
+// Flamethrower), a fork splits a line into a row per option, and abilities are a row of diamonds at
+// the end of their role's section. Nodes are reached (role colour), next (yellow, named), locked
+// ("???") or not taken (struck through). A "▶" cursor sits left of the selected node; the D-pad
+// moves it, the panel scrolls one column or row at a time to follow, and bouncing arrows show where
+// there is more. A details box explains the node. L/R change Pokémon, B leaves.
 #include "global.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
@@ -11,6 +14,7 @@
 #include "bg.h"
 #include "gpu_regs.h"
 #include "main.h"
+#include "list_menu.h"
 #include "malloc.h"
 #include "menu.h"
 #include "move.h"
@@ -36,12 +40,20 @@ enum { WIN_HEAD, WIN_GRID, WIN_INFO, WIN_COUNT };
 #define FRAME_TILE 0x3C0
 #define FRAME_PAL  14
 #define TEXT_PAL   15
-#define MAX_GRID_ROWS (MAX_TALENT_NODES + TALENT_TIERS)
-#define GRID_LINE_H 10
-#define GRID_RULE_Y 11   // the line under the role names, with a pixel of space above it (0.6.0 playtest)
-#define GRID_TOP 14      // the first row below it
-#define GRID_VISIBLE_LINES 5   // 56 px: a header line + 4 rows
-#define COLUMN_W 74
+#define GRID_PAL   13
+#define COLUMN_W 74          // the header's role bars
+#define GRID_W 224           // the grid window, in pixels
+#define GRID_H 80
+#define ROW_H 13             // a row: an 11-pixel box and a 2-pixel gap
+#define BOX_H 11
+#define TEXT_DY (-2)        // the small font's glyphs start 3 pixels down their cell: this centres them in a box
+#define VISIBLE_ROWS 6
+#define FIRST_X 10           // room for the cursor left of the first column
+#define COL_GAP 13           // between columns: the arrow, and the next node's cursor
+#define RIGHT_LIMIT (GRID_W - 10)   // columns end before the up/down arrows
+#define ARROW_TAG_H 0x5AC1
+#define ARROW_TAG_V 0x5AC2
+#define MAX_COLS 16
 
 struct TalentScreen
 {
@@ -54,9 +66,18 @@ struct TalentScreen
     u8 count;
     u8 rows;
     u8 cursor;
-    u8 scroll;
+    u8 cols;
+    u16 firstCol;               // scroll position, read by the bouncing arrows
+    u16 firstRow;
+    u16 maxFirstCol;
+    u16 maxFirstRow;
+    u8 arrowsH;                 // the arrow pairs' tasks (0xFF: none)
+    u8 arrowsV;
+    u8 roleRow[ASC_ROLE_COUNT];
+    u8 colW[MAX_COLS];
+    u16 colX[MAX_COLS];
+    u8 nodeW[MAX_TALENT_NODES];
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 tierRow[TALENT_TIERS];   // the row of each tier's label; 0xFF for an empty tier
 };
 
 static EWRAM_DATA struct TalentScreen *sTalents = NULL;
@@ -68,10 +89,10 @@ static const struct BgTemplate sTalentBgTemplates[] =
 
 static const struct WindowTemplate sTalentWindowTemplates[] =
 {
-    // Rows 1-3 (frame 0, 4), 6-12 (frame 5, 13), 15-18 (frame 14, 19).
-    [WIN_HEAD] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 1,  .width = 28, .height = 3, .paletteNum = TEXT_PAL, .baseBlock = 1},
-    [WIN_GRID] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 6,  .width = 28, .height = 7, .paletteNum = TEXT_PAL, .baseBlock = 85},
-    [WIN_INFO] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 15, .width = 28, .height = 4, .paletteNum = TEXT_PAL, .baseBlock = 281},
+    // Rows 1-3 (frame 0, 4), the grid 5-14 (its own navy panel, no frame), 16-18 (frame 15, 19).
+    [WIN_HEAD] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 1,  .width = 28, .height = 3,  .paletteNum = TEXT_PAL, .baseBlock = 1},
+    [WIN_GRID] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 5,  .width = 28, .height = 10, .paletteNum = GRID_PAL, .baseBlock = 85},
+    [WIN_INFO] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 16, .width = 28, .height = 3,  .paletteNum = TEXT_PAL, .baseBlock = 365},
     DUMMY_WIN_TEMPLATE,
 };
 
@@ -79,19 +100,25 @@ static const u16 sTalentBackdrop = RGB(3, 5, 9);
 // Standard menu palette: 1 white, 2 dark grey, 3 light grey, 4 red, 6 green, 8 blue.
 // Transparent text background: close lines never cut into each other.
 static const u8 sColorNormal[3] = {TEXT_COLOR_TRANSPARENT, 2, 3};
-static const u8 sColorLocked[3] = {TEXT_COLOR_TRANSPARENT, 3, 1};
 static const u8 sRoleColors[ASC_ROLE_COUNT][3] = {{TEXT_COLOR_TRANSPARENT, 4, 5}, {TEXT_COLOR_TRANSPARENT, 8, 9}, {TEXT_COLOR_TRANSPARENT, 6, 7}};
 static const u8 sRoleBarColor[ASC_ROLE_COUNT] = {4, 8, 6};
-static const u8 *const sTierNames[TALENT_TIERS] =
-{
-    COMPOUND_STRING("Up to Lv 15"), COMPOUND_STRING("Lv 16-30"),
-    COMPOUND_STRING("Lv 31-45"), COMPOUND_STRING("Lv 46+"),
-};
 
-static u32 TierOf(u32 level)
+// The grid's own palette (mockup B): a navy panel, a fill and a light shade per role, yellow for
+// the next node, greys for locked and not-taken nodes.
+enum
 {
-    return level <= 15 ? 0 : level <= 30 ? 1 : level <= 45 ? 2 : 3;
-}
+    GC_PANEL = 1, GC_RULE, GC_CREAM, GC_DARK,
+    GC_RED, GC_RED_LIGHT, GC_BLUE, GC_BLUE_LIGHT, GC_GREEN, GC_GREEN_LIGHT,
+    GC_YELLOW, GC_YELLOW_EDGE, GC_GREY, GC_GREY_EDGE, GC_GREY_TEXT,
+};
+static const u16 sGridPalette[16] =
+{
+    RGB(3, 5, 9), RGB(6, 9, 14), RGB(10, 13, 18), RGB(30, 29, 27), RGB(3, 4, 7),
+    RGB(17, 5, 7), RGB(29, 16, 17), RGB(5, 11, 19), RGB(17, 24, 30), RGB(5, 13, 9), RGB(17, 27, 20),
+    RGB(31, 29, 20), RGB(29, 22, 6), RGB(8, 10, 14), RGB(14, 16, 20), RGB(21, 22, 24),
+};
+static const u8 sRoleFill[ASC_ROLE_COUNT] = {GC_RED, GC_BLUE, GC_GREEN};
+static const u8 sRoleLight[ASC_ROLE_COUNT] = {GC_RED_LIGHT, GC_BLUE_LIGHT, GC_GREEN_LIGHT};
 
 static struct Pokemon *MonAt(u32 index)
 {
@@ -106,82 +133,125 @@ static struct Pokemon *CurrentMon(void)
     return MonAt(sTalents->index);
 }
 
-// ---- the model: every node of the tree, placed in its role column and tier row.
-void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *tierRow)
+// ---- the model: every node of the tree on its row (a move line) and column (its step along it).
+static u32 AddNode(struct TalentNodeView *nodes, u32 n, const struct TalentNodeView *v)
+{
+    if (n < MAX_TALENT_NODES)
+        nodes[n++] = *v;
+    return n;
+}
+
+void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *roleRow)
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
     const struct TalentTree *tree = &gTalentTrees[species];
-    u32 b, i, n = 0, tier, role, row = 0;
-    u16 ability = Ascension_TalentAbility(mon);
-    u8 perCell[TALENT_TIERS][ASC_ROLE_COUNT] = {0};
+    u32 n = 0, row = 0, role, i, j, k;
+    u8 order[16];
 
-    for (b = 0; b < tree->branchCount && n < MAX_TALENT_NODES; b++)
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
-        const struct TalentBranch *br = &tree->branches[b];
-        s32 cur = Ascension_BranchCurrentNode(mon, b);
-        for (i = 0; i < br->nodeCount && n < MAX_TALENT_NODES; i++)
+        u32 lines = 0, col;
+        bool32 nextShown = FALSE;
+        roleRow[role] = row++;   // the role's name
+        // Its branches, by their first node's level (a stable insertion sort).
+        for (i = 0; i < tree->branchCount && lines < ARRAY_COUNT(order); i++)
         {
-            const struct TalentNode *nd = &br->nodes[i];
-            nodes[n].isAbility = FALSE;
-            nodes[n].reached = (s32)i <= cur;
-            nodes[n].role = br->role;
-            nodes[n].tier = TierOf(nd->level);
-            nodes[n].level = nd->level;
-            nodes[n].branch = b;
-            nodes[n].node = i;
-            nodes[n].id = nd->moves[Ascension_GetTalentChoice(mon, b) % nd->count];
-            n++;
+            if (tree->branches[i].role != role || tree->branches[i].nodeCount == 0)
+                continue;
+            for (j = lines; j > 0 && tree->branches[order[j - 1]].nodes[0].level > tree->branches[i].nodes[0].level; j--)
+                order[j] = order[j - 1];
+            order[j] = i;
+            lines++;
         }
-    }
-    for (i = 0; i < tree->abilityCount && n < MAX_TALENT_NODES; i++)
-    {
-        const struct TalentAbilityNode *an = &tree->abilities[i];
-        nodes[n].isAbility = TRUE;
-        nodes[n].reached = an->level <= level
-                        && Ascension_AffinityOf(affinity, an->role) >= Ascension_AffinityForLevel(an->level);
-        nodes[n].role = an->role;
-        nodes[n].tier = TierOf(an->level);
-        nodes[n].level = an->level;
-        nodes[n].branch = 0xFF;
-        nodes[n].node = 0;
-        nodes[n].id = an->ability;
-        n++;
-    }
-    (void)ability;
-    // Level order (0.6.0 playtest): a stable insertion sort, so equal levels keep tree order.
-    for (i = 1; i < n; i++)
-    {
-        struct TalentNodeView v = nodes[i];
-        u32 j = i;
-        for (; j > 0 && nodes[j - 1].level > v.level; j--)
-            nodes[j] = nodes[j - 1];
-        nodes[j] = v;
-    }
-    // Rows: per tier, a label row, then as many rows as its fullest role column. Within a cell,
-    // nodes go in level order.
-    for (tier = 0; tier < TALENT_TIERS; tier++)
-    {
-        u32 most = 0;
-        for (i = 0; i < n; i++)
-            if (nodes[i].tier == tier)
-                perCell[tier][nodes[i].role]++;
-        for (role = 0; role < ASC_ROLE_COUNT; role++)
-            most = max(most, perCell[tier][role]);
-        if (most == 0)
+        for (j = 0; j < lines; j++)
         {
-            tierRow[tier] = 0xFF;
-            continue;
+            u32 b = order[j];
+            const struct TalentBranch *br = &tree->branches[b];
+            s32 cur = Ascension_BranchCurrentNode(mon, b);
+            u32 fork = br->nodeCount, options = 1, choice = 0;
+            bool32 settled;
+            // The first fork, and the most options any node from it offers: a later node can offer
+            // more (Claydol: 2 at Lv 21, 3 at Lv 36), and the saved choice counts against each
+            // node's own options, as in battle (PR #36 review).
+            for (i = 0; i < br->nodeCount; i++)
+            {
+                if (br->nodes[i].count > 1 && fork == br->nodeCount)
+                    fork = i;
+                if (fork < br->nodeCount)
+                    options = max(options, br->nodes[i].count);
+            }
+            choice = Ascension_GetTalentChoice(mon, b) % options;
+            settled = fork < br->nodeCount && cur >= (s32)fork;
+            nextShown = FALSE;
+            // Row 0 holds the line up to the fork and, once settled, the option taken; each other
+            // option follows on a row of its own from the first node that offers it.
+            for (k = 0; k < options; k++)
+            {
+                u32 option = k, start = 0;
+                if (settled)
+                    option = (k == 0) ? choice : (k <= choice ? k - 1 : k);
+                if (k > 0)
+                    for (start = fork; start < br->nodeCount && br->nodes[start].count <= option; start++)
+                        ;
+                for (i = start; i < br->nodeCount; i++)
+                {
+                    const struct TalentNode *nd = &br->nodes[i];
+                    bool32 onFork = i >= fork, taken = !onFork || (settled && option == choice);
+                    struct TalentNodeView v = {0};
+                    v.id = nd->moves[onFork ? option % nd->count : 0];
+                    v.role = role;
+                    v.level = nd->level;
+                    v.branch = b;
+                    v.node = i;
+                    v.row = row + k;
+                    v.col = i;
+                    v.forkFrom = (k > 0 && i == start && start > 0) ? start - 1 : 0xFF;
+                    v.reached = taken && (s32)i <= cur;
+                    if (v.reached)
+                        v.state = TALENT_NODE_REACHED;
+                    else if (onFork && settled && option != choice)
+                        v.state = TALENT_NODE_NOT_TAKEN;
+                    else if (!nextShown && taken && (s32)i == cur + 1)
+                        v.state = TALENT_NODE_NEXT, nextShown = TRUE;
+                    else
+                        v.state = TALENT_NODE_LOCKED;
+                    n = AddNode(nodes, n, &v);
+                }
+            }
+            row += options;
         }
-        tierRow[tier] = row++;
-        for (role = 0; role < ASC_ROLE_COUNT; role++)
+        // Abilities: one row of diamonds, in level order.
+        col = 0;
+        nextShown = FALSE;
+        for (k = 0; k < 100; k++)   // levels 0-99, so the row is in level order
         {
-            u32 k = 0;
-            for (i = 0; i < n; i++)
-                if (nodes[i].tier == tier && nodes[i].role == role)
-                    nodes[i].row = row + k++;
+            for (i = 0; i < tree->abilityCount; i++)
+            {
+                const struct TalentAbilityNode *an = &tree->abilities[i];
+                struct TalentNodeView v = {0};
+                if (an->role != role || an->level != k)
+                    continue;
+                v.isAbility = TRUE;
+                v.id = an->ability;
+                v.role = role;
+                v.level = an->level;
+                v.branch = 0xFF;
+                v.row = row;
+                v.col = col++;
+                v.forkFrom = 0xFF;
+                v.reached = an->level <= level && Ascension_AffinityOf(affinity, role) >= Ascension_AffinityForLevel(an->level);
+                if (v.reached)
+                    v.state = TALENT_NODE_REACHED;
+                else if (!nextShown)
+                    v.state = TALENT_NODE_NEXT, nextShown = TRUE;
+                else
+                    v.state = TALENT_NODE_LOCKED;
+                n = AddNode(nodes, n, &v);
+            }
         }
-        row += most;
+        if (col > 0)
+            row++;
     }
     *count = n;
     *rows = row;
@@ -215,45 +285,201 @@ static void DrawHeader(void)
     CopyWindowToVram(WIN_HEAD, COPYWIN_FULL);
 }
 
+// A node's label: its full name (D044), or "???" while locked.
 static void NodeName(const struct TalentNodeView *node, u8 *dest)
 {
-    if (!node->reached)
+    if (node->state == TALENT_NODE_LOCKED)
         StringCopy(dest, COMPOUND_STRING("???"));
     else if (node->isAbility)
-    {
-        dest = StringCopy(dest, COMPOUND_STRING("Ab. "));
         StringCopy(dest, gAbilitiesInfo[node->id].name);
-    }
     else
         StringCopy(dest, GetMoveName(node->id));
 }
 
-static void DrawGrid(void)
+#define DIAMOND_W 9   // an ability's diamond, before its name
+
+static u32 NodeWidth(const struct TalentNodeView *node)
 {
-    u32 i, tier, role, top = sTalents->scroll;
-    FillWindowPixelBuffer(WIN_GRID, PIXEL_FILL(1));
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 10 + role * COLUMN_W, 0, sRoleColors[role], TEXT_SKIP_DRAW, gAscRoleNames[role]);
-    FillWindowPixelRect(WIN_GRID, PIXEL_FILL(3), 0, GRID_RULE_Y, WindowWidthPx(WIN_GRID), 1);
-    for (tier = 0; tier < TALENT_TIERS; tier++)
-    {
-        u32 r = sTalents->tierRow[tier];
-        if (r == 0xFF || r < top || r >= top + GRID_VISIBLE_LINES - 1)
-            continue;
-        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 2, GRID_TOP + (r - top) * GRID_LINE_H, sColorLocked, TEXT_SKIP_DRAW, sTierNames[tier]);
-    }
+    NodeName(node, gStringVar1);
+    return GetStringWidth(FONT_SMALL_NARROW, gStringVar1, 0) + (node->isAbility ? DIAMOND_W + 1 : 6);
+}
+
+// Column positions: each column is as wide as its widest node.
+static void LayoutColumns(void)
+{
+    u32 i, c;
+    memset(sTalents->colW, 0, sizeof(sTalents->colW));
+    sTalents->cols = 0;
     for (i = 0; i < sTalents->count; i++)
     {
         const struct TalentNodeView *node = &sTalents->nodes[i];
-        u32 y, x = 10 + node->role * COLUMN_W;
-        if (node->row < top || node->row >= top + GRID_VISIBLE_LINES - 1)
-            continue;
-        y = GRID_TOP + (node->row - top) * GRID_LINE_H;
-        NodeName(node, gStringVar1);   // a locked node is just "???": its level is in the details box
-        if (i == sTalents->cursor)
-            AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x - 8, y, sColorNormal, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
-        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x, y, node->reached ? sColorNormal : sColorLocked, TEXT_SKIP_DRAW, gStringVar1);
+        c = min(node->col, MAX_COLS - 1);
+        sTalents->nodeW[i] = NodeWidth(node);
+        sTalents->colW[c] = max(sTalents->colW[c], sTalents->nodeW[i]);
+        sTalents->cols = max(sTalents->cols, c + 1);
     }
+    sTalents->colX[0] = FIRST_X;
+    for (c = 1; c < MAX_COLS; c++)
+        sTalents->colX[c] = sTalents->colX[c - 1] + sTalents->colW[c - 1] + COL_GAP;
+    // The furthest right the view needs to start for the last column to show whole.
+    sTalents->maxFirstCol = 0;
+    while (sTalents->maxFirstCol + 1 < sTalents->cols
+        && sTalents->colX[sTalents->cols - 1] + sTalents->colW[sTalents->cols - 1]
+           - (sTalents->colX[sTalents->maxFirstCol] - FIRST_X) > RIGHT_LIMIT)
+        sTalents->maxFirstCol++;
+    sTalents->maxFirstRow = sTalents->rows > VISIBLE_ROWS ? sTalents->rows - VISIBLE_ROWS : 0;
+}
+
+static s32 ViewX(u32 col)
+{
+    return (s32)sTalents->colX[col] - (s32)(sTalents->colX[sTalents->firstCol] - FIRST_X);
+}
+
+static bool32 ColumnShows(u32 col)
+{
+    return col >= sTalents->firstCol && col < MAX_COLS && ViewX(col) + sTalents->colW[col] <= RIGHT_LIMIT;
+}
+
+static bool32 RowShows(u32 row)
+{
+    return row >= sTalents->firstRow && row < sTalents->firstRow + VISIBLE_ROWS;
+}
+
+static s32 RowY(u32 row)
+{
+    return 2 + ((s32)row - (s32)sTalents->firstRow) * ROW_H;   // text sits 2 pixels above its box
+}
+
+// A rectangle clipped to the grid window.
+static void GridRect(s32 x, s32 y, s32 w, s32 h, u32 color)
+{
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > GRID_W) w = GRID_W - x;
+    if (y + h > GRID_H) h = GRID_H - y;
+    if (w > 0 && h > 0)
+        FillWindowPixelRect(WIN_GRID, PIXEL_FILL(color), x, y, w, h);
+}
+
+static void DrawDiamond(s32 x, s32 y, u32 color)
+{
+    static const u8 sHalf[7] = {0, 1, 2, 3, 2, 1, 0};
+    u32 r;
+    for (r = 0; r < 7; r++)
+        GridRect(x + 3 - sHalf[r], y + r, 1 + 2 * sHalf[r], 1, color);
+}
+
+static s32 FindNodeAt(u32 row, u32 col)
+{
+    u32 i;
+    for (i = 0; i < sTalents->count; i++)
+        if (sTalents->nodes[i].row == row && sTalents->nodes[i].col == col)
+            return i;
+    return -1;
+}
+
+// The node a line comes from: the one before it on its row, or, for a fork's option, the node
+// it branches from on the line's first row.
+static s32 Predecessor(u32 i)
+{
+    const struct TalentNodeView *node = &sTalents->nodes[i];
+    u32 j;
+    if (node->col == 0 || node->isAbility)
+        return -1;
+    if (node->forkFrom != 0xFF)
+    {
+        for (j = 0; j < sTalents->count; j++)
+            if (sTalents->nodes[j].branch == node->branch && !sTalents->nodes[j].isAbility
+             && sTalents->nodes[j].col == node->forkFrom && sTalents->nodes[j].row < node->row)
+                return j;
+        return -1;
+    }
+    return FindNodeAt(node->row, node->col - 1);
+}
+
+static void DrawConnector(u32 i)
+{
+    const struct TalentNodeView *node = &sTalents->nodes[i];
+    s32 p = Predecessor(i), x = ViewX(node->col), y = RowY(node->row) + BOX_H / 2, fromX, fromY;
+    u32 color = (node->state == TALENT_NODE_REACHED || node->state == TALENT_NODE_NEXT) ? sRoleLight[node->role] : GC_GREY_EDGE;
+    if (p < 0)
+        return;
+    fromX = ColumnShows(sTalents->nodes[p].col) ? ViewX(sTalents->nodes[p].col) + sTalents->nodeW[p] : 0;
+    fromY = RowY(sTalents->nodes[p].row) + BOX_H / 2;
+    if (fromY == y)
+    {
+        GridRect(fromX, y, x - 2 - fromX, 1, color);
+    }
+    else
+    {
+        s32 bendX = fromX + 3;   // a fork: out, down, then across
+        GridRect(fromX, fromY, bendX - fromX, 1, color);
+        GridRect(bendX, fromY, 1, y - fromY + 1, color);
+        GridRect(bendX, y, x - 2 - bendX, 1, color);
+    }
+    GridRect(x - 4, y - 2, 1, 5, color);   // the arrowhead
+    GridRect(x - 3, y - 1, 1, 3, color);
+    GridRect(x - 2, y, 1, 1, color);
+}
+
+static void DrawNode(u32 i)
+{
+    const struct TalentNodeView *node = &sTalents->nodes[i];
+    s32 x = ViewX(node->col), y = RowY(node->row), w = sTalents->nodeW[i];
+    u8 color[3] = {TEXT_COLOR_TRANSPARENT, GC_CREAM, GC_PANEL};
+    u32 fill, edge;
+    switch (node->state)
+    {
+    case TALENT_NODE_REACHED:   fill = sRoleFill[node->role]; edge = sRoleLight[node->role]; color[1] = GC_CREAM; break;
+    case TALENT_NODE_NEXT:      fill = GC_YELLOW; edge = GC_YELLOW_EDGE; color[1] = GC_DARK; break;
+    default:                    fill = GC_GREY; edge = GC_GREY_EDGE; color[1] = GC_GREY_TEXT; break;
+    }
+    color[2] = fill;
+    NodeName(node, gStringVar1);
+    if (node->isAbility)
+    {
+        DrawDiamond(x, y + 2, node->state == TALENT_NODE_LOCKED ? GC_GREY_EDGE : (node->state == TALENT_NODE_NEXT ? GC_YELLOW_EDGE : sRoleLight[node->role]));
+        color[1] = node->state == TALENT_NODE_REACHED ? sRoleLight[node->role] : (node->state == TALENT_NODE_NEXT ? GC_YELLOW : GC_GREY_TEXT);
+        color[2] = GC_PANEL;
+        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x + DIAMOND_W + 1, y + TEXT_DY, color, TEXT_SKIP_DRAW, gStringVar1);
+    }
+    else
+    {
+        GridRect(x, y, w, BOX_H, edge);
+        GridRect(x + 1, y + 1, w - 2, BOX_H - 2, fill);
+        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x + 3, y + TEXT_DY, color, TEXT_SKIP_DRAW, gStringVar1);
+        if (node->state == TALENT_NODE_NOT_TAKEN)
+            GridRect(x + 2, y + BOX_H / 2, w - 4, 1, GC_GREY_TEXT);   // struck through
+    }
+    if (i == sTalents->cursor)
+    {
+        static const u8 sCursor[3] = {TEXT_COLOR_TRANSPARENT, GC_CREAM, GC_PANEL};
+        GridRect(x - 8, y, 7, BOX_H, GC_PANEL);   // over the arrow line
+        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x - 8, y + TEXT_DY, sCursor, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
+    }
+}
+
+static void DrawGrid(void)
+{
+    u32 i, role;
+    FillWindowPixelBuffer(WIN_GRID, PIXEL_FILL(GC_PANEL));
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+    {
+        u32 r = sTalents->roleRow[role];
+        u8 color[3] = {TEXT_COLOR_TRANSPARENT, sRoleLight[role], GC_PANEL};
+        if (!RowShows(r))
+            continue;
+        if (r > sTalents->firstRow)
+            GridRect(0, RowY(r) - 2, GRID_W, 1, GC_RULE);   // between role sections
+        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 4, RowY(r) + TEXT_DY, color, TEXT_SKIP_DRAW, gAscRoleNames[role]);
+        GridRect(4, RowY(r) + BOX_H - 1, GetStringWidth(FONT_SMALL_NARROW, gAscRoleNames[role], 0), 1, sRoleLight[role]);
+    }
+    for (i = 0; i < sTalents->count; i++)
+        if (RowShows(sTalents->nodes[i].row) && ColumnShows(sTalents->nodes[i].col))
+            DrawConnector(i);
+    for (i = 0; i < sTalents->count; i++)
+        if (RowShows(sTalents->nodes[i].row) && ColumnShows(sTalents->nodes[i].col))
+            DrawNode(i);
     PutWindowTilemap(WIN_GRID);
     CopyWindowToVram(WIN_GRID, COPYWIN_FULL);
 }
@@ -275,7 +501,11 @@ static void DrawInfo(void)
         s = StringAppend(s, node->isAbility ? COMPOUND_STRING(" (ability, ") : COMPOUND_STRING(" ("));
         s = StringAppend(s, gAscRoleNames[node->role]);
         s = StringAppend(s, COMPOUND_STRING(")\n"));
-        if (node->reached)
+        if (node->state == TALENT_NODE_NOT_TAKEN)
+        {
+            StringAppend(s, COMPOUND_STRING("Not taken: its line went the other way here."));
+        }
+        else if (node->reached)
         {
             StringAppend(s, node->isAbility ? COMPOUND_STRING("Unlocked: its latest ability is the one it has.")
                                             : COMPOUND_STRING("Reached."));
@@ -301,37 +531,76 @@ static void DrawInfo(void)
             StringAppend(s, COMPOUND_STRING("."));
         }
     }
-    AddTextPrinterParameterized3(WIN_INFO, FONT_SMALL_NARROW, 2, 3, sColorNormal, TEXT_SKIP_DRAW, gStringVar4);
+    AddTextPrinterParameterized3(WIN_INFO, FONT_SMALL_NARROW, 2, 0, sColorNormal, TEXT_SKIP_DRAW, gStringVar4);
     PutWindowTilemap(WIN_INFO);
     CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
 }
 
+static void RemoveArrows(void)
+{
+    if (sTalents->arrowsH != TASK_NONE)
+        RemoveScrollIndicatorArrowPair(sTalents->arrowsH);
+    if (sTalents->arrowsV != TASK_NONE)
+        RemoveScrollIndicatorArrowPair(sTalents->arrowsV);
+    sTalents->arrowsH = sTalents->arrowsV = TASK_NONE;
+}
+
+// The bouncing arrows (D044: "similar to how the flashing down arrow in the dialogue denotes there's
+// more to come"): left/right beside the grid, up/down at its right edge. Each shows while the view
+// can scroll that way.
+static void AddArrows(void)
+{
+    RemoveArrows();
+    sTalents->arrowsH = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_LEFT, 80, 4, 236, sTalents->maxFirstCol, ARROW_TAG_H, ARROW_TAG_H, &sTalents->firstCol);
+    sTalents->arrowsV = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 227, 45, 115, sTalents->maxFirstRow, ARROW_TAG_V, ARROW_TAG_V, &sTalents->firstRow);
+}
+
 static void Rebuild(void)
 {
-    AscensionTalents_BuildModel(CurrentMon(), sTalents->nodes, &sTalents->count, &sTalents->rows, sTalents->tierRow);
+    AscensionTalents_BuildModel(CurrentMon(), sTalents->nodes, &sTalents->count, &sTalents->rows, sTalents->roleRow);
     sTalents->cursor = 0;
-    sTalents->scroll = 0;
+    sTalents->firstCol = 0;
+    sTalents->firstRow = 0;
+    LayoutColumns();
+    AddArrows();
     DrawHeader();
     DrawGrid();
     DrawInfo();
 }
 
-// ---- input: UP/DOWN within the role column (or the nearest node above/below), LEFT/RIGHT to the
-// nearest node in the next column.
-static s32 FindNode(s32 fromRow, s32 dir, s32 role, bool32 sameRoleOnly)
+// ---- input (D044): the cursor moves left/right along a row and up/down to the nearest node in the
+// next row that has one; the view scrolls a column or a row at a time to keep it in sight.
+static s32 FindVertical(const struct TalentNodeView *cur, s32 dir)
+{
+    s32 row, i, best = -1, bestDist = 0x7FFF;
+    for (row = (s32)cur->row + dir; row >= 0 && row < sTalents->rows; row += dir)
+    {
+        for (i = 0; i < sTalents->count; i++)
+        {
+            s32 d = abs((s32)sTalents->nodes[i].col - (s32)cur->col);
+            if (sTalents->nodes[i].row == row && d < bestDist)
+            {
+                best = i;
+                bestDist = d;
+            }
+        }
+        if (best >= 0)
+            return best;
+    }
+    return -1;
+}
+
+// At the end of its row, the cursor goes on to the nearest node in the next column (in any row), so
+// the view scrolls on into the rest of the tree (D044).
+static s32 FindInColumn(const struct TalentNodeView *cur, s32 col)
 {
     s32 i, best = -1, bestDist = 0x7FFF;
+    if (col < 0)
+        return -1;
     for (i = 0; i < sTalents->count; i++)
     {
-        const struct TalentNodeView *n = &sTalents->nodes[i];
-        s32 d = ((s32)n->row - fromRow) * dir;
-        if (sameRoleOnly && n->role != role)
-            continue;
-        if (dir != 0 && d <= 0)
-            continue;
-        if (dir == 0)
-            d = abs((s32)n->row - fromRow);
-        if (d < bestDist)
+        s32 d = abs((s32)sTalents->nodes[i].row - (s32)cur->row);
+        if (sTalents->nodes[i].col == col && d < bestDist)
         {
             best = i;
             bestDist = d;
@@ -340,18 +609,32 @@ static s32 FindNode(s32 fromRow, s32 dir, s32 role, bool32 sameRoleOnly)
     return best;
 }
 
+static void KeepCursorInView(void)
+{
+    const struct TalentNodeView *node = &sTalents->nodes[sTalents->cursor];
+    u32 row = node->row;
+    if (row < sTalents->firstRow + 1 || row < sTalents->firstRow)
+    {
+        // Show the role's name with the first line of its section where it fits.
+        u32 top = (row > 0 && row - 1 == sTalents->roleRow[node->role]) ? row - 1 : row;
+        if (top < sTalents->firstRow)
+            sTalents->firstRow = top;
+    }
+    if (row >= sTalents->firstRow + VISIBLE_ROWS)
+        sTalents->firstRow = row - VISIBLE_ROWS + 1;
+    if (node->col < sTalents->firstCol)
+        sTalents->firstCol = node->col;
+    while (!ColumnShows(node->col) && sTalents->firstCol < sTalents->maxFirstCol)
+        sTalents->firstCol++;
+}
+
 static void MoveCursor(s32 next)
 {
-    u32 row;
     if (next < 0 || next == sTalents->cursor)
         return;
     PlaySE(SE_SELECT);
     sTalents->cursor = next;
-    row = sTalents->nodes[next].row;
-    if (row < sTalents->scroll + 1)
-        sTalents->scroll = row > 0 ? row - 1 : 0;   // keep the tier label in view where possible
-    else if (row >= sTalents->scroll + GRID_VISIBLE_LINES - 1)
-        sTalents->scroll = row - (GRID_VISIBLE_LINES - 2);
+    KeepCursorInView();
     DrawGrid();
     DrawInfo();
 }
@@ -367,6 +650,7 @@ static void Task_TalentsExit(u8 taskId)
     if (gPaletteFade.active)
         return;
     gLastViewedMonIndex = sTalents->index;
+    RemoveArrows();
     SetMainCallback2(sTalents->exit);
     FREE_AND_SET_NULL(sTalents);
     FreeAllWindowBuffers();
@@ -406,19 +690,13 @@ static void Task_TalentsInput(u8 taskId)
         return;
     cur = &sTalents->nodes[sTalents->cursor];
     if (JOY_NEW(DPAD_UP))
-        MoveCursor(FindNode(cur->row, -1, cur->role, TRUE) >= 0 ? FindNode(cur->row, -1, cur->role, TRUE) : FindNode(cur->row, -1, 0, FALSE));
+        MoveCursor(FindVertical(cur, -1));
     else if (JOY_NEW(DPAD_DOWN))
-        MoveCursor(FindNode(cur->row, 1, cur->role, TRUE) >= 0 ? FindNode(cur->row, 1, cur->role, TRUE) : FindNode(cur->row, 1, 0, FALSE));
-    else if (JOY_NEW(DPAD_LEFT) || JOY_NEW(DPAD_RIGHT))
-    {
-        s32 dir = JOY_NEW(DPAD_LEFT) ? ASC_ROLE_COUNT - 1 : 1, role = cur->role, k, next = -1;
-        for (k = 0; k < ASC_ROLE_COUNT - 1 && next < 0; k++)
-        {
-            role = (role + dir) % ASC_ROLE_COUNT;
-            next = FindNode(cur->row, 0, role, TRUE);
-        }
-        MoveCursor(next);
-    }
+        MoveCursor(FindVertical(cur, 1));
+    else if (JOY_NEW(DPAD_LEFT))
+        MoveCursor(Predecessor(sTalents->cursor) >= 0 ? Predecessor(sTalents->cursor) : FindInColumn(cur, (s32)cur->col - 1));
+    else if (JOY_NEW(DPAD_RIGHT))
+        MoveCursor(FindNodeAt(cur->row, cur->col + 1) >= 0 ? FindNodeAt(cur->row, cur->col + 1) : FindInColumn(cur, cur->col + 1));
 }
 
 static void VBlankCB_Talents(void)
@@ -463,13 +741,15 @@ static void CB2_TalentsInit(void)
         LoadPalette(&sTalentBackdrop, BG_PLTT_ID(0), PLTT_SIZEOF(1));
         LoadUserWindowBorderGfx(WIN_HEAD, FRAME_TILE, BG_PLTT_ID(FRAME_PAL));
         LoadPalette(gStandardMenuPalette, BG_PLTT_ID(TEXT_PAL), PLTT_SIZE_4BPP);
+        LoadPalette(sGridPalette, BG_PLTT_ID(GRID_PAL), PLTT_SIZE_4BPP);
         gMain.state++;
         break;
     case 2:
     {
         u32 i;
         for (i = 0; i < WIN_COUNT; i++)
-            DrawStdFrameWithCustomTileAndPalette(i, FALSE, FRAME_TILE, FRAME_PAL);
+            if (i != WIN_GRID)
+                DrawStdFrameWithCustomTileAndPalette(i, FALSE, FRAME_TILE, FRAME_PAL);
         Rebuild();
         gMain.state++;
         break;
@@ -498,6 +778,7 @@ static void ShowTalents(struct Pokemon *party, struct BoxPokemon *boxMons, u8 in
     sTalents->index = index;
     sTalents->maxIndex = maxIndex;
     sTalents->exit = exitCallback;
+    sTalents->arrowsH = sTalents->arrowsV = TASK_NONE;
     gMain.state = 0;
     SetMainCallback2(CB2_TalentsInit);
 }

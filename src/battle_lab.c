@@ -2047,6 +2047,7 @@ static const char *const sLabAiLog[LAB_AI_COUNT] = {"scenario", "smart", "random
 void BattleLab_LogBattleStart(void)
 {
     const struct LabRules *r = &gBattleLabRules;
+    (void)r;   // DebugPrintf is compiled out in release (nightly: UNUSED_ERROR=1)
     LabEnsureScenario();
     DebugPrintf("LAB start %S: %s, weather %s, terrain %s, AI %s, seed %d%s",
                 sLabCurrent.id, sLabFormatLog[r->format], sLabWeatherLog[r->weather],
@@ -2060,6 +2061,7 @@ static void LabLogBattlers(void)
     for (battler = 0; battler < gBattlersCount; battler++)
     {
         const struct BattlePokemon *mon = &gBattleMons[battler];
+        (void)mon;   // DebugPrintf is compiled out in release
         DebugPrintf("  %s%d %S Lv%d HP %d/%d EN %d/%d status 0x%x%s",
                     IsOnPlayerSide(battler) ? "you" : "foe", battler,
                     GetSpeciesName(mon->species), mon->level, mon->hp, mon->maxHP,

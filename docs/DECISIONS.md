@@ -202,3 +202,13 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   1. **No switch-in delay after a faint:** "No". A Pokémon sent in after a faint can act at once, as now (the LAB-016 Baby-Doll Eyes chain stays).
   2. **The role-milestone early evolution is removed:** "Also remove the role 100 early evo." With the clutch trigger gone (D042), F030 has no triggers left and is retired. Level evolutions (F029) and held-stone Megas (F031) stay.
   3. **Merge:** "Continue with the rest - get merging into main, then I'll build the release, once all issues resolved." PR #34 merges to main once CI is green; the owner builds the 0.6.0 release from main.
+- D044 (2026-11-30): **0.7.0 starts with the TALENTS redesign and a summary moves page** (owner, with mockup B "Horizontal rows").
+  1. **TALENTS:**
+     - Build mockup B: one row per move line in role sections, with reached / next / locked / not-taken nodes, forks and ability diamonds.
+     - The "▶" cursor sits to the left of each node and moves up, down, left and right. When it reaches a bound with more beyond, the panel scrolls that way.
+     - Flashing left/right (and up/down) arrows show there is more, "similar to how the flashing down arrow in the dialogue denotes there's more to come".
+     - Full move names, no abbreviations.
+  2. **Summary moves page:** shows the full battle move list, selectable to view, with no reordering. It is grouped by the **3 roles** "for now". The battle-menu groups are different from roles: "A tactical move could theoretically still be an ATTACK. Similarly, an Assault move could appear under both ATTACK and COUNTER."
+  3. **Order:** both come before F032, as part of 0.7.0. The owner builds the 0.6.0 release from main now.
+  4. **Dashboard:** keep it current at every step (owner: "it keeps becoming outdated").
+- D045 (2026-11-30): **No move relearner in the summary for talent-tree Pokémon** (owner: "Just noticed a relearn feature in the pokemon summary moves page. This isn't needed anymore"). Their moves come from the talent tree, so the summary's START RELEARN prompt and button are off for them. Classic mode is unchanged. Done in F028b (PR #36).

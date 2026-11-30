@@ -2,6 +2,21 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
+## 0.7.0 (unreleased) — Clearer talents
+**For players:**
+- **TALENTS redesign:**
+  - Each move line is a row of named boxes joined by arrows (Ember → Flamethrower), in its role's section.
+  - Forks show the path taken, with the other path struck through. Abilities are diamonds.
+  - The next node to unlock is in yellow; later ones are "???".
+  - Move the cursor in any direction. The view scrolls, and arrows show where there's more.
+- **Summary moves page:**
+  - All battle moves (up to 8), grouped by role.
+  - Pick one to read its details.
+  - No reordering (the list comes from the talent tree).
+  - No move relearner prompt, for the same reason (D045).
+
+**Dev:** the strict nightly release build compiles again.
+
 ## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution
 **For players** (the combat overhaul is on in release builds from this version, D038):
 - **New combat** (since 0.5.0, now on for everyone):

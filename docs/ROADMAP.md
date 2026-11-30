@@ -41,6 +41,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F026 | Battle pacing and anti-sweep balance | F025 |
 | F027 | Role progression: affinity, move mastery, three-role trees (D039) | F026 |
 | F028 | Branching move evolution interface and data (incl. the visual talent tree screen: a TALENTS item next to SUMMARY, D037, D040) | F027 |
+| F028b | TALENTS move-line redesign (owner mockup B) and the summary moves page by role, 0.7.0 (D044) | F028 |
 | F029 | Mid-battle level evolution | F028 |
 | F030 | Contextual evolution triggers (incl. role-affinity gates, D039). Retired at the 0.6.0 playtest (D042, D043) | F029 |
 | F031 | Permanent Mega and alternate evolution branches (chosen by role mix, D039) | F030 |
