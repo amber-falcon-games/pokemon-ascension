@@ -1,4 +1,5 @@
 #include "global.h"
+#include "battle_lab.h"
 #include "battle.h"
 #include "battle_ai_util.h"
 #include "battle_anim.h"
@@ -61,6 +62,48 @@ static const u8* const sTrainerSlides[DIFFICULTY_COUNT][TRAINER_PARTNER(PARTNER_
 {
     [DIFFICULTY_NORMAL] =
     {
+        // Pokémon Ascension F033b (D049): each gym leader's ace makes a comeback on its last Pokémon
+        // at low health (BattleLab_BossComeback: full energy, +1 to its better attacking stat).
+        [TRAINER_ROXANNE_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My rock-hard will won't\ncrack! We stand firm!\p") },
+        [TRAINER_ROXANNE_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My rock-hard will won't\ncrack! We stand firm!\p") },
+        [TRAINER_ROXANNE_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My rock-hard will won't\ncrack! We stand firm!\p") },
+        [TRAINER_ROXANNE_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My rock-hard will won't\ncrack! We stand firm!\p") },
+        [TRAINER_ROXANNE_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My rock-hard will won't\ncrack! We stand firm!\p") },
+        [TRAINER_BRAWLY_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Here comes the big wave!\nWe're going all out!\p") },
+        [TRAINER_BRAWLY_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Here comes the big wave!\nWe're going all out!\p") },
+        [TRAINER_BRAWLY_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Here comes the big wave!\nWe're going all out!\p") },
+        [TRAINER_BRAWLY_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Here comes the big wave!\nWe're going all out!\p") },
+        [TRAINER_BRAWLY_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Here comes the big wave!\nWe're going all out!\p") },
+        [TRAINER_WATTSON_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Wahahah! Now things are\nreally electrifying!\p") },
+        [TRAINER_WATTSON_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Wahahah! Now things are\nreally electrifying!\p") },
+        [TRAINER_WATTSON_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Wahahah! Now things are\nreally electrifying!\p") },
+        [TRAINER_WATTSON_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Wahahah! Now things are\nreally electrifying!\p") },
+        [TRAINER_WATTSON_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Wahahah! Now things are\nreally electrifying!\p") },
+        [TRAINER_FLANNERY_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My fire's not out yet!\nLet's turn up the heat!\p") },
+        [TRAINER_FLANNERY_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My fire's not out yet!\nLet's turn up the heat!\p") },
+        [TRAINER_FLANNERY_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My fire's not out yet!\nLet's turn up the heat!\p") },
+        [TRAINER_FLANNERY_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My fire's not out yet!\nLet's turn up the heat!\p") },
+        [TRAINER_FLANNERY_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("My fire's not out yet!\nLet's turn up the heat!\p") },
+        [TRAINER_NORMAN_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't hold back now,\nnot even against you!\p") },
+        [TRAINER_NORMAN_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't hold back now,\nnot even against you!\p") },
+        [TRAINER_NORMAN_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't hold back now,\nnot even against you!\p") },
+        [TRAINER_NORMAN_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't hold back now,\nnot even against you!\p") },
+        [TRAINER_NORMAN_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("I won't hold back now,\nnot even against you!\p") },
+        [TRAINER_WINONA_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We'll rise on the wind\nonce more!\p") },
+        [TRAINER_WINONA_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We'll rise on the wind\nonce more!\p") },
+        [TRAINER_WINONA_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We'll rise on the wind\nonce more!\p") },
+        [TRAINER_WINONA_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We'll rise on the wind\nonce more!\p") },
+        [TRAINER_WINONA_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("We'll rise on the wind\nonce more!\p") },
+        [TRAINER_TATE_AND_LIZA_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Sun and moon, together...\nwe're not finished yet!\p") },
+        [TRAINER_TATE_AND_LIZA_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Sun and moon, together...\nwe're not finished yet!\p") },
+        [TRAINER_TATE_AND_LIZA_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Sun and moon, together...\nwe're not finished yet!\p") },
+        [TRAINER_TATE_AND_LIZA_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Sun and moon, together...\nwe're not finished yet!\p") },
+        [TRAINER_TATE_AND_LIZA_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Sun and moon, together...\nwe're not finished yet!\p") },
+        [TRAINER_JUAN_1] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Now, a true finale,\nperformed with elegance!\p") },
+        [TRAINER_JUAN_2] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Now, a true finale,\nperformed with elegance!\p") },
+        [TRAINER_JUAN_3] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Now, a true finale,\nperformed with elegance!\p") },
+        [TRAINER_JUAN_4] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Now, a true finale,\nperformed with elegance!\p") },
+        [TRAINER_JUAN_5] = { [TRAINER_SLIDE_SELF_LAST_LOW_HP] = COMPOUND_STRING("Now, a true finale,\nperformed with elegance!\p") },
     },
 };
 
@@ -422,6 +465,8 @@ enum TrainerSlideTargets ShouldDoTrainerSlide(enum BattlerId battler, enum Train
 
     MarkTrainerSlideAsPlayed(battler, slideId);
     SetTrainerSlideMessage(difficulty,trainerId,slideId);
+    if (slideId == TRAINER_SLIDE_SELF_LAST_LOW_HP)
+        BattleLab_BossComeback(battler);   // Pokémon Ascension F033b (D049)
     return retValue;
 }
 

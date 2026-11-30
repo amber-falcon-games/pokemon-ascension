@@ -76,3 +76,24 @@ WILD_BATTLE_TEST("Tips (F033a): no tips when Tips are OFF")
         ResetTips();
     }
 }
+
+// F033b (D049): a boss's ace makes a comeback once: +1 to its better attacking stat (and full
+// energy). Outside a boss battle nothing happens.
+SINGLE_BATTLE_TEST("Bosses (F033b): the ace's comeback raises its better attacking stat, only in boss battles")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_MACHOP);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }
+    } THEN {
+        BattleLab_BossComeback(1);   // not a boss battle
+        EXPECT_EQ(gBattleMons[1].statStages[STAT_ATK], DEFAULT_STAT_STAGE);
+        BattleLab_SetBossBattle(TRUE);
+        BattleLab_BossComeback(1);
+        EXPECT_EQ(gBattleMons[1].statStages[STAT_ATK], DEFAULT_STAT_STAGE + 1);   // Machop: Attack over Sp. Atk
+        EXPECT_EQ(gBattleMons[1].statStages[STAT_SPATK], DEFAULT_STAT_STAGE);
+        BattleLab_SetBossBattle(FALSE);
+    }
+}

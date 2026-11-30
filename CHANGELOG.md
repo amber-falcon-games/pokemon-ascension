@@ -22,6 +22,7 @@
   - Norman gives you the VS Seeker for rematches.
   - Pick EASY / NORMAL / HARD in OPTION.
 - **Tips:** short tips the first time energy, COUNTER, TALENTS, TRAP / SUPPORT and Wet come up. Turn them off with TIPS in OPTION.
+- **Gym leaders:** each plays to their role (Defence bosses guard and counter, Assault bosses Boost, Tactics bosses trap), and their ace makes a comeback on low health (a line, full energy, +1 attack).
 
 **Dev:** the strict nightly release build compiles again.
 

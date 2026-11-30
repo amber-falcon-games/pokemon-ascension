@@ -1,5 +1,5 @@
 # F033 — Boss battles, tutorials and progression pacing
-Status: F033a BUILT (tips); F033b and F033c next
+Status: F033a (tips) and F033b (bosses) BUILT; F033c (pacing) needs playtest data
 Dependencies: F032 (campaign AI and balance), F028b (TALENTS), F036
 Owner decision IDs: D049
 Branch / commit: `feature/F033-tips` (stacked on `feature/F032-campaign-ai`, for the OPTION row)
@@ -67,3 +67,26 @@ Each increment on its own branch, reverted on its own.
   - Tips OFF shows nothing.
   - Tips stay out of every other battle test (`gAscensionTipsTestOverride`).
 - **Screenshots** (kept out of the repo): OPTION with DIFFICULTY and TIPS, TIPS switched to OFF.
+
+## Evidence: F033b bosses (2026-11-30)
+- **Signature tactics:** in a gym leader battle (`BattleLab_SetBossBattle`, set from the leader's role), each boss Pokémon's leading role tilts its AI. The tested rules are unchanged; only their inputs are scaled at the call sites.
+  - **Assault:** Boosts keeping a third of its energy in reserve, not half.
+  - **Defence:** guards against a hit worth a third of its health (not half), and counters with a fifth of its energy left (not a quarter).
+  - **Tactics:** lays traps with more energy left to spare.
+  - Flannery's sun and Juan's rain come from their own moves.
+  - Tate & Liza's yin-yang Pokémon get the Assault and the Defence tilts in turn (D047).
+- **The ace's comeback:** each leader (and rematches) has a "last Pokémon, low HP" trainer slide:
+  - The leader slides in with a line, e.g. Roxanne: "My rock-hard will won't crack! We stand firm!"
+  - Once, their ace refills its energy (up to what its health allows) and gets +1 to its better attacking stat (`BattleLab_BossComeback`).
+- **Tests:** `TESTS="Bosses (F033b)"` 1/1: the comeback raises Machop's Attack only in a boss battle.
+- **Not yet checked headless:** a real gym battle (needs walking the gym). It's in the playtest checklist.
+
+## F033c pacing: plan
+Needs numbers from play:
+- how many battle actions a main Pokémon takes by each gym;
+- its level and role affinity at the gym.
+
+Plan:
+1. Add a debug readout: per party Pokémon, actions, affinity per role and pips. Record it at each gym during the owner's playtest.
+2. Compare against the node gates: tier 2 needs 40 role affinity and pips (5 uses each).
+3. If a non-grinding run falls short, ease the gates (affinity per action, or uses per pip) rather than the trainer levels, and re-check.

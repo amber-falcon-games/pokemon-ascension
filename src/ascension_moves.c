@@ -723,6 +723,8 @@ static void GiveOpponentsAffinity(void)
         u32 role = ASC_NO_TRAINER_ROLE;
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
             role = Ascension_TrainerRole(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB);
+        if (role != ASC_NO_TRAINER_ROLE)
+            BattleLab_SetBossBattle(TRUE);   // F033b (D049): signature tactics and the ace's comeback
         for (i = 0; i < PARTY_SIZE; i++)
         {
             struct Pokemon *mon = &gParties[side][i];

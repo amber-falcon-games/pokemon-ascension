@@ -1671,6 +1671,38 @@ void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
     }
 }
 
+// F033b (D049): a gym leader (boss) battle. Each boss Pokémon's leading role tilts its AI toward a
+// signature tactic: Assault boosts more readily, Defence guards and counters more readily,
+// Tactics lays traps more readily.
+static EWRAM_DATA bool8 sLabBossBattle = FALSE;
+
+void BattleLab_SetBossBattle(bool32 boss)
+{
+    sLabBossBattle = boss;
+}
+
+static u32 LabBossStyle(u32 battler)
+{
+    if (!sLabBossBattle || IsOnPlayerSide(battler) || battler >= gBattlersCount)
+        return ASC_ROLE_COUNT;
+    return Ascension_LeadingRole(GetMonData(GetBattlerMon(battler), MON_DATA_ASC_AFFINITY));
+}
+
+// F033b (D049): a boss's ace, on its last Pokémon at low health, makes a comeback once: full
+// energy and +1 to its better attacking stat. Called as its "last Pokémon, low HP" slide plays.
+void BattleLab_BossComeback(u32 battler)
+{
+    u32 stat;
+    if (!sLabBossBattle || IsOnPlayerSide(battler) || !IsBattlerAlive(battler))
+        return;
+    *LabEnergyPtr(battler) = LabEnergyCap(battler);   // full, up to what its health allows
+    LabSyncEnergy(battler);
+    stat = gBattleMons[battler].attack >= gBattleMons[battler].spAttack ? STAT_ATK : STAT_SPATK;
+    if (gBattleMons[battler].statStages[stat] < MAX_STAT_STAGE)
+        gBattleMons[battler].statStages[stat]++;
+    DebugPrintf("LAB boss: %S makes a comeback", GetSpeciesName(gBattleMons[battler].species));
+}
+
 void BattleLab_AiChooseBoost(u32 battler)
 {
     u32 move = gChosenMoveByBattler[battler], pos = gBattleStruct->chosenMovePositions[battler];
@@ -1685,6 +1717,8 @@ void BattleLab_AiChooseBoost(u32 battler)
     c.powerScales = LabMoveDamageScalesWithPower(move);
     c.energy = *LabEnergyPtr(battler);
     c.maxEnergy = LabEnergyMax(battler);
+    if (LabBossStyle(battler) == ASC_ROLE_ASSAULT)
+        c.maxEnergy = c.maxEnergy * 2 / 3;   // F033b: an Assault boss keeps a third in reserve, not half
     c.cost = BattleLab_BoostedCost(battler, move);
     c.damage = gAiLogicData->simulatedDmg[battler][target][pos].median;
     c.targetHp = gBattleMons[target].hp;
@@ -1711,6 +1745,8 @@ void BattleLab_AiChooseBoost(u32 battler)
         g.knocksOut = c.damage >= c.targetHp;
         g.threatDamage = best;
         g.hp = gBattleMons[battler].hp;
+        if (LabBossStyle(battler) == ASC_ROLE_DEFENCE)
+            g.hp = g.hp * 2 / 3;   // F033b: a Defence boss guards against a third of its health, not half
         // D036: the AI uses stances only with the moves listed for them, as the player does.
         if (BattleLab_MoveFitsAction(move, ASC_ACTION_GUARD) && BattleLab_ActionIsStance(move, ASC_ACTION_GUARD)
          && BattleLab_AiGuardChoice(&g))
@@ -1721,7 +1757,8 @@ void BattleLab_AiChooseBoost(u32 battler)
     }
     if (sLabBoost[battler] == LAB_BOOST_NONE   // F023: a hidden trap with a trap move
      && BattleLab_MoveFitsAction(move, ASC_ACTION_TRAP) && BattleLab_ActionIsStance(move, ASC_ACTION_TRAP)
-     && BattleLab_AiTrapChoice(TRUE, LabSideHasTrap(GetBattlerSide(battler)), c.energy, LabBaseCost(battler, move), c.maxEnergy))
+     && BattleLab_AiTrapChoice(TRUE, LabSideHasTrap(GetBattlerSide(battler)), c.energy, LabBaseCost(battler, move),
+                               LabBossStyle(battler) == ASC_ROLE_TACTICS ? LabEnergyMax(battler) * 2 / 3 : LabEnergyMax(battler)))   // F033b
         sLabBoost[battler] = LAB_BOOST_TRAP_ATTACK;
     if (sLabBoost[battler] != LAB_BOOST_NONE)
         DebugPrintf("LAB ai: %S boosts%s", GetSpeciesName(gBattleMons[battler].species), sLabBoostLog[sLabBoost[battler]]);
@@ -3335,7 +3372,10 @@ bool32 BattleLab_GuardDamage(u32 attacker, u32 target, u32 move, bool32 crit, s3
         // The AI decides straight away.
         u32 counterCost = LabBaseCost(target, g->move);
         sLabCounterOfferBy = target;
-        if (BattleLab_AiCounterChoice(*energy > counterCost ? *energy - counterCost : 0, LabEnergyMax(target)))
+        u32 after = *energy > counterCost ? *energy - counterCost : 0;
+        if (LabBossStyle(target) == ASC_ROLE_DEFENCE)
+            after = after * 5 / 4;   // F033b: a Defence boss counters with a fifth of its energy left
+        if (BattleLab_AiCounterChoice(after, LabEnergyMax(target)))
             BattleLab_CounterAccept();
         sLabCounterOffer[target].pending = FALSE;
     }
@@ -4772,6 +4812,7 @@ static void Task_BattleLab_Input(u8 taskId)
 // Per-battle state of the stamina rules (timeline, energy bars, messages), for Lab and campaign battles.
 static void LabResetBattleState(void)
 {
+    sLabBossBattle = FALSE;   // F033b
     memset(sLabQueue, 0, sizeof(sLabQueue));
     sLabFromQueue = 0;
     memset(sLabGuard, 0, sizeof(sLabGuard));
