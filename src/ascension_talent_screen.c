@@ -47,7 +47,7 @@ enum { WIN_HEAD, WIN_GRID, WIN_INFO, WIN_COUNT };
 #define GRID_PAL   13
 #define COLUMN_W 74          // the header's role bars
 #define GRID_W 224           // the grid window, in pixels
-#define GRID_H 80
+#define GRID_H 72            // 9 tiles: the details box below has 4 (PR #47 review)
 #define ROW_H 13             // a row: an 11-pixel box and a 2-pixel gap
 #define BOX_H 11
 #define TEXT_DY (-2)        // the small font's glyphs start 3 pixels down their cell: this centres them in a box
@@ -94,10 +94,10 @@ static const struct BgTemplate sTalentBgTemplates[] =
 
 static const struct WindowTemplate sTalentWindowTemplates[] =
 {
-    // Rows 1-3 (frame 0, 4), the grid 5-14 (its own navy panel, no frame), 16-18 (frame 15, 19).
+    // Rows 1-3 (frame 0, 4), the grid 5-13 (its own navy panel, no frame), 15-18 (frame 14, 19).
     [WIN_HEAD] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 1,  .width = 28, .height = 3,  .paletteNum = TEXT_PAL, .baseBlock = 1},
-    [WIN_GRID] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 5,  .width = 28, .height = 10, .paletteNum = GRID_PAL, .baseBlock = 85},
-    [WIN_INFO] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 16, .width = 28, .height = 3,  .paletteNum = TEXT_PAL, .baseBlock = 365},
+    [WIN_GRID] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 5,  .width = 28, .height = 9,  .paletteNum = GRID_PAL, .baseBlock = 85},
+    [WIN_INFO] = {.bg = 0, .tilemapLeft = 1, .tilemapTop = 15, .width = 28, .height = 4,  .paletteNum = TEXT_PAL, .baseBlock = 365},
     DUMMY_WIN_TEMPLATE,
 };
 
@@ -697,6 +697,9 @@ static void DrawGrid(void)
 static const u8 sColorMet[3] = {TEXT_COLOR_TRANSPARENT, 6, 7};
 static const u8 sColorUnmet[3] = {TEXT_COLOR_TRANSPARENT, 4, 5};
 
+// Three lines, 8 px apart, in a 32-pixel window, so the third line's descenders show (PR #47 review).
+#define INFO_Y(line) ((line) * 8)
+
 static u32 InfoPrint(u32 x, u32 y, const u8 *color, const u8 *text)
 {
     AddTextPrinterParameterized3(WIN_INFO, FONT_SMALL_NARROW, x, y, color, TEXT_SKIP_DRAW, text);
@@ -712,7 +715,7 @@ static void DrawInfo(void)
     FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(1));
     if (node == NULL || node->isGhost)
     {
-        InfoPrint(2, 0, sColorNormal, COMPOUND_STRING("No talent tree."));
+        InfoPrint(2, INFO_Y(0), sColorNormal, COMPOUND_STRING("No talent tree."));
     }
     else
     {
@@ -727,14 +730,14 @@ static void DrawInfo(void)
         }
         s = StringAppend(s, gAscRoleNames[node->role]);
         StringAppend(s, node->isAbility ? COMPOUND_STRING(" ability)") : COMPOUND_STRING(")"));
-        InfoPrint(2, 0, sColorNormal, gStringVar4);
+        InfoPrint(2, INFO_Y(0), sColorNormal, gStringVar4);
         if (node->state == TALENT_NODE_NOT_TAKEN)
         {
-            InfoPrint(2, 8, sColorNormal, COMPOUND_STRING("Not taken: its line went the other way here."));
+            InfoPrint(2, INFO_Y(1), sColorNormal, COMPOUND_STRING("Not taken: its line went the other way here."));
         }
         else if (node->reached)
         {
-            InfoPrint(2, 8, sColorMet, node->isAbility ? COMPOUND_STRING("Unlocked: its latest ability is the one it has.")
+            InfoPrint(2, INFO_Y(1), sColorMet, node->isAbility ? COMPOUND_STRING("Unlocked: its latest ability is the one it has.")
                                                         : COMPOUND_STRING("Learned."));
         }
         else
@@ -748,15 +751,15 @@ static void DrawInfo(void)
             s = StringAppend(s, COMPOUND_STRING(" (now "));
             s = ConvertIntToDecimalStringN(s, level, STR_CONV_MODE_LEFT_ALIGN, 3);
             StringAppend(s, COMPOUND_STRING(")"));
-            x = InfoPrint(2, 8, level >= node->level ? sColorMet : sColorUnmet, gStringVar4);
-            x = InfoPrint(x, 8, sColorNormal, COMPOUND_STRING("   "));
+            x = InfoPrint(2, INFO_Y(1), level >= node->level ? sColorMet : sColorUnmet, gStringVar4);
+            x = InfoPrint(x, INFO_Y(1), sColorNormal, COMPOUND_STRING("   "));
             s = StringCopy(gStringVar4, gAscRoleNames[node->role]);
             s = StringAppend(s, COMPOUND_STRING(" "));
             s = ConvertIntToDecimalStringN(s, needAffinity, STR_CONV_MODE_LEFT_ALIGN, 3);
             s = StringAppend(s, COMPOUND_STRING(" (has "));
             s = ConvertIntToDecimalStringN(s, affinity, STR_CONV_MODE_LEFT_ALIGN, 3);
             StringAppend(s, COMPOUND_STRING(")"));
-            InfoPrint(x, 8, affinity >= needAffinity ? sColorMet : sColorUnmet, gStringVar4);
+            InfoPrint(x, INFO_Y(1), affinity >= needAffinity ? sColorMet : sColorUnmet, gStringVar4);
             if (!node->isAbility && node->node > 0)
             {
                 u32 pips = Ascension_BranchPips(GetMonData(mon, MON_DATA_ASC_MASTERY), node->branch);
@@ -766,7 +769,7 @@ static void DrawInfo(void)
                 s = StringAppend(s, COMPOUND_STRING("/"));
                 s = ConvertIntToDecimalStringN(s, needPips, STR_CONV_MODE_LEFT_ALIGN, 1);
                 StringAppend(s, COMPOUND_STRING(" pips (use this line's moves)"));
-                InfoPrint(2, 16, pips >= needPips ? sColorMet : sColorUnmet, gStringVar4);
+                InfoPrint(2, INFO_Y(2), pips >= needPips ? sColorMet : sColorUnmet, gStringVar4);
             }
         }
     }
@@ -790,7 +793,7 @@ static void AddArrows(void)
 {
     RemoveArrows();
     sTalents->arrowsH = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_LEFT, 80, 4, 236, sTalents->maxFirstCol, ARROW_TAG_H, ARROW_TAG_H, &sTalents->firstCol);
-    sTalents->arrowsV = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 227, 45, 115, sTalents->maxFirstRow, ARROW_TAG_V, ARROW_TAG_V, &sTalents->firstRow);
+    sTalents->arrowsV = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 227, 45, 108, sTalents->maxFirstRow, ARROW_TAG_V, ARROW_TAG_V, &sTalents->firstRow);
 }
 
 static void Rebuild(void)
