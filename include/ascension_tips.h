@@ -19,6 +19,8 @@ extern bool8 gAscensionTipsTestOverride;
 #endif
 bool32 Ascension_TipsOn(void);
 void Ascension_SetTipsOn(bool32 on);
+bool32 Ascension_TipWouldShow(enum AscTip tip);   // TRUE when the tip would show now (doesn't mark it)
+void Ascension_MarkTipShown(enum AscTip tip);
 bool32 Ascension_TryTip(enum AscTip tip);   // TRUE (and marks it shown) when the tip should show now
 const u8 *Ascension_TipText(void);          // the tip TryTip last accepted
 enum AscTip Ascension_BattleStartTip(void); // which tip (if any) a battle opens with; ASC_TIP_COUNT if none

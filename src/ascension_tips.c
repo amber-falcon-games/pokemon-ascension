@@ -54,17 +54,31 @@ void Ascension_SetTipsOn(bool32 on)
         FlagSet(FLAG_ASCENSION_TIPS_OFF);
 }
 
-bool32 Ascension_TryTip(enum AscTip tip)
+// TRUE when the tip would show now (not shown yet, tips on, a campaign energy battle). It doesn't
+// mark it shown: Ascension_MarkTipShown does, once the tip is really on its way (PR #40 review).
+bool32 Ascension_TipWouldShow(enum AscTip tip)
 {
 #if TESTING
     if (!gAscensionTipsTestOverride)
         return FALSE;
 #endif
-    if (tip >= ASC_TIP_COUNT || !ASCENSION_COMBAT || !Ascension_TipsOn() || FlagGet(sTipFlags[tip])
-     || BattleLab_IsLabBattle() || (gBattleTypeFlags & BATTLE_TYPE_LINK))
-        return FALSE;
+    return tip < ASC_TIP_COUNT && ASCENSION_COMBAT && Ascension_TipsOn() && !FlagGet(sTipFlags[tip])
+        && !BattleLab_IsLabBattle() && !(gBattleTypeFlags & BATTLE_TYPE_LINK);
+}
+
+void Ascension_MarkTipShown(enum AscTip tip)
+{
+    if (tip >= ASC_TIP_COUNT)
+        return;
     FlagSet(sTipFlags[tip]);
     sAscTipShown = tip + 1;
+}
+
+bool32 Ascension_TryTip(enum AscTip tip)
+{
+    if (!Ascension_TipWouldShow(tip))
+        return FALSE;
+    Ascension_MarkTipShown(tip);
     return TRUE;
 }
 
