@@ -147,6 +147,16 @@ At the 0.6.0 playtest (D038). New scenario LAB-016 has a Mudkip near its upgrade
   - Opponents have no affinity (F027d), so they only open nodes up to Lv 15 and keep their first ability.
   - The role keyword table and the generated paths need hand-tuning.
 
+## Playtest round 1 (D042, 2026-11-30)
+- `Ascension_SeasonMon(mon, fullMastery)` grows a Pokémon as if played to its level:
+  - its affinity is the opponents' (by level, split by base stats);
+  - its mastery is full for opponents, or else the pips its nodes up to its level need.
+- It is used for:
+  - campaign opponents (unchanged behaviour);
+  - the dev checkpoints (`special Ascension_SeasonCheckpointParty`, which also sets met level 5 so the team obeys under Gen 8+ rules);
+  - the new Lab rule, Growth: By level (rules bit `grown`, scenario JSON `"growth": "level"`, LAB-017).
+- Tests: "a checkpoint party is seasoned" (Taillow Lv 13 has every node up to Lv 13, met at Lv 5).
+
 ## Rollback
 Revert the branch. Behind `ASCENSION_MOVE_LIST`, classic mode keeps real EVs.
 

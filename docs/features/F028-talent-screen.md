@@ -1,7 +1,7 @@
 # F028 — The TALENTS screen (visual talent tree)
 Status: SPEC; layout and placement decided (D037, D040)
 Dependencies: F027 (role progression)
-Owner decision IDs: D037, D039, D040
+Owner decision IDs: D037, D039, D040, D042-3
 Branch / commit: `feature/F027-role-progression` (0.6.0 work continues there)
 
 ## Objective and scope
@@ -12,11 +12,11 @@ A screen that shows how a Pokémon is growing, opened from **TALENTS**, a new it
    - Three role bars, Assault, Defence and Tactics, each out of 255, with the total out of 510.
 2. **Grid (D037, WoW-style):**
    - Three columns, one per role: Assault, Defence, Tactics.
-   - Rows are tiers by level: up to Lv 15, Lv 16–30, Lv 31–45, Lv 46+. A tier opens at role affinity 0, 40, 100 and 180.
-   - Each cell lists that role's nodes in that tier:
+   - Rows are tiers by level: up to Lv 15, Lv 16–30, Lv 31–45, Lv 46+. A tier opens at role affinity 0, 40, 100 and 180; the labels show the levels only (D042).
+   - Each cell lists that role's nodes in that tier, in level order (D042):
      - **Moves:** a reached node shows its move name. A branch point shows the option taken.
      - **Abilities:** marked with a star.
-     - **Locked nodes:** "???" in grey (D037-3), with the level they open at.
+     - **Locked nodes:** just "???" in grey (D042: the level is in the details box, not on the node).
    - The grid scrolls vertically when a tree is taller than the screen.
 3. **Cursor and details:** the D-pad moves over the nodes. A box at the bottom explains the highlighted node:
    - What it is, or "???".
@@ -49,6 +49,16 @@ At the 0.6.0 playtest: R+Start → Checkpoints, then START → POKéMON → a Po
 
 ## Resource budgets and save compatibility
 No save change. A few KB of ROM; about 2 KB of heap while open.
+
+## Playtest round 1 (D042)
+- Changes:
+  - Locked nodes show plain "???".
+  - Tier labels show levels only.
+  - Nodes are in level order.
+  - There is a pixel of space between the role names and the lines under them.
+- The owner found the layout hard to read as progression ("Ember growing into Flamethrower"). A redesign is pending the owner's mockup from `docs/design/TALENTS_MOCKUP_PROMPT.md`.
+- Dev checkpoints now season their teams (`Ascension_SeasonCheckpointParty`), so the screen at Gym 1 shows Taillow's Lv 13 nodes reached.
+- Tests: "nodes in a cell are in level order"; "a checkpoint party is seasoned".
 
 ## Rollback
 Revert the commits. The menu item only shows with the move library on.

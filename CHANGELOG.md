@@ -17,12 +17,12 @@
   - Two Charmanders can end up very different.
 - **TALENTS**, next to SUMMARY in the party menu and the PC:
   - The three role bars.
-  - A grid of the tree by role and tier, with future nodes hidden as "???".
+  - A grid of the tree by role and level tier, in level order, with future nodes hidden as "???".
   - What each node still needs.
 - **Evolution:**
   - Pokémon evolve mid-battle on the spot when they level up (B stops it).
-  - A clutch knockout on 1 HP, or a role reaching 100, can trigger evolution a few levels early.
-  - Mega Stones are used like evolution stones, at Lv 50+, and Megas are permanent. Where there are two Megas, the role mix picks.
+  - A role reaching 100 in a battle can trigger evolution up to 3 levels early.
+  - A Pokémon holding its Mega Stone Mega Evolves when it levels up, using up the stone. Megas are permanent, and where there are two, the role mix picks.
 - **Old saves** convert once on loading: EVs become role affinity.
 
 **Fixes since the 0.5.0 playtest** (D036, D040):
@@ -31,6 +31,24 @@
 - Wet no longer dries and re-soaks.
 - Traps announce their trigger, and a sprung Sucker Punch works.
 - Soak's drip waits for its animation.
+
+**Fixes and changes from the 0.6.0 playtest** (D042):
+- The EN bar stays on a fainting Pokémon until its box slides away.
+- "Sapped by the blow" appears only after a real hit.
+- Messages about a Pokémon that has left the field are dropped.
+- Wet lasts for the soaked Pokémon's own next two actions, so slow Pokémon stay wet.
+- A wild Pokémon is "The wild X".
+- The clutch knockout no longer evolves a Pokémon early.
+- Megas need no level: you hold the stone at a level-up.
+- TALENTS:
+  - Plain "???" on locked nodes.
+  - Tier labels without numbers.
+  - Level order.
+  - Padding under the headers.
+- Dev:
+  - Checkpoint teams have grown with their levels and obey.
+  - A Lab Growth rule, Fresh or By level.
+  - LAB-017 "Grown by level".
 
 ## 0.5.0 (dev milestone, D038)
 **For players:** no gameplay changes (D038). The overhaul stays in dev builds only (`ASCENSION_COMBAT` and `ASCENSION_MOVE_LIST` are off in release) until 0.6.0 brings the full talent tree and progression.

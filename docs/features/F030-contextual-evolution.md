@@ -1,7 +1,7 @@
 # F030 — Contextual evolution triggers
 Status: BUILT (dev builds, behind `ASCENSION_MOVE_LIST`); owner playtest at 0.6.0
 Dependencies: F029
-Owner decision IDs: D041-3
+Owner decision IDs: D041-3, D042-1
 Branch / commit: `feature/F027-role-progression` (0.6.0)
 
 ## Objective and scope
@@ -14,9 +14,9 @@ Owner (D041-3): both role milestones and clutch triggers, built to be expandable
 
   | Trigger | When | Levels early | Message |
   | --- | --- | --- | --- |
-  | Clutch knockout | It was on 1 HP at the start of an action this battle, and it scored the knockout. A counter or a sprung trap counts, since the counterer is the attacker. | 5 | "Mudkip pulled through on the brink!" |
   | Role milestone | One of its roles crossed 100 affinity during this battle | 3 | "Mudkip's fighting style awakened something!" |
 
+- **Removed (D042-1):** the clutch knockout (on 1 HP, then a knockout, 5 levels early). Owner: "Remove the clutch evos to evolve early." A knockout on 1 HP now does nothing special.
 - **Adding a trigger:** an enum value and a row in `sAscEvoTriggerRules`, plus a condition in `AscContextualTrigger` and a line in `gAscEvoTriggerStringIds`.
 
 ## Exclusions
@@ -26,7 +26,7 @@ Owner (D041-3): both role milestones and clutch triggers, built to be expandable
 ## Tests
 `test/ascension/battle_evolution.c`:
 - A role milestone evolves Mudkip at Lv 13.
-- A clutch knockout on 1 HP evolves Mudkip at Lv 11.
+- A knockout on 1 HP no longer evolves Mudkip early (D042).
 - With no trigger, there is no early evolution.
 
 ## Rollback

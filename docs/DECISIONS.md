@@ -176,3 +176,25 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Contextual triggers:** both role milestones and clutch triggers. Clutch triggers must be expandable, "such as surviving on 1HP then knocking out the opponent's pokemon, maybe with the counter mechanism".
   4. **Megas:** a Mega Stone unlocks the Mega at level 50+. "Mega stones act like elemental stones": used from the bag on the Pokémon. Where there are two forms (Charizard X or Y), the role mix picks. The Mega is permanent outside battle and closes that Pokémon's other branches.
   5. **Alternate evolutions:** keep upstream's methods for now, unless a species has varieties. "These should match anime lore, but new evos may have different approaches."
+- D042 (2026-11-30): **0.6.0 playtest, round 1** (owner feedback; fixed on `feature/F027-role-progression`, PR #34).
+  - **Bugs fixed:**
+    - The EN bar vanished when a Pokémon fainted. It now follows its healthbox until the box slides away.
+    - A Pokémon was "sapped by the blow" on switch-in, or when you switched, without being hit. The message now needs a real loss of health.
+    - Element messages for a Pokémon that had already left the field. They are now dropped.
+    - Wet in the campaign: Water Gun showed drops, then said "dried off" without ever saying "is soaked". Elements now last for the holder's own next actions (Wet: 2) instead of clock beats, so a slow Pokémon stays wet. A wild Pokémon is now "The wild X".
+    - Checkpoint Pokémon disobeyed. Gen 8+ obedience compares the *met* level to the badges, and they were met at their current level; they are now met at Lv 5.
+    - Gym 1 Taillow (Lv 13) had not unlocked its Lv 13 Assault move. Checkpoint teams had no affinity or mastery; they now grow as if played to their level.
+  - **Explained, no change yet:** in LAB-016, Machop's Revenge knocks out each Zigzagoon, but Revenge is a slow move and Machop is slow. Each new Zigzagoon comes in and acts straight away (several Baby-Doll Eyes) before Machop's next turn. Proposal (owner's call): a Pokémon sent in after a faint waits a short beat before it can act.
+  - **Design changes (owner):**
+    1. "Remove the clutch evos to evolve early." The clutch knockout trigger is removed; the role milestone stays.
+    2. Megas: "Remove the lv50 requirement on mega evos, the stone is enough. Change this to requiring the pokemon to be holding the stone when levelling up, that triggers the evo and consumes the stone." This supersedes D041-4's bag use and Lv 50. It works after battle, by Rare Candy and mid-battle; the role mix still picks between two Megas.
+    3. TALENTS:
+       - Locked nodes show just "???"; the level stays in the details box.
+       - Tier labels drop the role numbers.
+       - Nodes are in level order.
+       - There is padding above the dividers.
+       - A redesign that shows each move's line (Ember → Flamethrower) is to be mocked up by the owner from a written prompt (`docs/design/TALENTS_MOCKUP_PROMPT.md`).
+  - **Test aids:**
+    - A Lab rule, Growth: Fresh / By level. "By level" grows both teams as if played to their levels; opponents get the campaign's growth.
+    - LAB-017 "Grown by level" (Lv 30 teams).
+    - Owner: opponent progression is otherwise checked in a full play-through.
