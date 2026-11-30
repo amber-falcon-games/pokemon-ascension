@@ -52,7 +52,7 @@
 #else
 
 #define FLAG_ASCENSION_SAVE_MIGRATED 0x20 // Pokémon Ascension F027: old EVs and contest data converted (was unused)
-#define FLAG_UNUSED_0x021    0x21 // Unused Flag
+#define FLAG_ASCENSION_VS_SEEKER 0x21 // Pokémon Ascension F032d (D046-3): the VS Seeker's charge (was unused)
 #define FLAG_UNUSED_0x022    0x22 // Unused Flag
 #define FLAG_UNUSED_0x023    0x23 // Unused Flag
 #define FLAG_UNUSED_0x024    0x24 // Unused Flag

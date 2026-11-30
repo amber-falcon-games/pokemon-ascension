@@ -406,6 +406,18 @@ PetalburgCity_Gym_EventScript_GiveFacade::
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_BagIsFull
 	setflag FLAG_RECEIVED_TM_FACADE
 	msgbox PetalburgCity_Gym_Text_ExplainFacade, MSGBOX_DEFAULT
+	call PetalburgCity_Gym_EventScript_AscGiveVsSeeker
+	return
+
+@ Pokémon Ascension F032d (D046-3): Norman hands over the VS Seeker with the fifth badge, when
+@ it starts to work (upstream needs five badges).
+PetalburgCity_Gym_EventScript_AscGiveVsSeeker::
+	checkitem ITEM_VS_SEEKER
+	goto_if_eq VAR_RESULT, TRUE, PetalburgCity_Gym_EventScript_AscVsSeekerDone
+	msgbox PetalburgCity_Gym_Text_AscVsSeekerIntro, MSGBOX_DEFAULT
+	giveitem ITEM_VS_SEEKER
+	msgbox PetalburgCity_Gym_Text_AscVsSeekerExplain, MSGBOX_DEFAULT
+PetalburgCity_Gym_EventScript_AscVsSeekerDone::
 	return
 
 PetalburgCity_Gym_EventScript_WallysDadArrivesNorth::
@@ -1589,3 +1601,14 @@ PetalburgCity_Gym_Text_NormanRematchNeedTwoMons:
 	.string "Sorry, but you'll have to come back\n"
 	.string "with at least two POKéMON.$"
 
+
+PetalburgCity_Gym_Text_AscVsSeekerIntro:
+	.string "DAD: One more thing. Trainers you've\n"
+	.string "beaten want to see how you've grown.\p"
+	.string "Take this with you.$"
+
+PetalburgCity_Gym_Text_AscVsSeekerExplain:
+	.string "DAD: Use the VS SEEKER outdoors near\n"
+	.string "trainers you've beaten, and they may\l"
+	.string "ask for a rematch.\p"
+	.string "It charges as you walk.$"
