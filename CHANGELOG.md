@@ -8,6 +8,11 @@
 
 - **Birch's three questions (F038b, D055):** after you give your name, Prof. Birch asks about a storm, a map and what you'd like to fall asleep to. Your answers decide which starters wait in his bag: one Grass, one Fire and one Water, from any region. The one you pick starts with a slight lean towards your kind of battling.
 
+- **Less back and forth (F038c):**
+  - Prof. Birch hands you the Pokédex, Poké Balls and your Running Shoes as soon as you've rescued him.
+  - Your rival challenges you in Oldale on your way north, using a starter from the trio you were offered.
+  - Wally's catching lesson is shorter.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish
