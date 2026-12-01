@@ -21,6 +21,8 @@
 
 - **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
 
+- **The montage's summit:** Volo now has his own sprite, and his challenger, who wasn't showing at all, appears.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish

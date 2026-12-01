@@ -193,7 +193,7 @@ M05 (the temporal echo) is left out of v1, as the Adventure Design allows.
 
 **Save compatibility:** no save layout change. Five maps are appended to the end of `gMapGroup_SpecialArea`, so no existing map changes number. The montage runs only on NEW GAME; saving isn't possible during it. The truck can be saved in, as in vanilla.
 
-**Assets:** everything reuses existing graphics: species overworld sprites for Garchomp, Hisuian Typhlosion, Giratina and Mewtwo; NPC sprites; existing layouts and music. Volo uses a stand-in (`OBJ_EVENT_GFX_MAN_5`) until his sprite arrives (asset A02, the request below).
+**Assets:** everything reuses existing graphics: species overworld sprites for Garchomp, Hisuian Typhlosion, Giratina and Mewtwo; NPC sprites; existing layouts and music. Volo uses his own sprite (`OBJ_EVENT_GFX_VOLO`, asset A02, received from the owner). The challenger is the Emerald Camper: the FRLG Cooltrainer used before isn't compiled into Emerald builds and never showed.
 
 **Owner review:** scene text and pacing, whether M01's captions help, and the Volo sprite.
 
