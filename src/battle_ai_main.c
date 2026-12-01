@@ -598,7 +598,15 @@ u32 BattleAI_ChooseMoveIndex(enum BattlerId battler)
 
     // Clear protect structures, some flags may be set during AI calcs
     // e.g. pranksterElevated from GetBattleMovePriority
-    memset(&gProtectStructs, 0, MAX_BATTLERS_COUNT * sizeof(struct ProtectStruct));
+    {
+        // Pokémon Ascension F034d (D052): a Protect held across timeline rounds survives AI thinking.
+        u8 heldProtect[MAX_BATTLERS_COUNT];
+        for (u32 b = 0; b < MAX_BATTLERS_COUNT; b++)
+            heldProtect[b] = BattleLab_GuardHolds(b) ? gProtectStructs[b].protected : PROTECT_NONE;
+        memset(&gProtectStructs, 0, MAX_BATTLERS_COUNT * sizeof(struct ProtectStruct));
+        for (u32 b = 0; b < MAX_BATTLERS_COUNT; b++)
+            gProtectStructs[b].protected = heldProtect[b];
+    }
     #if TESTING
     TestRunner_Battle_CheckAiMoveScores(battler);
     #endif // TESTING

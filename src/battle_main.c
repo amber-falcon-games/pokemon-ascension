@@ -4784,6 +4784,10 @@ static void TurnValuesCleanUp(bool32 endTurn)
 {
     for (enum BattlerId i = 0; i < gBattlersCount; i++)
     {
+        // Pokémon Ascension F034d (D052): on the timeline Protect (and Endure) last until the
+        // user's next action, not just the round; BattleLab clears them when it next acts.
+        u32 keptProtect = BattleLab_GuardHolds(i) ? gProtectStructs[i].protected : PROTECT_NONE;
+        bool32 keptEndure = BattleLab_GuardHolds(i) && gBattleMons[i].volatiles.endured;
         if (endTurn)
         {
             gProtectStructs[i].protected = PROTECT_NONE;
@@ -4815,7 +4819,9 @@ static void TurnValuesCleanUp(bool32 endTurn)
         gSpecialStatuses[i].parentalBondState = PARENTAL_BOND_OFF;
         gBattleStruct->battlerState[i].usedEjectItem = FALSE;
         gProtectStructs[i].lashOutAffected = FALSE;
-        gBattleMons[i].volatiles.endured = FALSE;
+        gBattleMons[i].volatiles.endured = keptEndure;
+        if (keptProtect != PROTECT_NONE)
+            gProtectStructs[i].protected = keptProtect;
     }
 
     gSideTimers[B_SIDE_PLAYER].followmeTimer = 0;

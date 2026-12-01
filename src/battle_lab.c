@@ -978,6 +978,14 @@ static void LabPlanRound(void)
     for (battler = 0; battler < gBattlersCount; battler++)
         if (LabBattlerOnField(battler) && sLabNextAct[battler] == earliest)
             sLabActors |= 1u << battler;
+    // F034d (D052): a Protect or Endure held since an earlier round ends as its user acts again.
+    for (battler = 0; battler < gBattlersCount; battler++)
+    {
+        if (!(sLabActors & (1u << battler)))
+            continue;
+        gProtectStructs[battler].protected = PROTECT_NONE;
+        gBattleMons[battler].volatiles.endured = FALSE;
+    }
     for (battler = 0; battler < gBattlersCount; battler++)
         if (LabBattlerOnField(battler))
             DebugPrintf("LAB clock: %S at %d%s", GetSpeciesName(gBattleMons[battler].species),
@@ -1687,19 +1695,26 @@ static bool32 LabAiStatDropsAlreadyIn(u32 target, u32 move)
 }
 
 // F032a: called with the AI's move scores before it picks (singles), in energy battles only.
-// F034d: a Protect-type move lasts only the round it is used in. On the timeline a round with no
-// foe acting in it has nothing to block, so the free move would only waste the action (and the
-// round's regeneration). Hard League runs showed Glalie protecting 119 times against nothing.
+// F034d (D052): on the timeline Protect and Endure last until their user's next action.
+bool32 BattleLab_GuardHolds(u32 battler)
+{
+    return BattleLab_StaminaMode() && sLabTimelineStarted && battler < gBattlersCount;
+}
+
+// F034d: Protect is pointless when its user would act again before any foe does: nothing could be
+// blocked in between, and the free move only wastes the action (and the round's regeneration).
+// Hard League runs showed Glalie protecting 119 times in a row against nothing.
 static bool32 LabAiProtectIsPointless(u32 battler, u32 move)
 {
-    u32 effect = GetMoveEffect(move), foe;
+    u32 effect = GetMoveEffect(move), foe, next;
     if (effect != EFFECT_PROTECT && effect != EFFECT_ENDURE && effect != EFFECT_MAT_BLOCK)
         return FALSE;
     if (!sLabRoundPlanned)
         LabPlanRound();   // as BattleLab_TimelineSkips does; an AI battler is scored before that call
-    // (The opening round counts every battler as acting, so Protect can block there.)
+    next = sLabNow + LabActionDelay(battler, LabMoveWeight(move));
     for (foe = 0; foe < gBattlersCount; foe++)
-        if (GetBattlerSide(foe) != GetBattlerSide(battler) && (sLabActors & (1u << foe)))
+        if (GetBattlerSide(foe) != GetBattlerSide(battler) && LabBattlerOnField(foe)
+         && ((sLabActors & (1u << foe)) || sLabNextAct[foe] <= next))
             return FALSE;
     return TRUE;
 }

@@ -95,3 +95,23 @@ SINGLE_BATTLE_TEST("Effect timing (F036): Taunt on a slow Pokemon lasts through 
         NOT MESSAGE("Wobbuffet's Taunt wore off!");   // the slow Wobbuffet hasn't acted again yet
     }
 }
+
+// F034d (D052): on the timeline Protect lasts until its user's next action. A fast Pokémon that
+// protects alone in its round still blocks the slow foe's next attack.
+SINGLE_BATTLE_TEST("Protect (F034d): a Protect used alone in its round blocks the foe's next attack")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET) { Speed(150); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); MOVE(opponent, MOVE_CELEBRATE); }   // opening round: both
+        TURN { MOVE(player, MOVE_PROTECT); MOVE(opponent, MOVE_EXPLOSION); }     // round 2: player alone
+        TURN { }                                                                 // round 3: foe alone
+    } SCENE {
+        MESSAGE("Wobbuffet used Protect!");
+        MESSAGE("The opposing Wobbuffet used Explosion!");
+        MESSAGE("Wobbuffet protected itself!");
+        NOT HP_BAR(player);
+    }
+}
