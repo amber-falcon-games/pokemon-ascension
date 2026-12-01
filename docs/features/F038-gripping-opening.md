@@ -81,7 +81,7 @@ After build: `./scripts/play.sh`, then NEW GAME. Play to Rustboro. Note when you
 - Existing saves past the opening are unaffected. The opening only runs on NEW GAME.
 
 ## Rollback
-The opening changes sit behind `ASCENSION_FAST_OPENING` (config, on by default once accepted). Turning it off restores the vanilla opening. Revert the PR to remove it.
+F038d sits behind `ASCENSION_OPENING_MONTAGE` and `ASCENSION_OPENING_TRUCK` in `include/config/ascension.h`: both FALSE gives the F038a start (stepping off the truck). The earlier parts are reverted by reverting their PRs.
 
 ## Evidence and acceptance
 Pending D054.
@@ -154,3 +154,67 @@ The answers are stored in one spare var, and the trio is recomputed from it, so 
 - **Dad:** you still meet him in Petalburg Gym, which is on the way (the west road stays blocked until then), so there's no backtracking.
 - **Follow-up (F038c-2):** an early trainer who uses GUARD, COUNTER or TRAP. At Lv 4–5, opponents' talent-tree moves rarely include those roles, so this needs a species and level chosen with care.
 - **Open question (dashboard a036):** the first battles are slow at 25% damage. The rescue battle took 23 actions.
+
+## F038d: montage and truck (D057), the opening v1 (D060)
+Branch `feature/F038d-montage-truck`. Replaces the playable prologue (D054-1a, 5a) and brings back a short truck ride.
+
+**Order of a NEW GAME:**
+1. Birch's introduction and three questions (F038b).
+2. The montage (about 70 seconds; START skips it).
+3. A brief truck ride (about 8 seconds, vanilla's is about 14), then walk out.
+4. The F038a step-off and Mom's one line.
+
+**Montage scenes** (Adventure Design M01–M04, draft text for owner review). Each is its own map that reuses an existing layout and has no other events, so nothing in the montage changes the story, the party, the Pokédex or any flag outside its own temporary ones:
+
+| Scene | Map (layout) | Beat |
+|---|---|---|
+| M01 | `AscensionMontage_Summit` (Sky Pillar top) | "Long ago, at a ruined summit far to the north…". A coated figure (Volo stand-in) and his Garchomp battle a challenger's Hisuian Typhlosion: lunges, hits, sound effects. "Not enough…". The ground shakes; Giratina appears in a white flash. "Lend me your power, and together we'll take what the god keeps hidden!" A blast, then black. |
+| M02 | `AscensionMontage_Lab` (Devon Corp 2F) | "Kanto." Beeping monitors. SCIENTIST: "Its readings keep climbing… That's impossible. It's asleep!" Mewtwo turns; cry; the lights go out. |
+| M03 | `AscensionMontage_Observers` (Abandoned Ship office, shaded) | Two figures. "Any word from Hoenn?" "Both expeditions are progressing." |
+| M04a | `AscensionMontage_Excavation` (Scorched Slab) | "Hoenn." Team Magma digs: "These markings… and the reading is off the scale!" A glow. "Get the boss. Now!" |
+| M04b | `AscensionMontage_SeaCave` (Seafloor Cavern room) | Team Aqua: a glow. "It's reacting to something… Tell the boss!" Black; the truck. |
+
+M05 (the temporal echo) is left out of v1, as the Adventure Design allows.
+
+**Code:**
+- `src/ascension_montage.c`: scene table and warps, `Task_MontageSkip` (START, ignored during fades and scene changes), the hand-over to the truck.
+- `data/scripts/ascension_montage.inc` and `data/maps/AscensionMontage_*`.
+- `new_game.c` `StartOffTheTruck` sets a dynamic warp for the truck's door to the step-off spot.
+- `field_special_scene.c`: shorter truck timings.
+- The player is an invisible camera on the montage maps. The maps are indoor, so warping to the truck fades through black, not white.
+
+**Acceptance:**
+- [x] NEW GAME → montage → truck → Littleroot → Route 101 → Birch's bag → first battle, headless (`tools/ascension/shots/opening.shots`, which skips the montage with START).
+- [x] START skips from any scene to the truck; walking right leaves the truck, and the F038a step-off and Mom's line follow.
+- [x] The montage changes no story flags: its maps have no events but their own scenes, and its only state is `VAR_TEMP_0` and `FLAG_TEMP_1`.
+- [ ] The owner plays NEW GAME → Rustboro and accepts the montage, the truck and the pacing.
+
+**Timing** (headless, 60 fps, text speed as set): the montage takes about 4,600 frames (about 77 s) before the final trims, roughly 70 s after; the truck takes about 8 s.
+
+**Save compatibility:** no save layout change. Five maps are appended to the end of `gMapGroup_SpecialArea`, so no existing map changes number. The montage runs only on NEW GAME; saving isn't possible during it. The truck can be saved in, as in vanilla.
+
+**Assets:** everything reuses existing graphics: species overworld sprites for Garchomp, Hisuian Typhlosion, Giratina and Mewtwo; NPC sprites; existing layouts and music. Volo uses a stand-in (`OBJ_EVENT_GFX_MAN_5`) until his sprite arrives (asset A02, the request below).
+
+**Owner review:** scene text and pacing, whether M01's captions help, and the Volo sprite.
+
+### Asset request A02: Volo overworld sprite (for M01)
+- **Use:** M01, standing, facing right and walking. Replaces the stand-in in `data/maps/AscensionMontage_Summit/map.json` (`LOCALID_MONTAGE_VOLO`).
+- **Engine format** (from `gObjectEventGraphicsInfo_Man5` and `sAnimTable_Standard`):
+  - One PNG, **144×32**, indexed colour, **16 colours**; index 0 is the transparent background.
+  - One row of **9 frames, 16×32 each**, no gaps:
+    1. face down
+    2. face up
+    3. face left
+    4. walk down, step 1
+    5. walk down, step 2
+    6. walk up, step 1
+    7. walk up, step 2
+    8. walk left, step 1
+    9. walk left, step 2
+  - Right-facing frames are mirrored from the left ones by the game.
+  - Feet on the bottom pixel row; head in roughly the top 14 px.
+  - Gets its own palette, so it doesn't share NPC colours.
+- **Delivery:** generators rarely produce exact pixel grids. Ask for the 8× enlargement (1152×256, each game pixel an 8×8 block) on a flat magenta background. Claude scales it down with nearest-neighbour, quantises it to 15 colours plus transparency, slices and checks it, and shows the result before using it.
+- **Prompt for ChatGPT image generation:**
+
+> A pixel-art sprite sheet for a Game Boy Advance game, in exactly the style of Pokémon Ruby/Sapphire/Emerald overworld NPC sprites (top-down three-quarter view, bold dark outline, flat colours with one shade level, no anti-aliasing, no dithering). The character is a slim, friendly-looking young man with chin-length wavy blond hair, a long dark charcoal coat with a high collar over a cream undershirt, a pale scarf-like collar, dark trousers and short boots, and a small satchel strap across his chest: a travelling historian from a bygone era (in the spirit of Volo from Pokémon Legends: Arceus). Draw ONE horizontal row of 9 frames, each frame exactly 16 pixels wide and 32 pixels tall in game pixels, with no gaps, borders, labels or shadows. Frame order: 1 facing down standing, 2 facing up standing, 3 facing left standing, 4 walking down (left foot forward), 5 walking down (right foot forward), 6 walking up (left foot forward), 7 walking up (right foot forward), 8 walking left (stride 1), 9 walking left (stride 2). Use at most 15 colours plus a solid flat magenta (#FF00FF) background. Render the whole sheet scaled up 8 times with hard square pixels, so the image is exactly 1152 × 256 pixels and every game pixel is an 8 × 8 block.

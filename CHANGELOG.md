@@ -4,7 +4,7 @@
 
 ## 0.9.0 (unreleased)
 **For players:**
-- **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No truck ride, no trip upstairs, no visit next door first.
+- **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No trip upstairs, no visit next door first.
 
 - **Birch's three questions (F038b, D055):** after you give your name, Prof. Birch asks about a storm, a map and what you'd like to fall asleep to. Your answers decide which starters wait in his bag: one Grass, one Fire and one Water, from any region. The one you pick starts with a slight lean towards your kind of battling.
 
@@ -16,6 +16,8 @@
 - **Playtest fixes (#63):**
   - In FIGHT, each move's type tile sits just left of its name. The tile beside the move box now lines up, and both clear when you back out to the action list.
   - Mega Evolution now reads "Swampert evolved into Mega Swampert" (not "into Swampert"), in battle and on the evolution screen.
+
+- **The opening montage and the truck (F038d, D057):** after Birch's questions, a short scene-by-scene montage hints at what's happening far away and long ago (press START to skip it). Then a brief ride in the moving truck, and you step out into Littleroot.
 
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 

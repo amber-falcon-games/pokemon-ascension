@@ -1,0 +1,121 @@
+// Pokémon Ascension F038d (D057): the opening montage and the brief truck ride.
+// The montage is a run of short scripted scenes on their own maps (data/maps/AscensionMontage_*),
+// which reuse existing layouts and have no other events, so nothing in them touches the story,
+// the party or the Pokédex. START skips to the truck. The truck ride is the vanilla sequence,
+// shortened (field_special_scene.c).
+#include "global.h"
+#include "ascension_montage.h"
+#include "event_data.h"
+#include "event_object_movement.h"
+#include "field_player_avatar.h"
+#include "field_screen_effect.h"
+#include "field_special_scene.h"
+#include "main.h"
+#include "overworld.h"
+#include "palette.h"
+#include "script.h"
+#include "task.h"
+#include "constants/maps.h"
+
+struct MontageScene
+{
+    u16 map;   // MAP_GROUP << 8 | MAP_NUM, as the MAP_ constants
+    s8 x, y;   // where the (invisible) player stands: the camera's centre
+};
+
+static const struct MontageScene sMontageScenes[] =
+{
+    { MAP_ASCENSION_MONTAGE_SUMMIT,     13, 11 },   // M01 long ago: a ruined summit
+    { MAP_ASCENSION_MONTAGE_LAB,         9,  6 },   // M02 Kanto: a lab
+    { MAP_ASCENSION_MONTAGE_OBSERVERS,   4,  4 },   // M03 now: two observers
+    { MAP_ASCENSION_MONTAGE_EXCAVATION,  7,  7 },   // M04 Hoenn: Team Magma's dig
+    { MAP_ASCENSION_MONTAGE_SEA_CAVE,    5,  8 },   // M04 Hoenn: Team Aqua's find
+};
+
+static EWRAM_DATA bool8 sMontageWarping = FALSE;
+static EWRAM_DATA bool8 sMontageSkipped = FALSE;
+
+static void Task_MontageSkip(u8 taskId);
+
+static void SetSceneWarp(u32 i)
+{
+    SetWarpDestination(sMontageScenes[i].map >> 8, sMontageScenes[i].map & 0xFF, WARP_ID_NONE,
+                       sMontageScenes[i].x, sMontageScenes[i].y);
+}
+
+void Ascension_Opening_SetStartWarp(s8 littlerootX)
+{
+    sMontageWarping = FALSE;
+    sMontageSkipped = FALSE;
+    // Where the truck's door (a dynamic warp) and a game without the truck arrive.
+    SetDynamicWarpWithCoords(0, MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, littlerootX, 10);
+    if (ASCENSION_OPENING_MONTAGE)
+        SetSceneWarp(0);
+    else if (ASCENSION_OPENING_TRUCK)
+        SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
+    else
+        SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, littlerootX, 10);
+}
+
+void Ascension_Opening_NewGameFieldCallback(void)
+{
+    if (!ASCENSION_OPENING_MONTAGE && ASCENSION_OPENING_TRUCK)
+        ExecuteTruckSequence();
+    else
+        FieldCB_WarpExitFadeFromBlack();
+}
+
+void Ascension_Montage_HidePlayer(void)
+{
+    gObjectEvents[gPlayerAvatar.objectEventId].invisible = TRUE;
+}
+
+void Ascension_Montage_SceneStart(void)
+{
+    sMontageWarping = FALSE;
+    if (!FuncIsActiveTask(Task_MontageSkip))
+        CreateTask(Task_MontageSkip, 80);
+}
+
+static void EndMontage(void)
+{
+    u8 taskId = FindTaskIdByFunc(Task_MontageSkip);
+    if (taskId != TASK_NONE)
+        DestroyTask(taskId);
+    sMontageWarping = TRUE;
+    if (ASCENSION_OPENING_TRUCK)
+        SetWarpDestination(MAP_GROUP(MAP_INSIDE_OF_TRUCK), MAP_NUM(MAP_INSIDE_OF_TRUCK), WARP_ID_NONE, -1, -1);
+    else
+        SetWarpDestinationToDynamicWarp(0);
+    DoDiveWarp();
+    if (ASCENSION_OPENING_TRUCK)
+        gFieldCallback = ExecuteTruckSequence;   // replaces the warp's fade-in: the truck fades in itself
+    ResetInitialPlayerAvatarState();
+}
+
+void Ascension_Montage_Next(void)
+{
+    u32 next = gSpecialVar_0x8004;
+    if (next >= ARRAY_COUNT(sMontageScenes))
+    {
+        EndMontage();
+        return;
+    }
+    sMontageWarping = TRUE;
+    SetSceneWarp(next);
+    DoDiveWarp();
+    ResetInitialPlayerAvatarState();
+}
+
+// START skips the rest of the montage (not while a scene is fading or changing).
+static void Task_MontageSkip(u8 taskId)
+{
+    if (sMontageWarping || sMontageSkipped || gPaletteFade.active)
+        return;
+    if (JOY_NEW(START_BUTTON))
+    {
+        sMontageSkipped = TRUE;
+        ScriptContext_Init();   // drop the rest of the scene's script; the warp reloads the map
+        EndMontage();
+    }
+}

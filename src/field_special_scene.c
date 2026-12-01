@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/ascension.h"
 #include "event_data.h"
 #include "event_object_movement.h"
 #include "field_camera.h"
@@ -181,6 +182,13 @@ static void Task_Truck3(u8 taskId)
 #undef tMoveStep
 #undef tTimerVertical
 
+// Pokémon Ascension F038d (D057): a brief truck ride after the montage (vanilla: 90, 150, 300, 90, 120).
+#define TRUCK_WAIT_START  (ASCENSION_OPENING_TRUCK ? 30 : 90)
+#define TRUCK_WAIT_FADE   (ASCENSION_OPENING_TRUCK ? 60 : 150)
+#define TRUCK_WAIT_RIDE   (ASCENSION_OPENING_TRUCK ? 150 : 300)
+#define TRUCK_WAIT_STOP   (ASCENSION_OPENING_TRUCK ? 45 : 90)
+#define TRUCK_WAIT_DOOR   (ASCENSION_OPENING_TRUCK ? 60 : 120)
+
 #define tState   data[0]
 #define tTimer   data[1]
 #define tTaskId1 data[2]
@@ -194,7 +202,7 @@ static void Task_HandleTruckSequence(u8 taskId)
     {
     case 0:
         tTimer++;
-        if (tTimer == 90)
+        if (tTimer == TRUCK_WAIT_START)
         {
             SetCameraPanningCallback(NULL);
             tTimer = 0;
@@ -205,7 +213,7 @@ static void Task_HandleTruckSequence(u8 taskId)
         break;
     case 1:
         tTimer++;
-        if (tTimer == 150)
+        if (tTimer == TRUCK_WAIT_FADE)
         {
             FadeInFromBlack();
             tTimer = 0;
@@ -214,7 +222,7 @@ static void Task_HandleTruckSequence(u8 taskId)
         break;
     case 2:
         tTimer++;
-        if (!gPaletteFade.active && tTimer > 300)
+        if (!gPaletteFade.active && tTimer > TRUCK_WAIT_RIDE)
         {
             tTimer = 0;
             DestroyTask(tTaskId1);
@@ -234,7 +242,7 @@ static void Task_HandleTruckSequence(u8 taskId)
         break;
     case 4:
         tTimer++;
-        if (tTimer == 90)
+        if (tTimer == TRUCK_WAIT_STOP)
         {
             PlaySE(SE_TRUCK_UNLOAD);
             tTimer = 0;
@@ -243,7 +251,7 @@ static void Task_HandleTruckSequence(u8 taskId)
         break;
     case 5:
         tTimer++;
-        if (tTimer == 120)
+        if (tTimer == TRUCK_WAIT_DOOR)
         {
             MapGridSetMetatileIdAt(4 + MAP_OFFSET, 1 + MAP_OFFSET, METATILE_InsideOfTruck_ExitLight_Top);
             MapGridSetMetatileIdAt(4 + MAP_OFFSET, 2 + MAP_OFFSET, METATILE_InsideOfTruck_ExitLight_Mid);

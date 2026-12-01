@@ -48,4 +48,10 @@
 // F032c (D046-2): wild Pokémon rise with the party (half the gap to its median level, up to +10).
 #define ASCENSION_WILD_SCALING  TRUE
 
+// F038d (D057): a NEW GAME plays a short non-interactive montage after Birch's questions (START
+// skips it), then a brief truck ride, then the F038a step-off in Littleroot. FALSE for either
+// skips that part (both FALSE = the F038a start, stepping off the truck).
+#define ASCENSION_OPENING_MONTAGE TRUE
+#define ASCENSION_OPENING_TRUCK   TRUE
+
 #endif // GUARD_CONFIG_ASCENSION_H
