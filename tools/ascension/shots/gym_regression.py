@@ -52,7 +52,7 @@ def main(argv):
         print(__doc__)
         return 2
     gbashot, rom = argv[1], argv[2]
-    gyms, presses, seed_shift, difficulty = list(range(1, 10)), 6000, 0, "normal"
+    gyms, presses, seed_shift, difficulty = list(range(1, 10)), 9000, 0, "normal"
     args = argv[3:]
     while args:
         flag = args.pop(0)
