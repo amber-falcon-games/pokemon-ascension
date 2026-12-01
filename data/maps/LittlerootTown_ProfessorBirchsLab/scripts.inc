@@ -646,8 +646,22 @@ LittlerootTown_ProfessorBirchsLab_EventScript_Bookshelf::
 	end
 
 LittlerootTown_ProfessorBirchsLab_EventScript_Book::
+	goto_if_set FLAG_ADVENTURE_STARTED, Ascension_BirchsLab_EventScript_Notebook   @ Pokémon Ascension F035a (E01)
 	msgbox LittlerootTown_ProfessorBirchsLab_Text_BookTooHardToRead, MSGBOX_SIGN
 	end
+
+@ Pokémon Ascension F035a (E01, Adventure Design): Birch's field notebook on his desk, after the
+@ rescue. Optional; seeds the energy anomaly in ordinary language. Birch is not Convergence (D056).
+Ascension_BirchsLab_EventScript_Notebook::
+	msgbox Ascension_BirchsLab_Text_Notebook, MSGBOX_SIGN
+	end
+
+Ascension_BirchsLab_Text_Notebook:
+	.string "It's PROF. BIRCH's field notebook.\p"
+	.string "“Energy readings vary with what a\n"
+	.string "POKéMON does, not only its species.\p"
+	.string "Some readings fit no species at all.\n"
+	.string "Must compare with colleagues abroad.”$"
 
 LittlerootTown_ProfessorBirchsLab_EventScript_ScottAboardSSTidalCall::
 	lockall
