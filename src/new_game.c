@@ -38,6 +38,7 @@
 #include "save.h"
 #include "link_rfu.h"
 #include "main.h"
+#include "constants/heal_locations.h"
 #include "contest.h"
 #include "item_menu.h"
 #include "pokemon_storage_system.h"
@@ -60,6 +61,7 @@ extern const u8 EventScript_ResetAllMapFlagsFrlg[];
 
 static void ClearFrontierRecord(void);
 static void WarpToTruck(void);
+static void StartOffTheTruck(void);
 static void ResetMiniGamesRecords(void);
 static void ResetItemFlags(void);
 static void ResetDexNav(void);
@@ -133,6 +135,42 @@ static void ClearFrontierRecord(void)
 
     gSaveBlock2Ptr->frontier.opponentNames[0][0] = EOS;
     gSaveBlock2Ptr->frontier.opponentNames[1][0] = EOS;
+}
+
+// Pokémon Ascension F038a (D054-2a): a new game starts stepping off the truck in Littleroot (the
+// truck ride is skipped). Sets what InsideOfTruck_EventScript_SetIntroFlags{Male,Female} set, after
+// the map flags are reset; LittlerootTown's frame script then plays the short opening.
+static void StartOffTheTruck(void)
+{
+    if (gSaveBlock2Ptr->playerGender == MALE)
+    {
+        SetLastHealLocationWarp(HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F);
+        VarSet(VAR_LITTLEROOT_INTRO_STATE, 1);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_MOM);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_TRUCK);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_MOM);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_SIBLING);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F_POKE_BALL);
+        VarSet(VAR_LITTLEROOT_HOUSES_STATE_BRENDAN, 1);
+        SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, 3, 10);
+    }
+    else
+    {
+        SetLastHealLocationWarp(HEAL_LOCATION_LITTLEROOT_TOWN_MAYS_HOUSE_2F);
+        VarSet(VAR_LITTLEROOT_INTRO_STATE, 2);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_MOM);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_TRUCK);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_MOM);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_SIBLING);
+        FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_2F_POKE_BALL);
+        VarSet(VAR_LITTLEROOT_HOUSES_STATE_MAY, 1);
+        SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, 12, 10);
+    }
+    FlagSet(FLAG_HIDE_MAP_NAME_POPUP);
+    // The skipped bedroom clock scene is what normally starts berry growth and daily events
+    // (ReturnFromStartWallClock): start them here, with the clock at the console's time.
+    InitTimeBasedEvents();
+    WarpIntoMap();
 }
 
 static void WarpToTruck(void)
@@ -220,6 +258,8 @@ void NewGameInitData(void)
         RunScriptImmediately(EventScript_ResetAllMapFlagsFrlg);
     else
         RunScriptImmediately(EventScript_ResetAllMapFlags);
+    if (!IS_FRLG)
+        StartOffTheTruck();   // Pokémon Ascension F038a
 #if IS_FRLG
         StringCopy(gSaveBlock1Ptr->rivalName, rivalName);
 #endif

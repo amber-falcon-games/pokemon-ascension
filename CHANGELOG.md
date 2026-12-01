@@ -2,6 +2,12 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
+## 0.9.0 (unreleased)
+**For players:**
+- **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No truck ride, no trip upstairs, no visit next door first.
+
+**Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
+
 ## 0.8.0 — A campaign you can finish
 **For players:**
 - **Fixed:** a battle could hang on an empty message box when an AI-played Pokémon chose a move its energy could no longer pay for (a trap or rain changed things after it decided). Opponents now always pick a usable move.
