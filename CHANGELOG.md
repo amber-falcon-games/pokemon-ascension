@@ -27,7 +27,7 @@
   - PP Up raises a Pokémon's maximum energy by 5% (up to three times); PP Max gives all 15% at once. No move to pick.
 
 - **Protect lasts until its user's next action (D052).** Before, Protect (and Detect, Endure and the rest) failed whenever its user moved last in a round, which on the timeline was almost always. Now it blocks the next attack aimed at it, even from a slower foe, and stays free. Using it again in a row can still fail (1/3, 1/9, …).
-- **Smarter opponents:** they don't Protect when they would act again before you could attack.
+- **Smarter opponents:** they don't Protect when they would act again before you could attack, and they stop using moves that can't work (Endeavor when you have no less HP, a one-hit KO move on a higher-level Pokémon) when low on energy.
 
 **Dev:** R+START → Give X… → **Find item…** (its screen now asks "Find which item?") and **Mega kit…** (F037).
 

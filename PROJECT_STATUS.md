@@ -1,16 +1,16 @@
 # Project status
 
-Last updated: 2026-11-30 23:02 UTC (Claude session: the owner's 0.7.0 feedback (D051) and D050 merged to main @ 51c3a42611: Defense spelling (#46), F028c TALENTS polish (#47, #48), F037 debug give tools (#49, #50), F034b economy items (#51). Full suites: 5,546 (F028c) and 5,549 (F034b) passed, 19 known-failing; release builds OK).
+Last updated: 2026-12-01 11:58 UTC (Claude session: F034c playtest fixes (#54, #55) and F034d with D052 Protect (#56) merged to main; fix/league-freeze in review: the AI no longer prefers moves that can't work. Full suite on #56: 5,554 passed, 19 known-failing).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F034 (regression, economy, polish). F034a and F034b merged; F034d League checkpoint next; F034c from the owner's playtests (a022, a024, a027, a030).
-Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034a, F034b, F036, F037 (merged on the owner's "keep merging"; owner playtests still apply). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298); the owner builds later releases locally.
-Next eligible step: F034d (a League checkpoint so the gym regression covers the Elite Four and Champion). The owner releases 0.6.0 (dbffaa42b9, a028) and 0.7.0 (45267dd11a, a021) and playtests (a030 covers D051 and D050).
-Last known-good playable build: v0.2.0 (3faa92d298), owner smoke-tested and published.
+Current feature: F034 (regression, economy, polish). F034a–c merged; F034d merged (#56) apart from an intermittent soft lock in Drake's League fight under investigation (fix/league-freeze).
+Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034a–c, F034d (#56), F036, F037 (merged on the owner's "keep merging"; owner playtests still apply). Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner).
+Next eligible step: merge fix/league-freeze when green; find the Drake soft lock (the runner now saves the end screenshot); then 0.8.0 release prep (the F034 milestone).
+Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at 9f3d3c9dbe (F036 with main merged, i.e. main 8afbfe3344): 5,543 passed, 19 known-failing (upstream), exit 0. `make release UNUSED_ERROR=1` rc 0.
 Local Mac environment: verified by the owner (setup, play, 16 tests passed).
-Pending owner decisions: none blocking. Difficulty numbers (Easy -2 levels / 75% growth, Hard +2 / 125%) are proposals to tune.
-Owner actions: release 0.6.0 (`./scripts/release.sh 0.6.0 --commit dbffaa42b9`), then 0.7.0 (`./scripts/release.sh 0.7.0 --commit 45267dd11a`); playtest (a022, a024, a027, a030).
+Pending owner decisions: none blocking. D052 answered (Protect lasts until its user's next action). Difficulty numbers remain proposals to tune.
+Owner actions: optional check of the six F034c fixes (dashboard a031); feel battle length in real play before 0.8.0.
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.

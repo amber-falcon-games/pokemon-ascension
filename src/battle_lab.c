@@ -1719,12 +1719,39 @@ static bool32 LabAiProtectIsPointless(u32 battler, u32 move)
     return TRUE;
 }
 
+// F034d: a move that is certain to fail against this target: Endeavor when the target has no more
+// HP than the user, and a one-hit KO move on a higher-level target.
+static bool32 LabAiMoveCantWork(u32 battler, u32 target, u32 move)
+{
+    switch (GetMoveEffect(move))
+    {
+    case EFFECT_ENDEAVOR:
+        return gBattleMons[target].hp <= gBattleMons[battler].hp;
+    case EFFECT_OHKO:
+        return gBattleMons[battler].level < gBattleMons[target].level;
+    default:
+        return FALSE;
+    }
+}
+
 void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
 {
     u32 i;
     // F034a: an auto battle's player side (the AI plays it) uses the same energy sense.
     if (!BattleLab_StaminaMode() || (IsOnPlayerSide(battler) && !IsAiVsAiBattle()) || target >= gBattlersCount)
         return;
+    s32 bestBad = 0;
+    // F034d: moves that can't work here count as bad (upstream's AI doesn't check Endeavor at all).
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        if (scores[i] > 0 && LabAiMoveCantWork(battler, target, gBattleMons[battler].moves[i]))
+            scores[i] = scores[i] > 20 ? scores[i] - 20 : 1;
+    // F034d: a move the AI already marked as bad (say Sheer Cold on a higher-level foe, or Endeavor
+    // at equal HP) must stay below every working move. The energy penalty alone could push a
+    // working move under it, and Hard League runs had Glalie and Swampert trading thousands of
+    // failing moves.
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        if (gBattleMons[battler].moves[i] != MOVE_NONE && scores[i] > bestBad && scores[i] <= AI_SCORE_DEFAULT - 10)
+            bestBad = scores[i];
     for (i = 0; i < MAX_BATTLE_MOVES; i++)
     {
         u32 move = gBattleMons[battler].moves[i], penalty;
@@ -1733,12 +1760,24 @@ void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
         penalty = BattleLab_AiEnergyPenalty(LabBaseCost(battler, move), *LabEnergyPtr(battler), LabEnergyMax(battler),
                                             GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS
                                             && gAiLogicData->simulatedDmg[battler][target][i].median >= gBattleMons[target].hp);
+        scores[i] = BattleLab_AiApplyEnergyPenalty(scores[i], penalty, bestBad);
+        penalty = 0;
         if (LabAiStatDropsAlreadyIn(target, move))
             penalty += 6;
         if (LabAiProtectIsPointless(battler, move))
             penalty += 20;
         scores[i] = scores[i] > (s32)penalty ? scores[i] - (s32)penalty : 1;   // lowered, never ruled out
     }
+}
+
+// F034d: the energy penalty lowers a move's score, never below 1 and never to or below the best
+// score of a move the AI marked as bad (bestBad; 0 if none), unless this move was that low already.
+s32 BattleLab_AiApplyEnergyPenalty(s32 score, u32 penalty, s32 bestBad)
+{
+    s32 lowered = score > (s32)penalty ? score - (s32)penalty : 1;
+    if (score > bestBad && lowered <= bestBad)
+        lowered = bestBad + 1;
+    return lowered;
 }
 
 // F033b (D049): a gym leader (boss) battle. Each boss Pokémon's leading role tilts its AI toward a

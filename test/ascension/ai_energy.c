@@ -18,6 +18,17 @@ TEST("AI energy (F032a): below half energy, a dearer move loses more than a chea
     EXPECT_GT(BattleLab_AiEnergyPenalty(12, 39, 80, TRUE), BattleLab_AiEnergyPenalty(3, 39, 80, TRUE));
 }
 
+// F034d: the energy penalty never drops a working move to or below a move the AI marked as bad
+// (Hard League: Glalie's Sheer Cold on a higher-level Swampert beat its real attacks thousands of times).
+TEST("AI energy (F034d): the energy penalty keeps working moves above known-bad ones")
+{
+    EXPECT_EQ(BattleLab_AiApplyEnergyPenalty(100, 12, 90), 91);   // would be 88: stays above the bad move's 90
+    EXPECT_EQ(BattleLab_AiApplyEnergyPenalty(100, 5, 90), 95);    // still above it: lowered as usual
+    EXPECT_EQ(BattleLab_AiApplyEnergyPenalty(100, 12, 0), 88);    // no bad move: lowered as usual
+    EXPECT_EQ(BattleLab_AiApplyEnergyPenalty(90, 12, 90), 78);    // the bad move itself can go lower
+    EXPECT_EQ(BattleLab_AiApplyEnergyPenalty(5, 12, 0), 1);       // never ruled out
+}
+
 // F034d (D052): Protect holds until its user's next action. A foe that would act again before the
 // player does has nothing to gain from it, so the AI marks it down there (Hard League runs had
 // Glalie protecting 119 times in a row).
@@ -35,5 +46,49 @@ AI_SINGLE_BATTLE_TEST("AI energy (F034d): the AI marks Protect down when it acts
         TURN { MOVE(player, MOVE_TACKLE); SCORE_LT_VAL(opponent, MOVE_PROTECT, 70); }
         TURN { }   // round 3 (800): the foe alone; the player acts before its next turn, so Protect is fair
         TURN { }   // round 4 (1000): the player's Tackle ends it
+    }
+}
+
+// F034d: an AI Pokémon locked out of every move (Exhausted locks Hydro Pump) still acts: it
+// Struggles. Hydro Pump drains Kingdra; Water Absorb keeps Vaporeon safe; the recoil ends it.
+AI_SINGLE_BATTLE_TEST("AI energy (F034d): an AI that can't afford any move still acts")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        AI_FLAGS(AI_FLAG_BASIC_TRAINER);
+        PLAYER(SPECIES_VAPOREON) { Ability(ABILITY_WATER_ABSORB); Speed(100); Moves(MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_KINGDRA) { HP(1); Speed(100); Moves(MOVE_HYDRO_PUMP); }
+    } WHEN {
+        for (u32 i = 0; i < 7; i++)
+            TURN { MOVE(player, MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, opponent);
+    }
+}
+
+// F034d: Endeavor fails when the foe has no more HP than the user. Upstream's AI doesn't check it,
+// so the Lab marks it as bad (Hard League runs had Swampert using it thousands of times).
+AI_SINGLE_BATTLE_TEST("AI energy (F034d): the AI marks a failing Endeavor as bad")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        AI_FLAGS(AI_FLAG_BASIC_TRAINER);
+        PLAYER(SPECIES_GLALIE) { Level(52); HP(12); Speed(50); Moves(MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_SWAMPERT) { Level(55); HP(12); Speed(100); Moves(MOVE_ENDEAVOR, MOVE_SURF); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); SCORE_LT_VAL(opponent, MOVE_ENDEAVOR, AI_SCORE_DEFAULT - 9); }
+    }
+}
+
+// F034d: a one-hit KO move always fails on a higher-level target (Glalie's Sheer Cold on Swampert).
+AI_SINGLE_BATTLE_TEST("AI energy (F034d): the AI marks a one-hit KO move on a higher-level foe as bad")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        AI_FLAGS(AI_FLAG_BASIC_TRAINER);
+        PLAYER(SPECIES_SWAMPERT) { Level(55); Speed(50); Moves(MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_GLALIE) { Level(52); Speed(100); Moves(MOVE_SHEER_COLD, MOVE_ICE_BEAM); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE); SCORE_LT_VAL(opponent, MOVE_SHEER_COLD, AI_SCORE_DEFAULT - 9); }
     }
 }
