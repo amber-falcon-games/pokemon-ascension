@@ -1,0 +1,119 @@
+// Pokémon Ascension F038b (D055): Birch's starter questions. Each answer scores the 27 first-stage
+// starters of Gens 1-9; the best Grass, Fire and Water go in the bag (always one of each element).
+#include "global.h"
+#include "ascension_starters.h"
+#include "ascension_progression.h"
+#include "event_data.h"
+#include "pokemon.h"
+#include "constants/species.h"
+
+struct AscStarter
+{
+    u16 first;   // the starter itself
+    u16 final;   // its last stage: the role and stat profile it grows into
+    u8 gen;
+};
+
+// [element][generation - 1]
+static const struct AscStarter sStarters[3][9] =
+{
+    {   // Grass
+        {SPECIES_BULBASAUR,  SPECIES_VENUSAUR,   1}, {SPECIES_CHIKORITA, SPECIES_MEGANIUM,   2},
+        {SPECIES_TREECKO,    SPECIES_SCEPTILE,   3}, {SPECIES_TURTWIG,   SPECIES_TORTERRA,   4},
+        {SPECIES_SNIVY,      SPECIES_SERPERIOR,  5}, {SPECIES_CHESPIN,   SPECIES_CHESNAUGHT, 6},
+        {SPECIES_ROWLET,     SPECIES_DECIDUEYE,  7}, {SPECIES_GROOKEY,   SPECIES_RILLABOOM,  8},
+        {SPECIES_SPRIGATITO, SPECIES_MEOWSCARADA, 9},
+    },
+    {   // Fire
+        {SPECIES_CHARMANDER, SPECIES_CHARIZARD,  1}, {SPECIES_CYNDAQUIL, SPECIES_TYPHLOSION, 2},
+        {SPECIES_TORCHIC,    SPECIES_BLAZIKEN,   3}, {SPECIES_CHIMCHAR,  SPECIES_INFERNAPE,  4},
+        {SPECIES_TEPIG,      SPECIES_EMBOAR,     5}, {SPECIES_FENNEKIN,  SPECIES_DELPHOX,    6},
+        {SPECIES_LITTEN,     SPECIES_INCINEROAR, 7}, {SPECIES_SCORBUNNY, SPECIES_CINDERACE,  8},
+        {SPECIES_FUECOCO,    SPECIES_SKELEDIRGE, 9},
+    },
+    {   // Water
+        {SPECIES_SQUIRTLE,   SPECIES_BLASTOISE,  1}, {SPECIES_TOTODILE,  SPECIES_FERALIGATR, 2},
+        {SPECIES_MUDKIP,     SPECIES_SWAMPERT,   3}, {SPECIES_PIPLUP,    SPECIES_EMPOLEON,   4},
+        {SPECIES_OSHAWOTT,   SPECIES_SAMUROTT,   5}, {SPECIES_FROAKIE,   SPECIES_GRENINJA,   6},
+        {SPECIES_POPPLIO,    SPECIES_PRIMARINA,  7}, {SPECIES_SOBBLE,    SPECIES_INTELEON,   8},
+        {SPECIES_QUAXLY,     SPECIES_QUAQUAVAL,  9},
+    },
+};
+
+// The regions each "sound" points to, home region first (it wins ties).
+static const u8 sRegionGens[ASC_REGION_COUNT][3] =
+{
+    [ASC_REGION_SHORE]    = {3, 7, 1},   // Hoenn, Alola, Kanto
+    [ASC_REGION_TREES]    = {2, 6, 0},   // Johto, Kalos
+    [ASC_REGION_CITY]     = {5, 8, 0},   // Unova, Galar
+    [ASC_REGION_CAMPFIRE] = {4, 9, 0},   // Sinnoh, Paldea
+};
+
+u32 Ascension_PackStarterAnswers(u32 role, u32 stat, u32 region)
+{
+    return ASC_STARTER_ANSWERED | (role & 3) | ((stat & 3) << 2) | ((region & 3) << 4);
+}
+
+static u32 StarterBestStat(u32 species)
+{
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    u32 bulk = (info->baseHP + info->baseDefense + info->baseSpDefense) / 3;
+    if (info->baseSpeed >= info->baseSpAttack && info->baseSpeed >= bulk)
+        return ASC_STARTER_SPEED;
+    if (info->baseSpAttack >= bulk)
+        return ASC_STARTER_SPATK;
+    return ASC_STARTER_BULK;
+}
+
+static u32 RegionRank(u32 region, u32 gen)   // 0 = home region, 1-2 = also matches, 3 = no match
+{
+    u32 i;
+    for (i = 0; i < 3; i++)
+        if (sRegionGens[region][i] == gen)
+            return i;
+    return 3;
+}
+
+u32 Ascension_StarterForSlot(u32 slot, u32 answers)
+{
+    u32 role, stat, region, i, best = 0;
+    s32 bestScore = -1;
+    if (slot >= 3)
+        slot = 0;
+    if (!(answers & ASC_STARTER_ANSWERED))
+        return sStarters[slot][2].first;   // the Hoenn trio
+    role = answers & 3;
+    stat = (answers >> 2) & 3;
+    region = (answers >> 4) & 3;
+    for (i = 0; i < 9; i++)
+    {
+        const struct AscStarter *s = &sStarters[slot][i];
+        u32 rank = RegionRank(region, s->gen);
+        // A region match always wins (100), then the final form's leading role (+20), then its
+        // best stat (+10). Within a region set the home region wins ties (-rank), then the
+        // earlier generation.
+        s32 score = (rank < 3 ? 100 - rank : 0)
+                  + (Ascension_LeadingRole(Ascension_OpponentAffinity(s->final, 50)) == role ? 20 : 0)
+                  + (StarterBestStat(s->final) == stat ? 10 : 0);
+        if (score > bestScore)
+        {
+            bestScore = score;
+            best = i;
+        }
+    }
+    return sStarters[slot][best].first;
+}
+
+u32 Ascension_StarterLeanRole(u32 answers)
+{
+    if (!(answers & ASC_STARTER_ANSWERED) || (answers & 3) >= ASC_ROLE_COUNT)
+        return ASC_ROLE_COUNT;
+    return answers & 3;
+}
+
+void Ascension_ApplyStarterLean(struct Pokemon *mon)
+{
+    u32 role = Ascension_StarterLeanRole(VarGet(VAR_ASCENSION_STARTER_ANSWERS));
+    if (role < ASC_ROLE_COUNT)
+        Ascension_GainAffinity(mon, role, ASC_STARTER_LEAN);
+}

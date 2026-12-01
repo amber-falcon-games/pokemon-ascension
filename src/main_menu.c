@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_starters.h"
 #include "trainer_pokemon_sprites.h"
 #include "bg.h"
 #include "constants/rgb.h"
@@ -192,6 +193,14 @@ static void Task_HandleMainMenuInput(u8);
 static void Task_HandleMainMenuAPressed(u8);
 static void Task_HandleMainMenuBPressed(u8);
 static void Task_NewGameBirchSpeech_Init(u8);
+// Pokémon Ascension F038b (D055): Birch's starter questions (defined before Task_NewGameBirchSpeech_AreYouReady)
+EWRAM_DATA u8 gAscStarterAnswers = 0;
+static EWRAM_DATA bool8 sAscQuestionsDone = FALSE;
+static EWRAM_DATA u8 sAscQuestion = 0;
+static EWRAM_DATA u8 sAscAnswer[3] = {0};
+static const u8 sAscQuestionIntro[] = _("Before you go, humour an old\nresearcher.\pI ask everyone the same three\nthings.\p");
+static void Task_NewGameBirchSpeech_AscAsk(u8 taskId);
+static void AscClearMessageBox(void);
 static void Task_DisplayMainMenuInvalidActionError(u8);
 static void AddBirchSpeechObjects(u8);
 static void Task_NewGameBirchSpeech_WaitToShowBirch(u8);
@@ -420,8 +429,18 @@ static const struct WindowTemplate sNewGameBirchSpeechTextWindows[] =
         .paletteNum = 15,
         .baseBlock = 0x85
     },
+    {   // Pokémon Ascension F038b: Birch's question choices
+        .bg = 0,
+        .tilemapLeft = 2,
+        .tilemapTop = 2,
+        .width = 20,
+        .height = 8,
+        .paletteNum = 15,
+        .baseBlock = 0x110   // after the frame (0xF3), the message box (0xFC-0x109) and the yes/no menu (0xDF)
+    },
     DUMMY_WIN_TEMPLATE
 };
+#define WIN_ASC_QUESTION 3
 
 static const u16 sMainMenuBgPal[] = INCGFX_U16("graphics/interface/main_menu_bg.pal", ".gbapal");
 static const u16 sMainMenuTextPal[] = INCGFX_U16("graphics/interface/main_menu_text.pal", ".gbapal");
@@ -452,7 +471,9 @@ static const struct BgTemplate sMainMenuBgTemplates[] = {
 
 static const struct BgTemplate sBirchBgTemplate = {
     .bg = 0,
-    .charBaseIndex = 3,
+    .charBaseIndex = 2,   // Pokémon Ascension F038b: was 3, which left room for only 0x180 tiles before
+                          // the tilemap (30); Birch's question window needs more. Char block 2 is free.
+
     .mapBaseIndex = 30,
     .screenSize = 0,
     .paletteMode = 0,
@@ -1296,6 +1317,8 @@ static void HighlightSelectedMainMenuItem(enum PartyMenuType menuType, u8 select
 
 static void Task_NewGameBirchSpeech_Init(u8 taskId)
 {
+    sAscQuestionsDone = FALSE;   // Pokémon Ascension F038b
+    gAscStarterAnswers = 0;
     SetGpuReg(REG_OFFSET_DISPCNT, 0);
     SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_OBJ_ON | DISPCNT_OBJ_1D_MAP);
     InitBgFromTemplate(&sBirchBgTemplate);
@@ -1723,6 +1746,16 @@ static void Task_NewGameBirchSpeech_WaitForSpriteFadeInAndTextPrinter(u8 taskId)
         gSprites[gTasks[taskId].tLotadSpriteId].oam.objMode = ST_OAM_OBJ_NORMAL;
         if (!RunTextPrintersAndIsPrinter0Active())
         {
+            if (!sAscQuestionsDone)   // Pokémon Ascension F038b: Birch's three questions first
+            {
+                sAscQuestion = 0;
+                sAscAnswer[0] = sAscAnswer[1] = sAscAnswer[2] = 0;
+                AscClearMessageBox();
+                StringExpandPlaceholders(gStringVar4, sAscQuestionIntro);
+                AddTextPrinterForMessage(TRUE);
+                gTasks[taskId].func = Task_NewGameBirchSpeech_AscAsk;
+                return;
+            }
             gSprites[gTasks[taskId].tBirchSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
             gSprites[gTasks[taskId].tLotadSpriteId].oam.objMode = ST_OAM_OBJ_BLEND;
             NewGameBirchSpeech_StartFadeOutTarget1InTarget2(taskId, 2);
@@ -1731,6 +1764,103 @@ static void Task_NewGameBirchSpeech_WaitForSpriteFadeInAndTextPrinter(u8 taskId)
             gTasks[taskId].func = Task_NewGameBirchSpeech_AreYouReady;
         }
     }
+}
+
+// ---------------------------------------------------------------- Pokémon Ascension F038b (D055)
+// Birch asks three questions that never ask what you want. The answers decide which Grass, Fire
+// and Water starters are in his bag, and the one you pick leans slightly to your first answer's
+// role (src/ascension_starters.c). Stored in gAscStarterAnswers until the new game's vars exist.
+static const u8 *const sAscQuestionText[3] =
+{
+    COMPOUND_STRING("A storm rolls in over the hills.\nWhere are you?"),
+    COMPOUND_STRING("Someone hands you a map with one\nspot circled, and no explanation..."),
+    COMPOUND_STRING("What would you most like to\nfall asleep to?"),
+};
+static const struct MenuAction sAscChoicesStorm[] =
+{
+    {COMPOUND_STRING("Up on the ridge, watching"), {NULL}},   // Assault
+    {COMPOUND_STRING("Getting everyone inside"), {NULL}},     // Defense
+    {COMPOUND_STRING("Counting the thunder"), {NULL}},        // Tactics
+};
+static const struct MenuAction sAscChoicesMap[] =
+{
+    {COMPOUND_STRING("Go there, right now"), {NULL}},         // Speed
+    {COMPOUND_STRING("Find out who drew it"), {NULL}},        // Sp. Atk
+    {COMPOUND_STRING("Keep it safe for later"), {NULL}},      // bulk
+};
+static const struct MenuAction sAscChoicesSound[] =
+{
+    {COMPOUND_STRING("Waves on the shore"), {NULL}},          // Kanto, Hoenn, Alola
+    {COMPOUND_STRING("Wind in the trees"), {NULL}},           // Johto, Kalos
+    {COMPOUND_STRING("Rain on a city roof"), {NULL}},         // Unova, Galar
+    {COMPOUND_STRING("A far-off campfire"), {NULL}},          // Sinnoh, Paldea
+};
+static const struct { const struct MenuAction *items; u8 count; } sAscChoices[3] =
+{
+    {sAscChoicesStorm, ARRAY_COUNT(sAscChoicesStorm)},
+    {sAscChoicesMap,   ARRAY_COUNT(sAscChoicesMap)},
+    {sAscChoicesSound, ARRAY_COUNT(sAscChoicesSound)},
+};
+
+static void Task_NewGameBirchSpeech_AscChoose(u8 taskId);
+static void Task_NewGameBirchSpeech_AscShowChoices(u8 taskId);
+
+// The vanilla clear covers only max-letter-width x tiles, which leaves the end of a long line behind.
+static void AscClearMessageBox(void)
+{
+    FillWindowPixelBuffer(0, PIXEL_FILL(GetFontAttribute(FONT_NORMAL, FONTATTR_COLOR_BACKGROUND)));
+    CopyWindowToVram(0, COPYWIN_GFX);
+}
+
+static void Task_NewGameBirchSpeech_AscAsk(u8 taskId)
+{
+    if (RunTextPrintersAndIsPrinter0Active())
+        return;
+    AscClearMessageBox();
+    StringExpandPlaceholders(gStringVar4, sAscQuestionText[sAscQuestion]);
+    AddTextPrinterForMessage(TRUE);
+    gTasks[taskId].func = Task_NewGameBirchSpeech_AscShowChoices;
+}
+
+static void Task_NewGameBirchSpeech_AscShowChoices(u8 taskId)
+{
+    if (RunTextPrintersAndIsPrinter0Active())
+        return;
+    // The choices sit where Birch stands: hide him and Lotad while they're up.
+    gSprites[gTasks[taskId].tBirchSpriteId].invisible = TRUE;
+    gSprites[gTasks[taskId].tLotadSpriteId].invisible = TRUE;
+    DrawMainMenuWindowBorder(&sNewGameBirchSpeechTextWindows[WIN_ASC_QUESTION], 0xF3);
+    FillWindowPixelBuffer(WIN_ASC_QUESTION, PIXEL_FILL(1));
+    PrintMenuTable(WIN_ASC_QUESTION, sAscChoices[sAscQuestion].count, sAscChoices[sAscQuestion].items);
+    InitMenuInUpperLeftCornerNormal(WIN_ASC_QUESTION, sAscChoices[sAscQuestion].count, 0);
+    PutWindowTilemap(WIN_ASC_QUESTION);
+    CopyWindowToVram(WIN_ASC_QUESTION, COPYWIN_FULL);
+    gTasks[taskId].func = Task_NewGameBirchSpeech_AscChoose;
+}
+
+static void Task_NewGameBirchSpeech_AscChoose(u8 taskId)
+{
+    s8 choice = Menu_ProcessInputNoWrap();
+    if (choice < 0)   // nothing chosen yet (B does nothing: every question needs an answer)
+        return;
+    PlaySE(SE_SELECT);
+    sAscAnswer[sAscQuestion] = choice;
+    NewGameBirchSpeech_ClearGenderWindow(WIN_ASC_QUESTION, TRUE);
+    gSprites[gTasks[taskId].tBirchSpriteId].invisible = FALSE;
+    gSprites[gTasks[taskId].tLotadSpriteId].invisible = FALSE;
+    AscClearMessageBox();
+    if (++sAscQuestion < 3)
+    {
+        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("I see.\p"));
+        AddTextPrinterForMessage(TRUE);
+        gTasks[taskId].func = Task_NewGameBirchSpeech_AscAsk;
+        return;
+    }
+    gAscStarterAnswers = Ascension_PackStarterAnswers(sAscAnswer[0], sAscAnswer[1], sAscAnswer[2]);
+    sAscQuestionsDone = TRUE;
+    StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("Hm! Interesting.\nVery interesting.\p"));
+    AddTextPrinterForMessage(TRUE);
+    gTasks[taskId].func = Task_NewGameBirchSpeech_WaitForSpriteFadeInAndTextPrinter;
 }
 
 static void Task_NewGameBirchSpeech_AreYouReady(u8 taskId)
