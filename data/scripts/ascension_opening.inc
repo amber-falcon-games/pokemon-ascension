@@ -207,3 +207,36 @@ Ascension_Opening_Text_BrendanChallenge:
 Ascension_Opening_Text_BrendanAfter:
 	.string "BRENDAN: Huh, you're good! I'm heading\n"
 	.string "on ahead. See you down the road!$"
+
+@ F038c: Wally's catching tutorial is cut short. Dad lends him a ZIGZAGOON and a POKé BALL, Wally
+@ sets off alone, and Dad sends you on to Rustboro. The flags and vars the tutorial would have set
+@ are set here.
+Ascension_Opening_ShortWally::
+	msgbox Ascension_Opening_Text_DadLendsZigzagoon, MSGBOX_DEFAULT
+	msgbox Ascension_Opening_Text_WallyOffHeGoes, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PETALBURG_GYM_WALLY, PetalburgCity_Gym_Movement_WallyExitGym
+	waitmovement 0
+	playse SE_EXIT
+	removeobject LOCALID_PETALBURG_GYM_WALLY
+	delay 30
+	msgbox PetalburgCity_Gym_Text_DadGoCollectBadges, MSGBOX_DEFAULT
+	setflag FLAG_HIDE_PETALBURG_CITY_WALLYS_MOM
+	setflag FLAG_HIDE_PETALBURG_CITY_WALLY
+	setflag FLAG_HIDE_PETALBURG_GYM_WALLY
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_BIRCHS_LAB_RIVAL
+	special InitBirchState
+	setvar VAR_PETALBURG_CITY_STATE, 3
+	setvar VAR_PETALBURG_GYM_STATE, 2
+	releaseall
+	end
+
+Ascension_Opening_Text_DadLendsZigzagoon:
+	.string "DAD: Then take my ZIGZAGOON, and\n"
+	.string "this POKé BALL.\p"
+	.string "The grass on ROUTE 102 is gentle.\n"
+	.string "Weaken a POKéMON first, then throw.$"
+
+Ascension_Opening_Text_WallyOffHeGoes:
+	.string "WALLY: Th-thank you! I'll do my best!\n"
+	.string "I'll show you what I catch!$"
