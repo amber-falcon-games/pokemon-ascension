@@ -1,5 +1,5 @@
-# F038a/b: NEW GAME -> Birch's intro and his three questions (storm: Tactics, map: go now, sound: trees)
-# -> Littleroot (Mom's welcome) -> the twin -> Route 101 -> Birch's bag (expected Chikorita, Cyndaquil, Froakie) -> first battle.
+# F038a/b/d: NEW GAME -> Birch's intro and his three questions (storm: Tactics, map: go now, sound: trees)
+# -> the montage (skipped with START) -> the truck -> Littleroot (Mom's welcome) -> the twin -> Route 101 -> Birch's bag (expected Chikorita, Cyndaquil, Froakie) -> first battle.
 # Usage: gbashot ROM opening.shots OUTDIR
 wait 240
 press START
@@ -308,6 +308,24 @@ wait 60
 press A
 wait 60
 press A
+wait 60
+# F038d: the montage starts after Birch's last line; START skips it (ignored during fades), then the truck ride.
+wait 120
+shot montage
+press START
+wait 60
+press START
+wait 60
+press START
+wait 600
+shot truck
+hold RIGHT 20
+wait 10
+hold RIGHT 20
+wait 10
+hold RIGHT 20
+wait 10
+hold RIGHT 20
 wait 60
 wait 300
 press A

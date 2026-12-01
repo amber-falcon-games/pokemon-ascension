@@ -32,6 +32,9 @@ LEAGUE_BATTLES = 5
 def script(gym, presses, seed_shift, difficulty="normal"):
     lines = [f"wait {240 + seed_shift}", "press START", "wait 240", "press START", "wait 600",
              "press SELECT", "wait 900"]
+    # F038d: skip the montage with START (pressed a few times: it is ignored during fades), wait out
+    # the truck ride, walk out of the truck.
+    lines += ["press START", "wait 60"] * 3 + ["wait 600"] + ["hold RIGHT 20", "wait 10"] * 4 + ["wait 120"]
     lines += ["press A", "wait 80"] * 24   # F038a: Mom's welcome at the truck (the debug menu waits for it)
     lines += ["hold R+START 8", "wait 60", "press A", "wait 40"]
     lines += ["press DOWN", "wait 10"] * (gym + 1)   # Start, Poke Balls, Gym 1..8, League

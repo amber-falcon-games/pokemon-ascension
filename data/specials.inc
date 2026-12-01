@@ -639,3 +639,6 @@ gSpecials::
 	def_special StickerManGetBragFlags
 	def_special CheckAddCoins
 	def_special Ascension_SeasonCheckpointParty
+	def_special Ascension_Montage_HidePlayer
+	def_special Ascension_Montage_SceneStart
+	def_special Ascension_Montage_Next

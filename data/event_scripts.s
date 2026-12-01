@@ -483,6 +483,11 @@ gStdScripts_End::
 	.include "data/maps/BattleColosseum_4P/scripts.inc"
 	.include "data/maps/ContestHall/scripts.inc"
 	.include "data/maps/InsideOfTruck/scripts.inc"
+	.include "data/maps/AscensionMontage_Summit/scripts.inc"  @ Pokémon Ascension F038d
+	.include "data/maps/AscensionMontage_Lab/scripts.inc"  @ Pokémon Ascension F038d
+	.include "data/maps/AscensionMontage_Observers/scripts.inc"  @ Pokémon Ascension F038d
+	.include "data/maps/AscensionMontage_Excavation/scripts.inc"  @ Pokémon Ascension F038d
+	.include "data/maps/AscensionMontage_SeaCave/scripts.inc"  @ Pokémon Ascension F038d
 	.include "data/maps/SSTidalCorridor/scripts.inc"
 	.include "data/maps/SSTidalLowerDeck/scripts.inc"
 	.include "data/maps/SSTidalRooms/scripts.inc"
@@ -1057,6 +1062,7 @@ gStdScripts_End::
 
 	.include "data/scripts/config.inc"
 	.include "data/scripts/debug.inc"
+	.include "data/scripts/ascension_montage.inc"  @ Pokémon Ascension F038d: the opening montage
 	.include "data/scripts/ascension_opening.inc"  @ Pokémon Ascension F038a: the faster opening
 #if !defined(RELEASE)
 	.include "data/scripts/ascension_checkpoints.inc"  @ Pokémon Ascension dev checkpoints (F007b), dev builds only

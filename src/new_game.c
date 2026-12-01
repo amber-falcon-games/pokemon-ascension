@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_montage.h"
 #include "ascension_tips.h"
 #include "ascension_starters.h"
 #include "ascension_progression.h"
@@ -140,9 +141,12 @@ static void ClearFrontierRecord(void)
 
 // Pokémon Ascension F038a (D054-2a): a new game starts stepping off the truck in Littleroot (the
 // truck ride is skipped). Sets what InsideOfTruck_EventScript_SetIntroFlags{Male,Female} set, after
-// the map flags are reset; LittlerootTown's frame script then plays the short opening.
+// the map flags are reset; LittlerootTown's frame script then plays the short opening. F038d (D057)
+// puts the montage and a brief truck ride first: the truck's door is a dynamic warp to this spot.
 static void StartOffTheTruck(void)
 {
+    s8 littlerootX;
+
     if (gSaveBlock2Ptr->playerGender == MALE)
     {
         SetLastHealLocationWarp(HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F);
@@ -153,7 +157,7 @@ static void StartOffTheTruck(void)
         FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_SIBLING);
         FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F_POKE_BALL);
         VarSet(VAR_LITTLEROOT_HOUSES_STATE_BRENDAN, 1);
-        SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, 3, 10);
+        littlerootX = 3;
     }
     else
     {
@@ -165,13 +169,14 @@ static void StartOffTheTruck(void)
         FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_SIBLING);
         FlagSet(FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_2F_POKE_BALL);
         VarSet(VAR_LITTLEROOT_HOUSES_STATE_MAY, 1);
-        SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, 12, 10);
+        littlerootX = 12;
     }
     FlagSet(FLAG_HIDE_MAP_NAME_POPUP);
     // The skipped bedroom clock scene is what normally starts berry growth and daily events
     // (ReturnFromStartWallClock): start them here, with the clock at the console's time.
     InitTimeBasedEvents();
     VarSet(VAR_ASCENSION_STARTER_ANSWERS, gAscStarterAnswers);   // F038b: Birch's answers (0 if skipped)
+    Ascension_Opening_SetStartWarp(littlerootX);   // F038d: the montage, then the truck, then this step-off
     WarpIntoMap();
 }
 

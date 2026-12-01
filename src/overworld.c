@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_montage.h"
 #include "ascension_progression.h"
 #include "overworld.h"
 #include "battle_pyramid.h"
@@ -1939,9 +1940,9 @@ void CB2_NewGame(void)
     PlayTimeCounter_Start();
     ScriptContext_Init();
     UnlockPlayerFieldControls();
-    // Pokémon Ascension F038a: a new game starts outside the truck (no truck ride), so it fades in
-    // as after any warp.
-    gFieldCallback = FieldCB_WarpExitFadeFromBlack;
+    // Pokémon Ascension F038a/F038d: a new game starts with the montage (or the truck, or outside
+    // it), see Ascension_Opening_SetStartWarp.
+    gFieldCallback = Ascension_Opening_NewGameFieldCallback;
     gFieldCallback2 = NULL;
     DoMapLoadLoop(&gMain.state);
     SetFieldVBlankCallback();
