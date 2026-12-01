@@ -61,8 +61,10 @@ LittlerootTown_EventScript_SetRivalLeftForRoute103::
 	return
 
 LittlerootTown_EventScript_MoveRivalFromOldale::
+	goto_if_unset FLAG_DEFEATED_RIVAL_ROUTE103, LittlerootTown_EventScript_KeepOldaleRival   @ Pokémon Ascension F038c: the first rival battle still waits there
 	setvar VAR_OLDALE_RIVAL_STATE, 2
 	setflag FLAG_HIDE_OLDALE_TOWN_RIVAL
+LittlerootTown_EventScript_KeepOldaleRival:
 	return
 
 LittlerootTown_EventScript_SetExitedHouseAfterLatiSSTicketEvent::
