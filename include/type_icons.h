@@ -15,4 +15,7 @@ void LoadTypeIcons(enum BattlerId battler);
 #define TYPE_ICON_1_FRAME(monType) ((monType - 1) * 2)
 #define TYPE_ICON_2_FRAME(monType) ((monType - 11) * 2)
 
+u32 Ascension_CreateListTypeIcon(enum Type type, s16 x, s16 y, SpriteCallback callback);   // Pokémon Ascension
+void Ascension_FreeListTypeIcons(void);
+
 #endif // GUARD_TYPE_ICONS_H

@@ -1773,7 +1773,8 @@ static void SpriteCB_AscTypeIcon(struct Sprite *sprite)
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
     u32 i;
     // HandleChooseMoveAfterDma3: the move menu opening (PR #54 review: the tile was removed as it was made).
-    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == AscHandleInputCommands || func == HandleMoveSwitching)
+    // Owner playtest: not on the ATTACK / GUARD / ... list (it named the last move's type there).
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching)
         return;
     DestroySprite(sprite);
     FreeSpriteTilesByTag(TAG_MOVE_TYPES_BATTLE);
@@ -1800,7 +1801,7 @@ static void AscShowMoveTypeIcon(enum BattlerId battler, enum Type type)
             struct SpritePalette pal = {gMoveTypes_Pal + 16 * i, ASC_TYPE_ICON_PAL_TAG + i};
             LoadSpritePalette(&pal);
         }
-        i = CreateSprite(&tmpl, 216, 152, 0);
+        i = CreateSprite(&tmpl, 214, 145, 0);   // owner playtest: inside the box, level with "TYPE" (was 216, 152)
         if (i >= MAX_SPRITES)
             return;
         sAscTypeIconSpritePlus1 = i + 1;
@@ -1982,6 +1983,7 @@ static EWRAM_DATA u8 sAscMenuIndex = 0;
 #define ASC_LIST_RECT_W 20
 #define ASC_LIST_RECT_H 14
 #define ASC_LIST_ROW_H  10
+#define ASC_LIST_TEXT_X 22   // move rows: the type icon sits at x 12-19
 static EWRAM_DATA u16 sAscListSavedTiles[ASC_LIST_RECT_H][ASC_LIST_RECT_W] = {0};
 static const u8 *const sAscActionNames[ASC_ACTION_COUNT] =
 {
@@ -2030,6 +2032,39 @@ static u32 AscBuildMoveList(enum BattlerId battler, u32 action, u8 *slots)
     return count;
 }
 
+// Owner playtest: each move in the list shows its type icon on its left. The sprites live while
+// the move list is up and go when the action list or another screen replaces it.
+#define ASC_LIST_ICON_MAX 8
+static EWRAM_DATA u8 sAscRowIconPlus1[ASC_LIST_ICON_MAX] = {0};   // sprite id + 1 (0: none)
+static void AscDestroyRowIcons(void);
+
+static void SpriteCB_AscRowIcon(struct Sprite *sprite)
+{
+    enum BattlerId battler = sprite->data[0];
+    void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == AscHandleInputCommands || func == HandleMoveSwitching)
+        return;
+    AscDestroyRowIcons();
+}
+
+static void AscDestroyRowIcons(void)
+{
+    u32 i;
+    bool32 any = FALSE;
+    for (i = 0; i < ASC_LIST_ICON_MAX; i++)
+    {
+        u32 id = sAscRowIconPlus1[i];
+        if (id != 0 && gSprites[id - 1].inUse && gSprites[id - 1].callback == SpriteCB_AscRowIcon)
+        {
+            DestroySprite(&gSprites[id - 1]);
+            any = TRUE;
+        }
+        sAscRowIconPlus1[i] = 0;
+    }
+    if (any)
+        Ascension_FreeListTypeIcons();
+}
+
 static void AscListBegin(const u8 *title)
 {
     LoadMessageBoxAndBorderGfx();
@@ -2038,13 +2073,15 @@ static void AscListBegin(const u8 *title)
     AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, 1, sAscListColors, TEXT_SKIP_DRAW, title);
 }
 
+static EWRAM_DATA bool8 sAscListIconRoom = FALSE;   // move rows: text at ASC_LIST_TEXT_X, after the type icon
+static EWRAM_DATA u8 sAscMenuIndexDrawn = 0;   // action + 1 whose move list has icons (0: none)
 static void AscListRow(u32 row, bool32 selected, bool32 grey, const u8 *text, const u8 *right)
 {
     u32 y = 13 + row * ASC_LIST_ROW_H;
     const u8 *colors = grey ? sAscListGreyColors : sAscListColors;
     if (selected)
         AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, y, colors, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
-    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 10, y, colors, TEXT_SKIP_DRAW, text);
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, sAscListIconRoom ? ASC_LIST_TEXT_X : 10, y, colors, TEXT_SKIP_DRAW, text);
     if (right != NULL)
         AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL_NARROW, 138 - GetStringWidth(FONT_SMALL_NARROW, right, 0), y, colors, TEXT_SKIP_DRAW, right);
 }
@@ -2058,6 +2095,9 @@ static void AscListEnd(void)
 static void AscDrawCommands(enum BattlerId battler)
 {
     u32 a;
+    AscDestroyRowIcons();
+    sAscMenuIndexDrawn = 0;
+    sAscListIconRoom = FALSE;
     GetMonNickname(GetBattlerMon(battler), gStringVar1);
     StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("What will {STR_VAR_1} do?"));
     AscListBegin(gStringVar4);
@@ -2070,6 +2110,12 @@ static void AscDrawMoves(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
     u32 i;
+    if (sAscMenuIndexDrawn != sAscMenuAction + 1)   // a new list: new icons (the cursor alone keeps them)
+    {
+        AscDestroyRowIcons();
+        sAscMenuIndexDrawn = sAscMenuAction + 1;
+    }
+    sAscListIconRoom = TRUE;
     AscListBegin(sAscActionNames[sAscMenuAction]);
     for (i = 0; i < sAscMenuCount; i++)
     {
@@ -2083,6 +2129,17 @@ static void AscDrawMoves(enum BattlerId battler)
         else if (i == sAscMenuIndex && boost != LAB_BOOST_NONE)
             tag = BattleLab_BoostTag(boost);
         AscListRow(i, i == sAscMenuIndex, FALSE, GetMoveName(moveInfo->moves[slot]), tag);
+        if (i < ASC_LIST_ICON_MAX && sAscRowIconPlus1[i] == 0)
+        {
+            // Window B_WIN_ASC_LIST: screen x 8, y 56; the row's text starts at 13 + 10 * row.
+            u32 id = Ascension_CreateListTypeIcon(GetMoveType(moveInfo->moves[slot]), 8 + ASC_LIST_TEXT_X - 6,
+                                                  56 + 13 + i * ASC_LIST_ROW_H + 8, SpriteCB_AscRowIcon);
+            if (id < MAX_SPRITES)
+            {
+                gSprites[id].data[0] = battler;
+                sAscRowIconPlus1[i] = id + 1;
+            }
+        }
     }
     AscListEnd();
 }
@@ -2114,6 +2171,8 @@ static void AscShowSelection(enum BattlerId battler)
 
 static void AscCloseList(void)
 {
+    AscDestroyRowIcons();
+    sAscMenuIndexDrawn = 0;
     AscListSaveOrRestoreTiles(TRUE);
     CopyBgTilemapBufferToVram(0);
 }
