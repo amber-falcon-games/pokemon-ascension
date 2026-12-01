@@ -1,4 +1,6 @@
 #include "global.h"
+#include "ascension_starters.h"
+#include "event_data.h"
 #include "bg.h"
 #include "data.h"
 #include "decompress.h"
@@ -351,6 +353,9 @@ u16 GetStarterPokemon(u16 chosenStarterId)
 {
     if (chosenStarterId > STARTER_MON_COUNT)
         chosenStarterId = 0;
+    // Pokémon Ascension F038b (D055): Birch's questions pick the Grass, Fire and Water starters.
+    if (!IS_FRLG && chosenStarterId < STARTER_MON_COUNT && VarGet(VAR_ASCENSION_STARTER_ANSWERS) != 0)
+        return Ascension_StarterForSlot(chosenStarterId, VarGet(VAR_ASCENSION_STARTER_ANSWERS));
     return sStarterMon[chosenStarterId];
 }
 

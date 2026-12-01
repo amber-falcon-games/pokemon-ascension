@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_tips.h"
+#include "ascension_starters.h"
 #include "ascension_progression.h"
 #include "clock.h"
 #include "new_game.h"
@@ -170,6 +171,7 @@ static void StartOffTheTruck(void)
     // The skipped bedroom clock scene is what normally starts berry growth and daily events
     // (ReturnFromStartWallClock): start them here, with the clock at the console's time.
     InitTimeBasedEvents();
+    VarSet(VAR_ASCENSION_STARTER_ANSWERS, gAscStarterAnswers);   // F038b: Birch's answers (0 if skipped)
     WarpIntoMap();
 }
 

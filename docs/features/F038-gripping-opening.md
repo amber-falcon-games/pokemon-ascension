@@ -119,3 +119,27 @@ The owner wants a few questions in the intro that quietly decide which starters 
 **Option:** the chosen starter also begins leaning towards the Q1 role, for example a few points of role affinity.
 
 The answers are stored in one spare var, and the trio is recomputed from it, so the save layout doesn't change.
+
+### D055 (owner, 2026-12-01): accepted with these rules
+- Birch always offers one Grass, one Fire and one Water starter.
+- The chosen starter leans only slightly to the storm answer's role: +10 role affinity. Because talent forks follow the leading role, this also gives slight move variation.
+- Normal play reshapes it, as for any Pokémon.
+
+**Trios the answers give**, as computed by `Ascension_StarterForSlot` and checked in `test/ascension/starters.c`:
+
+| Sound | Storm (role) | Map: go now (Speed) | Map: who drew it (Sp. Atk) | Map: keep it safe (bulk) |
+|---|---|---|---|---|
+| Waves | Assault | Treecko, Torchic, Mudkip | Rowlet, Torchic, Popplio | Treecko, Litten, Mudkip |
+| Waves | Defense | Treecko, Torchic, Squirtle | Rowlet, Torchic, Squirtle | Treecko, Litten, Squirtle |
+| Waves | Tactics | Treecko, Torchic, Mudkip | Rowlet, Torchic, Popplio | Treecko, Litten, Mudkip |
+| Trees | any | Chikorita, Cyndaquil, Froakie | Chikorita, Cyndaquil, Totodile | Chikorita, Cyndaquil, Totodile |
+| City rain | Assault | Grookey, Scorbunny, Oshawott | Grookey, Tepig, Oshawott | Grookey, Tepig, Oshawott |
+| City rain | Defense | Snivy, Scorbunny, Oshawott | Snivy, Tepig, Oshawott | Snivy, Tepig, Oshawott |
+| City rain | Tactics | Snivy, Scorbunny, Oshawott | Snivy, Tepig, Oshawott | Grookey, Tepig, Oshawott |
+| Campfire | Assault | Sprigatito, Chimchar, Quaxly | Sprigatito, Fuecoco, Piplup | Sprigatito, Chimchar, Piplup |
+| Campfire | Defense | Turtwig, Chimchar, Quaxly | Turtwig, Fuecoco, Piplup | Turtwig, Chimchar, Piplup |
+| Campfire | Tactics | Sprigatito, Chimchar, Quaxly | Turtwig, Fuecoco, Piplup | Turtwig, Chimchar, Piplup |
+
+**Notes:**
+- Within a region set, the home region wins ties. As a result, Kanto, Kalos's Chespin and Fennekin, and Galar's Sobble never come up today. The weights are easy to retune.
+- **Follow-up (F038c):** the rival's own starter is still the Hoenn one (a fixed trainer party). It will follow the offered trio when the rival battles are moved onto the road ahead.

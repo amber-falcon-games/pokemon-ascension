@@ -6,6 +6,8 @@
 **For players:**
 - **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No truck ride, no trip upstairs, no visit next door first.
 
+- **Birch's three questions (F038b, D055):** after you give your name, Prof. Birch asks about a storm, a map and what you'd like to fall asleep to. Your answers decide which starters wait in his bag: one Grass, one Fire and one Water, from any region. The one you pick starts with a slight lean towards your kind of battling.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish
