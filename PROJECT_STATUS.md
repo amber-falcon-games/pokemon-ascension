@@ -1,15 +1,15 @@
 # Project status
 
-Last updated: 2026-12-01 (Claude: opening v1 on main at 6df96f52 for the owner's playtest and release build; F035a Oldale footprints (D062) on `feature/F035a-oldale-footprints`; D061 battle length tiers recorded, F040 next).
+Last updated: 2026-12-01 21:35 UTC (Claude: opening v1 plus the Oldale footprints hint (#66) on main at 4a246591 for the owner's playtest and release build; F040 battle length tiers answered (D063) and in progress on `feature/F040-battle-length`).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F035a E03 Oldale footprints (PR open). Next: F040 battle length tiers (D061).
+Current feature: F040 battle length tiers (D061, D063) on `feature/F040-battle-length`. F038a–d and F035a E03 are on main.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/d. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner); 0.8.0 from bed16386b1 (owner).
-Next eligible step: F040 spec and measurements (D061: early battles at most 4–5 moves per side; trainer, gym and boss HP tiers; stronger boss AI); then F038c-2; F035a E01/E02; F035b–c; F039.
+Next eligible step: F040a damage 67%, F040b HP tiers, F040c AI tiers, F040d Elite Four teams; then F038c-2; F035a E01/E02; F035b; F035c; F039 Megas.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at b98bfe38 (#65): 5,564 passed, 19 known-failing (upstream), rc 0. `make release UNUSED_ERROR=1` rc 0. CI green on #65. Headless opening.shots NEW GAME → first battle passes; Gym 1 regression ran to a result.
-Pending owner decisions: none blocking (a036 replaced by D061). Key Stone placement (D059-7, for F039).
-Owner actions: playtest the opening v1 on main (6df96f52) and build the release after feedback (a037); Volo sprite (asset A02); review the Oldale footprints line (F035a).
+Pending owner decisions: none blocking. Key Stone placement (D059-7, for F039).
+Owner actions: playtest main (4a246591) and build the release after feedback (a037); Volo sprite (asset A02).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
