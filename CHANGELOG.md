@@ -13,6 +13,10 @@
   - Your rival challenges you in Oldale on your way north, using a starter from the trio you were offered.
   - Wally's catching lesson is shorter.
 
+- **Playtest fixes (#63):**
+  - In FIGHT, each move's type tile sits just left of its name. The tile beside the move box now lines up, and both clear when you back out to the action list.
+  - Mega Evolution now reads "Swampert evolved into Mega Swampert" (not "into Swampert"), in battle and on the evolution screen.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish

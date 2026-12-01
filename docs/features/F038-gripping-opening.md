@@ -1,5 +1,5 @@
 # F038 — A gripping opening
-Status: ACTIVE (D054 answered: a for all)
+Status: ACTIVE (D054 answered: a for all). F038a (#61), F038b (#62) and F038c merged; F038c-2 and F038d remain.
 Dependencies: F034 (0.8.0)
 Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below)
 Branch / commit: `feature/F038-opening` (from `main` after 0.8.0 prep)
