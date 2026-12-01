@@ -1286,7 +1286,9 @@ static enum CancelerResult CancelerMoveFailure(struct BattleCalcValues *cv)
     case EFFECT_PROTECT:
     case EFFECT_ENDURE:
         TryResetConsecutiveUseCounter(cv->battlerAtk);
-        if (IsLastMonToMove(cv->battlerAtk))
+        // Pokémon Ascension F034d (D052): on the timeline it holds until the user's next action,
+        // so moving last in a round doesn't make it fail.
+        if (IsLastMonToMove(cv->battlerAtk) && !BattleLab_GuardHolds(cv->battlerAtk))
         {
             battleScript = BattleScript_ButItFailed;
         }
