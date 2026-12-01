@@ -1695,6 +1695,32 @@ static bool32 LabAiStatDropsAlreadyIn(u32 target, u32 move)
 }
 
 // F032a: called with the AI's move scores before it picks (singles), in energy battles only.
+// F034d: safety net. An AI-controlled battler (an opponent, or your side in an auto battle) whose
+// chosen move can't be selected now (say its energy can't pay for it) switches to its first usable
+// move instead of meeting the "too exhausted" prompt, which waits for a human. Returns TRUE if it
+// switched. With no usable move left the engine's Struggle path applies.
+bool32 BattleLab_AiSwapUnusableMove(u32 battler)
+{
+    u32 slot = gBattleResources->bufferB[battler][2] & ~RET_GIMMICK, unusable, i;
+    if (!BattleLab_StaminaMode() || slot >= MAX_BATTLE_MOVES
+     || !(BattlerHasAi(battler) || (IsOnPlayerSide(battler) && IsAiVsAiBattle())))
+        return FALSE;
+    unusable = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
+    if (!(unusable & (1u << slot)))
+        return FALSE;
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        if (!(unusable & (1u << i)))
+        {
+            DebugPrintf("LAB ai: %S can't use %S now, uses %S", GetSpeciesName(gBattleMons[battler].species),
+                        GetMoveName(gBattleMons[battler].moves[slot]), GetMoveName(gBattleMons[battler].moves[i]));
+            gBattleResources->bufferB[battler][2] = i;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 // F034d (D052): on the timeline Protect and Endure last until their user's next action.
 bool32 BattleLab_GuardHolds(u32 battler)
 {
