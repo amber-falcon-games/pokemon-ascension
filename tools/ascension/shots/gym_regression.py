@@ -81,7 +81,9 @@ def main(argv):
             path = os.path.join(tmp, f"gym{gym}.shots")
             with open(path, "w") as f:
                 f.write(script(gym, presses, seed_shift, difficulty))
-            out = subprocess.run([gbashot, rom, path, os.path.join(tmp, f"gym{gym}")], env=env,
+            outdir = os.path.join(log_dir or tmp, f"gym{gym}")
+            os.makedirs(outdir, exist_ok=True)   # gbashot writes the end screenshot here
+            out = subprocess.run([gbashot, rom, path, outdir], env=env,
                                  capture_output=True, text=True).stderr
             if log_dir:
                 with open(os.path.join(log_dir, f"gym{gym}.log"), "w") as f:
