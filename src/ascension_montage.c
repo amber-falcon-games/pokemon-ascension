@@ -7,6 +7,7 @@
 #include "ascension_montage.h"
 #include "event_data.h"
 #include "event_object_movement.h"
+#include "field_message_box.h"
 #include "field_player_avatar.h"
 #include "field_screen_effect.h"
 #include "field_special_scene.h"
@@ -15,6 +16,7 @@
 #include "palette.h"
 #include "script.h"
 #include "task.h"
+#include "text.h"
 #include "constants/maps.h"
 
 struct MontageScene
@@ -116,6 +118,10 @@ static void Task_MontageSkip(u8 taskId)
     {
         sMontageSkipped = TRUE;
         ScriptContext_Init();   // drop the rest of the scene's script; the warp reloads the map
+        // Close a line still on screen and free its text printer now: one left in use across the
+        // warp is freed later against the reset heap (malloc.c assert, F038d skip mid-message).
+        HideFieldMessageBox();
+        DeactivateAllTextPrinters();
         EndMontage();
     }
 }
