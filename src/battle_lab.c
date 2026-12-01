@@ -1687,6 +1687,23 @@ static bool32 LabAiStatDropsAlreadyIn(u32 target, u32 move)
 }
 
 // F032a: called with the AI's move scores before it picks (singles), in energy battles only.
+// F034d: a Protect-type move lasts only the round it is used in. On the timeline a round with no
+// foe acting in it has nothing to block, so the free move would only waste the action (and the
+// round's regeneration). Hard League runs showed Glalie protecting 119 times against nothing.
+static bool32 LabAiProtectIsPointless(u32 battler, u32 move)
+{
+    u32 effect = GetMoveEffect(move), foe;
+    if (effect != EFFECT_PROTECT && effect != EFFECT_ENDURE && effect != EFFECT_MAT_BLOCK)
+        return FALSE;
+    if (!sLabRoundPlanned)
+        LabPlanRound();   // as BattleLab_TimelineSkips does; an AI battler is scored before that call
+    // (The opening round counts every battler as acting, so Protect can block there.)
+    for (foe = 0; foe < gBattlersCount; foe++)
+        if (GetBattlerSide(foe) != GetBattlerSide(battler) && (sLabActors & (1u << foe)))
+            return FALSE;
+    return TRUE;
+}
+
 void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
 {
     u32 i;
@@ -1703,6 +1720,8 @@ void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores)
                                             && gAiLogicData->simulatedDmg[battler][target][i].median >= gBattleMons[target].hp);
         if (LabAiStatDropsAlreadyIn(target, move))
             penalty += 6;
+        if (LabAiProtectIsPointless(battler, move))
+            penalty += 20;
         scores[i] = scores[i] > (s32)penalty ? scores[i] - (s32)penalty : 1;   // lowered, never ruled out
     }
 }
