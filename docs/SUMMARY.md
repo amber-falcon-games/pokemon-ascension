@@ -206,3 +206,4 @@
         - [F034 Full campaign regression, economy and polish](./features/F034-regression-economy-polish.md)
         - [F036 Energy items and battle timing polish](./features/F036-energy-items-and-timing.md)
         - [F037 Debug give tools: item search and Mega kit](./features/F037-debug-give-tools.md)
+        - [F038 A gripping opening](./features/F038-gripping-opening.md)
