@@ -31,12 +31,18 @@
 #define ASCENSION_COMBAT        TRUE
 #endif
 
-// Battle pacing (F026, D034; D036-4): one damage dial for every campaign battle (wild, trainer and
-// boss alike), so Pokémon have more health relative to attack power and ordinary hits rarely knock
-// out; even a x4 hit shouldn't one-shot (0.5.0 playtest: Surf one-shot Onix at 50%). Index into the
-// Lab's Damage rule: 0 = 100%, 1 = 50%, 2 = 33%, 3 = 25%. Over-levelled attackers and deliberate
-// setups can still knock out in one hit.
-#define ASCENSION_DAMAGE_SCALE  3
+// Battle pacing: one damage setting for every campaign battle (D061: no per-stage modifiers). F040
+// (D063): 67%, so an early wild battle ends in about 4 hits each way (was 25% from F026/D036-4, when
+// the rescue took 14 Tackles). Trainers, gyms and bosses last longer through opponent HP tiers
+// instead (Ascension_TierHpPercent). Every hit does at least 1 damage.
+#define ASCENSION_DAMAGE_PERCENT 67
+// The Battle Lab's own Damage rule is separate (100/50/33/25%); campaign battles keep this index
+// in their rules record for display only.
+#define ASCENSION_DAMAGE_SCALE  1
+
+// F040 (D063): opponent HP tiers and AI tiers in campaign trainer battles. FALSE: every opponent at
+// x1 HP with its own AI flags, as before F040.
+#define ASCENSION_BATTLE_TIERS  TRUE
 
 // Retreat cost (F024, 0.5.0 playtest): a chosen switch costs the outgoing Pokémon this share of its
 // max energy.

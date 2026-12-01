@@ -1485,7 +1485,8 @@ s32 BattleLab_ScaleDamage(s32 damage)
 {
     if (!BattleLab_StaminaMode() || damage <= 0)
         return damage;
-    damage = damage * sLabDamageScalePercent[LabActiveRules()->damageScale] / 100;
+    // F040 (D061, D063): campaign battles use one percentage for the whole game; the Lab its rule.
+    damage = damage * (sAscCampaignBattle ? ASCENSION_DAMAGE_PERCENT : sLabDamageScalePercent[LabActiveRules()->damageScale]) / 100;
     return damage > 0 ? damage : 1;
 }
 
@@ -3737,6 +3738,7 @@ void BattleLab_LogBattleEnd(void)
 {
     if ((sAscCampaignBattle || sLabInBattleFlag) && ASCENSION_MOVE_LIST)
         Ascension_ProgressionBattleEnd();   // F027: settle branch points reached without a growth shown
+    Ascension_ClearOpponentHpTiers();   // F040: opponents' HP tiers end with the battle
     if (sAscCampaignBattle || sLabInBattleFlag)
         LabRefreshPartyStats();
     if (sAscCampaignBattle)
@@ -5044,7 +5046,7 @@ void BattleLab_CampaignBattleInit(void)
     memset(&sCampaignRules, 0, sizeof(sCampaignRules));
     sCampaignRules.combat = LAB_COMBAT_DUAL;
     sCampaignRules.energyScale = 0;                                           // x1
-    sCampaignRules.damageScale = ASCENSION_DAMAGE_SCALE;   // F026 (D034, D036-4): one dial for every battle (25%)
+    sCampaignRules.damageScale = ASCENSION_DAMAGE_SCALE;   // display only: campaign damage is ASCENSION_DAMAGE_PERCENT (F040)
     sCampaignRules.costScale = 0;                                             // 100%
     LabResetBattleState();
     sAscCampaignBattle = TRUE;

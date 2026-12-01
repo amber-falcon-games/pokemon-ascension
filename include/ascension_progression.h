@@ -68,4 +68,23 @@ void Ascension_SetDifficulty(enum DifficultyLevel difficulty);
 s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty);
 u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty);
 
+// F040 (D061, D063): battle tiers. Wild Pokémon are TIER_WILD; trainers by class (gym leaders and
+// Team admins: gym; Team leaders, the Elite Four, the Champion and rivals: boss).
+enum AscBattleTier
+{
+    ASC_TIER_WILD,
+    ASC_TIER_TRAINER,
+    ASC_TIER_GYM,
+    ASC_TIER_BOSS,
+    ASC_TIER_COUNT,
+};
+enum AscBattleTier Ascension_TrainerTier(u16 trainerId);
+enum AscBattleTier Ascension_TrainerClassTier(enum TrainerClassID trainerClass);
+u32 Ascension_TierHpPercent(enum AscBattleTier tier, enum DifficultyLevel difficulty);
+u64 Ascension_TierAiFlags(enum AscBattleTier tier, enum DifficultyLevel difficulty);
+u64 Ascension_TrainerTierAiFlags(u16 trainerId);   // campaign trainer battles only, else 0
+void Ascension_SetOpponentHpTiers(void);    // battle start: from the opponents' trainers
+void Ascension_ClearOpponentHpTiers(void);  // battle end
+s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp);   // CalculateMonStats: an opponent's tier
+
 #endif // GUARD_ASCENSION_PROGRESSION_H

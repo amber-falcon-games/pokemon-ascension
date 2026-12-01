@@ -10,6 +10,13 @@
 #include "party_menu.h"
 #include "string_util.h"
 #include "constants/items.h"
+#include "constants/difficulty.h"
+#include "constants/trainers.h"
+#include "constants/battle_ai.h"
+#include "data.h"
+#include "battle_lab.h"
+#include "battle.h"
+#include "battle_setup.h"
 
 const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
 {
@@ -257,6 +264,117 @@ u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
     for (role = 0; role < ASC_ROLE_COUNT; role++)
         out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
     return out;
+}
+
+// ---- F040 (D061, D063): battle length tiers.
+enum AscBattleTier Ascension_TrainerTier(u16 trainerId)
+{
+    return Ascension_TrainerClassTier(GetTrainerClassFromId(trainerId));
+}
+
+enum AscBattleTier Ascension_TrainerClassTier(enum TrainerClassID trainerClass)
+{
+    switch (trainerClass)
+    {
+    case TRAINER_CLASS_LEADER:
+    case TRAINER_CLASS_MAGMA_ADMIN:
+    case TRAINER_CLASS_AQUA_ADMIN:
+        return ASC_TIER_GYM;
+    case TRAINER_CLASS_MAGMA_LEADER:
+    case TRAINER_CLASS_AQUA_LEADER:
+    case TRAINER_CLASS_ELITE_FOUR:
+    case TRAINER_CLASS_CHAMPION:
+    case TRAINER_CLASS_RIVAL:
+        return ASC_TIER_BOSS;
+    default:
+        return ASC_TIER_TRAINER;
+    }
+}
+
+// Opponent max HP by tier, percent (D063-2); Easy and Hard scale the tiers.
+static const u16 sTierHpPercent[3][ASC_TIER_COUNT] =
+{
+    [DIFFICULTY_EASY]   = {100, 125, 200, 250},
+    [DIFFICULTY_NORMAL] = {100, 150, 250, 350},
+    [DIFFICULTY_HARD]   = {100, 175, 300, 450},
+};
+
+u32 Ascension_TierHpPercent(enum AscBattleTier tier, enum DifficultyLevel difficulty)
+{
+    if (tier >= ASC_TIER_COUNT)
+        return 100;
+    if (difficulty != DIFFICULTY_EASY && difficulty != DIFFICULTY_HARD)
+        difficulty = DIFFICULTY_NORMAL;
+    return sTierHpPercent[difficulty][tier];
+}
+
+// AI by tier (D063-4, "scale throughout the game"): added to a trainer's own flags. Easy takes each
+// tier one step down, Hard one step up (bosses are already the strongest until super bosses).
+static const u64 sTierAiFlags[ASC_TIER_COUNT] =
+{
+    [ASC_TIER_WILD]    = 0,
+    [ASC_TIER_TRAINER] = AI_FLAG_BASIC_TRAINER,
+    [ASC_TIER_GYM]     = AI_FLAG_BASIC_TRAINER | AI_FLAG_HP_AWARE | AI_FLAG_SMART_SWITCHING | AI_FLAG_SMART_MON_CHOICES,
+    [ASC_TIER_BOSS]    = AI_FLAG_SMART_TRAINER | AI_FLAG_HP_AWARE | AI_FLAG_PREDICTION,
+};
+
+u64 Ascension_TierAiFlags(enum AscBattleTier tier, enum DifficultyLevel difficulty)
+{
+    s32 step = tier;
+    if (tier == ASC_TIER_WILD || tier >= ASC_TIER_COUNT)
+        return 0;
+    if (difficulty == DIFFICULTY_EASY)
+        step--;
+    else if (difficulty == DIFFICULTY_HARD && step < ASC_TIER_BOSS)
+        step++;
+    return sTierAiFlags[step];
+}
+
+u64 Ascension_TrainerTierAiFlags(u16 trainerId)
+{
+    if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        return 0;
+    return Ascension_TierAiFlags(Ascension_TrainerTier(trainerId), Ascension_GetDifficulty());
+}
+
+static EWRAM_DATA u16 sOpponentHpPercent[2] = {0};   // opponent sides A and B; 0 = no tier
+
+void Ascension_SetOpponentHpTiers(void)
+{
+    u32 side, i;
+    Ascension_ClearOpponentHpTiers();
+    if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        return;
+    sOpponentHpPercent[0] = Ascension_TierHpPercent(Ascension_TrainerTier(TRAINER_BATTLE_PARAM.opponentA), Ascension_GetDifficulty());
+    if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+        sOpponentHpPercent[1] = Ascension_TierHpPercent(Ascension_TrainerTier(TRAINER_BATTLE_PARAM.opponentB), Ascension_GetDifficulty());
+    else
+        sOpponentHpPercent[1] = sOpponentHpPercent[0];   // one trainer's party spans both slots
+    // Recalculate so the tier is in each Pokémon's max HP (and its HP, full at the start).
+    for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            struct Pokemon *mon = &gParties[side][i];
+            if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG))
+                CalculateMonStats(mon);
+        }
+}
+
+void Ascension_ClearOpponentHpTiers(void)
+{
+    sOpponentHpPercent[0] = sOpponentHpPercent[1] = 0;
+}
+
+s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
+{
+    u32 side;
+    for (side = 0; side < 2; side++)
+    {
+        struct Pokemon *party = gParties[B_TRAINER_OPPONENT_A + side];
+        if (mon >= &party[0] && mon < &party[PARTY_SIZE] && sOpponentHpPercent[side] > 100)
+            return maxHp * sOpponentHpPercent[side] / 100;
+    }
+    return maxHp;
 }
 
 // ---- F034b (D050): economy items.

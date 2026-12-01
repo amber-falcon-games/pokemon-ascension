@@ -769,6 +769,7 @@ void Ascension_ProgressionBattleStart(void)
         Ascension_TakeGrowthSnapshot(i);
     memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
     GiveOpponentsAffinity();
+    Ascension_SetOpponentHpTiers();   // F040 (D063): trainers', gym leaders' and bosses' HP
 }
 
 // Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).
