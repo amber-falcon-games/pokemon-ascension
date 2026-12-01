@@ -19,6 +19,8 @@
 
 - **The opening montage and the truck (F038d, D057):** after Birch's questions, a short scene-by-scene montage hints at what's happening far away and long ago (press START to skip it). Then a brief ride in the moving truck, and you step out into Littleroot.
 
+- **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish
