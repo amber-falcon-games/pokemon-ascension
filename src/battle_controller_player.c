@@ -1,4 +1,7 @@
 #include "global.h"
+#include "decompress.h"
+#include "graphics.h"
+#include "pokemon_summary_screen.h"
 #include "ascension_moves.h"
 #include "ascension_battle_dex.h"
 #include "battle_lab.h"
@@ -1756,6 +1759,61 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+// Pokémon Ascension F034c (owner playtest): the selected move's type as its type tile (the
+// summary's art) beside "TYPE", in energy battles. The tile goes away when the move menus close.
+#define TAG_MOVE_TYPES_BATTLE 0xA5E8   // the type tiles' sheet
+#define ASC_TYPE_ICON_PAL_TAG 0xA5E0   // three palettes (the type tiles' groups), tags +0..+2
+static EWRAM_DATA u8 sAscTypeIconSpritePlus1 = 0;   // sprite id + 1 (0: none; EWRAM starts zeroed)
+#define sAscTypeIconSprite (sAscTypeIconSpritePlus1 - 1)
+static void AscHandleInputCommands(enum BattlerId battler);
+
+static void SpriteCB_AscTypeIcon(struct Sprite *sprite)
+{
+    enum BattlerId battler = sprite->data[0];
+    void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
+    u32 i;
+    // HandleChooseMoveAfterDma3: the move menu opening (PR #54 review: the tile was removed as it was made).
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == AscHandleInputCommands || func == HandleMoveSwitching)
+        return;
+    DestroySprite(sprite);
+    FreeSpriteTilesByTag(TAG_MOVE_TYPES_BATTLE);
+    for (i = 0; i < 3; i++)
+        FreeSpritePaletteByTag(ASC_TYPE_ICON_PAL_TAG + i);
+    sAscTypeIconSpritePlus1 = 0;
+}
+
+static void AscShowMoveTypeIcon(enum BattlerId battler, enum Type type)
+{
+    struct Sprite *sprite;
+    u32 group = gTypesInfo[type].palette - 13, i;   // the summary loads the three at OBJ 13-15
+    if (sAscTypeIconSpritePlus1 == 0 || !gSprites[sAscTypeIconSprite].inUse || gSprites[sAscTypeIconSprite].callback != SpriteCB_AscTypeIcon)
+    {
+        struct SpriteTemplate tmpl = gSpriteTemplate_MoveTypes;
+        struct CompressedSpriteSheet sheet = gSpriteSheet_MoveTypes;
+        sheet.tag = tmpl.tileTag = TAG_MOVE_TYPES_BATTLE;
+        tmpl.paletteTag = TAG_NONE;
+        tmpl.callback = SpriteCB_AscTypeIcon;
+        if (GetSpriteTileStartByTag(TAG_MOVE_TYPES_BATTLE) == 0xFFFF)
+            LoadCompressedSpriteSheet(&sheet);
+        for (i = 0; i < 3; i++)
+        {
+            struct SpritePalette pal = {gMoveTypes_Pal + 16 * i, ASC_TYPE_ICON_PAL_TAG + i};
+            LoadSpritePalette(&pal);
+        }
+        i = CreateSprite(&tmpl, 216, 152, 0);
+        if (i >= MAX_SPRITES)
+            return;
+        sAscTypeIconSpritePlus1 = i + 1;
+        gSprites[sAscTypeIconSprite].data[0] = battler;
+        gSprites[sAscTypeIconSprite].oam.priority = 0;
+    }
+    sprite = &gSprites[sAscTypeIconSprite];
+    if (group > 2)
+        group = 0;
+    sprite->oam.paletteNum = IndexOfSpritePaletteTag(ASC_TYPE_ICON_PAL_TAG + group);
+    StartSpriteAnim(sprite, type);
+}
+
 static void MoveSelectionDisplayMoveType(enum BattlerId battler)
 {
     u8 *txtPtr, *end;
@@ -1793,6 +1851,13 @@ static void MoveSelectionDisplayMoveType(enum BattlerId battler)
     {
         struct Pokemon *mon = GetBattlerMon(battler);
         type = CheckDynamicMoveType(mon, move, battler, MON_IN_BATTLE);
+    }
+    if (ASCENSION_COMBAT)   // F034c: "TYPE" and the type's tile
+    {
+        StringCopy(gDisplayedStringBattle, COMPOUND_STRING("TYPE"));
+        BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_MOVE_TYPE);
+        AscShowMoveTypeIcon(battler, type);
+        return;
     }
     end = StringCopy(txtPtr, gTypesInfo[type].name);
 

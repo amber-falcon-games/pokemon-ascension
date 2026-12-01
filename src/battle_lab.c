@@ -2855,6 +2855,8 @@ static void LabSetElement(u32 battler, u32 element, bool32 quiet)
     bool32 had = LabHasElement(battler, element);
     if (battler >= gBattlersCount || gBattleMons[battler].hp == 0)
         return;
+    if (element == ASC_ELEMENT_WET && IS_BATTLER_OF_TYPE(battler, TYPE_WATER))
+        return;   // F034c (owner playtest): a Water type isn't made Wet
     st->actionsLeft = sAscElementRules[element].beats;
     st->dry = 0;
     st->partyIndex = gBattlerPartyIndexes[battler];
