@@ -1,5 +1,5 @@
 # F038 — A gripping opening
-Status: SPEC (owner questions D054 open)
+Status: ACTIVE (D054 answered: a for all)
 Dependencies: F034 (0.8.0)
 Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below)
 Branch / commit: `feature/F038-opening` (from `main` after 0.8.0 prep)
@@ -37,6 +37,15 @@ Each has a recommendation; answer with letters, e.g. "1a 2b 3a 4a".
 5. **Prologue content** (only if 1a): it should tie into the lore you're developing for F035. Options:
    - (a) I write a placeholder prologue now, with neutral wording and an unnamed legendary silhouette. You rewrite or replace it when the lore is ready.
    - (b) Wait for your lore notes before writing any prologue text. The mechanics and trims (2–4) are built first.
+
+## Decisions (D054, owner: "a for all")
+1a prologue, 2a trims, 3a role hints on the starter balls, 4a less backtracking plus an early tactics trainer, 5a neutral placeholder prologue text. Lore (owner): discoverable from the start and throughout the journey, not all post-game.
+
+Build order (each a small PR; each keeps NEW GAME → Rustboro playable):
+- **F038a** opening trims (2a)
+- **F038b** starter role hints (3a)
+- **F038c** road to Roxanne (4a)
+- **F038d** prologue (1a, 5a)
 
 ## Explicit exclusions
 - New maps beyond small edits to existing opening maps. The prologue reuses an existing map or the Battle Lab arena.
