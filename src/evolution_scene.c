@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "malloc.h"
 #include "battle.h"
@@ -255,7 +256,7 @@ void EvolutionScene(struct Pokemon *mon, enum Species postEvoSpecies, bool32 can
 
     GetMonData(mon, MON_DATA_NICKNAME, name);
     StringCopy_Nickname(gStringVar1, name);
-    StringCopy(gStringVar2, GetSpeciesName(postEvoSpecies));
+    Ascension_EvolvedFormName(gStringVar2, postEvoSpecies);   // Pokémon Ascension: "Mega Swampert"
 
     // preEvo sprite
     currSpecies = GetMonData(mon, MON_DATA_SPECIES);
@@ -479,7 +480,7 @@ void TradeEvolutionScene(struct Pokemon *mon, enum Species postEvoSpecies, u8 pr
 
     GetMonData(mon, MON_DATA_NICKNAME, name);
     StringCopy_Nickname(gStringVar1, name);
-    StringCopy(gStringVar2, GetSpeciesName(postEvoSpecies));
+    Ascension_EvolvedFormName(gStringVar2, postEvoSpecies);   // Pokémon Ascension: "Mega Swampert"
 
     gAffineAnimsDisabled = TRUE;
 

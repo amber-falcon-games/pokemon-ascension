@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "ascension_tips.h"
 void Ascension_StartSameLevelGrowth(void);   // F027, below
@@ -12682,12 +12683,8 @@ void BS_AscEvolveApply(void)
     {
         // F034c (owner playtest): a Mega form's species name is its base's ("Swampert"), so name
         // it in full: "Mega Swampert", with the letter where a Pokémon has more than one.
-        u8 name[32], *end = StringCopy(name, COMPOUND_STRING("Mega "));
-        end = StringCopy(end, GetSpeciesName(newSpecies));
-        if (newSpecies == SPECIES_CHARIZARD_MEGA_X || newSpecies == SPECIES_MEWTWO_MEGA_X || newSpecies == SPECIES_RAICHU_MEGA_X)
-            StringCopy(end, COMPOUND_STRING(" X"));
-        else if (newSpecies == SPECIES_CHARIZARD_MEGA_Y || newSpecies == SPECIES_MEWTWO_MEGA_Y || newSpecies == SPECIES_RAICHU_MEGA_Y)
-            StringCopy(end, COMPOUND_STRING(" Y"));
+        u8 name[32];
+        Ascension_EvolvedFormName(name, newSpecies);
         if (StringLength(name) < sizeof(gBattleTextBuff2))   // a raw string in the buffer prints as is
             StringCopy(gBattleTextBuff2, name);
     }

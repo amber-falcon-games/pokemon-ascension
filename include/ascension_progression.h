@@ -20,6 +20,7 @@ enum AscRole
 static inline u32 Ascension_AffinityOf(u32 packed, u32 role) { return (packed >> (8 * role)) & 0xFF; }
 u32 Ascension_AffinityTotal(u32 packed);
 u32 Ascension_AffinityAdd(u32 packed, u32 role, u32 amount);   // respects the role and total caps
+u8 *Ascension_EvolvedFormName(u8 *dest, u32 species);    // "Mega Swampert" for a Mega form
 u32 Ascension_LeadingRole(u32 packed);                         // ASC_ROLE_COUNT when all are 0
 u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat);    // EV for the stat formula
 
