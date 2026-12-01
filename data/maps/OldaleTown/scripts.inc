@@ -5,9 +5,10 @@ OldaleTown_MapScripts::
 OldaleTown_OnTransition:
 	call Common_EventScript_SetupRivalGfxId
 	setflag FLAG_VISITED_OLDALE_TOWN
-	call_if_unset FLAG_ADVENTURE_STARTED, OldaleTown_EventScript_BlockWestEntrance
+	@ Pokémon Ascension F035a (E03, D058c): the footprints man never blocks the west road (the
+	@ vanilla BlockWestEntrance and its coord trigger are off); talking to him gives the mystery hint.
 	call_if_unset FLAG_RECEIVED_POTION_OLDALE, OldaleTown_EventScript_MoveMartEmployee
-	call_if_set FLAG_ADVENTURE_STARTED, OldaleTown_EventScript_SetOldaleState
+	call OldaleTown_EventScript_SetOldaleState
 	end
 
 @ This script seems pointless because nothing uses VAR_OLDALE_TOWN_STATE
@@ -190,8 +191,7 @@ OldaleTown_Movement_Unknown2:
 OldaleTown_EventScript_FootprintsMan::
 	lock
 	faceplayer
-	goto_if_set FLAG_ADVENTURE_STARTED, OldaleTown_EventScript_NotBlockingPath
-	msgbox OldaleTown_Text_DiscoveredFootprints, MSGBOX_DEFAULT
+	msgbox Ascension_Oldale_Text_StrangeFootprints, MSGBOX_DEFAULT   @ Pokémon Ascension F035a (E03)
 	closemessage
 	applymovement LOCALID_FOOTPRINTS_MAN, Common_Movement_FaceOriginalDirection
 	waitmovement 0
@@ -369,6 +369,16 @@ OldaleTown_Text_WaitDontComeInHere:
 	.string "a rare POKéMON!\p"
 	.string "Wait until I finish sketching\n"
 	.string "them, okay?$"
+
+@ Pokémon Ascension F035a (E03, Adventure Design): real tracks that match nothing local. Pays off in
+@ F035b (the Route 101 woodland); it promises no place the player can't reach yet.
+Ascension_Oldale_Text_StrangeFootprints:
+	.string "I've sketched every POOCHYENA and\n"
+	.string "ZIGZAGOON track around OLDALE.\l"
+	.string "These aren't theirs.\p"
+	.string "They come out of the trees south of\n"
+	.string "town… then stop dead. As if whatever\l"
+	.string "made them just vanished.$"
 
 OldaleTown_Text_DiscoveredFootprints:
 	.string "I just discovered the footprints of\n"

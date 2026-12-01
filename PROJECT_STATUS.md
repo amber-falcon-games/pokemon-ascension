@@ -1,15 +1,15 @@
 # Project status
 
-Last updated: 2026-12-01 20:54 UTC (Claude lore-review session: lore docs merged and reconciled as D056–D060; F038d montage and truck merged to main (#65, 2cca0eee). The opening v1 (F038a–d) is on main for the owner's playtest, before the 0.9.0 release build).
+Last updated: 2026-12-01 (Claude: opening v1 on main at 6df96f52 for the owner's playtest and release build; F035a Oldale footprints (D062) on `feature/F035a-oldale-footprints`; D061 battle length tiers recorded, F040 next).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F038 opening v1 (a–d) complete on main; awaiting the owner's playtest (a037). F038c-2 (early tactics trainer) follows.
+Current feature: F035a E03 Oldale footprints (PR open). Next: F040 battle length tiers (D061).
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/d. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner); 0.8.0 from bed16386b1 (owner).
-Next eligible step: the owner playtests NEW GAME → Rustboro on main (a037) and gives feedback before building the release; then F038c-2 early tactics trainer; F035a–c early lore slice; F039 Megas (D059).
+Next eligible step: F040 spec and measurements (D061: early battles at most 4–5 moves per side; trainer, gym and boss HP tiers; stronger boss AI); then F038c-2; F035a E01/E02; F035b–c; F039.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full suite at b98bfe38 (#65): 5,564 passed, 19 known-failing (upstream), rc 0. `make release UNUSED_ERROR=1` rc 0. CI green on #65. Headless opening.shots NEW GAME → first battle passes; Gym 1 regression ran to a result.
-Pending owner decisions: a036 first-battle damage (recommend 50% easing to 25% by the first gym); E03 footprints option a/b/c (D058, for F035a); Key Stone placement (D059-7, for F039).
-Owner actions: playtest NEW GAME → Rustboro on main (a037) and send feedback before building the release; decide a036 (first-battle damage); Volo sprite (asset A02, prompt in the F038 spec); release 0.8.0 (a034) if not done.
+Pending owner decisions: none blocking (a036 replaced by D061). Key Stone placement (D059-7, for F039).
+Owner actions: playtest the opening v1 on main (6df96f52) and build the release after feedback (a037); Volo sprite (asset A02); review the Oldale footprints line (F035a).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
