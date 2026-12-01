@@ -1057,6 +1057,7 @@ gStdScripts_End::
 
 	.include "data/scripts/config.inc"
 	.include "data/scripts/debug.inc"
+	.include "data/scripts/ascension_opening.inc"  @ Pokémon Ascension F038a: the faster opening
 #if !defined(RELEASE)
 	.include "data/scripts/ascension_checkpoints.inc"  @ Pokémon Ascension dev checkpoints (F007b), dev builds only
 #endif

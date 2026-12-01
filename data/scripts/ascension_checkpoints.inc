@@ -201,53 +201,7 @@ Ascension_Checkpoint_League::
 
 @ ---------------------------------------------------------------- shared steps
 Ascension_Checkpoint_IntroDone::
-	checkplayergender
-	call_if_eq VAR_RESULT, MALE, Ascension_Checkpoint_IntroMale
-	call_if_eq VAR_RESULT, FEMALE, Ascension_Checkpoint_IntroFemale
-	@ LittlerootTown: Mom shows you into the house
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MOM_OUTSIDE
-	setflag FLAG_VISITED_LITTLEROOT_TOWN
-	@ players_house.inc: clock set, movers' Vigoroth gone, Petalburg Gym broadcast watched
-	setflag FLAG_SET_WALL_CLOCK
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_PLAYERS_HOUSE_VIGOROTH_1
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_PLAYERS_HOUSE_VIGOROTH_2
-	setflag FLAG_SYS_TV_HOME
-	setvar VAR_LITTLEROOT_INTRO_STATE, 7
-	@ Rival's house: met rival's mom, met rival upstairs
-	setflag FLAG_MET_RIVAL_MOM
-	setvar VAR_LITTLEROOT_RIVAL_STATE, 3
-	setvar VAR_LITTLEROOT_TOWN_STATE, 1
-	return
-
-@ InsideOfTruck_EventScript_SetIntroFlagsMale + LittlerootTown truck + MaysHouse rival visit
-Ascension_Checkpoint_IntroMale::
-	setrespawn HEAL_LOCATION_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_MOM
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_TRUCK
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_MOM
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_SIBLING
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F_POKE_BALL
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_TRUCK
-	setvar VAR_LITTLEROOT_HOUSES_STATE_BRENDAN, 2
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_MAY
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_2F_POKE_BALL
-	clearflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_BEDROOM
-	return
-
-@ InsideOfTruck_EventScript_SetIntroFlagsFemale + LittlerootTown truck + BrendansHouse rival visit
-Ascension_Checkpoint_IntroFemale::
-	setrespawn HEAL_LOCATION_LITTLEROOT_TOWN_MAYS_HOUSE_2F
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_MOM
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_TRUCK
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_MOM
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_RIVAL_SIBLING
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_2F_POKE_BALL
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_MAYS_HOUSE_TRUCK
-	setvar VAR_LITTLEROOT_HOUSES_STATE_MAY, 2
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_BRENDAN
-	setflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_2F_POKE_BALL
-	clearflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_BEDROOM
-	return
+	goto Ascension_Opening_SetIntroDone   @ F038a: shared with the fast opening (data/scripts/ascension_opening.inc)
 
 Ascension_Checkpoint_StarterToPokeBalls::
 	@ Route101: Birch rescued with the starter; rival leaves the bedroom
