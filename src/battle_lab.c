@@ -1719,6 +1719,17 @@ static bool32 LabAiProtectIsPointless(u32 battler, u32 move)
     return TRUE;
 }
 
+static bool32 LabFoeActsThisRound(u32 battler)
+{
+    u32 foe;
+    if (!sLabRoundPlanned)
+        LabPlanRound();
+    for (foe = 0; foe < gBattlersCount; foe++)
+        if (GetBattlerSide(foe) != GetBattlerSide(battler) && (sLabActors & (1u << foe)))
+            return TRUE;
+    return FALSE;
+}
+
 // F034d: a move that is certain to fail against this target: Endeavor when the target has no more
 // HP than the user, and a one-hit KO move on a higher-level target.
 static bool32 LabAiMoveCantWork(u32 battler, u32 target, u32 move)
@@ -1726,7 +1737,9 @@ static bool32 LabAiMoveCantWork(u32 battler, u32 target, u32 move)
     switch (GetMoveEffect(move))
     {
     case EFFECT_ENDEAVOR:
-        return gBattleMons[target].hp <= gBattleMons[battler].hp;
+        // Only certain when no foe acts in this round: in the opening round or a tie a faster foe's
+        // hit can still lower the user's HP first (PR #57 review).
+        return gBattleMons[target].hp <= gBattleMons[battler].hp && !LabFoeActsThisRound(battler);
     case EFFECT_OHKO:
         return gBattleMons[battler].level < gBattleMons[target].level;
     default:
