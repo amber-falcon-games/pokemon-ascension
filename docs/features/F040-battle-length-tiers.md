@@ -100,5 +100,15 @@ Restore `ASCENSION_DAMAGE_SCALE` and set all tiers to ×1 (config), or revert th
 - **F040d:** Elite Four team review (proposal for owner approval).
 - Then the full regression on Easy, Normal and Hard.
 
+## F040d proposal: Elite Four and Champion teams (owner decision D064)
+Today each Elite Four member has 5 Pokémon at vanilla levels (46–55). Some are unevolved (Glacia's Sealeo, Drake's Shelgon), and only the ace holds an item. D063-4 asks for "strong AI and teams". Proposal (a):
+- **Sidney (Dark):** Mightyena, Shiftry, Cacturne, Crawdaunt, Kingambit, **Absol** (ace).
+- **Phoebe (Ghost):** Banette, Sableye, Mismagius, Chandelure, Gengar, **Dusknoir** (ace).
+- **Glacia (Ice):** Glalie, Froslass, Weavile, Mamoswine, Abomasnow, **Walrein** (ace).
+- **Drake (Dragon):** Altaria, Kingdra, Flygon, Haxorus, Garchomp, **Salamence** (ace).
+- **Wallace (Champion):** his six as now (Wailord, Tentacruel, Ludicolo, Whiscash, Gyarados, **Milotic**).
+- **All five:** 6 Pokémon each, levels +3 over vanilla on Normal (49–61); every Pokémon holds a fitting item (Leftovers, Life Orb, type boosters), the ace keeps its Sitrus Berry; boss AI and ×3.5 HP (D063).
+- Options: (a) as above; (b) levels and items only, keeping the vanilla species; (c) your own rosters.
+
 ## Evidence and acceptance
 Pending the build.
