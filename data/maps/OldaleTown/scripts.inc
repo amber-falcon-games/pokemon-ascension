@@ -254,6 +254,7 @@ OldaleTown_EventScript_RivalTrigger3::
 	end
 
 OldaleTown_EventScript_ShowRivalMessage::
+	goto_if_unset FLAG_DEFEATED_RIVAL_ROUTE103, Ascension_Opening_OldaleRivalBattle   @ Pokémon Ascension F038c
 	checkplayergender
 	goto_if_eq VAR_RESULT, MALE, OldaleTown_EventScript_ShowMayMessage
 	goto_if_eq VAR_RESULT, FEMALE, OldaleTown_EventScript_ShowBrendanMessage

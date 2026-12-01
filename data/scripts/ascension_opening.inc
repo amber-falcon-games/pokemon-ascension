@@ -94,3 +94,116 @@ Ascension_Opening_SetIntroFemale::
 	clearflag FLAG_HIDE_LITTLEROOT_TOWN_BRENDANS_HOUSE_RIVAL_BEDROOM
 	return
 
+
+@ ---------------------------------------------------------------- F038c (D054-4a): no backtracking
+@ Birch hands over everything in the lab after the rescue (Pokédex, Poké Balls and the Running
+@ Shoes Mom would have given), and the rival waits in Oldale on your way north instead of up the
+@ Route 103 dead end. The skipped scenes' vars and flags are set as they would have been.
+Ascension_Opening_LabSendOff::
+	msgbox Ascension_Opening_Text_BirchSendOff, MSGBOX_DEFAULT
+	call LittlerootTown_ProfessorBirchsLab_EventScript_ReceivePokedex
+	msgbox LittlerootTown_ProfessorBirchsLab_Text_ExplainPokedex, MSGBOX_DEFAULT
+	giveitem ITEM_POKE_BALL, 5
+	msgbox Ascension_Opening_Text_BirchShoes, MSGBOX_DEFAULT
+	playfanfare MUS_OBTAIN_ITEM
+	message LittlerootTown_Text_SwitchShoesWithRunningShoes
+	waitfanfare
+	setflag FLAG_RECEIVED_RUNNING_SHOES
+	setflag FLAG_SYS_B_DASH
+	msgbox Ascension_Opening_Text_BirchRivalAhead, MSGBOX_DEFAULT
+	closemessage
+	@ Route 103 rival battle and the return to the lab: skipped (the rival waits in Oldale)
+	setflag FLAG_HIDE_ROUTE_103_RIVAL
+	clearflag FLAG_HIDE_ROUTE_101_BOY
+	setvar VAR_OLDALE_RIVAL_STATE, 1
+	clearflag FLAG_HIDE_OLDALE_TOWN_RIVAL
+	@ Pokédex event and Mom's running shoes
+	setvar VAR_BIRCH_LAB_STATE, 5
+	setflag FLAG_ADVENTURE_STARTED
+	setvar VAR_OLDALE_TOWN_STATE, 1
+	setvar VAR_LITTLEROOT_RIVAL_STATE, 4
+	setvar VAR_LITTLEROOT_TOWN_STATE, 4
+	setflag FLAG_HIDE_LITTLEROOT_TOWN_MOM_OUTSIDE
+	releaseall
+	end
+
+@ Called from OldaleTown_EventScript_ShowRivalMessage while the first rival battle hasn't happened.
+Ascension_Opening_OldaleRivalBattle::
+	checkplayergender
+	goto_if_eq VAR_RESULT, FEMALE, Ascension_Opening_OldaleBrendan
+	msgbox Ascension_Opening_Text_MayChallenge, MSGBOX_DEFAULT
+	switch VAR_STARTER_MON
+	case 0, Ascension_Opening_OldaleMayTreecko
+	case 1, Ascension_Opening_OldaleMayTorchic
+	case 2, Ascension_Opening_OldaleMayMudkip
+	end
+Ascension_Opening_OldaleMayTreecko::
+	trainerbattle_no_intro TRAINER_MAY_ROUTE_103_TREECKO, Route103_Text_MayDefeated
+	goto Ascension_Opening_OldaleMayAfter
+Ascension_Opening_OldaleMayTorchic::
+	trainerbattle_no_intro TRAINER_MAY_ROUTE_103_TORCHIC, Route103_Text_MayDefeated
+	goto Ascension_Opening_OldaleMayAfter
+Ascension_Opening_OldaleMayMudkip::
+	trainerbattle_no_intro TRAINER_MAY_ROUTE_103_MUDKIP, Route103_Text_MayDefeated
+	goto Ascension_Opening_OldaleMayAfter
+Ascension_Opening_OldaleMayAfter::
+	msgbox Ascension_Opening_Text_MayAfter, MSGBOX_DEFAULT
+	goto Ascension_Opening_OldaleRivalDone
+
+Ascension_Opening_OldaleBrendan::
+	msgbox Ascension_Opening_Text_BrendanChallenge, MSGBOX_DEFAULT
+	switch VAR_STARTER_MON
+	case 0, Ascension_Opening_OldaleBrendanTreecko
+	case 1, Ascension_Opening_OldaleBrendanTorchic
+	case 2, Ascension_Opening_OldaleBrendanMudkip
+	end
+Ascension_Opening_OldaleBrendanTreecko::
+	trainerbattle_no_intro TRAINER_BRENDAN_ROUTE_103_TREECKO, Route103_Text_BrendanDefeated
+	goto Ascension_Opening_OldaleBrendanAfter
+Ascension_Opening_OldaleBrendanTorchic::
+	trainerbattle_no_intro TRAINER_BRENDAN_ROUTE_103_TORCHIC, Route103_Text_BrendanDefeated
+	goto Ascension_Opening_OldaleBrendanAfter
+Ascension_Opening_OldaleBrendanMudkip::
+	trainerbattle_no_intro TRAINER_BRENDAN_ROUTE_103_MUDKIP, Route103_Text_BrendanDefeated
+	goto Ascension_Opening_OldaleBrendanAfter
+Ascension_Opening_OldaleBrendanAfter::
+	msgbox Ascension_Opening_Text_BrendanAfter, MSGBOX_DEFAULT
+	goto Ascension_Opening_OldaleRivalDone
+
+Ascension_Opening_OldaleRivalDone::
+	setflag FLAG_DEFEATED_RIVAL_ROUTE103
+	goto OldaleTown_EventScript_RivalFinish
+
+Ascension_Opening_Text_BirchSendOff:
+	.string "PROF. BIRCH: You were brilliant out\n"
+	.string "there, {PLAYER}{KUN}! No time to waste.\p"
+	.string "Take this. It's a POKéDEX, a\n"
+	.string "high-tech tool that records POKéMON.$"
+
+Ascension_Opening_Text_BirchShoes:
+	.string "And your mother dropped these off\n"
+	.string "for you. Running shoes!$"
+
+Ascension_Opening_Text_BirchRivalAhead:
+	.string "My kid has gone ahead to OLDALE\n"
+	.string "TOWN. Go on, catch up!\p"
+	.string "Something tells me the two of you\n"
+	.string "will push each other a long way.$"
+
+Ascension_Opening_Text_MayChallenge:
+	.string "MAY: There you are, {PLAYER}{KUN}!\n"
+	.string "Dad says you saved him. Then let's\l"
+	.string "see what you and your POKéMON can do!$"
+
+Ascension_Opening_Text_MayAfter:
+	.string "MAY: Wow, you're good! I'm heading\n"
+	.string "on ahead. See you down the road!$"
+
+Ascension_Opening_Text_BrendanChallenge:
+	.string "BRENDAN: There you are, {PLAYER}!\n"
+	.string "Dad says you saved him. Then let's\l"
+	.string "see what you and your POKéMON can do!$"
+
+Ascension_Opening_Text_BrendanAfter:
+	.string "BRENDAN: Huh, you're good! I'm heading\n"
+	.string "on ahead. See you down the road!$"
