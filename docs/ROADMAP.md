@@ -4,7 +4,7 @@ Status key: TODO, ACTIVE, BLOCKED, AWAITING_ACCEPTANCE, DONE. All entries TODO i
 
 ## Approved execution order (owner, 2026-11-26)
 Work proceeds strictly in this order; the table below keeps dependencies and descriptions. Owner priority: reach a lean playable MVP quickly, then visible changes.
-1. F004a CI speed-up · 2. F002 Mac setup/doctor · 3. F003 build script · 4. F004b test script · 5. F005 mGBA play/status scripts · 6. F005b remove cut features (D011) and reduce to 10 boxes · 7. F006 baseline release 0.1.0 + release script · 8–14. F007–F013 Battle Lab (0.2.0) · 15. F017 feasibility spike (timeline, energy, >4 moves; platform checkpoint) · 16. F014 categorised move menu · 17. F015 talent-tree move data and persistence · 18. F016 move info and Pokédex (0.3.0) · 19. F018 initiative timeline · 20. F019 energy replaces PP · 21. F020 queue/cancel/intervene · 22. F021 AI parity and regression (0.4.0) · 23–27. F022–F026 reactive combat (0.5.0) · 28–32. F027–F031 progression and evolution (0.6.0) · 33–35. F032–F034 campaign (1.0) · 36. F035 quests and mythology.
+1. F004a CI speed-up · 2. F002 Mac setup/doctor · 3. F003 build script · 4. F004b test script · 5. F005 mGBA play/status scripts · 6. F005b remove cut features (D011) and reduce to 10 boxes · 7. F006 baseline release 0.1.0 + release script · 8–14. F007–F013 Battle Lab (0.2.0) · 15. F017 feasibility spike (timeline, energy, >4 moves; platform checkpoint) · 16. F014 categorised move menu · 17. F015 talent-tree move data and persistence · 18. F016 move info and Pokédex (0.3.0) · 19. F018 initiative timeline · 20. F019 energy replaces PP · 21. F020 queue/cancel/intervene · 22. F021 AI parity and regression (0.4.0) · 23–27. F022–F026 reactive combat (0.5.0) · 28–32. F027–F031 progression and evolution (0.6.0) · 33–35. F032–F034 campaign (0.8.0) · 36. F038 gripping opening (0.9.0, D053) · 37. F035 quests, lore and discovery.
 
 | ID | Deliverable | Depends on |
 |---|---|---|
@@ -48,7 +48,8 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F032 | Campaign trainer/gym AI and wild balance, difficulty and VS Seeker, 0.7.0 (D046, D047) | F031 |
 | F033 | Boss scenarios, tutorials and progression: tips and bosses 0.7.0; pacing readout 0.7.0, gate tuning after playtest (D049) | F032 |
 | F034 | Full campaign regression (F034a gym regression built), economy (D050) and polish | F033 |
-| F035 | Original quests, exploration and mythology (decompose later) | F034 |
+| F038 | A gripping opening: changes to the start of the game so it hooks the player quickly, 0.9.0 (D053) | F034 |
+| F035 | Original quests, exploration and mythology (decompose later); after F038 (D053) | F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
 Milestone releases: F006 baseline; F013 foundation; F016 expanded commands; F021 dynamic combat; F026 reactive combat; F031 evolution/mastery; F034 integrated campaign. F035 open-ended. Assess scheduler and move-library feasibility during F001, before investing; escalate if GBA constraints undermine vision.

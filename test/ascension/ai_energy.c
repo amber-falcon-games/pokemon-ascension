@@ -67,16 +67,20 @@ AI_SINGLE_BATTLE_TEST("AI energy (F034d): an AI that can't afford any move still
 }
 
 // F034d: Endeavor fails when the foe has no more HP than the user. Upstream's AI doesn't check it,
-// so the Lab marks it as bad (Hard League runs had Swampert using it thousands of times).
+// so the Lab marks it as bad (Hard League runs had Swampert using it thousands of times), but only in
+// a round no foe acts in: in the opening round a foe's hit could still lower the user's HP first.
 AI_SINGLE_BATTLE_TEST("AI energy (F034d): the AI marks a failing Endeavor as bad")
 {
     GIVEN {
         gAscensionCombatTestOverride = TRUE;
         AI_FLAGS(AI_FLAG_BASIC_TRAINER);
-        PLAYER(SPECIES_GLALIE) { Level(52); HP(12); Speed(50); Moves(MOVE_CELEBRATE); }
-        OPPONENT(SPECIES_SWAMPERT) { Level(55); HP(12); Speed(100); Moves(MOVE_ENDEAVOR, MOVE_SURF); }
+        PLAYER(SPECIES_GLALIE) { Level(100); HP(1); Speed(100); Moves(MOVE_TACKLE, MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_SWAMPERT) { Level(55); HP(1); Speed(200); Moves(MOVE_ENDEAVOR, MOVE_GROWL); }
     } WHEN {
-        TURN { MOVE(player, MOVE_CELEBRATE); SCORE_LT_VAL(opponent, MOVE_ENDEAVOR, AI_SCORE_DEFAULT - 9); }
+        TURN { MOVE(player, MOVE_CELEBRATE); SCORE_GT_VAL(opponent, MOVE_ENDEAVOR, AI_SCORE_DEFAULT - 10); }   // opening round: both act
+        // Round 2 (clock 500): Swampert acts alone. (The player's Tackle is used in round 3.)
+        TURN { MOVE(player, MOVE_TACKLE); SCORE_LT_VAL(opponent, MOVE_ENDEAVOR, AI_SCORE_DEFAULT - 9); }
+        TURN { }   // round 3 (1000): both act; the Tackle ends it
     }
 }
 

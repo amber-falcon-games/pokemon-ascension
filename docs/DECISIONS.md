@@ -264,3 +264,4 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   - Found by the Hard regression: Protect-type moves lasted only their own round, and most timeline rounds have one Pokémon acting, so outside the opening round and ties Protect blocked nothing.
   - Protect, Detect and the other protect moves, and Endure, now hold until the user acts again. They stay free, keep the consecutive-use failure chance (1/3, 1/9, …), and still stop energy regeneration in the round they're used.
   - The AI doesn't Protect when it would act again before any foe could attack.
+- D053 (2026-12-01): **Order after 0.8.0** (owner). Release 0.8.0 (the F034 milestone; the release command goes on the dashboard for the owner). Then F038: changes to the start of the game so it grips the player sooner. Then F035: deep lore and discovery throughout, which the owner is starting to think about now.
