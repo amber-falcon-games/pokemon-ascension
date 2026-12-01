@@ -113,3 +113,28 @@ Revert the branch. `B_FLAG_AI_VS_AI_BATTLE` returns to 0 and the controller hook
 
   - All five complete with no crash or assert.
   - As with the gyms, these are AI-vs-AI results, not a balance verdict.
+
+## Evidence: F034d on Easy and Hard (2026-12-01)
+- **R+START → Difficulty (cycle)** switches Normal → Hard → Easy, as OPTION does. **`gym_regression.py --difficulty easy|hard`** sets it after the checkpoint loads.
+- **Press budget:** the runner's default is now 9,000 A presses per battle, because Easy League fights ran up to 255 turns. With 6,000, Drake's fight on both Easy and Hard ran out of presses before it ended. A rerun of the Easy League at 9,000 completed all five with no asserts logged.
+- **Results** (one run each, AI on both sides):
+
+  | Fight | Easy | Hard |
+  | --- | --- | --- |
+  | Gym 1 Roxanne | Lost, 54 turns | Lost, 193 |
+  | Gym 2 Brawly | Won, 46 | Lost, 33 |
+  | Gym 3 Wattson | Lost, 167 | Won, 84 |
+  | Gym 4 Flannery | Won, 57 | Lost, 91 |
+  | Gym 5 Norman | Won, 86 | Won, 144 |
+  | Gym 6 Winona | Won, 114 | Won, 127 |
+  | Gym 7 Tate & Liza | Lost, 83 | Lost, 27 |
+  | Gym 8 Juan | Won, 211 | Won, 144 |
+  | Sidney | Won, 255 | Won, 52 |
+  | Phoebe | Won, 228 | Won, 138 |
+  | Glacia | Won, 209 | Won, 175 |
+  | Drake | Won, 128 | see below |
+  | Wallace | Lost, 128 | see below |
+
+  - Every fight completes. No crashes or asserts across Normal, Easy and Hard.
+  - AI-vs-AI results vary from run to run, so these aren't a difficulty verdict. Hard does lose more of the early gyms (Brawly and Flannery).
+- **Long battles:** AI-vs-AI fights often run past 100 turns, and on Easy up to 255. This points at how long energy battles last when both sides play it safe. It's flagged for the owner's playtest (F034c).
