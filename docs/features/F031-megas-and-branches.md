@@ -1,5 +1,7 @@
 # F031 — Permanent Megas and alternate evolution branches
 Status: BUILT (dev builds, behind `ASCENSION_MOVE_LIST`); owner playtest at 0.6.0
+
+> **Superseded in part by D059 (2026-12-01):** the player's temporary in-battle Mega returns, a successful Mega attunes that Pokémon, and only an attuned Pokémon Mega Evolves permanently on a level-up holding its stone; the stone picks X or Y. To be built in F039. Existing permanent Megas stay.
 Dependencies: F029, F030
 Owner decision IDs: D041-4, D041-5, D042-2
 Branch / commit: `feature/F027-role-progression` (0.6.0)

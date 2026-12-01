@@ -1,7 +1,7 @@
 # F038 — A gripping opening
-Status: ACTIVE (D054 answered: a for all). F038a (#61), F038b (#62) and F038c merged; F038c-2 and F038d remain.
+Status: ACTIVE (D054 answered: a for all; D057 replaces the prologue with a montage and brings back the truck). F038a (#61), F038b (#62) and F038c (#64) merged; F038d (montage and truck, the opening v1, D060) then F038c-2 remain.
 Dependencies: F034 (0.8.0)
-Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below)
+Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below), D055 (starter questions), D057 (montage and truck), D060 (v1 scope)
 Branch / commit: `feature/F038-opening` (from `main` after 0.8.0 prep)
 
 ## Objective and scope
@@ -45,7 +45,7 @@ Build order (each a small PR; each keeps NEW GAME → Rustboro playable):
 - **F038a** opening trims (2a)
 - **F038b** starter questions (owner correction to 3a; proposal D055 below)
 - **F038c** road to Roxanne (4a)
-- **F038d** prologue (1a, 5a)
+- **F038d** ~~prologue (1a, 5a)~~ montage and brief truck ride (D057, which replaces 1a and 5a)
 
 ## Explicit exclusions
 - New maps beyond small edits to existing opening maps. The prologue reuses an existing map or the Battle Lab arena.

@@ -1,0 +1,35 @@
+# Pokémon Ascension — narrative and implementation handoff
+Date: 2026-12-01. Status: owner-directed design proposal for Claude Code review; documentation only. No gameplay code, assets, releases or existing decisions have been changed.
+
+> **Reconciled 2026-12-01.** The owner decisions here are now D056–D060 in [DECISIONS](../../DECISIONS.md), with the order in [ROADMAP](../../ROADMAP.md) and the work in feature specs (F038d, F035a–c, F039). Those are the authority; this file is the original input, kept for reference.
+
+## Read first
+1. Repository root CLAUDE.md, PROJECT_STATUS.md, docs/ROADMAP.md, docs/DECISIONS.md, docs/DEVELOPMENT_WORKFLOW.md, docs/SAVE_COMPATIBILITY.md, docs/TESTING.md, applicable existing feature specs and actual source.
+2. [WORLD_BIBLE](WORLD_BIBLE.md): writer-only truth, uncertainties, narrative constraints.
+3. [CANON_REFERENCE](CANON_REFERENCE.md): evidence, source hierarchy, chronology and research backlog.
+4. [ADVENTURE_DESIGN](ADVENTURE_DESIGN.md): intended player experience, initial vertical slice and future geographic slices.
+5. [IMPLEMENTATION_BRIEF](IMPLEMENTATION_BRIEF.md): executable work packages and acceptance gates.
+6. [ASSET_REGISTER](ASSET_REGISTER.md): audit and requests; no assumption that art exists.
+
+## Instructions to Claude
+- Review this documentation branch against the latest main AND in-progress F038 branch/PR. Do not overwrite work or merge without owner instruction. Report conflicts, especially where D054 and any later decisions differ. Owner supplied an opening/combat summary on 1 December; it is not evidence that all changes have been merged or tested.
+- Reconcile the explicit owner decisions in this handoff and implementation brief into the existing docs/DECISIONS.md, assigning the next available IDs and superseding only affected parts of older decisions. Do not create another decision log. Update roadmap, feature specs, docs index and PROJECT_STATUS.md as appropriate after owner review.
+- Keep F038 accelerated start, Birch questionnaire, starter choice, shorter road to Roxanne, early tactical trainer. Restore a *brief* moving-van transition; replace the planned playable prologue with a short non-interactive montage. Do not reintroduce clock/rival/backtracking busywork. F038 montage and F035 first lore discoveries should coordinate.
+- Review Mega implementation separately: restore temporary battle Mega, record successful per-Pokémon/form attunement, and allow permanent stabilisation by a later level-up holding the matching stone. Owner says current method is level-up with held stone; older decisions/specs describe stone use and a level threshold, so verify source before changing. Propose a compatible migration and resolve open threshold/stone/form policies with owner. Never silently replace role progression.
+- Build in the order the player can experience content, not in order of lore importance. Deliver New Game and the first optional exploration slice before writing late-game dungeons. Keep each increment runnable, regression-tested, reviewable and owner-playtestable. No global lore postgame unlock.
+- The detailed scenes, puzzle, species choices and working terminology are proposals unless labelled owner-approved. Ask only for genuine blockers or meaningful subjective choices. Keep late-stage mysteries unknown; do not invent a definitive final Ascension solution. If a later quest is not implemented, early clues must still have local payoff and remain revisitable without broken promises.
+- Audit existing assets before requesting anything. Owner cannot draw assets manually. Give exact asset specifications and reference frames when needed; prefer reuse; use placeholder only when safe; request generated art or permission-verified fan assets, not copyrighted third-party fan assets of unknown provenance. Do not put ROMs or screenshots into the public repo contrary to existing instructions.
+- Run the existing gates, record exact results, use feature branches/PRs, test in mGBA and use dev checkpoints. For combat changes provide Battle Lab scenarios. Build on the current source, not assumed paths or old documentation. No fabricated tests, timing or resource numbers.
+
+## Owner-approved decisions to reconcile into existing decision log
+- Canon-first expansion of gaps; original Emerald major events remain, parallel optional mythology from the beginning; Hoenn is an altered timeline with leakage from other worlds, dimensions and timelines. Future-game events can be echoes or alternate histories, not unmarked historical facts.
+- True Ascension: theoretically any Pokémon or human; transcends reality/time/space/dimensions/mortality, all-knowing, can create its own existence. Fixed pathways, transferable powers and knowledge are necessary; unknown final requirement. Whether achieved in this game remains open.
+- Arceus is this reality's embodiment of a portion of greater power and not omniscient. Giratina attempted to acquire its power, was banished, knowledge suppressed, fragments survive. Primordial giants/pantheon may include Regigigas, Groudon and Kyogre; other imprisoned entities survive. Exact identities and sequence not final.
+- Multiple overlapping factions, independent seekers, legendary agendas, Giratina's continuing ambitions, greater external threat, player actions can be catalysts. Convergence can have affiliated, infiltrated, manipulated, defected, monitored or opposed Teams. Birch is NOT a member. Team motives remain canonical.
+- Opening: preferences and existing starter questionnaire, short cinematic montage only, moving van, accelerated familiar arrival. Tease Convergence, discoveries, past canon events, marked temporal echoes where justified, and current Magma/Aqua activity. Every snippet must have discoverable eventual explanation. No playable prologue for now.
+- Early lore: Birch research, travelling scholar, Route 101 woodland, real Oldale footprints, early shrine and relic, anomalous encounter, legendary hunt seeded before Gym 1; overt Convergence visitor between Gyms 1–2; significant legendary payoff around Gyms 3–4 (not necessarily badge gated). Egg or appropriately constrained high-level encounter are options. Timeline fracture and Hoenn-specific hints as braided anchor; do not overemphasise Primal plot before vanilla Emerald reveal.
+- Mega: temporary Mega once in battle, then later level-up holding appropriate stone stabilises that Pokémon. Keep permanent Megas already earned. Exact technical policies require review.
+- Asset requests must be explicit and actionable. Preserve existing combat/role/economy/difficulty systems except specifically approved changes.
+
+## First response expected from Claude
+Provide a concise review: conflicts, source/asset audit, proposed feature split and dependencies, any necessary owner choices, then the first small spec using the existing template. Do not begin a huge world overhaul. Review and merge this documentation first as the owner requested; then implement in normal workflow. Preserve existing main build.
