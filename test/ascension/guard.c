@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/test.h"
+#include "ascension_moves.h"
 #include "battle_lab.h"
 
 // Pokémon Ascension F022 (D030): the guard's damage cut, and when the AI guards and counters.
