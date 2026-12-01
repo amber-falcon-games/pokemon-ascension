@@ -32,7 +32,7 @@ LEAGUE_BATTLES = 5
 def script(gym, presses, seed_shift, difficulty="normal"):
     lines = [f"wait {240 + seed_shift}", "press START", "wait 240", "press START", "wait 600",
              "press SELECT", "wait 900"]
-    lines += ["press A", "wait 80"] * 12   # F038a: Mom's welcome at the truck (the debug menu waits for it)
+    lines += ["press A", "wait 80"] * 24   # F038a: Mom's welcome at the truck (the debug menu waits for it)
     lines += ["hold R+START 8", "wait 60", "press A", "wait 40"]
     lines += ["press DOWN", "wait 10"] * (gym + 1)   # Start, Poke Balls, Gym 1..8, League
     lines += ["press A", "wait 600"]
