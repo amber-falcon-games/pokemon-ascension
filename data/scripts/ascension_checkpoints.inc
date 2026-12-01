@@ -171,6 +171,12 @@ Ascension_Checkpoint_Gym8::
 	end
 
 Ascension_CPState_Gym8::
+	call Ascension_CPState_Gym8Story
+	call Ascension_CPTeam_Gym8
+	return
+
+@ The story up to Gym 8, without a team (the League checkpoint brings its own).
+Ascension_CPState_Gym8Story::
 	call Ascension_Checkpoint_IntroDone
 	call Ascension_Checkpoint_StarterToPokeBalls
 	call Ascension_Checkpoint_PokeBallsToGym1
@@ -181,8 +187,17 @@ Ascension_CPState_Gym8::
 	call Ascension_Story_Gym5ToGym6
 	call Ascension_Story_Gym6ToGym7
 	call Ascension_Story_Gym7ToGym8
-	call Ascension_CPTeam_Gym8
 	return
+
+@ CP-LEAGUE (F034d): outside the Pokémon League in Ever Grande, all eight badges, before the Elite Four.
+Ascension_Checkpoint_League::
+	lockall
+	call Ascension_CPState_Gym8Story
+	call Ascension_Story_Gym8ToLeague
+	call Ascension_CPTeam_League
+	warp MAP_EVER_GRANDE_CITY, 18, 6
+	waitstate
+	end
 
 @ ---------------------------------------------------------------- shared steps
 Ascension_Checkpoint_IntroDone::
@@ -692,6 +707,42 @@ Ascension_CPTeam_Gym7::
 	additem ITEM_REVIVE, 2
 	additem ITEM_ULTRA_BALL, 10
 	addmoney 28000
+	special Ascension_SeasonCheckpointParty
+	return
+
+@ F034d: Juan beaten (Rain Badge, TM Water Pulse, HM Waterfall), Victory Road done, at Ever Grande.
+Ascension_Story_Gym8ToLeague::
+	setflag FLAG_DEFEATED_SOOTOPOLIS_GYM
+	setflag FLAG_BADGE08_GET
+	settrainerflag TRAINER_JUAN_1
+	setflag FLAG_HIDE_SOOTOPOLIS_CITY_RESIDENTS
+	setflag FLAG_HIDE_SOOTOPOLIS_CITY_STEVEN
+	setflag FLAG_HIDE_SOOTOPOLIS_CITY_WALLACE
+	setvar VAR_SOOTOPOLIS_CITY_STATE, 6
+	clearflag FLAG_HIDE_SOOTOPOLIS_CITY_MAN_1
+	setflag FLAG_RECEIVED_TM_WATER_PULSE
+	additem ITEM_TM_WATER_PULSE
+	setflag FLAG_RECEIVED_HM_WATERFALL
+	additem ITEM_HM_WATERFALL
+	settrainerflag TRAINER_WALLY_VR_1
+	setflag FLAG_VISITED_EVER_GRANDE_CITY
+	return
+
+@ F034d: the Gym 8 team grown to the League (Elite Four Lv 46-55, Wallace 57-58).
+Ascension_CPTeam_League::
+	givemon SPECIES_SWAMPERT, 55
+	givemon SPECIES_SWELLOW, 53
+	givemon SPECIES_MACHAMP, 53
+	givemon SPECIES_GOLEM, 52
+	givemon SPECIES_GARDEVOIR, 54
+	givemon SPECIES_CAMERUPT, 53
+	additem ITEM_FULL_RESTORE, 5
+	additem ITEM_HYPER_POTION, 10
+	additem ITEM_FULL_HEAL, 5
+	additem ITEM_REVIVE, 5
+	additem ITEM_MAX_REVIVE, 2
+	additem ITEM_ULTRA_BALL, 10
+	addmoney 60000
 	special Ascension_SeasonCheckpointParty
 	return
 

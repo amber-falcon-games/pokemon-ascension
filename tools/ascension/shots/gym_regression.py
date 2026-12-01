@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """F034a gym regression: play each gym leader battle headless, AI vs AI, from its checkpoint.
 
-Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...] [--presses N] [--seed-shift K]
+Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...,9] [--presses N] [--seed-shift K]
 
 GBASHOT is the gbashot binary (see README.md); ROM is a dev build (the debug menu is needed).
 For each gym it loads the checkpoint (R+START -> Checkpoints -> Gym N), then R+START -> Gym leader
 (auto), presses A to advance the battle text, and prints the game's CAMPAIGN start/end lines.
+"Gym" 9 is the League checkpoint (F034d): the Elite Four and the Champion, five battles in a row,
+each with the party healed.
 Exit status is 1 if any gym produced no CAMPAIGN end line (crash, assert or out of presses).
 --seed-shift changes the first wait, which shifts the game's RNG, to try other battle rolls.
 """
@@ -19,14 +21,21 @@ import tempfile
 GYM_LEADER_AUTO_ROW = 2
 
 
+LEAGUE = 9
+LEAGUE_BATTLES = 5
+
+
 def script(gym, presses, seed_shift):
     lines = [f"wait {240 + seed_shift}", "press START", "wait 240", "press START", "wait 600",
              "press SELECT", "wait 900", "hold R+START 8", "wait 60", "press A", "wait 40"]
-    lines += ["press DOWN", "wait 10"] * (gym + 1)
-    lines += ["press A", "wait 600", "hold R+START 8", "wait 60"]
-    lines += ["press DOWN", "wait 10"] * GYM_LEADER_AUTO_ROW
-    lines += ["press A"]
-    lines += ["wait 30", "press A"] * presses
+    lines += ["press DOWN", "wait 10"] * (gym + 1)   # Start, Poke Balls, Gym 1..8, League
+    lines += ["press A", "wait 600"]
+    for _ in range(LEAGUE_BATTLES if gym == LEAGUE else 1):
+        lines += ["hold R+START 8", "wait 60"]
+        lines += ["press DOWN", "wait 10"] * GYM_LEADER_AUTO_ROW
+        lines += ["press A"]
+        lines += ["wait 30", "press A"] * presses
+        lines += ["wait 300"]
     lines += ["shot end"]
     return "\n".join(lines) + "\n"
 
@@ -61,8 +70,9 @@ def main(argv):
             results = [l for l in out.splitlines() if l.startswith("CAMPAIGN") or "makes a comeback" in l]
             for line in results:
                 print(f"Gym {gym}: {line}")
-            if not any(l.startswith("CAMPAIGN end") for l in results):
-                print(f"Gym {gym}: NO RESULT (crash, assert or out of presses; see {tmp} while running)")
+            expected = LEAGUE_BATTLES if gym == LEAGUE else 1
+            if sum(l.startswith("CAMPAIGN end") for l in results) < expected:
+                print(f"Gym {gym}: MISSING RESULT (crash, assert or out of presses)")
                 failed = True
     return 1 if failed else 0
 
