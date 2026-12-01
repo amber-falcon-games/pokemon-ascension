@@ -15,12 +15,18 @@
   - More room around each role section.
   - Header: the Pokémon's animated icon, "Leaning" in its role's colour, and one bar split by role.
 - **Summary:** the contest moves page is gone (contests are cut).
+- **Playtest fixes (F034c):**
+  - TALENTS: up/down stays in the same column.
+  - Battle: the "L: move info" panel slides in from the right, clear of the move menu.
+  - Battle: the move box shows the selected move's type tile.
+  - Water moves don't make a Water-type Pokémon Wet.
+  - A Mega Evolution names the Mega in full ("evolved into Mega Venusaur!").
 - **Items that do something again (F034b, D050):**
   - Vitamins add 10 to a role's affinity: Protein and Calcium (Assault), HP Up, Iron and Zinc (Defense), Carbos (Tactics).
   - Feathers add 1. The EV berries (Pomeg and the rest) take 10 away, so you can reshape a Pokémon.
   - PP Up raises a Pokémon's maximum energy by 5% (up to three times); PP Max gives all 15% at once. No move to pick.
 
-**Dev:** R+START → Give X… → **Find item…** and **Mega kit…** (F037).
+**Dev:** R+START → Give X… → **Find item…** (its screen now asks "Find which item?") and **Mega kit…** (F037).
 
 **Dev:** a **League (8 badges)** checkpoint, and **Gym/League (auto)** plays the Elite Four and Champion in turn; `gym_regression.py --gyms 9` runs them headless (F034d).
 
