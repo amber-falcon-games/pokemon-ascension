@@ -1,7 +1,7 @@
 # F040 — Battle length tiers
-Status: TODO (spec and owner questions; no balance change yet)
+Status: ACTIVE (D063 answered: 1a 2a 3a+b 4a)
 Dependencies: F026 (pacing dial), F032 (campaign AI, difficulty), F033 (boss tactics, ace comeback)
-Owner decision IDs: D061 (direction), questions Q1–Q4 below
+Owner decision IDs: D061 (direction), D063 (answers to Q1–Q4)
 Branch / commit: `feature/F040-battle-length`
 
 ## Objective and scope
@@ -81,5 +81,24 @@ No save change: the tiers are computed at battle start.
 ## Rollback
 Restore `ASCENSION_DAMAGE_SCALE` and set all tiers to ×1 (config), or revert the PR.
 
+## Decisions (D063)
+- **Q1 (a):** damage 67% for the whole game.
+- **Q2 (a):** HP ×1.5 trainer, ×2.5 gym tier, ×3.5 boss.
+- **Q3 (a) and (b):**
+  - Gym tier: gym leaders and Team admins.
+  - Boss: Maxie, Archie, the Elite Four, the Champion and every rival battle.
+  - Optional super bosses (legendaries included) are a later tier.
+- **Q4 (a), scaled through the game "like Final Fantasy":**
+  - The AI steps up with each tier: trainer, then gym, then boss.
+  - The Elite Four get strong AI and strong teams.
+  - Super bosses will be the strongest.
+
+**Build order:**
+- **F040a:** the damage dial as a percent, at 67%.
+- **F040b:** HP tiers.
+- **F040c:** AI tiers.
+- **F040d:** Elite Four team review (proposal for owner approval).
+- Then the full regression on Easy, Normal and Hard.
+
 ## Evidence and acceptance
-Pending Q1–Q4.
+Pending the build.

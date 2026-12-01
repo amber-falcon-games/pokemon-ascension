@@ -299,3 +299,11 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Tiers:** ordinary trainers are harder and can take more damage than wild Pokémon; gym leaders more again; boss battles have much stronger AI and much more HP, so they "take real skill and perseverance".
   - a036's options (a)–(d) are withdrawn. To be specified and measured in F040 (battle length tiers) before any change.
 - D062 (2026-12-01): **Oldale footprints man: option c** (owner, D058). He is never in the way. Talking to him is optional and gives the mystery hint (Adventure Design E03). Built in F035a.
+- D063 (2026-12-01): **F040 battle length tiers** (owner: "1. A 2. A 3. A and B for now… 4. A – scale throughout the game… Think: Final Fantasy").
+  1. **Damage:** one setting for the whole game, **67%** (was 25%).
+  2. **Opponent HP:** wild ×1, trainers ×1.5, gym tier ×2.5, bosses ×3.5 (difficulty scales the tiers).
+  3. **Tiers:**
+     - Gym tier: gym leaders and Team admins.
+     - Bosses: Maxie, Archie, the Elite Four, the Champion, and rival battles.
+     - Optional **super bosses**, legendaries included, are added later as their own tier.
+  4. **AI scales through the game:** trainers, then gyms, then bosses; the Elite Four have strong AI and strong teams; optional super bosses are the strongest.
