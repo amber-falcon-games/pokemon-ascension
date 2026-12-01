@@ -822,22 +822,23 @@ static void Rebuild(void)
 // are never selected (F028c).
 static s32 FindVertical(const struct TalentNodeView *cur, s32 dir)
 {
-    s32 row, i, best = -1, bestDist = 0x7FFF;
-    for (row = (s32)cur->row + dir; row >= 0 && row < sTalents->rows; row += dir)
+    // F034c (owner playtest): stay in the same column if any row that way has a node there; else
+    // the nearest column. Rows are a tie-break, so the cursor doesn't jump across the tree.
+    s32 i, best = -1, bestScore = 0x7FFFFFFF;
+    for (i = 0; i < sTalents->count; i++)
     {
-        for (i = 0; i < sTalents->count; i++)
+        const struct TalentNodeView *n = &sTalents->nodes[i];
+        s32 rowDist = ((s32)n->row - (s32)cur->row) * dir, score;
+        if (n->isGhost || rowDist <= 0)
+            continue;
+        score = abs((s32)n->col - (s32)cur->col) * 256 + rowDist;
+        if (score < bestScore)
         {
-            s32 d = abs((s32)sTalents->nodes[i].col - (s32)cur->col);
-            if (sTalents->nodes[i].row == row && !sTalents->nodes[i].isGhost && d < bestDist)
-            {
-                best = i;
-                bestDist = d;
-            }
+            best = i;
+            bestScore = score;
         }
-        if (best >= 0)
-            return best;
     }
-    return -1;
+    return best;
 }
 
 // The nearest node (in any row) in the next column that has one, that way: at the end of its row

@@ -104,3 +104,23 @@ WILD_BATTLE_TEST("Battle evolution (F031): Venusaur holding Venusaurite levels u
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_NONE);
     }
 }
+
+// F034c (owner playtest): a Mega form's species name is its base's, so the message names it in full.
+WILD_BATTLE_TEST("Battle evolution (F034c): a Mega Evolution names the Mega in full")
+{
+    GIVEN {
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][33] - 1;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_VENUSAUR) { Level(32); Item(ITEM_VENUSAURITE); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("What? Venusaur is evolving!\n(B: stop)");
+        MESSAGE("Venusaur evolved into\nMega Venusaur!{WAIT_SE}\p");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_VENUSAUR_MEGA);
+    }
+}
