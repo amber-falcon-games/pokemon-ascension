@@ -2212,6 +2212,18 @@ void CreateNPCTrainerPartyFromTrainer(struct Pokemon *party, const struct Traine
     for (i = 0; i < monsCount; i++)
     {
         u32 monIndex = monIndices[i];
+        // Pokémon Ascension F038c: the rival's starter follows Birch's offered trio. Its listed moves
+        // belong to the Hoenn starter, so it takes the new species' own moves.
+        u32 rivalSpecies = Ascension_RivalStarterSpecies(trainer->trainerClass, trainer->party[monIndex].species,
+                                                         VarGet(VAR_ASCENSION_STARTER_ANSWERS));
+        if (rivalSpecies != SPECIES_NONE)
+        {
+            struct TrainerMon swapped = trainer->party[monIndex];
+            swapped.species = rivalSpecies;
+            memset(swapped.moves, 0, sizeof(swapped.moves));
+            GenerateMonFromTrainerMon(&party[i], &swapped, trainerGen);
+            continue;
+        }
         GenerateMonFromTrainerMon(&party[i], &trainer->party[monIndex], trainerGen);
     }
     Free(trainerGen);
