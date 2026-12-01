@@ -308,7 +308,12 @@ static u64 GetAiFlags(u16 trainerId, enum BattlerId battler)
 
 void BattleAI_SetupFlags(void)
 {
-    if (IsAiVsAiBattle())
+    if (IsAiVsAiBattle() && ASCENSION_COMBAT && (gBattleTypeFlags & BATTLE_TYPE_TRAINER) && !(gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER))
+        // Pokémon Ascension F034d: an auto battle's player side thinks as well as its opponent (a
+        // mirror match). With the unset partner's flags it picked moves that fail (Endeavor at
+        // higher HP) and stalled a League fight.
+        gAiThinkingStruct->aiFlags[B_BATTLER_0] = GetAiFlags(TRAINER_BATTLE_PARAM.opponentA, B_BATTLER_1);
+    else if (IsAiVsAiBattle())
         gAiThinkingStruct->aiFlags[B_BATTLER_0] = GetAiFlags(gPartnerTrainerId, B_BATTLER_0);
     else
         gAiThinkingStruct->aiFlags[B_BATTLER_0] = 0; // player has no AI
