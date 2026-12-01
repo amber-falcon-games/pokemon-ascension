@@ -293,3 +293,9 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   6. In older saves, a Pokémon holding a stone but never attuned no longer Mega Evolves on a level-up.
   7. **Key Stone:** in ORAS, Steven gives the Mega Bracelet on Southern Island after the Feather Badge (Gym 6), once Latios or Latias joins. Where Ascension gives it is decided in the F039 spec.
 - D060 (2026-12-01): **Order after the lore review** (owner: "get the above reconciled, and the intro montage + truck done, and all the intro speed ups for a v1. The rest will then follow as iterations"). F038d montage and truck completes the opening v1 (F038a–c are merged). Then F038c-2 (early tactics trainer), F035a–c (the early lore slice, in the order the player meets it) and F039 (Megas, before the first Key Stone or Mega Stone is placed in the campaign).
+- D061 (2026-12-01): **Battle length by tier** (owner, answering a036 with a different direction). "I don't want damage mods, unless it's fine tuning damage across the game as a whole."
+  1. **No damage modifiers by stage or level.** The only damage dial is one setting for the whole game.
+  2. **Early battles:** at the start of the game a battle should take **at most 4–5 moves per side**, even when just using a move like Tackle.
+  3. **Tiers:** ordinary trainers are harder and can take more damage than wild Pokémon; gym leaders more again; boss battles have much stronger AI and much more HP, so they "take real skill and perseverance".
+  - a036's options (a)–(d) are withdrawn. To be specified and measured in F040 (battle length tiers) before any change.
+- D062 (2026-12-01): **Oldale footprints man: option c** (owner, D058). He is never in the way. Talking to him is optional and gives the mystery hint (Adventure Design E03). Built in F035a.
