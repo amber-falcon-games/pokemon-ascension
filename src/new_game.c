@@ -167,6 +167,9 @@ static void StartOffTheTruck(void)
         SetWarpDestination(MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), WARP_ID_NONE, 12, 10);
     }
     FlagSet(FLAG_HIDE_MAP_NAME_POPUP);
+    // The skipped bedroom clock scene is what normally starts berry growth and daily events
+    // (ReturnFromStartWallClock): start them here, with the clock at the console's time.
+    InitTimeBasedEvents();
     WarpIntoMap();
 }
 
