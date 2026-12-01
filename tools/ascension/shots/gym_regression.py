@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """F034a gym regression: play each gym leader battle headless, AI vs AI, from its checkpoint.
 
-Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...,9] [--presses N] [--seed-shift K]
+Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...,9] [--presses N] [--seed-shift K] [--difficulty easy|normal|hard]
 
 GBASHOT is the gbashot binary (see README.md); ROM is a dev build (the debug menu is needed).
 For each gym it loads the checkpoint (R+START -> Checkpoints -> Gym N), then R+START -> Gym leader
@@ -10,6 +10,7 @@ For each gym it loads the checkpoint (R+START -> Checkpoints -> Gym N), then R+S
 each with the party healed.
 Exit status is 1 if any gym produced no CAMPAIGN end line (crash, assert or out of presses).
 --seed-shift changes the first wait, which shifts the game's RNG, to try other battle rolls.
+--difficulty sets it after the checkpoint loads (R+START -> Difficulty (cycle): Normal -> Hard -> Easy).
 """
 import os
 import subprocess
@@ -19,17 +20,23 @@ import tempfile
 # Debug menu order (src/debug.c): main menu row 0 is Checkpoints..., row 2 is Gym leader (auto).
 # The Checkpoints submenu lists Start, Poke Balls, then Gym 1..8.
 GYM_LEADER_AUTO_ROW = 2
+DIFFICULTY_ROW = 3
+DIFFICULTY_PRESSES = {"normal": 0, "hard": 1, "easy": 2}   # cycles from Normal
 
 
 LEAGUE = 9
 LEAGUE_BATTLES = 5
 
 
-def script(gym, presses, seed_shift):
+def script(gym, presses, seed_shift, difficulty="normal"):
     lines = [f"wait {240 + seed_shift}", "press START", "wait 240", "press START", "wait 600",
              "press SELECT", "wait 900", "hold R+START 8", "wait 60", "press A", "wait 40"]
     lines += ["press DOWN", "wait 10"] * (gym + 1)   # Start, Poke Balls, Gym 1..8, League
     lines += ["press A", "wait 600"]
+    for _ in range(DIFFICULTY_PRESSES[difficulty]):
+        lines += ["hold R+START 8", "wait 60"]
+        lines += ["press DOWN", "wait 10"] * DIFFICULTY_ROW
+        lines += ["press A", "wait 120", "press A", "wait 60"]
     for _ in range(LEAGUE_BATTLES if gym == LEAGUE else 1):
         lines += ["hold R+START 8", "wait 60"]
         lines += ["press DOWN", "wait 10"] * GYM_LEADER_AUTO_ROW
@@ -45,7 +52,7 @@ def main(argv):
         print(__doc__)
         return 2
     gbashot, rom = argv[1], argv[2]
-    gyms, presses, seed_shift = list(range(1, 9)), 6000, 0
+    gyms, presses, seed_shift, difficulty = list(range(1, 10)), 6000, 0, "normal"
     args = argv[3:]
     while args:
         flag = args.pop(0)
@@ -55,6 +62,11 @@ def main(argv):
             presses = int(args.pop(0))
         elif flag == "--seed-shift":
             seed_shift = int(args.pop(0))
+        elif flag == "--difficulty":
+            difficulty = args.pop(0).lower()
+            if difficulty not in DIFFICULTY_PRESSES:
+                print("difficulty must be easy, normal or hard")
+                return 2
         else:
             print(f"unknown option {flag}")
             return 2
@@ -64,10 +76,10 @@ def main(argv):
         for gym in gyms:
             path = os.path.join(tmp, f"gym{gym}.shots")
             with open(path, "w") as f:
-                f.write(script(gym, presses, seed_shift))
+                f.write(script(gym, presses, seed_shift, difficulty))
             out = subprocess.run([gbashot, rom, path, os.path.join(tmp, f"gym{gym}")], env=env,
                                  capture_output=True, text=True).stderr
-            results = [l for l in out.splitlines() if l.startswith("CAMPAIGN") or "makes a comeback" in l]
+            results = [l for l in out.splitlines() if l.startswith(("CAMPAIGN", "DIFFICULTY")) or "makes a comeback" in l]
             for line in results:
                 print(f"Gym {gym}: {line}")
             expected = LEAGUE_BATTLES if gym == LEAGUE else 1

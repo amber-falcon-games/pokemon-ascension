@@ -880,3 +880,12 @@ Debug_EventScript_AscFindItem_Text_None:
 
 Debug_EventScript_AscMegaKit_Text_Got:
 	.string "Got {STR_VAR_1} (Lv 50), holding\n{STR_VAR_2}, and a spare {STR_VAR_2}.$"
+
+@ Pokémon Ascension F034d: after cycling the difficulty (src/debug.c).
+Debug_EventScript_AscDifficulty::
+	msgbox Debug_EventScript_AscDifficulty_Text, MSGBOX_DEFAULT
+	release
+	end
+
+Debug_EventScript_AscDifficulty_Text:
+	.string "Difficulty: {STR_VAR_1}.$"
