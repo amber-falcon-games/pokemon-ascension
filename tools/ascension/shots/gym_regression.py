@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """F034a gym regression: play each gym leader battle headless, AI vs AI, from its checkpoint.
 
-Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...,9] [--presses N] [--seed-shift K] [--difficulty easy|normal|hard]
+Usage: python3 -I tools/ascension/shots/gym_regression.py GBASHOT ROM [--gyms 1,2,...,9] [--presses N] [--seed-shift K] [--difficulty easy|normal|hard] [--log-dir DIR]
 
 GBASHOT is the gbashot binary (see README.md); ROM is a dev build (the debug menu is needed).
 For each gym it loads the checkpoint (R+START -> Checkpoints -> Gym N), then R+START -> Gym leader
@@ -11,6 +11,7 @@ each with the party healed.
 Exit status is 1 if any gym produced no CAMPAIGN end line (crash, assert or out of presses).
 --seed-shift changes the first wait, which shifts the game's RNG, to try other battle rolls.
 --difficulty sets it after the checkpoint loads (R+START -> Difficulty (cycle): Normal -> Hard -> Easy).
+--log-dir keeps each run's full game log (DIR/gymN.log) for diagnosing a stall.
 """
 import os
 import subprocess
@@ -52,7 +53,7 @@ def main(argv):
         print(__doc__)
         return 2
     gbashot, rom = argv[1], argv[2]
-    gyms, presses, seed_shift, difficulty = list(range(1, 10)), 9000, 0, "normal"
+    gyms, presses, seed_shift, difficulty, log_dir = list(range(1, 10)), 9000, 0, "normal", None
     args = argv[3:]
     while args:
         flag = args.pop(0)
@@ -62,6 +63,9 @@ def main(argv):
             presses = int(args.pop(0))
         elif flag == "--seed-shift":
             seed_shift = int(args.pop(0))
+        elif flag == "--log-dir":
+            log_dir = args.pop(0)
+            os.makedirs(log_dir, exist_ok=True)
         elif flag == "--difficulty":
             difficulty = args.pop(0).lower()
             if difficulty not in DIFFICULTY_PRESSES:
@@ -79,6 +83,9 @@ def main(argv):
                 f.write(script(gym, presses, seed_shift, difficulty))
             out = subprocess.run([gbashot, rom, path, os.path.join(tmp, f"gym{gym}")], env=env,
                                  capture_output=True, text=True).stderr
+            if log_dir:
+                with open(os.path.join(log_dir, f"gym{gym}.log"), "w") as f:
+                    f.write(out)
             results = [l for l in out.splitlines() if l.startswith(("CAMPAIGN", "DIFFICULTY")) or "makes a comeback" in l]
             for line in results:
                 print(f"Gym {gym}: {line}")
