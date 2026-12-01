@@ -1772,7 +1772,8 @@ static void SpriteCB_AscTypeIcon(struct Sprite *sprite)
     enum BattlerId battler = sprite->data[0];
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
     u32 i;
-    if (func == HandleInputChooseMove || func == AscHandleInputCommands || func == HandleMoveSwitching)
+    // HandleChooseMoveAfterDma3: the move menu opening (PR #54 review: the tile was removed as it was made).
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == AscHandleInputCommands || func == HandleMoveSwitching)
         return;
     DestroySprite(sprite);
     FreeSpriteTilesByTag(TAG_MOVE_TYPES_BATTLE);
