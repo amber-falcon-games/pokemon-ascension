@@ -48,7 +48,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F032 | Campaign trainer/gym AI and wild balance, difficulty and VS Seeker, 0.7.0 (D046, D047) | F031 |
 | F033 | Boss scenarios, tutorials and progression: tips and bosses 0.7.0; pacing readout 0.7.0, gate tuning after playtest (D049) | F032 |
 | F034 | Full campaign regression (F034a gym regression built), economy (D050) and polish | F033 |
-| F038 | A gripping opening: changes to the start of the game so it hooks the player quickly, 0.9.0 (D053). a–c DONE; d montage and truck (D057); c-2 tactics trainer | F034 |
+| F038 | A gripping opening: changes to the start of the game so it hooks the player quickly, 0.9.0 (D053). a–d DONE (d: montage and truck, D057, #65); owner playtest of the opening v1; c-2 tactics trainer next | F034 |
 | F035 | Original quests, exploration and mythology (D056, D058; reference: [lore docs](design/ascension-lore/WORLD_BIBLE.md)). Slices in player order: F035a existing-map clues (E01–E03), F035b woodland shrine and first relic (E04–E05), F035c anomalous encounter and legendary trail seed (E06–E07); then Gym 1–2, Gym 3–4 slices | F038 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059) | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |

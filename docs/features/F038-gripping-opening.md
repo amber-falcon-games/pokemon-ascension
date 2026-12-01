@@ -1,5 +1,5 @@
 # F038 — A gripping opening
-Status: ACTIVE (D054 answered: a for all; D057 replaces the prologue with a montage and brings back the truck). F038a (#61), F038b (#62) and F038c (#64) merged; F038d (montage and truck, the opening v1, D060) then F038c-2 remain.
+Status: ACTIVE (D054 answered: a for all; D057 replaces the prologue with a montage and brings back the truck). F038a (#61), F038b (#62), F038c (#64) and F038d (#65) merged: the opening v1 (D060), awaiting the owner's playtest. F038c-2 remains.
 Dependencies: F034 (0.8.0)
 Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below), D055 (starter questions), D057 (montage and truck), D060 (v1 scope)
 Branch / commit: `feature/F038-opening` (from `main` after 0.8.0 prep)
