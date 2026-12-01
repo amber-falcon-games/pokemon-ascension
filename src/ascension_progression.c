@@ -336,3 +336,19 @@ u32 Ascension_MonMaxEnergy(struct Pokemon *mon)
 {
     return GetMonData(mon, MON_DATA_MAX_HP) * (100 + ASC_ENERGY_UP_PERCENT * GetMonData(mon, MON_DATA_ASC_ENERGY_UPS)) / 100;
 }
+
+// F034c / owner playtest: the name an evolution announces. A Mega form's species name is its
+// base's ("Swampert"), so a Mega is named in full ("Mega Swampert"), with the letter where a
+// Pokémon has more than one. Returns the end of the string.
+u8 *Ascension_EvolvedFormName(u8 *dest, u32 species)
+{
+    u8 *end = dest;
+    if (gSpeciesInfo[species].isMegaEvolution)
+        end = StringCopy(end, COMPOUND_STRING("Mega "));
+    end = StringCopy(end, GetSpeciesName(species));
+    if (species == SPECIES_CHARIZARD_MEGA_X || species == SPECIES_MEWTWO_MEGA_X || species == SPECIES_RAICHU_MEGA_X)
+        end = StringCopy(end, COMPOUND_STRING(" X"));
+    else if (species == SPECIES_CHARIZARD_MEGA_Y || species == SPECIES_MEWTWO_MEGA_Y || species == SPECIES_RAICHU_MEGA_Y)
+        end = StringCopy(end, COMPOUND_STRING(" Y"));
+    return end;
+}

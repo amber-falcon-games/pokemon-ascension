@@ -562,3 +562,25 @@ static s32 GetTypeIconBounceMovement(s32 originalY, u32 position)
     struct Sprite *healthbox = &gSprites[gHealthboxSpriteIds[GetBattlerAtPosition(position)]];
     return originalY + healthbox->y2;
 }
+
+// Pokémon Ascension (owner playtest): a type icon beside a move in the battle move list. The
+// battle's own type icons (B_SHOW_TYPES) are off, so their sheets and palettes are free to share.
+u32 Ascension_CreateListTypeIcon(enum Type type, s16 x, s16 y, SpriteCallback callback)
+{
+    struct SpriteTemplate tmpl = gTypesInfo[type].useSecondTypeIconPalette ? sSpriteTemplate_TypeIcons2 : sSpriteTemplate_TypeIcons1;
+    u32 spriteId;
+    LoadTypeSpritesAndPalettes();
+    tmpl.callback = callback;
+    spriteId = CreateSprite(&tmpl, x, y, 0);
+    if (spriteId < MAX_SPRITES)
+    {
+        gSprites[spriteId].oam.priority = 0;
+        StartSpriteAnim(&gSprites[spriteId], type);
+    }
+    return spriteId;
+}
+
+void Ascension_FreeListTypeIcons(void)
+{
+    FreeAllTypeIconResources();
+}
