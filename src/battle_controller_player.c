@@ -2140,6 +2140,8 @@ static void AscDrawMoves(enum BattlerId battler)
                 sAscRowIconPlus1[i] = id + 1;
             }
         }
+        if (i < ASC_LIST_ICON_MAX && sAscRowIconPlus1[i] != 0)
+            gSprites[sAscRowIconPlus1[i] - 1].invisible = FALSE;   // shown again after the info panel
     }
     AscListEnd();
 }
@@ -2338,7 +2340,15 @@ static void AscDrawMoves(enum BattlerId battler);
 // accuracy, then the description, in the narrow font.
 static void AscDrawInfoInList(enum BattlerId battler, u8 *descStart, u8 *descEnd)
 {
+    u32 i;
     AscDrawMoves(battler);
+    // The row type icons are sprites, so the panel's fill doesn't cover them: hide those it overlaps
+    // (AscDrawMoves shows them again when the panel closes).
+    for (i = 0; i < ASC_LIST_ICON_MAX; i++)
+    {
+        if (sAscRowIconPlus1[i] != 0 && 13 + i * ASC_LIST_ROW_H + 4 >= 46)
+            gSprites[sAscRowIconPlus1[i] - 1].invisible = TRUE;
+    }
     FillWindowPixelRect(B_WIN_ASC_LIST, PIXEL_FILL(0xE), 0, 46, WindowWidthPx(B_WIN_ASC_LIST), 50);
     FillWindowPixelRect(B_WIN_ASC_LIST, PIXEL_FILL(0x6), 2, 46, WindowWidthPx(B_WIN_ASC_LIST) - 4, 1);   // a divider
     WrapFontIdToFit(descStart, descEnd, FONT_SMALL_NARROW, WindowWidthPx(B_WIN_ASC_LIST) - 4);
