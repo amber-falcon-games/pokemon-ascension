@@ -1,7 +1,7 @@
 # F034 — Full campaign regression, economy and polish
-Status: F034a (gym regression) merged; F034b (economy, D050) BUILT; F034c (polish) from playtests
+Status: F034a, F034b (D050) and F034c merged; F034d (League, difficulties, D052 Protect) in review
 Dependencies: F032, F033 (0.7.0 on main), F036
-Owner decision IDs: D050 (economy items, proposed below)
+Owner decision IDs: D050 (economy items), D052 (Protect lasts until its user's next action)
 Branch / commit: `feature/F034a-gym-regression` (from `main` 514c83f130)
 
 ## Objective and scope
@@ -35,8 +35,8 @@ Make the whole campaign safe to play end to end under the new combat, make every
 
 ## Acceptance criteria
 - [x] F034a: every gym checkpoint's auto battle runs to a result (won or lost) with no crash or assert.
-- [ ] F034b: per D050.
-- [ ] F034c: each playtest finding fixed or answered.
+- [x] F034b: per D050 (PR #51).
+- [x] F034c: each playtest finding fixed or answered (PRs #54, #55; owner check a031).
 - [ ] F034d: every checkpoint, the League, and all three difficulties.
 
 ## Technical approach and risks
@@ -113,3 +113,36 @@ Revert the branch. `B_FLAG_AI_VS_AI_BATTLE` returns to 0 and the controller hook
 
   - All five complete with no crash or assert.
   - As with the gyms, these are AI-vs-AI results, not a balance verdict.
+
+## Evidence: F034d on Easy and Hard (2026-12-01)
+- **R+START → Difficulty (cycle)** switches Normal → Hard → Easy, as OPTION does. **`gym_regression.py --difficulty easy|hard`** sets it after the checkpoint loads.
+- **Press budget:** the runner's default is now 9,000 A presses per battle, because Easy League fights ran up to 255 turns. With 6,000, Drake's fight on both Easy and Hard ran out of presses before it ended. A rerun of the Easy League at 9,000 completed all five with no asserts logged.
+- **Results** (one run each, AI on both sides):
+
+  | Fight | Easy | Hard |
+  | --- | --- | --- |
+  | Gym 1 Roxanne | Lost, 54 turns | Lost, 193 |
+  | Gym 2 Brawly | Won, 46 | Lost, 33 |
+  | Gym 3 Wattson | Lost, 167 | Won, 84 |
+  | Gym 4 Flannery | Won, 57 | Lost, 91 |
+  | Gym 5 Norman | Won, 86 | Won, 144 |
+  | Gym 6 Winona | Won, 114 | Won, 127 |
+  | Gym 7 Tate & Liza | Lost, 83 | Lost, 27 |
+  | Gym 8 Juan | Won, 211 | Won, 144 |
+  | Sidney | Won, 255 | Won, 52 |
+  | Phoebe | Won, 228 | Won, 138 |
+  | Glacia | Won, 209 | Won, 175 |
+  | Drake | Won, 128 | see below |
+  | Wallace | Lost, 128 | see below |
+
+  - Every fight completes. No crashes or asserts across Normal, Easy and Hard.
+  - AI-vs-AI results vary from run to run, so these aren't a difficulty verdict. Hard does lose more of the early gyms (Brawly and Flannery).
+- **Long battles:** AI-vs-AI fights often run past 100 turns, and on Easy up to 255. This points at how long energy battles last when both sides play it safe. It's flagged for the owner's playtest (F034c).
+
+## Evidence: D052 Protect on the timeline (2026-12-01)
+- **Found by the Hard League run:** Glalie used Protect 119 times in a row against Swampert. Upstream fails Protect when its user moves last in the turn (`IsLastMonToMove`), and on the timeline most rounds have one actor, so every one of those Protects failed. Because Protect is free, the AI kept choosing it.
+- **D052 (owner, "Go with a"):** on the timeline, Protect-type moves and Endure no longer fail for moving last. They hold until their user's next action (`BattleLab_GuardHolds`; kept through `TurnValuesCleanUp` and the AI's protect-struct reset, cleared in `LabPlanRound` when the user acts again).
+- **AI:** Protect is marked down (-20) only when its user would act again before any foe (`LabAiProtectIsPointless`).
+- **Tests** (each fails without its change):
+  - `test/ascension/energy_battle.c` "Protect (F034d): a Protect used alone in its round blocks the foe's next attack": the slow foe's Explosion is blocked.
+  - `test/ascension/ai_energy.c` "AI energy (F034d): the AI marks Protect down when it acts again before any foe": 80 in the opening round, below 70 when it would act again first.

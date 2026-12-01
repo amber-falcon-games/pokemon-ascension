@@ -260,3 +260,7 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Header:** "Leaning" shows the leading role's name in its colour, and one bar split by colour in proportion to the three roles replaces the per-role headers and values. The Pokémon's animated icon sits by its name, as in the party menu.
   4. **Summary:** the contest moves page is removed.
   5. **Debug tools:** an easier way to give items (type to search, e.g. Rare Candy), and a "give mega" kit: a list of only the Pokémon that Mega Evolve, which builds the Pokémon (stats and moves) and gives its Mega Stone.
+- D052 (2026-12-01): **Protect lasts until its user's next action** (owner: "Go with a", dashboard a032). Built in F034d.
+  - Found by the Hard regression: Protect-type moves lasted only their own round, and most timeline rounds have one Pokémon acting, so outside the opening round and ties Protect blocked nothing.
+  - Protect, Detect and the other protect moves, and Endure, now hold until the user acts again. They stay free, keep the consecutive-use failure chance (1/3, 1/9, …), and still stop energy regeneration in the round they're used.
+  - The AI doesn't Protect when it would act again before any foe could attack.

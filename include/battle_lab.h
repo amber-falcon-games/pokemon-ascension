@@ -146,6 +146,7 @@ bool32 BattleLab_EndTurnSkips(u32 state);              // F018: no new timeline 
 bool32 BattleLab_EndTurnSkipsBattler(u32 state, u32 battler);   // F036 (D048): per-holder effects
 bool32 BattleLab_TimelineBeat(void);
 bool32 BattleLab_SatOutLastRound(u32 battler);       // F018: timeline round where this battler did not act
+bool32 BattleLab_GuardHolds(u32 battler);            // F034d (D052): Protect/Endure last until the user's next action
 u32 BattleLab_PredictOrder(u8 *battlers, u32 count);   // F018: who acts next (timeline battles)
 void BattleLab_DrawTimelineStrip(void);                 // F018: "Next: A > B > ..." at the top of the action menu                   // F015: a Lab battle whose rules use talent-tree moves
 // The running battle's combat mode (enum LabCombat), in IWRAM: these checks sit on the AI's hot
@@ -322,6 +323,7 @@ static inline bool32 BattleLab_EndTurnSkips(u32 state) { return FALSE; }
 static inline bool32 BattleLab_EndTurnSkipsBattler(u32 state, u32 battler) { return FALSE; }
 static inline bool32 BattleLab_TimelineBeat(void) { return FALSE; }
 static inline bool32 BattleLab_SatOutLastRound(u32 battler) { return FALSE; }
+static inline bool32 BattleLab_GuardHolds(u32 battler) { return FALSE; }
 static inline u32 BattleLab_PredictOrder(u8 *battlers, u32 count) { return 0; }
 static inline void BattleLab_DrawTimelineStrip(void) {}
 static inline bool32 BattleLab_ShouldAutoOpen(void) { return FALSE; }

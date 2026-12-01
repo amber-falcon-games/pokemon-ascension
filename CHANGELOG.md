@@ -26,9 +26,12 @@
   - Feathers add 1. The EV berries (Pomeg and the rest) take 10 away, so you can reshape a Pokémon.
   - PP Up raises a Pokémon's maximum energy by 5% (up to three times); PP Max gives all 15% at once. No move to pick.
 
+- **Protect lasts until its user's next action (D052).** Before, Protect (and Detect, Endure and the rest) failed whenever its user moved last in a round, which on the timeline was almost always. Now it blocks the next attack aimed at it, even from a slower foe, and stays free. Using it again in a row can still fail (1/3, 1/9, …).
+- **Smarter opponents:** they don't Protect when they would act again before you could attack.
+
 **Dev:** R+START → Give X… → **Find item…** (its screen now asks "Find which item?") and **Mega kit…** (F037).
 
-**Dev:** a **League (8 badges)** checkpoint, and **Gym/League (auto)** plays the Elite Four and Champion in turn; `gym_regression.py --gyms 9` runs them headless (F034d).
+**Dev:** a **League (8 badges)** checkpoint, and **Gym/League (auto)** plays the Elite Four and Champion in turn; `gym_regression.py --gyms 9` runs them headless (F034d). **Difficulty (cycle)** switches Normal → Hard → Easy; `--difficulty easy|hard` and `--log-dir DIR` (full game logs) added.
 
 ## 0.7.0 (unreleased) — Clearer talents, a smarter campaign
 **For players:**

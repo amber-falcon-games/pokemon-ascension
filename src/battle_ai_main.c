@@ -308,7 +308,12 @@ static u64 GetAiFlags(u16 trainerId, enum BattlerId battler)
 
 void BattleAI_SetupFlags(void)
 {
-    if (IsAiVsAiBattle())
+    if (IsAiVsAiBattle() && ASCENSION_COMBAT && (gBattleTypeFlags & BATTLE_TYPE_TRAINER) && !(gBattleTypeFlags & BATTLE_TYPE_INGAME_PARTNER))
+        // Pokémon Ascension F034d: an auto battle's player side thinks as well as its opponent (a
+        // mirror match). With the unset partner's flags it picked moves that fail (Endeavor at
+        // higher HP) and stalled a League fight.
+        gAiThinkingStruct->aiFlags[B_BATTLER_0] = GetAiFlags(TRAINER_BATTLE_PARAM.opponentA, B_BATTLER_1);
+    else if (IsAiVsAiBattle())
         gAiThinkingStruct->aiFlags[B_BATTLER_0] = GetAiFlags(gPartnerTrainerId, B_BATTLER_0);
     else
         gAiThinkingStruct->aiFlags[B_BATTLER_0] = 0; // player has no AI
@@ -593,7 +598,15 @@ u32 BattleAI_ChooseMoveIndex(enum BattlerId battler)
 
     // Clear protect structures, some flags may be set during AI calcs
     // e.g. pranksterElevated from GetBattleMovePriority
-    memset(&gProtectStructs, 0, MAX_BATTLERS_COUNT * sizeof(struct ProtectStruct));
+    {
+        // Pokémon Ascension F034d (D052): a Protect held across timeline rounds survives AI thinking.
+        u8 heldProtect[MAX_BATTLERS_COUNT];
+        for (u32 b = 0; b < MAX_BATTLERS_COUNT; b++)
+            heldProtect[b] = BattleLab_GuardHolds(b) ? gProtectStructs[b].protected : PROTECT_NONE;
+        memset(&gProtectStructs, 0, MAX_BATTLERS_COUNT * sizeof(struct ProtectStruct));
+        for (u32 b = 0; b < MAX_BATTLERS_COUNT; b++)
+            gProtectStructs[b].protected = heldProtect[b];
+    }
     #if TESTING
     TestRunner_Battle_CheckAiMoveScores(battler);
     #endif // TESTING

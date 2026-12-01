@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_progression.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "berry.h"
@@ -292,6 +293,7 @@ static void DebugAction_Util_WatchCredits(u8 taskId);
 static void DebugAction_Util_CheatStart(u8 taskId);
 static void DebugAction_AscensionCheckpoint(u8 taskId, void *script);
 static void DebugAction_AscensionGymLeaderAuto(u8 taskId);
+static void DebugAction_AscensionDifficulty(u8 taskId);
 
 static void DebugAction_TimeMenu_ChangeTimeOfDay(u8 taskId);
 static void DebugAction_TimeMenu_ChangeWeekdays(u8 taskId);
@@ -418,6 +420,7 @@ extern const u8 Debug_EventScript_AscPacing[];   // Pokémon Ascension F033c
 extern const u8 Debug_EventScript_AscFindItem[];   // Pokémon Ascension F037
 extern const u8 Debug_EventScript_AscMegaKit[];
 extern const u8 Debug_EventScript_AscMegaKitUnevolved[];
+extern const u8 Debug_EventScript_AscDifficulty[];   // F034d
 extern const u8 Debug_Follower_NPC_Event_Script[];
 extern const u8 Debug_Follower_NPC_Not_Enabled[];
 extern const u8 Debug_EventScript_Steven_Multi[];
@@ -811,6 +814,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
     { COMPOUND_STRING("Checkpoints…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_Checkpoints, },
     { COMPOUND_STRING("Pacing readout"), DebugAction_ExecuteScript, Debug_EventScript_AscPacing, },   // F033c
     { COMPOUND_STRING("Gym/League (auto)"), DebugAction_AscensionGymLeaderAuto, },   // F034a, F034d
+    { COMPOUND_STRING("Difficulty (cycle)"), DebugAction_AscensionDifficulty, },   // F034d
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },
@@ -2049,9 +2053,14 @@ static void DebugAction_Util_CheatStart(u8 taskId)
         Debug_DestroyMenu_Full_Script(taskId, Debug_CheatStart);
 }
 
+// F034d: the next League opponent for Gym/League (auto); a checkpoint starts it again at Sidney
+// (PR #53 review).
+static EWRAM_DATA u8 sLeagueStep = 0;
+
 // Pokémon Ascension (F007b): same clock set-up as "Cheat start", then the checkpoint script.
 static void DebugAction_AscensionCheckpoint(u8 taskId, void *script)
 {
+    sLeagueStep = 0;
     // A checkpoint replaces the game state (F007b): start from a fresh new game
     // (keeps the player's name and gender in SaveBlock2), then apply the script.
     NewGameInitData();
@@ -2079,7 +2088,6 @@ static void DebugAction_AscensionGymLeaderAuto(u8 taskId)
         // F034d: with all eight badges, the Elite Four then the Champion, one per use, each with
         // the party healed (each fight on its own). The step goes back to Sidney after Wallace.
         static const u16 sLeague[] = {TRAINER_SIDNEY, TRAINER_PHOEBE, TRAINER_GLACIA, TRAINER_DRAKE, TRAINER_WALLACE};
-        static EWRAM_DATA u8 sLeagueStep = 0;
         leader = sLeague[sLeagueStep % ARRAY_COUNT(sLeague)];
         sLeagueStep = (sLeagueStep + 1) % ARRAY_COUNT(sLeague);
         HealPlayerParty();
@@ -2097,6 +2105,25 @@ static void DebugAction_AscensionGymLeaderAuto(u8 taskId)
     CalculateEnemyPartyCount();
     BattleSetup_StartTrainerBattle_Debug();
     Debug_DestroyMenu_Full(taskId);
+}
+
+// Pokémon Ascension F034d: cycle the difficulty (Normal -> Hard -> Easy -> Normal), as OPTION does,
+// so a headless regression can run each one. Shows the new setting.
+static void DebugAction_AscensionDifficulty(u8 taskId)
+{
+    static const u8 *const sNames[] = {[DIFFICULTY_EASY] = COMPOUND_STRING("EASY"), [DIFFICULTY_NORMAL] = COMPOUND_STRING("NORMAL"),
+                                       [DIFFICULTY_HARD] = COMPOUND_STRING("HARD")};
+    enum DifficultyLevel next;
+    switch (Ascension_GetDifficulty())
+    {
+    case DIFFICULTY_NORMAL: next = DIFFICULTY_HARD; break;
+    case DIFFICULTY_HARD:   next = DIFFICULTY_EASY; break;
+    default:                next = DIFFICULTY_NORMAL; break;
+    }
+    Ascension_SetDifficulty(next);
+    DebugPrintf("DIFFICULTY %d", next);
+    StringCopy(gStringVar1, sNames[next]);
+    Debug_DestroyMenu_Full_Script(taskId, Debug_EventScript_AscDifficulty);
 }
 
 void BufferExpansionVersion(struct ScriptContext *ctx)
