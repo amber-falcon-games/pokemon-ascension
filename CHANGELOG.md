@@ -2,8 +2,9 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## 0.8.0 (unreleased)
+## 0.8.0 — A campaign you can finish
 **For players:**
+- **Fixed:** a battle could hang on an empty message box when an AI-played Pokémon chose a move its energy could no longer pay for (a trap or rain changed things after it decided). Opponents now always pick a usable move.
 - **Defense** is spelled the American way everywhere (D051).
 - **TALENTS, clearer (F028c, D051):**
   - The next node to unlock shows "???", like later ones; only learned nodes show their names.
@@ -25,7 +26,6 @@
   - Vitamins add 10 to a role's affinity: Protein and Calcium (Assault), HP Up, Iron and Zinc (Defense), Carbos (Tactics).
   - Feathers add 1. The EV berries (Pomeg and the rest) take 10 away, so you can reshape a Pokémon.
   - PP Up raises a Pokémon's maximum energy by 5% (up to three times); PP Max gives all 15% at once. No move to pick.
-
 - **Protect lasts until its user's next action (D052).** Before, Protect (and Detect, Endure and the rest) failed whenever its user moved last in a round, which on the timeline was almost always. Now it blocks the next attack aimed at it, even from a slower foe, and stays free. Using it again in a row can still fail (1/3, 1/9, …).
 - **Smarter opponents:** they don't Protect when they would act again before you could attack, and they stop using moves that can't work (Endeavor when you have no less HP, a one-hit KO move on a higher-level Pokémon) when low on energy.
 
@@ -33,7 +33,7 @@
 
 **Dev:** a **League (8 badges)** checkpoint, and **Gym/League (auto)** plays the Elite Four and Champion in turn; `gym_regression.py --gyms 9` runs them headless (F034d). **Difficulty (cycle)** switches Normal → Hard → Easy; `--difficulty easy|hard` and `--log-dir DIR` (full game logs) added.
 
-## 0.7.0 (unreleased) — Clearer talents, a smarter campaign
+## 0.7.0 — Clearer talents, a smarter campaign
 **For players:**
 - **Fixed:** very long energy battles could crash with "Out of sprite slots": the energy-regen "+N" popup leaked sprite memory (found by the F034a gym regression).
 - **TALENTS redesign:**
@@ -63,7 +63,7 @@
 - R+START → **Pacing readout** (F033c): per party Pokémon, its role affinity, talents reached, and the nodes it is high enough level for but can't reach yet, and why (role affinity or mastery).
 - R+START → **Gym leader (auto)** (F034a): the AI plays your side against the next gym leader. `tools/ascension/shots/gym_regression.py` runs it headless from every gym checkpoint.
 
-## 0.6.0 (unreleased) — Ascension: role progression, talents and evolution
+## 0.6.0 — Ascension: role progression, talents and evolution
 **For players** (the combat overhaul is on in release builds from this version, D038):
 - **New combat** (since 0.5.0, now on for everyone):
   - Health and energy bars.
