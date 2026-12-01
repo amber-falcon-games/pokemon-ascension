@@ -130,6 +130,9 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 - [larryturbo](https://www.deviantart.com/larryturbo)
 - [kidkatt](https://www.deviantart.com/kidkatt)
 
+### Pokémon Ascension assets
+- Volo overworld sprite (`graphics/object_events/pics/people/volo.png`, asset A02): generated for the project owner with ChatGPT image generation from the project's prompt (F038 spec), then scaled, quantised and sliced for the GBA by Claude.
+
 ## Resources
 - [Sugimori Palettes and Sprites](https://www.pokecommunity.com/showthread.php?t=336945)
 - [DS Style Gen VI Sprites](https://www.pokecommunity.com/showthread.php?t=314422)
