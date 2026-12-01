@@ -416,6 +416,17 @@ void ComputeAiBattlerDecisions(enum BattlerId battler)
 
         AIDebugTimerStart();
 
+    // Pokémon Ascension F034d: on the timeline the round is planned (traps spring, rain soaks, a hit
+    // caps energy) after this turn's AI data was gathered, so refresh which moves are still usable.
+    // A stale list let an auto battle pick a move its energy couldn't pay for and hang on the
+    // human "too exhausted" prompt.
+    if (BattleLab_StaminaMode())
+    {
+        BattleLab_TimelineSkips(battler);
+        for (u32 b = 0; b < gBattlersCount; b++)
+            gAiLogicData->moveLimitations[b] = CheckMoveLimitations(b, 0, ~(MOVE_LIMITATION_UNUSABLE));
+    }
+
     // Setup battler data
     BattleAI_SetupAIData(0xF, battler);
 

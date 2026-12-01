@@ -4133,7 +4133,8 @@ static void HandleTurnActionSelectionState(void)
                             gBattleCommunication[battler] = STATE_BEFORE_ACTION_CHOSEN;
                             RecordedBattle_ClearBattlerAction(battler, 1);
                         }
-                        else if (TrySetCantSelectMoveBattleScript(battler))
+                        else if (!BattleLab_AiSwapUnusableMove(battler)   // Pokémon Ascension F034d: an AI never meets the human prompt
+                              && TrySetCantSelectMoveBattleScript(battler))
                         {
                             RecordedBattle_ClearBattlerAction(battler, 1);
                             gBattleCommunication[battler] = STATE_SELECTION_SCRIPT;
