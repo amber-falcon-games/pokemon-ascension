@@ -12,6 +12,7 @@ enum {
     NAMING_SCREEN_WALDA,
     NAMING_SCREEN_CODE,
     NAMING_SCREEN_RIVAL,
+    NAMING_SCREEN_ASC_FIND,   // Pokémon Ascension F037: the debug menu's Find item
 };
 
 extern void BattleMainCB2(void);

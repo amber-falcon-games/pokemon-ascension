@@ -3019,6 +3019,11 @@ static const struct SpriteSheet sSpriteSheet_MoveInfoWindow =
 #define LAST_BALL_WIN_X_F       (LAST_USED_BALL_X_F - 0)
 #define LAST_BALL_WIN_X_0       (LAST_USED_BALL_X_0 - 0)
 #define LAST_USED_WIN_Y         (LAST_USED_BALL_Y - 8)
+// Pokémon Ascension (F034c playtest): the move info prompt ("L") slides in from the right, above
+// your healthbox: the energy battle's larger move menu covers the left where it used to be.
+#define MOVE_INFO_WIN_X_F       (DISPLAY_WIDTH - 14)
+#define MOVE_INFO_WIN_X_0       (DISPLAY_WIDTH + 14)
+#define MOVE_INFO_WIN_Y         (IsDoubleBattle() ? 64 : 60)
 
 #define sHide  data[0]
 #define sTimer  data[1]
@@ -3127,7 +3132,7 @@ void TryToAddMoveInfoWindow(void)
 
     if (gBattleStruct->moveInfoSpriteId == MAX_SPRITES)
     {
-        gBattleStruct->moveInfoSpriteId = CreateSprite(&sSpriteTemplate_MoveInfoWindow, LAST_BALL_WIN_X_0, LAST_USED_WIN_Y + 32, 6);
+        gBattleStruct->moveInfoSpriteId = CreateSprite(&sSpriteTemplate_MoveInfoWindow, MOVE_INFO_WIN_X_0, MOVE_INFO_WIN_Y, 6);
         gSprites[gBattleStruct->moveInfoSpriteId].sHide = FALSE;
     }
 }
@@ -3187,16 +3192,16 @@ static void SpriteCB_MoveInfoWin(struct Sprite *sprite)
 {
     if (sprite->sHide)
     {
-        if (sprite->x != LAST_BALL_WIN_X_0)
-            sprite->x--;
+        if (sprite->x != MOVE_INFO_WIN_X_0)
+            sprite->x++;
 
-        if (sprite->x == LAST_BALL_WIN_X_0)
+        if (sprite->x == MOVE_INFO_WIN_X_0)
             DestroyMoveInfoWinGfx(sprite);
     }
     else
     {
-        if (sprite->x != LAST_BALL_WIN_X_F)
-            sprite->x++;
+        if (sprite->x != MOVE_INFO_WIN_X_F)
+            sprite->x--;
     }
 }
 

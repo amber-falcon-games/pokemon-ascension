@@ -72,7 +72,7 @@ bool32 Ascension_DebugTextContains(const u8 *text, const u8 *part)
 void Ascension_DebugFindItemAsk(struct ScriptContext *ctx)
 {
     sFindText[0] = EOS;
-    DoNamingScreen(NAMING_SCREEN_BOX, sFindText, 0, 0, 0, CB2_ReturnToFieldContinueScript);
+    DoNamingScreen(NAMING_SCREEN_ASC_FIND, sFindText, 0, 0, 0, CB2_ReturnToFieldContinueScript);
 }
 
 // Push every item whose name contains the text onto the dynamic list; VAR_RESULT: how many.

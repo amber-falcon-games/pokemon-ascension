@@ -95,3 +95,35 @@ SINGLE_BATTLE_TEST("Effect timing (F036): Taunt on a slow Pokemon lasts through 
         NOT MESSAGE("Wobbuffet's Taunt wore off!");   // the slow Wobbuffet hasn't acted again yet
     }
 }
+
+// F034c (owner playtest): a Water move soaks a Pokémon, but never a Water type. (Two tests, not
+// PARAMETRIZE: the runner checks for live tasks between parameters, before the Lab's teardown.)
+SINGLE_BATTLE_TEST("Elements (F034c): a Water move makes a non-Water Pokémon Wet")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATER_GUN); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WATER_GUN, player);
+    } THEN {
+        EXPECT(BattleLab_IsWet(B_POSITION_OPPONENT_LEFT));
+    }
+}
+
+SINGLE_BATTLE_TEST("Elements (F034c): Water moves don't make a Water-type Wet")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_SQUIRTLE);
+    } WHEN {
+        TURN { MOVE(player, MOVE_WATER_GUN); MOVE(opponent, MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_WATER_GUN, player);
+    } THEN {
+        EXPECT(!BattleLab_IsWet(B_POSITION_OPPONENT_LEFT));
+    }
+}

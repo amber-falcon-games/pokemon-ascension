@@ -12678,6 +12678,19 @@ void BS_AscEvolveApply(void)
     u32 oldSpecies = GetMonData(mon, MON_DATA_SPECIES), newSpecies = sAscEvolveTarget;
     u32 oldMax = GetMonData(mon, MON_DATA_MAX_HP), hp = gBattleMons[battler].hp, newMax;
     PREPARE_SPECIES_BUFFER(gBattleTextBuff2, newSpecies);
+    if (gSpeciesInfo[newSpecies].isMegaEvolution)
+    {
+        // F034c (owner playtest): a Mega form's species name is its base's ("Swampert"), so name
+        // it in full: "Mega Swampert", with the letter where a Pokémon has more than one.
+        u8 name[32], *end = StringCopy(name, COMPOUND_STRING("Mega "));
+        end = StringCopy(end, GetSpeciesName(newSpecies));
+        if (newSpecies == SPECIES_CHARIZARD_MEGA_X || newSpecies == SPECIES_MEWTWO_MEGA_X || newSpecies == SPECIES_RAICHU_MEGA_X)
+            StringCopy(end, COMPOUND_STRING(" X"));
+        else if (newSpecies == SPECIES_CHARIZARD_MEGA_Y || newSpecies == SPECIES_MEWTWO_MEGA_Y || newSpecies == SPECIES_RAICHU_MEGA_Y)
+            StringCopy(end, COMPOUND_STRING(" Y"));
+        if (StringLength(name) < sizeof(gBattleTextBuff2))   // a raw string in the buffer prints as is
+            StringCopy(gBattleTextBuff2, name);
+    }
     GetMonData(mon, MON_DATA_NICKNAME, gStringVar1);
     if (StringCompare(gStringVar1, GetSpeciesName(oldSpecies)) == 0)
         PREPARE_SPECIES_BUFFER(gBattleTextBuff1, oldSpecies);   // not nicknamed: it is renamed below
