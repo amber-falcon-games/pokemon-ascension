@@ -1,0 +1,31 @@
+# Asset register and production workflow
+2026-12-01. Initial needs assessment only; NOT an inventory of files already present. Claude must audit repository/upstream asset availability, actual engine formats and credits before claiming a gap. Owner cannot manually draw graphics. No assets are included in this documentation branch.
+
+## Initial register
+Status: audit needed for every row. Blocking means needed for *chosen* implementation; substitute reuse/placeholder only if approved and design still works.
+| ID | Feature/use | Preferred asset strategy | If absent, request | Priority |
+|---|---|---|---|---|
+| A01 | Truck, Littleroot arrival | Existing vanilla truck map, sprites, music/sound | None expected; verify removal did not delete required assets | Blocking O |
+| A02 | M01 Hisui summit | Recompose existing ruins/stone/cave tiles, palette/camera | Volo overworld sprite sheet (recognisable clothing/hair), optional challenger/summit detail | Conditional blocking O |
+| A03 | M01 Giratina and battle preview | Existing Gen IV front/back sprites, effects, battle background | Only missing compatible sprite/effect, not a bespoke render of gameplay | Conditional O |
+| A04 | M02 Kanto lab | Existing lab/computer/scientist tiles/sprites; existing Mewtwo sprite | Containment tank/overworld Mewtwo if required, alternatively battle sprite/silhouette | Conditional O |
+| A05 | M03 Convergence | Generic existing NPC and room/terminal | Small emblem tile/object/icon; no final faction logo until approved | Minor O/L2 |
+| A06 | M04 Magma/Aqua excavation | Existing team sprites, cave/ruins tiles, machinery | Inscription tile and glow effect only if unavailable | Conditional O |
+| A07 | M05 temporal echo | Palette fade, distortion, existing species/tiles | Optional effect tiles; exact scene undecided | Enhancement O |
+| A08 | E01/E02 lab/scholar | Existing NPC, book/terminal and tiles | Scholar overworld sheet only if recurring character needs unique silhouette | Conditional L1 |
+| A09 | E03 footprints | Existing Oldale NPC and ground metatiles | Track tiles/object matching anomaly species | Conditional L1 |
+| A10 | E04 woodland/shrine | Existing forest/cave/ruin tile sets, map objects | A few compatible symbols, switch/door/inscription tiles if necessary; map layout itself separate | Blocking L1b |
+| A11 | E05 first relic | Existing key-item/stone icon placeholder | Custom Weathered Fragment icon and optional world sprite | Conditional L1b |
+| A12 | E06 anomaly | Existing Gen IX/other species battle and overworld assets | Overworld sprite only if unavailable; choose species after audit | Conditional L1c |
+| A13 | E07 future legendary | Existing legendary sprites/egg assets | Egg-specific sprite if selected; new form sheets only after approved design | Later |
+| A14 | Primal Rayquaza, new Titans, new evos | Existing forms remain; bespoke forms later | Battle front/back (all required variants), icon, palettes, overworld if needed, cries/animations where supported | Deferred |
+
+## Every concrete request must include
+- Asset ID, feature, exact purpose, priority (blocking/enhancement/placeholder-safe), existing file paths inspected and why they cannot serve, example target style from repo.
+- Exact dimensions and frame layout derived from engine source (not assumptions), directions, animation frames and order, palette count/bit depth and indices, transparent colour/index, file format and naming, sprite positioning/alignment, scale and facing, collision/metatile behavior for objects. Battle sprites need front/back, shiny palette where required, icon(s), any animation data/offsets, size and compression constraints. Verify required variants against engine. GBA 240x160 display; prefer native pixel art and no anti-aliasing. A generated image that looks pixelated is not necessarily an import-ready spritesheet.
+- Provide one actionable prompt/reference sheet the owner can send to image generation for each needed asset or clearly identified batch. Include nearest-neighbour target size, limited palette, no labels/margins unless format requires, consistency and exact grid. Generated result requires conversion, cleanup, quantisation, sprite slicing, transparency and validation; Claude should implement deterministic conversion/check scripts where feasible and inspect on hardware/emulator. Do not assume generated art is perfect or claim exact palette/frame compliance without validation.
+- For third-party fan assets: source URL, author, explicit license/permission covering reuse and modifications/distribution, attribution, style and format compatibility. Do not scrape random ROM hacks or copy sprites lacking permission. Public repo requires careful attribution and no ROM redistribution. Existing project asset provenance/credits policies take precedence. If no suitable allowed asset, propose generated original reinterpretation, reuse, placeholder or redesigned scene.
+- Mark status audited/existing, requested, received, converted, validated or blocked, include actual paths and acceptance evidence. Keep register updated in the corresponding feature spec and this document; avoid duplicate requests. Owner approves major visual/character designs.
+
+## Asset strategy
+Reuse first, recompose second, small custom assets third, major custom assets only for meaningful new content. Intro should not be delayed by dozens of images. For Volo, use an appropriate existing licensed sheet if available; otherwise request a targeted GBA-style sheet with precise engine requirements. A silhouette/recognisable staging can support a prototype, but ask owner before final replacement of a recognisable cameo. Never substitute placeholder for a promised named legendary/form without review. For montage, native map/script effects preferred over full-screen pre-rendered scenes; measure ROM/VRAM, text readability and timing on mGBA.
