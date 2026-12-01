@@ -22,6 +22,8 @@
 - **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
 - **Curious notes (F035a):** after your adventure starts, Prof. Birch's field notebook lies open on his desk, and a travelling folklorist lingers by Oldale's west road.
 
+- **Fixed:** skipping the opening montage with START while a line of text was showing freed its text twice, which could corrupt memory (a malloc assert in dev builds).
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish
