@@ -43,7 +43,7 @@ Each has a recommendation; answer with letters, e.g. "1a 2b 3a 4a".
 
 Build order (each a small PR; each keeps NEW GAME → Rustboro playable):
 - **F038a** opening trims (2a)
-- **F038b** starter role hints (3a)
+- **F038b** starter questions (owner correction to 3a; proposal D055 below)
 - **F038c** road to Roxanne (4a)
 - **F038d** prologue (1a, 5a)
 
@@ -85,3 +85,37 @@ The opening changes sit behind `ASCENSION_FAST_OPENING` (config, on by default o
 
 ## Evidence and acceptance
 Pending D054.
+
+## F038b proposal: starter questions (D055, owner correction to 3a)
+The owner wants a few questions in the intro that quietly decide which starters Birch's bag holds. It can be one generation's trio or a mix. The questions must not ask outright what the player wants.
+
+**Where:** Birch's intro, after the player's name and before "Your very own adventure…".
+
+**Dialogue (draft):**
+- **BIRCH:** "Before you go, humour an old researcher. I ask everyone the same three things."
+- **Q1:** "A storm rolls in over the hills. Where are you?"
+  - "Up on the ridge, watching it." → **Assault**
+  - "Making sure everyone's inside." → **Defense**
+  - "Counting the seconds after each flash." → **Tactics**
+- **Q2:** "Someone hands you a map with one spot circled, and no explanation. You…"
+  - "Go. Right now." → fast (Speed)
+  - "Find out who drew it." → clever (Sp. Atk)
+  - "Keep it safe until you're ready." → sturdy (HP and defenses)
+- **Q3:** "What would you most like to fall asleep to?"
+  - "Waves on the shore." → Kanto, Hoenn, Alola
+  - "Wind through the trees." → Johto, Kalos
+  - "Rain on a city roof." → Unova, Galar
+  - "A campfire, far from anywhere." → Sinnoh, Paldea
+- **BIRCH:** "Hm! Interesting. Very interesting." (He says no more.)
+
+**How the trio is chosen:**
+1. For each of Grass, Fire and Water, every first-stage starter from Gens 1–9 is scored:
+   - **+3** if its home region matches Q3;
+   - **+2** if its final form's leading role (from base stats, as for opponents) matches Q1;
+   - **+1** if its final form's best stat matches Q2.
+2. The best of each type goes in the bag, with ties broken by the earliest generation.
+3. A matching set of answers gives one generation's trio; mixed answers give a mix.
+
+**Option:** the chosen starter also begins leaning towards the Q1 role, for example a few points of role affinity.
+
+The answers are stored in one spare var, and the trio is recomputed from it, so the save layout doesn't change.
