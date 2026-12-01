@@ -404,6 +404,7 @@ extern const u8 Ascension_Checkpoint_Gym5[];
 extern const u8 Ascension_Checkpoint_Gym6[];
 extern const u8 Ascension_Checkpoint_Gym7[];
 extern const u8 Ascension_Checkpoint_Gym8[];
+extern const u8 Ascension_Checkpoint_League[];   // F034d
 extern const u8 Debug_CheatStartFrlg[];
 extern const u8 Debug_HatchAnEgg[];
 extern const u8 PlayersHouse_2F_EventScript_SetWallClock[];
@@ -801,6 +802,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Checkpoints[] =
     { COMPOUND_STRING("Gym 6: Winona"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_Gym6 },
     { COMPOUND_STRING("Gym 7: Tate & Liza"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_Gym7 },
     { COMPOUND_STRING("Gym 8: Juan"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_Gym8 },
+    { COMPOUND_STRING("League (8 badges)"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_League },   // F034d
     { NULL }
 };
 
@@ -808,7 +810,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
 {
     { COMPOUND_STRING("Checkpoints…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_Checkpoints, },
     { COMPOUND_STRING("Pacing readout"), DebugAction_ExecuteScript, Debug_EventScript_AscPacing, },   // F033c
-    { COMPOUND_STRING("Gym leader (auto)"), DebugAction_AscensionGymLeaderAuto, },   // F034a
+    { COMPOUND_STRING("Gym/League (auto)"), DebugAction_AscensionGymLeaderAuto, },   // F034a, F034d
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },
@@ -2068,7 +2070,20 @@ static void DebugAction_AscensionGymLeaderAuto(u8 taskId)
     u16 leader;
     for (i = FLAG_BADGE01_GET; i < FLAG_BADGE01_GET + NUM_BADGES; i++)
         badges += FlagGet(i) ? 1 : 0;
-    leader = TRAINER_ROXANNE_1 + min(badges, NUM_BADGES - 1);
+    if (badges < NUM_BADGES)
+    {
+        leader = TRAINER_ROXANNE_1 + badges;
+    }
+    else
+    {
+        // F034d: with all eight badges, the Elite Four then the Champion, one per use, each with
+        // the party healed (each fight on its own). The step goes back to Sidney after Wallace.
+        static const u16 sLeague[] = {TRAINER_SIDNEY, TRAINER_PHOEBE, TRAINER_GLACIA, TRAINER_DRAKE, TRAINER_WALLACE};
+        static EWRAM_DATA u8 sLeagueStep = 0;
+        leader = sLeague[sLeagueStep % ARRAY_COUNT(sLeague)];
+        sLeagueStep = (sLeagueStep + 1) % ARRAY_COUNT(sLeague);
+        HealPlayerParty();
+    }
     FlagSet(FLAG_ASCENSION_AUTO_BATTLE);
     gSaveBlock2Ptr->optionsBattleStyle = OPTIONS_BATTLE_STYLE_SET;   // no "Will you switch?" prompt for the AI to answer
     gBattleTypeFlags = BATTLE_TYPE_TRAINER;

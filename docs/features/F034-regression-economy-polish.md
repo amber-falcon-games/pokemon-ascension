@@ -93,3 +93,23 @@ Revert the branch. `B_FLAG_AI_VS_AI_BATTLE` returns to 0 and the controller hook
   - Protein, Iron, Carbos, Pomeg, Qualot: each changes the right role by 10. Grepa at 0 has no effect. A Potion isn't handled.
   - PP Up, then PP Max, reach 3; a fourth has no effect; move 4 is untouched.
 - **Classic mode:** unchanged, because the hook returns "not ours" unless the move library (vitamins) or energy combat (PP items) is on.
+
+## Evidence: F034d League checkpoint and regression (2026-12-01)
+- **R+START → Checkpoints → League (8 badges):**
+  - The story up to Gym 8, then Juan beaten (Rain Badge, TM Water Pulse, HM Waterfall), Victory Road done, and Ever Grande visited.
+  - The team: Swampert 55, Swellow 53, Machamp 53, Golem 52, Gardevoir 54 and Camerupt 53, seasoned as if played, with League-level items.
+  - You arrive outside the Pokémon League. Walking up enters it (headless screenshots).
+- **Gym/League (auto)** with eight badges fights the Elite Four, then the Champion: one per use, in order, each with the party healed.
+- **`gym_regression.py --gyms 9`** runs the five League battles from the checkpoint.
+- **Results** (one run, Normal, AI on both sides):
+
+  | Opponent | Result |
+  | --- | --- |
+  | Sidney | Won, 108 turns, 4 standing |
+  | Phoebe | Won, 106 turns, 1 standing |
+  | Glacia | Won, 106 turns, 5 standing |
+  | Drake | Won, 125 turns, 2 standing |
+  | Wallace | Lost, 95 turns |
+
+  - All five complete with no crash or assert.
+  - As with the gyms, these are AI-vs-AI results, not a balance verdict.
