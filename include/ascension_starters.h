@@ -18,5 +18,6 @@ u32 Ascension_PackStarterAnswers(u32 role, u32 stat, u32 region);
 u32 Ascension_StarterForSlot(u32 slot, u32 answers);   // slot 0 Grass, 1 Fire, 2 Water
 u32 Ascension_StarterLeanRole(u32 answers);            // ASC_ROLE_COUNT when not answered
 void Ascension_ApplyStarterLean(struct Pokemon *mon);
+u32 Ascension_RivalStarterSpecies(u32 trainerClass, u32 species, u32 answers);   // F038c: SPECIES_NONE = keep
 
 #endif // GUARD_ASCENSION_STARTERS_H

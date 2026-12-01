@@ -1,5 +1,5 @@
 # F038 — A gripping opening
-Status: ACTIVE (D054 answered: a for all)
+Status: ACTIVE (D054 answered: a for all). F038a (#61), F038b (#62) and F038c merged; F038c-2 and F038d remain.
 Dependencies: F034 (0.8.0)
 Owner decision IDs: D053 (order: after 0.8.0, before F035), D054 (questions below)
 Branch / commit: `feature/F038-opening` (from `main` after 0.8.0 prep)
@@ -143,3 +143,14 @@ The answers are stored in one spare var, and the trio is recomputed from it, so 
 **Notes:**
 - Within a region set, the home region wins ties. As a result, Kanto, Kalos's Chespin and Fennekin, and Galar's Sobble never come up today. The weights are easy to retune.
 - **Follow-up (F038c):** the rival's own starter is still the Hoenn one (a fixed trainer party). It will follow the offered trio when the rival battles are moved onto the road ahead.
+
+## F038c: the road to Roxanne (built)
+- **Rival trio:** a Rival-class trainer's Hoenn starter, at any stage, becomes the matching element's starter from the trio you were offered, at the same stage and with its own moves (`Ascension_RivalStarterSpecies`). Saves that were never asked keep the listed party.
+- **No backtracking after the rescue:**
+  - Birch hands over the Pokédex, five Poké Balls and the Running Shoes (from Mom) in the lab, then sends you after the rival (`Ascension_Opening_LabSendOff`).
+  - The Route 103 rival, the second lab visit and Mom's doorstep scene are skipped; their vars and flags are set.
+- **The first rival battle** is the rival's existing Oldale meeting, on the way north from Route 101. It uses the Route 103 trainers, then the usual exit (`Ascension_Opening_OldaleRivalBattle`).
+- **Wally's tutorial is shorter:** Dad lends Wally a Zigzagoon and a Poké Ball, Wally sets off alone, and Dad sends you on to Rustboro (`Ascension_Opening_ShortWally`).
+- **Dad:** you still meet him in Petalburg Gym, which is on the way (the west road stays blocked until then), so there's no backtracking.
+- **Follow-up (F038c-2):** an early trainer who uses GUARD, COUNTER or TRAP. At Lv 4–5, opponents' talent-tree moves rarely include those roles, so this needs a species and level chosen with care.
+- **Open question (dashboard a036):** the first battles are slow at 25% damage. The rescue battle took 23 actions.

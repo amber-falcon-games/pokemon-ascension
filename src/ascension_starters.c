@@ -6,6 +6,7 @@
 #include "event_data.h"
 #include "pokemon.h"
 #include "constants/species.h"
+#include "constants/trainers.h"
 
 struct AscStarter
 {
@@ -116,4 +117,41 @@ void Ascension_ApplyStarterLean(struct Pokemon *mon)
     u32 role = Ascension_StarterLeanRole(VarGet(VAR_ASCENSION_STARTER_ANSWERS));
     if (role < ASC_ROLE_COUNT)
         Ascension_GainAffinity(mon, role, ASC_STARTER_LEAN);
+}
+
+// F038c: the rival takes the starter from the offered trio that beats yours, in place of the Hoenn
+// one their party lists, at the same evolution stage (Grovyle becomes, say, Quilava's Grass
+// counterpart's middle stage). Returns SPECIES_NONE to keep the listed species.
+static const u16 sHoennLines[3][3] =
+{
+    {SPECIES_TREECKO, SPECIES_GROVYLE, SPECIES_SCEPTILE},
+    {SPECIES_TORCHIC, SPECIES_COMBUSKEN, SPECIES_BLAZIKEN},
+    {SPECIES_MUDKIP, SPECIES_MARSHTOMP, SPECIES_SWAMPERT},
+};
+
+static u32 EvolveStages(u32 species, u32 stages)
+{
+    while (stages-- > 0)
+    {
+        const struct Evolution *evo = GetSpeciesEvolutions(species);
+        if (evo == NULL || evo[0].method == EVOLUTIONS_END || evo[0].targetSpecies == SPECIES_NONE)
+            break;
+        species = evo[0].targetSpecies;
+    }
+    return species;
+}
+
+u32 Ascension_RivalStarterSpecies(u32 trainerClass, u32 species, u32 answers)
+{
+    u32 slot, stage, offered;
+    if (trainerClass != TRAINER_CLASS_RIVAL || !(answers & ASC_STARTER_ANSWERED))
+        return SPECIES_NONE;
+    for (slot = 0; slot < 3; slot++)
+        for (stage = 0; stage < 3; stage++)
+            if (sHoennLines[slot][stage] == species)
+            {
+                offered = EvolveStages(Ascension_StarterForSlot(slot, answers), stage);
+                return offered != species ? offered : SPECIES_NONE;
+            }
+    return SPECIES_NONE;
 }

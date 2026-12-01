@@ -4,6 +4,7 @@
 #include "ascension_starters.h"
 #include "event_data.h"
 #include "starter_choose.h"
+#include "constants/trainers.h"
 
 // Pokémon Ascension F038b (D055): Birch's answers pick one Grass, one Fire and one Water starter.
 static bool32 IsOneOf(u32 species, const u16 *list, u32 count)
@@ -68,3 +69,16 @@ TEST("Starters (F038b): Birch's bag reads the answers from the save")
     EXPECT_EQ(GetStarterPokemon(0), SPECIES_TREECKO);
 }
 
+
+// F038c: the rival's Hoenn starter becomes the matching starter from the offered trio, same stage.
+TEST("Starters (F038c): the rival's starter follows the offered trio")
+{
+    u32 trees = Ascension_PackStarterAnswers(ASC_ROLE_TACTICS, ASC_STARTER_SPEED, ASC_REGION_TREES);   // Chikorita, Cyndaquil, Froakie
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_TORCHIC, trees), SPECIES_CYNDAQUIL);
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_COMBUSKEN, trees), SPECIES_QUILAVA);
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_SWAMPERT, trees), SPECIES_GRENINJA);
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_SCEPTILE, trees), SPECIES_MEGANIUM);
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_WINGULL, trees), SPECIES_NONE);   // not a starter
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_YOUNGSTER, SPECIES_TORCHIC, trees), SPECIES_NONE);   // not the rival
+    EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_TORCHIC, 0), SPECIES_NONE);   // not asked: as listed
+}
