@@ -181,6 +181,7 @@ void BattleLab_AiChooseBoost(u32 battler);
 void BattleLab_SetBossBattle(bool32 boss);   // F033b: a gym leader battle
 void BattleLab_BossComeback(u32 battler);   // F033b: the ace's comeback (once)
 u32 BattleLab_AiEnergyPenalty(u32 cost, u32 energy, u32 maxEnergy, bool32 knocksOut);   // F032a, pure
+s32 BattleLab_AiApplyEnergyPenalty(s32 score, u32 penalty, s32 bestBad);   // F034d: never below a known-bad move
 void BattleLab_AiAdjustEnergyScores(u32 battler, u32 target, s32 *scores);               // F032a
 // F022 guard and counter (D030)
 struct AscAiGuardCheck
