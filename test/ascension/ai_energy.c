@@ -37,3 +37,20 @@ AI_SINGLE_BATTLE_TEST("AI energy (F034d): the AI marks Protect down when it acts
         TURN { }   // round 4 (1000): the player's Tackle ends it
     }
 }
+
+// F034d: an AI Pokémon locked out of every move (Exhausted locks Hydro Pump) still acts: it
+// Struggles. Hydro Pump drains Kingdra; Water Absorb keeps Vaporeon safe; the recoil ends it.
+AI_SINGLE_BATTLE_TEST("AI energy (F034d): an AI that can't afford any move still acts")
+{
+    GIVEN {
+        gAscensionCombatTestOverride = TRUE;
+        AI_FLAGS(AI_FLAG_BASIC_TRAINER);
+        PLAYER(SPECIES_VAPOREON) { Ability(ABILITY_WATER_ABSORB); Speed(100); Moves(MOVE_CELEBRATE); }
+        OPPONENT(SPECIES_KINGDRA) { HP(1); Speed(100); Moves(MOVE_HYDRO_PUMP); }
+    } WHEN {
+        for (u32 i = 0; i < 7; i++)
+            TURN { MOVE(player, MOVE_CELEBRATE); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, opponent);
+    }
+}
