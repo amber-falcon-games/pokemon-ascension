@@ -24,6 +24,8 @@
 
 - **Fixed:** skipping the opening montage with START while a line of text was showing freed its text twice, which could corrupt memory (a malloc assert in dev builds).
 
+- **The montage's summit:** Volo now has his own sprite, and his challenger, who wasn't showing at all, appears.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish
