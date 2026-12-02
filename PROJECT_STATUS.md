@@ -1,6 +1,6 @@
 # Project status
 
-**Design handoff (2026-12-02):** D072 selects Hollow Grove/Rift Shard and resolves D065 for F035b; D069 hold is lifted for that slice. See [F035b spec](docs/features/F035b-hollow-grove.md) and [four-relic trail](docs/design/ascension-lore/RELIC_QUESTLINE.md). Reconcile with current branch/dashboard and actual build status before resuming feature/F035b-woodland. No implementation or tests performed by this documentation update. Other decisions and feature order remain unchanged; historical session status below may be stale.
+**Design handoff (2026-12-02):** D073 authorises full four-relic quest (F035b–g); resolves D065 and D066 and replaces standalone E06 with recurring Iron Valiant. Resume woodland branch, reconcile F040 layered-HP dependency and live dashboard/branch status. See [quest design](docs/design/ascension-lore/RELIC_QUESTLINE.md), [F035b](docs/features/F035b-hollow-grove.md) and [full spec](docs/features/F035c-g-relic-questline.md). Owner requests complete end-to-end playtest before gameplay merge. No implementation/tests performed in this documentation commit; historical session status below may be stale.
 
 Last updated: 2026-12-02 00:20 UTC (Claude: v1 release candidate 906c7e40 on the dashboard (a039); F038c-2 merged (#70) after it. Waiting on owner decisions D064–D068 (dashboard a040–a044) before F040, F035b, F035c and F039 can finish).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.

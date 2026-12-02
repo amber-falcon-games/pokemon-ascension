@@ -169,6 +169,7 @@
         - [Canon reference](./design/ascension-lore/CANON_REFERENCE.md)
         - [Adventure design](./design/ascension-lore/ADVENTURE_DESIGN.md)
         - [Four-relic legendary trail](./design/ascension-lore/RELIC_QUESTLINE.md)
+        - [Full quest implementation spec](./features/F035c-g-relic-questline.md)
         - [Asset register](./design/ascension-lore/ASSET_REGISTER.md)
         - [Idea prompts](./design/ascension-lore/IDEA_PROMPTS.md)
         - [Lore handoff (original input)](./design/ascension-lore/CLAUDE_HANDOFF.md)
