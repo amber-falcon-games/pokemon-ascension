@@ -315,3 +315,16 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
 - D069 (2026-12-02): **Route 101 woodland on hold** (owner, a041: "block it off for now"). The woodland map stays on its branch, unmerged. Route 101's west gaps stay dead ends. The owner generates ideas for the relic, shrine and puzzle with ChatGPT (prompt in `docs/design/ascension-lore/IDEA_PROMPTS.md`).
 - D070 (2026-12-02): **The impossible encounter: ideas first** (owner, a042). A separate ChatGPT prompt (same file); F035c waits for the owner's choice.
 - D071 (2026-12-02): **Key Stone: the ORAS story segment, without Latios/Latias** (owner, a043). In ORAS, Steven gives the starter's Mega Stone on Route 120, and the Mega Bracelet on Southern Island once Latios or Latias joins. Ascension combines them in Emerald's existing Route 120 scene after the Feather Badge (Gym 6): after the Kecleon and the Devon Scope, Steven gives the **Key Stone** and, where the player's starter line can Mega Evolve, its **Mega Stone**. No Eon Ticket, Southern Island or Latios/Latias needed. Built with F039 (D059).
+- D072 (2026-12-02): **F040 numbers and follow-ups** (owner).
+  1. **Trainer levels by difficulty:** Easy no change, Normal +10%, Hard +20%. This replaces D046's Easy −2 / Hard +2.
+  2. **HP layers scale through the game:** every boss up to and including Gym 1 has 1 layer; the count then rises periodically, and the final boss has 6. Built as layers by the player's badges for gym leaders, Team admins and bosses:
+     - 0 badges: 1;
+     - 1–2 badges: 2;
+     - 3–4 badges: 3;
+     - 5–6 badges: 4;
+     - 7–8 badges (Elite Four): 5;
+     - the Champion: 6.
+     Wild Pokémon and ordinary trainers: 1. Each layer is the Pokémon's own full HP; the top layer comes down first.
+  3. **Layer colours:** "Look at what KH does." Kingdom Hearts stacks green → yellow → orange → pink → purple from the bottom bar up. Ascension keeps the bottom layer as the normal green/yellow/red bar; the layers above it are yellow, orange, pink, purple, then white for a sixth.
+  4. **Woodland puzzle (D069):** it opens only once the player has followed the optional clues, such as talking to the Oldale footprints man. To specify with the owner's chosen concept.
+  5. **Open:** whether the Mega Bracelet comes in its own Southern Island scene with Latios or Latias (D071 follow-up), and how Mega Stones are placed in the world (F039 spec). None of the 95 Mega Stones in the engine can be found in the campaign today; they are only in the dev give-kit (F037).
