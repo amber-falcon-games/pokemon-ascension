@@ -152,7 +152,13 @@ The answers are stored in one spare var, and the trio is recomputed from it, so 
 - **The first rival battle** is the rival's existing Oldale meeting, on the way north from Route 101. It uses the Route 103 trainers, then the usual exit (`Ascension_Opening_OldaleRivalBattle`).
 - **Wally's tutorial is shorter:** Dad lends Wally a Zigzagoon and a Poké Ball, Wally sets off alone, and Dad sends you on to Rustboro (`Ascension_Opening_ShortWally`).
 - **Dad:** you still meet him in Petalburg Gym, which is on the way (the west road stays blocked until then), so there's no backtracking.
-- **Follow-up (F038c-2):** an early trainer who uses GUARD, COUNTER or TRAP. At Lv 4–5, opponents' talent-tree moves rarely include those roles, so this needs a species and level chosen with care.
+- **F038c-2 (built): an early trainer who uses COUNTER.**
+  - Route 102 Youngster Allen (no rematches) now has Zigzagoon Lv 4 and **Machop Lv 5**, in place of Taillow Lv 3.
+  - Machop's own talent tree has Revenge from Lv 1. Revenge is on the COUNTER list, so no moveset override is needed.
+  - Machop is slow, so the player usually acts first: that's when the AI waits and strikes back.
+  - His intro adds: "My MACHOP lets you hit first… then hits back twice as hard!"
+  - Headless battle on a temporary warp beside him (not committed): `LAB ai: Machop boosts COUNTER`.
+  - Test: `test/ascension/guard.c` "Early tactics trainer (F038c-2)".
 - **Open question (dashboard a036):** the first battles are slow at 25% damage. The rescue battle took 23 actions.
 
 ## F038d: montage and truck (D057), the opening v1 (D060)

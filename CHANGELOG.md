@@ -26,6 +26,8 @@
 
 - **The montage's summit:** Volo now has his own sprite, and his challenger, who wasn't showing at all, appears.
 
+- **Route 102 (F038c-2):** Youngster Allen's new Machop waits for you to hit, then strikes back: your first taste of COUNTER.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish

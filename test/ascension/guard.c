@@ -1,5 +1,6 @@
 #include "global.h"
 #include "test/test.h"
+#include "ascension_moves.h"
 #include "battle_lab.h"
 
 // Pokémon Ascension F022 (D030): the guard's damage cut, and when the AI guards and counters.
@@ -40,4 +41,24 @@ TEST("Guard (F022): the AI counters only with a quarter of its energy to spare")
 {
     EXPECT(BattleLab_AiCounterChoice(50, 200));
     EXPECT(!BattleLab_AiCounterChoice(49, 200));
+}
+
+// Pokémon Ascension F038c-2 (D054-4a): Route 102 Youngster Allen's Machop (Lv 5) teaches COUNTER.
+TEST("Early tactics trainer (F038c-2): a Lv 5 Machop has Revenge, which it can use as a COUNTER")
+{
+    struct Pokemon mon;
+    u16 list[MAX_BATTLE_MOVES];
+    u32 count, i;
+    bool32 found = FALSE;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MACHOP, 5, 0, OTID_STRUCT_PRESET(0));
+    Ascension_SeasonMon(&mon, FALSE);
+    count = Ascension_BuildTalentList(&mon, list, NULL);
+    for (i = 0; i < count; i++)
+        if (list[i] == MOVE_REVENGE)
+            found = TRUE;
+    gAscensionMoveListTestOverride = FALSE;
+    EXPECT(found);
+    EXPECT(BattleLab_MoveFitsAction(MOVE_REVENGE, ASC_ACTION_COUNTER));
+    EXPECT(BattleLab_ActionIsStance(MOVE_REVENGE, ASC_ACTION_COUNTER));
 }
