@@ -171,6 +171,7 @@ RustboroCity_DevonCorp_3F_EventScript_GiveExpShare::
 	end
 
 RustboroCity_DevonCorp_3F_EventScript_MrStoneAfterFavor::
+	goto_if_unset FLAG_RECEIVED_ASC_PIDGEOTITE, RustboroCity_DevonCorp_3F_EventScript_AscGivePidgeotite
 	msgbox RustboroCity_DevonCorp_3F_Text_NotFamiliarWithTrends, MSGBOX_DEFAULT
 	closemessage
 	applymovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
@@ -304,3 +305,21 @@ RustboroCity_DevonCorp_3F_Text_RareRocksDisplay:
 	.string "It's a collection of rare rocks and\n"
 	.string "stones assembled by the PRESIDENT.$"
 
+@ Pokémon Ascension F039d (D074): Mr. Stone's Pidgeotite, as in ORAS.
+RustboroCity_DevonCorp_3F_EventScript_AscGivePidgeotite::
+	msgbox RustboroCity_DevonCorp_3F_Text_AscPidgeotite, MSGBOX_DEFAULT
+	giveitem ITEM_PIDGEOTITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_ASC_PIDGEOTITE
+	closemessage
+	applymovement VAR_LAST_TALKED, Common_Movement_FaceOriginalDirection
+	waitmovement 0
+	release
+	end
+
+RustboroCity_DevonCorp_3F_Text_AscPidgeotite:
+	.string "MR. STONE: Oh, and one more thing!\n"
+	.string "Our miners turned up this curious\l"
+	.string "stone. It seems to resonate with\p"
+	.string "PIDGEOT. I'd like you to have it.\n"
+	.string "Consider it a bonus for the letter!$"

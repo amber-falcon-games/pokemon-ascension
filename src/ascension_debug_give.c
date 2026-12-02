@@ -195,6 +195,8 @@ void Ascension_DebugMegaGive(struct ScriptContext *ctx)
     GetSetPokedexFlag(SpeciesToNationalPokedexNum(give), FLAG_SET_SEEN);
     GetSetPokedexFlag(SpeciesToNationalPokedexNum(give), FLAG_SET_CAUGHT);
     AddBagItem(stone, 1);
+    if (!CheckBagHasItem(ITEM_MEGA_RING, 1))
+        AddBagItem(ITEM_MEGA_RING, 1);   // F039: the Key Stone, to Mega Evolve it in battle (D059)
     StringCopy(gStringVar1, GetSpeciesName(give));
     StringCopy(gStringVar2, GetItemName(stone));
     gSpecialVar_Result = TRUE;

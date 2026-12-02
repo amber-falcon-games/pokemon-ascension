@@ -5470,6 +5470,7 @@ static void WaitForEvoSceneToFinish(void)
 
 static void ReturnFromBattleToOverworld(void)
 {
+    Ascension_ClearMegaThisBattle();   // Pokémon Ascension F039: after the post-battle evolutions
     if (!(gBattleTypeFlags & BATTLE_TYPE_LINK))
     {
         CalculatePlayerPartyCount();

@@ -14,6 +14,9 @@ MauvilleCity_House1_EventScript_RockSmashDude::
 	end
 
 MauvilleCity_House1_EventScript_ReceivedRockSmash::
+	goto_if_unset FLAG_RECEIVED_HM_WATERFALL, MauvilleCity_House1_EventScript_AscUsual
+	goto_if_unset FLAG_RECEIVED_ASC_LOPUNNITE, MauvilleCity_House1_EventScript_AscGiveLopunnite
+MauvilleCity_House1_EventScript_AscUsual::
 	msgbox MauvilleCity_House1_Text_MonCanFlyOutOfSmashedRock, MSGBOX_DEFAULT
 	release
 	end
@@ -44,3 +47,18 @@ MauvilleCity_House1_Text_MonCanFlyOutOfSmashedRock:
 	.string "could come flying out of hiding.\p"
 	.string "Woohoo!$"
 
+@ Pokémon Ascension F039d (D075): Lopunnite in Mauville after the Sootopolis crisis (ORAS: a man in
+@ Mauville Hills, after the Primal story).
+MauvilleCity_House1_EventScript_AscGiveLopunnite::
+	msgbox MauvilleCity_House1_Text_AscLopunnite, MSGBOX_DEFAULT
+	giveitem ITEM_LOPUNNITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_ASC_LOPUNNITE
+	release
+	end
+
+MauvilleCity_House1_Text_AscLopunnite:
+	.string "I smashed a rock, and out rolled\n"
+	.string "this shiny stone! Not my style.\p"
+	.string "Someone said LOPUNNY would like it.\n"
+	.string "You take it!$"

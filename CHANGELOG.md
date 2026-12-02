@@ -19,6 +19,12 @@
 
 - **The opening montage and the truck (F038d, D057):** after Birch's questions, a short scene-by-scene montage hints at what's happening far away and long ago (press START to skip it). Then a brief ride in the moving truck, and you step out into Littleroot.
 
+- **Mega Evolution, the ORAS way (F039, D059, D071–D075):**
+  - With the Mega Bracelet, a Pokémon holding its Mega Stone can Mega Evolve for one battle. One that has Mega Evolved and reaches level 100 holding its stone can take the form for good.
+  - On Route 120, Steven gives you your starter's Mega Stone and an Eon Ticket. Sail from Lilycove to Southern Island, where Latios or Latias (which one depends on your answers to Prof. Birch) joins you, and Steven gives you the Mega Bracelet.
+  - The other one roams Hoenn: when you meet it, you'll see it swoop in.
+  - Mega Stones are hidden where Omega Ruby and Alpha Sapphire put them, and some people around Hoenn have one to give you. Some only appear after the trouble in Sootopolis, or after the League.
+
 - **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
 - **Curious notes (F035a):** after your adventure starts, Prof. Birch's field notebook lies open on his desk, and a travelling folklorist lingers by Oldale's west road.
 

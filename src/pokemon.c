@@ -2233,6 +2233,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_ASC_ENERGY_UPS:   // F034b: spare bits beside move 4
             retVal = GetSubstruct1(boxMon)->ascEnergyUps;
             break;
+        case MON_DATA_ASC_MEGA_ATTUNED:   // F039: two spare bits
+            retVal = GetSubstruct1(boxMon)->ascMegaAttunedA | (GetSubstruct3(boxMon)->ascMegaAttunedB << 1);
+            break;
         case MON_DATA_ASC_FATIGUE:   // Smart and Tough ribbon tiers + Artist ribbon (contests are cut)
             retVal = GetSubstruct3(boxMon)->smartRibbon | (GetSubstruct3(boxMon)->toughRibbon << 3)
                    | (GetSubstruct3(boxMon)->artistRibbon << 6);
@@ -2778,6 +2781,10 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             break;
         case MON_DATA_ASC_ENERGY_UPS:
             GetSubstruct1(boxMon)->ascEnergyUps = data[0] > 3 ? 3 : data[0];
+            break;
+        case MON_DATA_ASC_MEGA_ATTUNED:
+            GetSubstruct1(boxMon)->ascMegaAttunedA = data[0] & 1;
+            GetSubstruct3(boxMon)->ascMegaAttunedB = (data[0] >> 1) & 1;
             break;
         case MON_DATA_ASC_FATIGUE:
         {
@@ -4511,12 +4518,14 @@ enum Species GetEvolutionTargetSpecies(struct Pokemon *mon, enum EvolutionMode m
     enum HoldEffect holdEffect;
     const struct Evolution *evolutions = GetSpeciesEvolutions(species);
 
-    // Pokémon Ascension F031 (D042): holding its Mega Stone when it levels up Mega Evolves a
-    // Pokémon for good, and uses up the stone.
-    if (ASCENSION_MOVE_LIST && (mode == EVO_MODE_NORMAL || mode == EVO_MODE_BATTLE_ONLY)
-     && GetItemHoldEffect(heldItem) == HOLD_EFFECT_MEGA_STONE)
+    // Pokémon Ascension F031, F039 (D042, D059): a Pokémon attuned to a Mega form (it reached it in
+    // battle) that levels up holding that form's stone Mega Evolves for good, using up the stone.
+    // Not in the battle it Mega Evolved in, unless it is Lv 100 (stabilised at that battle's end).
+    if (ASCENSION_MOVE_LIST && GetItemHoldEffect(heldItem) == HOLD_EFFECT_MEGA_STONE
+     && (mode == EVO_MODE_NORMAL || mode == EVO_MODE_BATTLE_ONLY
+         || (mode == EVO_MODE_BATTLE_SPECIAL && level >= MAX_LEVEL)))
     {
-        enum Species mega = Ascension_MegaTargetForStone(mon, heldItem);
+        enum Species mega = Ascension_MegaStabiliseTarget(mon, heldItem, mode == EVO_MODE_BATTLE_SPECIAL);
         if (mega != SPECIES_NONE)
         {
             if (evoState == DO_EVO)
@@ -6061,7 +6070,9 @@ enum Species GetFormChangeTargetSpecies_Internal(struct FormChangeContext ctx)
 
     if (formChanges == NULL)
         return ctx.currentSpecies;
-    // Pokémon Ascension F031 (D041-4): Megas are permanent (no revert after battle or on fainting).
+    // Pokémon Ascension F031, F039 (D059): a permanent Mega never reverts after battle or on fainting.
+    // A temporary one (it Mega Evolved in this battle) reverts via its saved species: see
+    // Ascension_TemporaryMegaRevert in TryFormChange and TryBattleFormChange.
     if (ASCENSION_MOVE_LIST && (ctx.method == FORM_CHANGE_FAINT || ctx.method == FORM_CHANGE_END_BATTLE)
      && gSpeciesInfo[ctx.currentSpecies].isMegaEvolution)
         return ctx.currentSpecies;
@@ -6464,6 +6475,8 @@ bool32 TryFormChange(struct Pokemon *mon, enum FormChanges method, enum BattleTr
     {
         targetSpecies = battlePartyState->changedSpecies;
     }
+    if (battlePartyState != NULL && Ascension_TemporaryMegaRevert(method, currentSpecies, battlePartyState->changedSpecies))
+        targetSpecies = battlePartyState->changedSpecies;   // Pokémon Ascension F039: a temporary Mega reverts
 
     assertf(targetSpecies != SPECIES_NONE, "form change target returned NONE. cur:%d, method:%d", currentSpecies, method)
     {
