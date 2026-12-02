@@ -66,7 +66,7 @@ TEST("Battle tiers (F040): outside a campaign trainer battle no Pokémon's HP is
     Ascension_ClearOpponentHpTiers();
     CreateMon(&mon, SPECIES_ZIGZAGOON, 10, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(Ascension_OpponentMaxHp(&mon, 30), 30);
-    EXPECT_EQ(Ascension_OpponentMaxHp(&gEnemyParty[0], 30), 30);
+    EXPECT_EQ(Ascension_OpponentMaxHp(&gParties[B_TRAINER_OPPONENT_A][0], 30), 30);
 }
 
 TEST("Battle tiers (F040): opponent B's party is the one after the partner's (PR #71)")
