@@ -65,11 +65,12 @@ u32 Ascension_PartyMedianLevel(void);
 #include "constants/difficulty.h"
 enum DifficultyLevel Ascension_GetDifficulty(void);
 void Ascension_SetDifficulty(enum DifficultyLevel difficulty);
-s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty);
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty, u32 level);
 u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty);
 
-// F040 (D061, D063): battle tiers. Wild Pokémon are TIER_WILD; trainers by class (gym leaders and
-// Team admins: gym; Team leaders, the Elite Four, the Champion and rivals: boss).
+// F040 (D061, D063, D068, D072): battle tiers. Wild Pokémon are TIER_WILD; trainers by class (gym
+// leaders and Team admins: gym; Team leaders, the Elite Four, the Champion and rivals: boss). Tiers
+// set the AI; gym and boss tiers also get HP layers by the player's badges.
 enum AscBattleTier
 {
     ASC_TIER_WILD,
@@ -80,7 +81,8 @@ enum AscBattleTier
 };
 enum AscBattleTier Ascension_TrainerTier(u16 trainerId);
 enum AscBattleTier Ascension_TrainerClassTier(enum TrainerClassID trainerClass);
-u32 Ascension_TierHpPercent(enum AscBattleTier tier, enum DifficultyLevel difficulty);
+u32 Ascension_TierHpLayers(enum AscBattleTier tier, u32 badges, bool32 champion);
+u32 Ascension_OpponentHpLayers(u32 side);   // opponent side A (0) or B (1); 1 when not layered
 u64 Ascension_TierAiFlags(enum AscBattleTier tier, enum DifficultyLevel difficulty);
 u64 Ascension_TrainerTierAiFlags(u16 trainerId);   // campaign trainer battles only, else 0
 void Ascension_SetOpponentHpTiers(void);    // battle start: from the opponents' trainers

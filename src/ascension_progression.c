@@ -249,11 +249,17 @@ void Ascension_SetDifficulty(enum DifficultyLevel difficulty)
     VarSet(VAR_ASCENSION_DIFFICULTY, difficulty == DIFFICULTY_EASY ? 1 : (difficulty == DIFFICULTY_HARD ? 2 : 0));
 }
 
-// What a difficulty does to trainers' Pokémon (proposal, tuned at the playtest): Easy, 2 levels
-// lower and three-quarters of the role growth; Hard, 2 levels higher and a quarter more.
-s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty)
+// What a difficulty does to trainers' Pokémon: role growth three-quarters on Easy, a quarter more on
+// Hard (D046); levels below (F040).
+// F040 (D068-1, D072-1): trainers' Pokémon are higher level: Easy as listed, Normal +10%, Hard +20%
+// (rounded, at least 1 level). Replaces D046's Easy -2 / Hard +2.
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty, u32 level)
 {
-    return difficulty == DIFFICULTY_EASY ? -2 : (difficulty == DIFFICULTY_HARD ? 2 : 0);
+    u32 percent = difficulty == DIFFICULTY_EASY ? 0 : (difficulty == DIFFICULTY_HARD ? 20 : 10);
+    s32 shift = (level * percent + 50) / 100;
+    if (percent != 0 && shift < 1)
+        shift = 1;
+    return shift;
 }
 
 u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
@@ -291,21 +297,28 @@ enum AscBattleTier Ascension_TrainerClassTier(enum TrainerClassID trainerClass)
     }
 }
 
-// Opponent max HP by tier, percent (D063-2); Easy and Hard scale the tiers.
-static const u16 sTierHpPercent[3][ASC_TIER_COUNT] =
+// F040 (D068, D072-2): HP layers. Gym leaders, Team admins and bosses get layers by the player's
+// badges (bosses up to Gym 1 have one); the Champion has six. Wild Pokémon and other trainers: one.
+u32 Ascension_TierHpLayers(enum AscBattleTier tier, u32 badges, bool32 champion)
 {
-    [DIFFICULTY_EASY]   = {100, 125, 200, 250},
-    [DIFFICULTY_NORMAL] = {100, 150, 250, 350},
-    [DIFFICULTY_HARD]   = {100, 175, 300, 450},
-};
+    if (tier != ASC_TIER_GYM && tier != ASC_TIER_BOSS)
+        return 1;
+    if (champion)
+        return 6;
+    if (badges >= 7) return 5;
+    if (badges >= 5) return 4;
+    if (badges >= 3) return 3;
+    if (badges >= 1) return 2;
+    return 1;
+}
 
-u32 Ascension_TierHpPercent(enum AscBattleTier tier, enum DifficultyLevel difficulty)
+static u32 CountBadges(void)
 {
-    if (tier >= ASC_TIER_COUNT)
-        return 100;
-    if (difficulty != DIFFICULTY_EASY && difficulty != DIFFICULTY_HARD)
-        difficulty = DIFFICULTY_NORMAL;
-    return sTierHpPercent[difficulty][tier];
+    u32 i, n = 0;
+    for (i = FLAG_BADGE01_GET; i <= FLAG_BADGE08_GET; i++)
+        if (FlagGet(i))
+            n++;
+    return n;
 }
 
 // AI by tier (D063-4, "scale throughout the game"): added to a trainer's own flags. Easy takes each
@@ -337,7 +350,13 @@ u64 Ascension_TrainerTierAiFlags(u16 trainerId)
     return Ascension_TierAiFlags(Ascension_TrainerTier(trainerId), Ascension_GetDifficulty());
 }
 
-static EWRAM_DATA u16 sOpponentHpPercent[2] = {0};   // opponent sides A and B; 0 = no tier
+static EWRAM_DATA u8 sOpponentHpLayers[2] = {0};   // opponent sides A and B; 0 = not a layered battle
+
+static u32 TrainerLayers(u16 trainerId)
+{
+    return Ascension_TierHpLayers(Ascension_TrainerTier(trainerId), CountBadges(),
+                                  GetTrainerClassFromId(trainerId) == TRAINER_CLASS_CHAMPION);
+}
 
 void Ascension_SetOpponentHpTiers(void)
 {
@@ -345,12 +364,14 @@ void Ascension_SetOpponentHpTiers(void)
     Ascension_ClearOpponentHpTiers();
     if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
         return;
-    sOpponentHpPercent[0] = Ascension_TierHpPercent(Ascension_TrainerTier(TRAINER_BATTLE_PARAM.opponentA), Ascension_GetDifficulty());
+    sOpponentHpLayers[0] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentA);
     if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
-        sOpponentHpPercent[1] = Ascension_TierHpPercent(Ascension_TrainerTier(TRAINER_BATTLE_PARAM.opponentB), Ascension_GetDifficulty());
+        sOpponentHpLayers[1] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentB);
     else
-        sOpponentHpPercent[1] = sOpponentHpPercent[0];   // one trainer's party spans both slots
-    // Recalculate so the tier is in each Pokémon's max HP (and its HP, full at the start).
+        sOpponentHpLayers[1] = sOpponentHpLayers[0];   // one trainer's party spans both slots
+    if (sOpponentHpLayers[0] <= 1 && sOpponentHpLayers[1] <= 1)
+        return;
+    // Recalculate so the layers are in each Pokémon's max HP (and its HP, full at the start).
     for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
         for (i = 0; i < PARTY_SIZE; i++)
         {
@@ -362,7 +383,12 @@ void Ascension_SetOpponentHpTiers(void)
 
 void Ascension_ClearOpponentHpTiers(void)
 {
-    sOpponentHpPercent[0] = sOpponentHpPercent[1] = 0;
+    sOpponentHpLayers[0] = sOpponentHpLayers[1] = 0;
+}
+
+u32 Ascension_OpponentHpLayers(u32 side)
+{
+    return (side < 2 && sOpponentHpLayers[side] > 1) ? sOpponentHpLayers[side] : 1;
 }
 
 s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
@@ -371,8 +397,8 @@ s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
     for (side = 0; side < 2; side++)
     {
         struct Pokemon *party = gParties[B_TRAINER_OPPONENT_A + side];
-        if (mon >= &party[0] && mon < &party[PARTY_SIZE] && sOpponentHpPercent[side] > 100)
-            return maxHp * sOpponentHpPercent[side] / 100;
+        if (mon >= &party[0] && mon < &party[PARTY_SIZE] && sOpponentHpLayers[side] > 1)
+            return maxHp * sOpponentHpLayers[side];
     }
     return maxHp;
 }

@@ -263,9 +263,12 @@ TEST("Progression (F032e): difficulty is stored with Normal as the default, and 
     EXPECT_EQ(Ascension_GetDifficulty(), DIFFICULTY_EASY);
     Ascension_SetDifficulty(DIFFICULTY_NORMAL);
     EXPECT_EQ(VarGet(VAR_ASCENSION_DIFFICULTY), 0);
-    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_EASY), -2);
-    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL), 0);
-    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_HARD), 2);
+    // F040 (D072-1): Easy +0%, Normal +10%, Hard +20% (rounded, at least 1).
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_EASY, 40), 0);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL, 5), 1);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL, 40), 4);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_HARD, 40), 8);
+    EXPECT_EQ(Ascension_DifficultyLevelShift(DIFFICULTY_HARD, 5), 1);
     EXPECT_EQ(Ascension_DifficultyAffinity(packed, DIFFICULTY_NORMAL), packed);
     EXPECT_LT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_EASY), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));
     EXPECT_GT(Ascension_AffinityOf(Ascension_DifficultyAffinity(packed, DIFFICULTY_HARD), ASC_ROLE_ASSAULT), Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT));

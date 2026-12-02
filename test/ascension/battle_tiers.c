@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/test.h"
 #include "ascension_progression.h"
+#include "ascension_hp_layers.h"
 #include "constants/battle_ai.h"
 #include "constants/trainers.h"
 
@@ -20,15 +21,31 @@ TEST("Battle tiers (F040): trainers fall into tiers by class (D063-3)")
     EXPECT_EQ(Ascension_TrainerClassTier(TRAINER_CLASS_RIVAL), ASC_TIER_BOSS);
 }
 
-TEST("Battle tiers (F040): opponent HP rises by tier and difficulty (D063-2)")
+TEST("Battle tiers (F040): HP layers rise with the badges for gym leaders and bosses (D072-2)")
 {
-    EXPECT_EQ(Ascension_TierHpPercent(ASC_TIER_WILD, DIFFICULTY_NORMAL), 100);
-    EXPECT_EQ(Ascension_TierHpPercent(ASC_TIER_TRAINER, DIFFICULTY_NORMAL), 150);
-    EXPECT_EQ(Ascension_TierHpPercent(ASC_TIER_GYM, DIFFICULTY_NORMAL), 250);
-    EXPECT_EQ(Ascension_TierHpPercent(ASC_TIER_BOSS, DIFFICULTY_NORMAL), 350);
-    EXPECT_LT(Ascension_TierHpPercent(ASC_TIER_BOSS, DIFFICULTY_EASY), Ascension_TierHpPercent(ASC_TIER_BOSS, DIFFICULTY_NORMAL));
-    EXPECT_GT(Ascension_TierHpPercent(ASC_TIER_BOSS, DIFFICULTY_HARD), Ascension_TierHpPercent(ASC_TIER_BOSS, DIFFICULTY_NORMAL));
-    EXPECT_EQ(Ascension_TierHpPercent(ASC_TIER_WILD, DIFFICULTY_HARD), 100);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_WILD, 8, FALSE), 1);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_TRAINER, 8, FALSE), 1);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_GYM, 0, FALSE), 1);   // Roxanne
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_GYM, 1, FALSE), 2);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_GYM, 3, FALSE), 3);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_BOSS, 5, FALSE), 4);
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_BOSS, 8, FALSE), 5);   // the Elite Four
+    EXPECT_EQ(Ascension_TierHpLayers(ASC_TIER_BOSS, 8, TRUE), 6);    // the Champion
+}
+
+TEST("Battle tiers (F040): a layered bar shows the top layer first")
+{
+    s32 within, per;
+    EXPECT_EQ(Ascension_HpLayerOf(300, 300, 3, &within, &per), 3);
+    EXPECT_EQ(within, 100);
+    EXPECT_EQ(per, 100);
+    EXPECT_EQ(Ascension_HpLayerOf(201, 300, 3, &within, &per), 3);
+    EXPECT_EQ(within, 1);
+    EXPECT_EQ(Ascension_HpLayerOf(200, 300, 3, &within, &per), 2);
+    EXPECT_EQ(within, 100);
+    EXPECT_EQ(Ascension_HpLayerOf(1, 300, 3, &within, &per), 1);
+    EXPECT_EQ(Ascension_HpLayerOf(0, 300, 3, &within, &per), 1);
+    EXPECT_EQ(within, 0);
 }
 
 TEST("Battle tiers (F040): the AI steps up by tier; Easy one step down, Hard one up (D063-4)")

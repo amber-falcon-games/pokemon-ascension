@@ -1,7 +1,7 @@
 # F040 — Battle length tiers
-Status: ACTIVE (D063 answered: 1a 2a 3a+b 4a)
+Status: ACTIVE (D063, then D068 and D072: levels and HP layers replace the HP multipliers)
 Dependencies: F026 (pacing dial), F032 (campaign AI, difficulty), F033 (boss tactics, ace comeback)
-Owner decision IDs: D061 (direction), D063 (answers to Q1–Q4)
+Owner decision IDs: D061 (direction), D063 (answers to Q1–Q4), D068 (levels and boss HP layers), D072 (the numbers)
 Branch / commit: `feature/F040-battle-length`
 
 ## Objective and scope
@@ -138,3 +138,25 @@ Hard, before → with F040 (W/L, turns):
 - **League 1:** W85→L93. Before F040 it also won League 2–4.
 
 **Finding (D068 question, dashboard a044):** with 67% damage the player's Pokémon also take about 2.7× the damage they did at 25%, and only opponents get extra HP. Fights against trainers, gyms and bosses become harder but **shorter**, the opposite of D061. Proposal (a): in tier battles the player's Pokémon get extra battle HP too, smaller than the opponent's (×1.25 / ×1.75 / ×2.25 against ×1.5 / ×2.5 / ×3.5), restored to the same percentage afterwards. Not merged until the owner decides.
+
+## Rework after D068 and D072 (2026-12-02)
+The HP multipliers (×1.5 / ×2.5 / ×3.5) are gone. What F040 does now:
+1. **Damage:** 67% for the whole game (unchanged, D063-1).
+2. **Trainer levels:** every trainer's Pokémon is Easy +0%, Normal +10%, Hard +20% (rounded, at least 1 level). `Ascension_DifficultyLevelShift(difficulty, level)` replaces D046's ±2.
+3. **HP layers** for gym leaders, Team admins and bosses (Maxie, Archie, the Elite Four, the Champion, rival battles). Layers by the player's badges:
+
+   | Badges | 0 | 1–2 | 3–4 | 5–6 | 7–8 | Champion |
+   |---|---|---|---|---|---|---|
+   | Layers | 1 | 2 | 3 | 4 | 5 | 6 |
+
+   - Each layer is the Pokémon's own full HP, so its max HP is that times the layers.
+   - The bar (`src/ascension_hp_layers.c`, hooked into `MoveBattleBarGraphically`) shows the top layer's fill in its colour, with the layer below showing through the empty part. The bottom layer is the normal green/yellow/red bar.
+   - Layer colours from the bottom: green, yellow, orange, pink, purple, white (Kingdom Hearts order, D072-3).
+   - Each layered bar gets a private copy of the HP bar palette (tag `0xD7B0` + battler). If no palette slot is free, it keeps the shared colours.
+4. **A broken layer stays broken (Claude's call, for owner review):** healing on a layered Pokémon only refills its current layer (`Ascension_CapLayerHeal` in `healthbarupdate` and `datahpupdate`). Without this, a boss's Full Restore, Sitrus Berry, Leftovers or Recover would heal several layers at once.
+5. **AI by tier** (D063-4): unchanged.
+
+**Evidence so far:**
+- Tests: `battle_tiers.c` 5/5 (tiers, layers by badges, which layer is shown); `progression.c` 15/15 (level boost).
+- Headless Gym 2 (Brawly, 1 badge): his Machop shows a yellow top layer draining over the green one (screenshots, not committed).
+- Regression on all three difficulties: running.

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_hp_layers.h"
 #include "battle_lab.h"
 #include "malloc.h"
 #include "battle.h"
@@ -2283,6 +2284,34 @@ static void MoveBattleBarGraphically(enum BattlerId battler, u8 whichBar)
             break;
         }
 
+        // Pokémon Ascension F040 (D068, D072): a gym leader's or boss's HP layers.
+        {
+            u8 healthbarSpriteId = gSprites[gBattleSpritesDataPtr->battleBars[battler].healthboxSpriteId].hMain_HealthBarSpriteId;
+            s32 within, layerHp;
+            u32 layer = Ascension_LayeredBarFill(battler, healthbarSpriteId, currValue, maxValue, array, &within, &layerHp);
+            if (layer != 0)
+            {
+                if (layer > 1)
+                    barElementId = HEALTHBOX_GFX_HP_BAR_GREEN;   // coloured by the layer's palette
+                else if (GetHPBarLevel(within, layerHp) == HP_BAR_YELLOW)
+                    barElementId = HEALTHBOX_GFX_HP_BAR_YELLOW;
+                else if (GetHPBarLevel(within, layerHp) == HP_BAR_RED)
+                    barElementId = HEALTHBOX_GFX_HP_BAR_RED;
+                else
+                    barElementId = HEALTHBOX_GFX_HP_BAR_GREEN;
+                for (i = 0; i < 6; i++)
+                {
+                    const u8 *src = GetHealthboxElementGfxPtr(barElementId) + array[i] * 32;
+                    void *dest = (i < 2) ? (void *)(OBJ_VRAM0 + (gSprites[healthbarSpriteId].oam.tileNum + 2 + i) * TILE_SIZE_4BPP)
+                                         : (void *)(OBJ_VRAM0 + 64 + (i + gSprites[healthbarSpriteId].oam.tileNum) * TILE_SIZE_4BPP);
+                    if (layer > 1)
+                        Ascension_CopyLayerTile(src, dest);
+                    else
+                        CpuCopy32(src, dest, 32);
+                }
+                break;
+            }
+        }
         for (i = 0; i < 6; i++)
         {
             u8 healthbarSpriteId = gSprites[gBattleSpritesDataPtr->battleBars[battler].healthboxSpriteId].hMain_HealthBarSpriteId;

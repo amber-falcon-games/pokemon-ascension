@@ -732,7 +732,7 @@ static void GiveOpponentsAffinity(void)
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
             if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty()));   // F032e
+                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty(), GetMonData(mon, MON_DATA_LEVEL)));   // F032e, F040 (D072-1)
             {
                 u32 level = GetMonData(mon, MON_DATA_LEVEL);
                 u32 monRole = role == ASC_TRAINER_ROLE_YIN_YANG ? Ascension_YinYangRole(i) : role;
@@ -769,7 +769,7 @@ void Ascension_ProgressionBattleStart(void)
         Ascension_TakeGrowthSnapshot(i);
     memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
     GiveOpponentsAffinity();
-    Ascension_SetOpponentHpTiers();   // F040 (D063): trainers', gym leaders' and bosses' HP
+    Ascension_SetOpponentHpTiers();   // F040 (D068, D072): gym leaders' and bosses' HP layers
 }
 
 // Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).
