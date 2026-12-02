@@ -715,7 +715,7 @@ Ascension_CPTeam_Gym8::
 	special Ascension_SeasonCheckpointParty
 	return
 
-@ ---- Pokémon Ascension F035 (D076): Echoes of the Forgotten. Shrine checkpoints set only the
+@ ---- Pokémon Ascension F035 (D077): Echoes of the Forgotten. Shrine checkpoints set only the
 @ main story and team of the matching gym checkpoint (no quest flags: the shrine is unsolved),
 @ so each shrine can be played as a player would meet it. The finale checkpoints add the quest
 @ state that would come before them: all four shrines done and their relics and rewards taken.

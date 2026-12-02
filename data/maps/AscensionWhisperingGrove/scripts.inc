@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035d (D076): Whispering Grove, south of Dewford along the beach. Three
+@ Pokémon Ascension F035d (D077): Whispering Grove, south of Dewford along the beach. Three
 @ weathered pillars round a pond. The slab says the order: Wind, then Rain, then Stillness. A wrong
 @ touch only starts the sequence again. VAR_TEMP_2: pillars touched in order so far.
 AscensionWhisperingGrove_MapScripts::

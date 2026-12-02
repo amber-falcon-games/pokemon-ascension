@@ -2113,7 +2113,7 @@ const u16 gItemIconPalette_SwapSnack[] = INCGFX_U16("graphics/items/icon_palette
 const u32 gItemIcon_TwiceSpicedRadish[] = INCGFX_U32("graphics/items/icons/twice_spiced_radish.png", ".4bpp.smol");
 const u16 gItemIconPalette_TwiceSpicedRadish[] = INCGFX_U16("graphics/items/icon_palettes/twice_spiced_radish.pal", ".gbapal");
 
-// Pokémon Ascension F035 (D076): the four relics. Placeholder art: existing icons with new palettes
+// Pokémon Ascension F035 (D077): the four relics. Placeholder art: existing icons with new palettes
 // (asset A11/A15 replace them).
 const u16 gItemIconPalette_RiftShard[] = INCGFX_U16("graphics/items/icon_palettes/rift_shard.pal", ".gbapal");
 const u16 gItemIconPalette_EchoStone[] = INCGFX_U16("graphics/items/icon_palettes/echo_stone.pal", ".gbapal");

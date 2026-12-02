@@ -16099,7 +16099,7 @@ const struct ItemInfo gItemsInfo[] =
         .iconPic = gItemIcon_PokeshiDoll,
         .iconPalette = gItemIconPalette_PokeshiDoll,
     },
-    // Pokémon Ascension F035 (D076): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
     // used, held, sold or thrown away.
     [ITEM_RIFT_SHARD] =
     {
@@ -16117,7 +16117,7 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_RiftShard,
     },
 
-    // Pokémon Ascension F035 (D076): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
     // used, held, sold or thrown away.
     [ITEM_ECHO_STONE] =
     {
@@ -16135,7 +16135,7 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_EchoStone,
     },
 
-    // Pokémon Ascension F035 (D076): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
     // used, held, sold or thrown away.
     [ITEM_TWIN_RELIC] =
     {
@@ -16153,7 +16153,7 @@ const struct ItemInfo gItemsInfo[] =
         .iconPalette = gItemIconPalette_TwinRelic,
     },
 
-    // Pokémon Ascension F035 (D076): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
     // used, held, sold or thrown away.
     [ITEM_BLANK_SEAL] =
     {

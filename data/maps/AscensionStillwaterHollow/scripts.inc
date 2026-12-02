@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035g (D076): Stillwater Hollow, the inner sanctum. No wild Pokémon. Jirachi
+@ Pokémon Ascension F035g (D077): Stillwater Hollow, the inner sanctum. No wild Pokémon. Jirachi
 @ sleeps on the pool's edge (9,25); Iron Valiant stands by the shore (12,26). Touching Jirachi:
 @ the relics wake it, it opens a light at (14,25) and Iron Valiant goes home through it; then
 @ Jirachi joins the party (no choice to refuse; with a full party the player picks who goes to

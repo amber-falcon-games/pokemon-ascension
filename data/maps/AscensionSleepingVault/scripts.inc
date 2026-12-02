@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035g (D076): the Sleeping Vault, behind the Resonance Stone on Route 112.
+@ Pokémon Ascension F035g (D077): the Sleeping Vault, behind the Resonance Stone on Route 112.
 @ Strong wild Pokémon, side branches, items and short carvings; Iron Valiant waits in the raised
 @ room at the back. Beating it (the only way on) opens the passage in that room's north wall
 @ (27,8)-(27,9) to Stillwater Hollow. After the Convergence scene the passage is rubble for good.

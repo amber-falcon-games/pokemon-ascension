@@ -5255,7 +5255,7 @@ static void Task_BattleLab_StartBattle(u8 taskId)
     sLabInBattleFlag = TRUE;
     sActiveCombat = gBattleLabRules.combat;
     LabResetBattleState();
-    Ascension_RQ_SetLabMode(gBattleLabRules.questRule);   // F035 (D076): LAB-018 shrine, LAB-019 boss
+    Ascension_RQ_SetLabMode(gBattleLabRules.questRule);   // F035 (D077): LAB-018 shrine, LAB-019 boss
     gIsDebugBattle = TRUE;   // upstream then keeps the Lab's prebuilt enemy party (battle_main.c)
     gDebugAIFlags = BattleLab_OpponentAiFlags();
     if (wild)

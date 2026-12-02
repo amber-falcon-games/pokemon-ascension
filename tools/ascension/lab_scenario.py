@@ -53,7 +53,7 @@ def pick_scale(value, table, default, what):
 
 
 MOVE_SOURCES = ["set", "tree"]   # F015: hand-set moves, or the talent tree's battle list
-QUESTS = ["none", "shrine", "boss"]   # F035 (D076): Iron Valiant encounter rules (LAB-018, LAB-019)
+QUESTS = ["none", "shrine", "boss"]   # F035 (D077): Iron Valiant encounter rules (LAB-018, LAB-019)
 GROWTHS = ["fresh", "level"]     # D042: "level" = both teams grown as if played to their levels
 
 

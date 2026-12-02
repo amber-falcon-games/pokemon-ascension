@@ -1,7 +1,7 @@
 #ifndef GUARD_ASCENSION_RELIC_QUEST_H
 #define GUARD_ASCENSION_RELIC_QUEST_H
 
-// Pokémon Ascension F035b–g (D075, D076): Echoes of the Forgotten. Scoped battle rules for the
+// Pokémon Ascension F035b–g (D076, D077): Echoes of the Forgotten. Scoped battle rules for the
 // Iron Valiant encounters, the relic count, and the Jirachi gift. Nothing here changes a battle
 // unless one of the quest's battle flags is set (or the Battle Lab runs the matching scenario).
 

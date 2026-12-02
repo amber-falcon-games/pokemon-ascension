@@ -1,4 +1,4 @@
-// Pokémon Ascension F035b–g (D075, D076): Echoes of the Forgotten (see the header).
+// Pokémon Ascension F035b–g (D076, D077): Echoes of the Forgotten (see the header).
 //
 // Shrine encounters (F035c): FLAG_ASC_SHRINE_BATTLE turns on, for that battle only:
 //   - every Iron Valiant hit takes ASC_SHRINE_HIT_PERCENT of the target's max HP (so pacing does

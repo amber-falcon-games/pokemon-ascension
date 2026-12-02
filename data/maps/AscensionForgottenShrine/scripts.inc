@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035f (D076): Forgotten Shrine, south of Route 112. Three tablets, one of them
+@ Pokémon Ascension F035f (D077): Forgotten Shrine, south of Route 112. Three tablets, one of them
 @ altered: "by the pond", "by the tree", "not by the pond". The altar says two records hold the
 @ truth. Only the lone tree makes exactly two true (the pond would make one, the rock one), so
 @ searching the lone tree solves it. Guessing is allowed; the other landmarks just describe

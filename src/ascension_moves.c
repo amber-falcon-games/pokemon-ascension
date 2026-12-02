@@ -464,7 +464,7 @@ u32 Ascension_FillExtraBattleMoves(struct Pokemon *mon, enum Move moves[MAX_BATT
     if (!ASCENSION_MOVE_LIST)
         return MAX_MON_MOVES;
 
-    if (Ascension_RQ_OpponentMoves(mon, moves, pp, &count))   // F035 (D076): Iron Valiant's quest moves
+    if (Ascension_RQ_OpponentMoves(mon, moves, pp, &count))   // F035 (D077): Iron Valiant's quest moves
         return count;
     species = GetMonData(mon, MON_DATA_SPECIES);
     level = GetMonData(mon, MON_DATA_LEVEL);

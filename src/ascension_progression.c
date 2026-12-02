@@ -368,7 +368,7 @@ void Ascension_SetOpponentHpTiers(void)
     Ascension_ClearOpponentHpTiers();
     if (Ascension_RQ_ScriptedHpLayers() > 1)
     {
-        // F035g (D076): a scripted encounter's boss (the Iron Valiant boss) has its own layers.
+        // F035g (D077): a scripted encounter's boss (the Iron Valiant boss) has its own layers.
         sOpponentHpLayers[0] = sOpponentHpLayers[1] = Ascension_RQ_ScriptedHpLayers();
     }
     else if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))

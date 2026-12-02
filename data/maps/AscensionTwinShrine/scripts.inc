@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035e (D076): Twin Shrine, south of Route 117. Two courtyards, three stone
+@ Pokémon Ascension F035e (D077): Twin Shrine, south of Route 117. Two courtyards, three stone
 @ platforms each. West: top and bottom hold stones. East starts with only the middle stone. Make the
 @ east match the west. The FLAG_ASC_TWIN_EAST_* flags record each east platform changed from its
 @ starting state, so the solution is all three set. Stones can be put back freely until solved.

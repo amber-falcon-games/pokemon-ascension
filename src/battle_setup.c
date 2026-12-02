@@ -585,7 +585,7 @@ void BattleSetup_StartLatiBattle(void)
     TryUpdateGymLeaderRematchFromWild();
 }
 
-// Pokémon Ascension F035 (D076): the Iron Valiant encounters (gEnemyParty already set by the
+// Pokémon Ascension F035 (D077): the Iron Valiant encounters (gEnemyParty already set by the
 // quest's prepare special). The shrine encounters use the legendary theme; the boss, Deoxys's.
 void BattleSetup_StartAscensionIronValiantBattle(bool32 boss)
 {
@@ -733,7 +733,7 @@ static void CB2_EndScriptedWildBattle(void)
     CpuFill16(0, (void *)(BG_PLTT), BG_PLTT_SIZE);
     ResetOamRange(0, 128);
 
-    // Pokémon Ascension F035 (D076): Iron Valiant's battles never white out; the quest script
+    // Pokémon Ascension F035 (D077): Iron Valiant's battles never white out; the quest script
     // recovers the player where they are.
     if (FlagGet(FLAG_ASC_IV_BATTLE))
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);

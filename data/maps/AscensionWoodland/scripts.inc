@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035b (E04-E05, D075, D076): Hollow Grove, the overlooked woodland west of
+@ Pokémon Ascension F035b (E04-E05, D076, D077): Hollow Grove, the overlooked woodland west of
 @ Route 101. Seven stones ring a slab; the eighth place, south of the slab (12,11), stands empty.
 @ Stepping into it is the solution (no clue needs reading first). Then the shared Iron Valiant
 @ encounter (F035c), and the Rift Shard and a Poké Ball appear.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pokémon Ascension F035b–g (D076): build the Echoes of the Forgotten map layouts.
+"""Pokémon Ascension F035b–g (D077): build the Echoes of the Forgotten map layouts.
 
 Writes data/layouts/<Name>/map.bin and border.bin for the four outdoor shrine maps from the ASCII
 plans below, copies the two cave layouts (Sleeping Vault from Altering Cave, Stillwater Hollow

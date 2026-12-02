@@ -3,7 +3,7 @@ Route112_MapScripts::
 	map_script MAP_SCRIPT_ON_LOAD, Route112_OnLoad   @ Pokémon Ascension F035g
 	.byte 0
 
-@ Pokémon Ascension F035g (D076): once the relics have woken the Resonance Stone, the passage into
+@ Pokémon Ascension F035g (D077): once the relics have woken the Resonance Stone, the passage into
 @ the Sleeping Vault stays open.
 Route112_OnLoad:
 	call_if_set FLAG_ASC_VAULT_OPEN, Route112_EventScript_SetVaultDoor
@@ -153,7 +153,7 @@ Route112_Text_RouteSignLavaridge:
 	.string "{LEFT_ARROW} LAVARIDGE TOWN$"
 
 
-@ Pokémon Ascension F035g (D076): the Resonance Stone. It answers the four relics (the Rift Shard,
+@ Pokémon Ascension F035g (D077): the Resonance Stone. It answers the four relics (the Rift Shard,
 @ Echo Stone, Twin Relic and Blank Seal) in the Bag; none are used up, in any order.
 Route112_EventScript_ResonanceStone::
 	lock

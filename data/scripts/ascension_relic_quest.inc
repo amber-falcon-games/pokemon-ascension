@@ -1,4 +1,4 @@
-@ Pokémon Ascension F035b–g (D075, D076): Echoes of the Forgotten. Shared scripts for the four
+@ Pokémon Ascension F035b–g (D076, D077): Echoes of the Forgotten. Shared scripts for the four
 @ shrines, the Resonance Stone, the Sleeping Vault and Stillwater Hollow. The map-specific parts are
 @ in each map's scripts.inc. Battle rules: src/ascension_relic_quest.c.
 
