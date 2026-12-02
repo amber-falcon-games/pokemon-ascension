@@ -133,4 +133,8 @@ Today each Elite Four member has 5 Pokémon at vanilla levels (46–55). Some ar
 | League 4 | W 100 | – | W 85 | – |
 | League 5 | L 244 | – | L 129 | – |
 
+Hard, before → with F040 (W/L, turns):
+- **Gyms 1–8:** L34→L21, L35→L17, W84→L60, L85→L29, W143→L165, L117→L85, W62→L28, W129→L54.
+- **League 1:** W85→L93. Before F040 it also won League 2–4.
+
 **Finding (D068 question, dashboard a044):** with 67% damage the player's Pokémon also take about 2.7× the damage they did at 25%, and only opponents get extra HP. Fights against trainers, gyms and bosses become harder but **shorter**, the opposite of D061. Proposal (a): in tier battles the player's Pokémon get extra battle HP too, smaller than the opponent's (×1.25 / ×1.75 / ×2.25 against ×1.5 / ×2.5 / ×3.5), restored to the same percentage afterwards. Not merged until the owner decides.
