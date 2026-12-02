@@ -168,6 +168,8 @@
         - [World Bible](./design/ascension-lore/WORLD_BIBLE.md)
         - [Canon reference](./design/ascension-lore/CANON_REFERENCE.md)
         - [Adventure design](./design/ascension-lore/ADVENTURE_DESIGN.md)
+        - [Four-relic legendary trail](./design/ascension-lore/RELIC_QUESTLINE.md)
+        - [Full quest implementation spec](./features/F035c-g-relic-questline.md)
         - [Asset register](./design/ascension-lore/ASSET_REGISTER.md)
         - [Idea prompts](./design/ascension-lore/IDEA_PROMPTS.md)
         - [Research: ORAS Mega Stone locations](./design/ascension-lore/research/oras-mega-stones.md)
@@ -221,3 +223,4 @@
         - [F038 A gripping opening](./features/F038-gripping-opening.md)
         - [F035a Early clues on existing maps](./features/F035a-early-clues.md)
         - [F039 Mega Evolution, the two Lati and the Mega Stones](./features/F039-megas.md)
+        - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

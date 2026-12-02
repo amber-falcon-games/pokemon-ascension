@@ -1,5 +1,7 @@
 # Project status
 
+**Design handoff (2026-12-02):** D077 (drafted as D073; renumbered on merge, see DECISIONS) authorises full four-relic quest (F035b–g); resolves D065 and D066 and replaces standalone E06 with recurring Iron Valiant. Resume woodland branch, reconcile F040 layered-HP dependency and live dashboard/branch status. See [quest design](docs/design/ascension-lore/RELIC_QUESTLINE.md), [F035b](docs/features/F035b-hollow-grove.md) and [full spec](docs/features/F035c-g-relic-questline.md). Owner requests complete end-to-end playtest before gameplay merge. No implementation/tests performed in this documentation commit; historical session status below may be stale.
+
 Last updated: 2026-12-02 16:10 UTC (Claude: F039 built on `feature/F039-megas` (a–d); PR open for the owner's playtest. F040 #71 still waits on the owner's playtest (a045)).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: F039 Megas built (PR from `feature/F039-megas`, not merged: subjective gameplay, owner playtest). F040 on `feature/F040-battle-length` (#71, owner playtest a045). F035b woodland on hold (D069).
