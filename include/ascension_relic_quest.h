@@ -18,14 +18,36 @@
 
 #define ASC_JIRACHI_LEVEL   25
 
+// Fast path for the battle hooks (they run inside the AI's damage estimates): non-zero only while a
+// quest battle is set up (1 shrine, 2 boss); the flags stay the source of truth.
+extern u8 gAscensionRQMode;
+
 bool32 Ascension_RQ_ShrineBattle(void);
 bool32 Ascension_RQ_IronValiantBattle(void);
 bool32 Ascension_RQ_BossBattle(void);
 // Battle hooks (no effect outside the quest's battles).
-s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg);
-void Ascension_RQ_ClampHp(u32 battler);
-bool32 Ascension_RQ_ShrineBattleOver(void);
-void Ascension_RQ_ActionBoundary(u32 battler, u32 actionNumber, u32 action);
+s32 Ascension_RQ_ModifyDamageSlow(u32 battlerAtk, u32 battlerDef, s32 dmg);
+static inline s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg)
+{
+    return gAscensionRQMode ? Ascension_RQ_ModifyDamageSlow(battlerAtk, battlerDef, dmg) : dmg;
+}
+void Ascension_RQ_ClampHpSlow(u32 battler);
+static inline void Ascension_RQ_ClampHp(u32 battler)
+{
+    if (gAscensionRQMode)
+        Ascension_RQ_ClampHpSlow(battler);
+}
+bool32 Ascension_RQ_ShrineBattleOverSlow(void);
+static inline bool32 Ascension_RQ_ShrineBattleOver(void)
+{
+    return gAscensionRQMode ? Ascension_RQ_ShrineBattleOverSlow() : FALSE;
+}
+void Ascension_RQ_ActionBoundarySlow(u32 battler, u32 actionNumber, u32 action);
+static inline void Ascension_RQ_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
+{
+    if (gAscensionRQMode)
+        Ascension_RQ_ActionBoundarySlow(battler, actionNumber, action);
+}
 bool32 Ascension_RQ_OpponentMoves(struct Pokemon *mon, enum Move *moves, u8 *pp, u32 *count);
 u64 Ascension_RQ_WildAiFlags(void);
 u32 Ascension_RQ_ScriptedHpLayers(void);

@@ -195,6 +195,7 @@ TEST("Shrine encounter: the party and money come back exactly, then healed")
 TEST("Shrine encounter: Iron Valiant's hits are a fixed share; it never falls")
 {
     FlagSet(FLAG_ASC_SHRINE_BATTLE);
+    gAscensionRQMode = 1;
     gBattlerPositions[0] = B_POSITION_PLAYER_LEFT;
     gBattlerPositions[1] = B_POSITION_OPPONENT_LEFT;
     gBattleMons[0].maxHP = 200;
@@ -209,6 +210,8 @@ TEST("Shrine encounter: Iron Valiant's hits are a fixed share; it never falls")
     EXPECT_EQ(gBattleMons[0].hp, 0);   // only Iron Valiant is held up
     FlagClear(FLAG_ASC_SHRINE_BATTLE);
     EXPECT_EQ(Ascension_RQ_ModifyDamage(1, 0, 999), 999);   // no effect outside the encounter
+    gAscensionRQMode = 0;
+    EXPECT_EQ(Ascension_RQ_ModifyDamage(1, 0, 999), 999);
 }
 
 TEST("Relic quest: the boss has HP layers only in its own battle")

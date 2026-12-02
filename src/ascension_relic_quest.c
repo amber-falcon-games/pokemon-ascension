@@ -41,6 +41,7 @@ static EWRAM_DATA u8 sPartyBackupCount = 0;
 static EWRAM_DATA u8 sPlayerActions = 0;
 static EWRAM_DATA u16 sActionKey = 0;
 static EWRAM_DATA u8 sLabMode = 0;
+EWRAM_DATA u8 gAscensionRQMode = 0;
 
 static const u16 sShrineMoves[] = {MOVE_MOONBLAST, MOVE_CLOSE_COMBAT, MOVE_PSYCHO_CUT, MOVE_NIGHT_SLASH};
 // The boss: Assault (Dazzling Gleam, Psycho Cut, Low Sweep, Night Slash), Defence (Detect) and
@@ -74,13 +75,14 @@ static void BlockGimmicks(struct Pokemon *mon)
 void Ascension_RQ_SetLabMode(u32 mode)
 {
     sLabMode = mode;
+    gAscensionRQMode = mode;
     sPlayerActions = 0;
     sActionKey = 0;
     if (mode != 0)
         BlockGimmicks(&gParties[B_TRAINER_OPPONENT_A][0]);
 }
 
-s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg)
+s32 Ascension_RQ_ModifyDamageSlow(u32 battlerAtk, u32 battlerDef, s32 dmg)
 {
     if (dmg <= 0 || !Ascension_RQ_ShrineBattle() || battlerAtk >= MAX_BATTLERS_COUNT || battlerDef >= MAX_BATTLERS_COUNT)
         return dmg;
@@ -93,14 +95,14 @@ s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg)
 }
 
 // Cmd_datahpupdate, after the HP change: Iron Valiant keeps at least 1 HP in a shrine battle.
-void Ascension_RQ_ClampHp(u32 battler)
+void Ascension_RQ_ClampHpSlow(u32 battler)
 {
     if (battler < MAX_BATTLERS_COUNT && !IsOnPlayerSide(battler) && Ascension_RQ_ShrineBattle() && gBattleMons[battler].hp == 0)
         gBattleMons[battler].hp = 1;
 }
 
 // Cmd_checkteamslost and the action loop: has the shrine battle run its course?
-bool32 Ascension_RQ_ShrineBattleOver(void)
+bool32 Ascension_RQ_ShrineBattleOverSlow(void)
 {
     u32 i;
     if (!Ascension_RQ_ShrineBattle())
@@ -122,7 +124,7 @@ bool32 Ascension_RQ_ShrineBattleOver(void)
 
 // RunTurnActionsFunctions, before each action: count the player's actions. The fourth one never
 // happens: the battle ends instead.
-void Ascension_RQ_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
+void Ascension_RQ_ActionBoundarySlow(u32 battler, u32 actionNumber, u32 action)
 {
     u16 key = ((gBattleTurnCounter << 3) | actionNumber) + 1;
     if (!Ascension_RQ_ShrineBattle() || battler >= MAX_BATTLERS_COUNT || !IsOnPlayerSide(battler) || key == sActionKey)
@@ -220,6 +222,7 @@ void Ascension_RQ_PrepareShrineBattle(void)
     sActionKey = 0;
     FlagSet(FLAG_ASC_IV_BATTLE);
     FlagSet(FLAG_ASC_SHRINE_BATTLE);
+    gAscensionRQMode = 1;
     CreateIronValiant(ASC_SHRINE_IV_LEVEL);
 }
 
@@ -227,6 +230,7 @@ void Ascension_RQ_PrepareBossBattle(void)
 {
     FlagSet(FLAG_ASC_IV_BATTLE);
     FlagSet(FLAG_ASC_IV_BOSS_BATTLE);
+    gAscensionRQMode = 2;
     CreateIronValiant(ASC_BOSS_IV_LEVEL);
 }
 
@@ -248,6 +252,7 @@ void Ascension_RQ_EndShrineBattle(void)
     }
     FlagClear(FLAG_ASC_SHRINE_BATTLE);
     FlagClear(FLAG_ASC_IV_BATTLE);
+    gAscensionRQMode = 0;
     CalculatePlayerPartyCount();
     LogParty("restored");
     HealPlayerParty();
@@ -264,6 +269,7 @@ void Ascension_RQ_EndBossBattle(void)
 #endif
     FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
     FlagClear(FLAG_ASC_IV_BATTLE);
+    gAscensionRQMode = 0;
     if (!gSpecialVar_Result)
         HealPlayerParty();
 }
