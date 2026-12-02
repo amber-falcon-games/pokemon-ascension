@@ -244,7 +244,8 @@ Route120_EventScript_StevenGiveMegaStones::
 	goto_if_eq VAR_RESULT, ITEM_NONE, Route120_EventScript_StevenGiveEonTicket
 	msgbox Route120_Text_StevenMegaStone, MSGBOX_DEFAULT
 Route120_EventScript_StevenNextMegaStone::
-	giveitem VAR_RESULT
+	copyvar VAR_0x800A, VAR_RESULT
+	call Ascension_EventScript_GiveStone
 	addvar VAR_0x800B, 1
 	callnative Ascension_GetStarterMegaStone
 	goto_if_ne VAR_RESULT, ITEM_NONE, Route120_EventScript_StevenNextMegaStone

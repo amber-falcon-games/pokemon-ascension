@@ -110,6 +110,12 @@ void Ascension_GetOtherStarterMegaStone(struct ScriptContext *ctx)
     gSpecialVar_Result = ITEM_NONE;
 }
 
+// callnative: puts VAR_0x800A in the PC's item storage (the BAG was full); VAR_RESULT: TRUE if it fit.
+void Ascension_AddItemToPC(struct ScriptContext *ctx)
+{
+    gSpecialVar_Result = AddPCItem(gSpecialVar_0x800A, 1);
+}
+
 // callnative, for the dev checkpoints: adds the starter line's stones, as Steven gives them.
 void Ascension_AddStarterMegaStones(struct ScriptContext *ctx)
 {

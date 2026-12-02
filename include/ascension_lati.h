@@ -10,6 +10,7 @@ u32 Ascension_StarterLineMegaStone(u32 species, u32 which);  // ITEM_NONE past t
 void Ascension_SetIslandLati(struct ScriptContext *ctx);     // VAR_ROAMER_POKEMON: 0 Latios, 1 Latias
 void Ascension_GetStarterMegaStone(struct ScriptContext *ctx);
 void Ascension_GetOtherStarterMegaStone(struct ScriptContext *ctx);
+void Ascension_AddItemToPC(struct ScriptContext *ctx);
 void Ascension_AddStarterMegaStones(struct ScriptContext *ctx);
 void Ascension_GetOtherLatiStone(struct ScriptContext *ctx);
 void Ascension_StartOtherLatiRoaming(struct ScriptContext *ctx);

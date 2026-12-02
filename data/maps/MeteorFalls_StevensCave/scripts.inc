@@ -16,7 +16,8 @@ MeteorFalls_StevensCave_EventScript_Steven::
 	trainerbattle_no_intro TRAINER_STEVEN, MeteorFalls_StevensCave_Text_StevenDefeat
 	msgbox MeteorFalls_StevensCave_Text_MyPredictionCameTrue, MSGBOX_DEFAULT
 	msgbox MeteorFalls_StevensCave_Text_AscMetagrossite, MSGBOX_DEFAULT   @ F039d (D075-7)
-	giveitem ITEM_METAGROSSITE
+	setvar VAR_0x800A, ITEM_METAGROSSITE
+	call Ascension_EventScript_GiveStone
 	setflag FLAG_DEFEATED_METEOR_FALLS_STEVEN
 	release
 	end

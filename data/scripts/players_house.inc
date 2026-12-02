@@ -469,7 +469,8 @@ PlayersHouse_1F_EventScript_GetSSTicketAndSeeLatiTV::
 	@ roamed since Southern Island (D075-3), so there's no colour to ask about.
 	msgbox PlayersHouse_1F_Text_AscMomLatiStone, MSGBOX_DEFAULT
 	callnative Ascension_GetOtherLatiStone
-	giveitem VAR_RESULT
+	copyvar VAR_0x800A, VAR_RESULT
+	call Ascension_EventScript_GiveStone
 	msgbox PlayersHouse_1F_Text_AscMomAfterStone, MSGBOX_DEFAULT
 	closemessage
 	setvar VAR_LITTLEROOT_HOUSES_STATE_MAY, 4
