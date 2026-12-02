@@ -159,4 +159,24 @@ The HP multipliers (×1.5 / ×2.5 / ×3.5) are gone. What F040 does now:
 **Evidence so far:**
 - Tests: `battle_tiers.c` 5/5 (tiers, layers by badges, which layer is shown); `progression.c` 15/15 (level boost).
 - Headless Gym 2 (Brawly, 1 badge): his Machop shows a yellow top layer draining over the green one (screenshots, not committed).
-- Regression on all three difficulties: running.
+- **Regression** (scripted team, presses A every turn; W/L and turns; no crashes or asserts):
+
+| Battle | Before, Easy | Layers, Easy | Before, Normal | Layers, Normal | Before, Hard | Layers, Hard |
+|---|---|---|---|---|---|---|
+| Gym 1 | W 46 | L 24 | L 37 | L 17 | L 34 | L 17 |
+| Gym 2 | W 50 | L 23 | W 48 | L 17 | L 35 | L 17 |
+| Gym 3 | L 107 | W 52 | W 98 | L 46 | W 84 | L 93 |
+| Gym 4 | W 67 | L 36 | W 69 | L 50 | L 85 | L 37 |
+| Gym 5 | W 91 | W 136 | W 142 | L 165 | W 143 | L 169 |
+| Gym 6 | W 116 | L 100 | L 182 | L 87 | L 117 | L 67 |
+| Gym 7 | W 74 | W 44 | W 91 | L 32 | W 62 | L 25 |
+| Gym 8 | W 198 | L 114 | W 152 | L 61 | W 129 | L 43 |
+| League 1 | W 131 | L 113 | W 64 | L 136 | W 85 | L 255 |
+| League 2 | W 255 | – | W 84 | – | W 119 | – |
+| League 3 | W 111 | – | W 153 | – | W 83 | – |
+| League 4 | W 100 | – | W 85 | – | W 98 | – |
+| League 5 | L 244 | – | L 129 | – | L 255 | – |
+
+  - The scripted team loses nearly every gym on Normal and Hard, Roxanne included (1 layer; 17 turns, was 37).
+  - The main cause is the 67% damage on the player's Pokémon together with the +10% / +20% levels; the layers lengthen the boss fights on top.
+  - The scripted team uses no items, switching or type choice, so a real player will do better. This is a balance call for the owner's playtest before merge (`docs/DEVELOPMENT_WORKFLOW.md`: subjective gameplay needs owner acceptance).
