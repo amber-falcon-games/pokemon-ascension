@@ -1,5 +1,5 @@
 # F035c–g — Echoes of the Forgotten: complete quest
-Status: TODO (owner-approved D077). Dependencies: F035a, F035b existing woodland, F038, F040 layered HP for final boss only. Branch: preserve feature/F035b-woodland and reconcile current main/feature branches; work in stable stacked increments.
+Status: BUILT on `claude/funny-mccarthy-r6rcqw` (with F035b), AWAITING the owner's end-to-end playtest (D077). Not merged. Dependencies: F035a, F035b existing woodland, F038, F040 layered HP for final boss only. Branch: preserve feature/F035b-woodland and reconcile current main/feature branches; work in stable stacked increments.
 Canonical design: [RELIC_QUESTLINE](../design/ascension-lore/RELIC_QUESTLINE.md). F035b [local spec](F035b-hollow-grove.md). D077 supersedes older scope restrictions. IDs can be subdivided after audit.
 ## Objective and scope
 Build the full quest, 4 independent puzzles, shared scripted Iron Valiant defeat, four relics, all-four resonance entrance, cave exploration, real Iron Valiant boss, slash passage, sleeping Jirachi, wish home, mandatory party gift, player teleport, observer-only Convergence device/cave-in epilogue, final exterior reveal. No new region, global quest UI, mandatory main-story gate, later Iron Valiant capture, global damage changes, wish mechanic or wider lore revelations.
@@ -29,3 +29,42 @@ On Mac ./scripts/play.sh; provide exact current controls and checkpoint menu rou
 Use existing save fields where possible, never renumber map/item IDs. Audit actual capacity and migration, preserve Pokémon custom fields when boxing. No global battle behavior changes. Feature branch/stack remains independently runnable; disable incomplete entrances and revert stable subfeature if necessary. Keep main untouched until owner accepts full quest. Document any actual blockers, proposed tuning deviations and remaining questions.
 ## Evidence and acceptance
 Documentation only at authoring; no tests executed. Claude records evidence, updates PROJECT_STATUS/ROADMAP/DECISIONS/CHANGELOG/SAVE_COMPATIBILITY/ASSET_REGISTER/dashboard, reports actual commands and test outcome; owner approves integrated gameplay before merge.
+
+## As built (2026-12-02, branch `claude/funny-mccarthy-r6rcqw`)
+The whole quest is on one branch, stacked on `feature/F035b-woodland` (the woodland map) and `feature/F040-battle-length` (HP layers). Decision numbers: the design's D072/D073 are **D076/D077** (main had taken D072–D075 meanwhile).
+
+### Feature IDs
+F035b Hollow Grove · F035c shared Iron Valiant shrine encounter · F035d Whispering Grove · F035e Twin Shrine · F035f Forgotten Shrine · F035g Resonance Stone, Sleeping Vault, boss, Stillwater Hollow, Jirachi, Convergence scene and closure. All share one branch because the owner playtests them together.
+
+### Sites (chosen after a map audit; the design's sites were proposals)
+| Shrine | Where | Gate in practice | Ordinary reward |
+|---|---|---|---|
+| Hollow Grove | West of Route 101 (both west gaps), the existing woodland map redone | Starter only | Poké Ball |
+| Whispering Grove | South of Dewford Town: its beach continues south to a pond | Mr. Briney's boat (after Gym 1) | Potion |
+| Twin Shrine | South of Route 117 (its south-edge gap west of the Day Care) | Reaching Mauville (after Gym 2) | Repel |
+| Forgotten Shrine | South of Route 112, through a new gap in the fence and trees below the main path | Route 112 (Rock Smash on Route 111, after Gym 3) | Antidote |
+| Resonance Stone / Sleeping Vault | Route 112, the rock ridge beside the path (stone at 25,49; door at 27,48) | Route 112; all four relics | Vault items: Revive, Moon Stone, Super Repel; hidden Star Piece, Full Heal |
+
+Clues point at real places: Hollow ("Others fell where the earth grew warm" → Mt Chimney's foothills); Whispering ("Between two still waters, on the road of flowers, the stones are twinned" → Route 117's two ponds and flower beds); Twin ("Seek the stones with no names, beyond the road north" → north of Mauville, Route 112); Forgotten ("It waits by the road below the smoking mountain, against the rock" → the ridge on Route 112's path).
+
+### Shared encounter (F035c), scoped
+Flags `FLAG_ASC_SHRINE_BATTLE` and `FLAG_ASC_IV_BATTLE` are set only for the battle (src/ascension_relic_quest.c):
+- Iron Valiant Lv70, 31 IVs, its own moves (Moonblast, Close Combat, Psycho Cut, Night Slash), no Dynamax or Tera.
+- Each of its hits takes 40% of the target's max HP; its own HP never drops below 1 (all sources, in `Cmd_datahpupdate`).
+- The battle ends, lost, at the player's first faint or before the player's fourth action. No white-out text, no money, no Bag, no catching or running (expansion's `WE_FLAG_NO_CATCHING`/`WE_FLAG_NO_RUNNING` mapped to the quest flag).
+- The party is copied before and copied back after, then healed: experience, effort, role growth, items, forms and evolutions from the battle are discarded. Any outcome leads to the same recovery.
+Glimpses grow clearer: a flicker beyond the slab; a reflection on the pond; an outline in one courtyard; a still shape behind the rock. Iron Valiant arrives differently each time: suddenly; watching first; looking the shrine over; hesitating.
+
+### Boss and finale (F035g)
+- Boss: Iron Valiant Lv30, 3 HP layers (F040, via a scripted-encounter hook in `Ascension_SetOpponentHpTiers`), boss-tier AI (F040 tiers), moves Dazzling Gleam, Psycho Cut, Low Sweep, Night Slash (Assault), Detect (Defence), Swords Dance, Thunder Wave, Electric Terrain (Tactics; terrain powers its Quark Drive). Uncatchable, no running. A loss: no money, recovered on the spot, retry. Only a win opens the passage.
+- Jirachi Lv25 (the checkpoint party at this point is 27–29). Given with `givemon` (Pokédex and met data as a gift); with a full party the native party menu picks who goes to the PC (cancel re-asks); with party and PC full nothing starts.
+- After the gift the player is hidden, the camera stays, "???" (the montage's observer sprite, WOMAN_5) enters, speaks, uses the device, the roof falls, fade, and the player is outside the Vault door on Route 112.
+- Closure: `FLAG_ASC_SANCTUM_SEALED` turns the passage to rubble on every load of the Vault; the Vault itself stays open. Relics are kept. Birch has one optional line afterwards.
+
+### State (save compatibility)
+Flags 0x4C0–0x4E1 (were unused), items 874–877, six maps appended to map group 0, no save-structure change. See SAVE_COMPATIBILITY.md.
+
+### Evidence
+- Build: `make -j4` rc 0 (dev). Automated: `./scripts/test.sh test/ascension/relic_quest.c` 11/11 passed. Full suite: see PROJECT_STATUS.
+- Headless (gbashot, dev ROM, from the Relic quest checkpoints): each shrine's solution triggers its scene and battle; the shrine battle ends after Iron Valiant's second hit with "Everything went white…"; the party log shows level, experience, role affinity and money identical before and after; the relic and reward appear and are picked up; stepping on the solved tile again does nothing; the Resonance Stone opens the ridge; the boss win opens the passage (scratch ROM with a Lv3 boss); a boss loss keeps money and the boss can be fought again (scratch ROM with a one-Pokémon party); Jirachi joins with 5 and with 6 in the party (Marshtomp sent to the PC through the party menu); full storage refuses; the Convergence scene plays and ends outside the Vault; the completed state shows rubble and no Iron Valiant. Scratch ROMs were never committed.
+- Not yet checked by a person: pacing, text fit on hardware, sound mix, overall feel. That is the owner playtest.

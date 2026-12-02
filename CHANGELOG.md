@@ -22,6 +22,8 @@
 - **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
 - **Curious notes (F035a):** after your adventure starts, Prof. Birch's field notebook lies open on his desk, and a travelling folklorist lingers by Oldale's west road.
 
+- **Echoes of the Forgotten (F035b–g, D077; on its branch until the owner's playtest):** an optional quest from Route 101 to Mt Chimney's foothills. Four hidden shrines (west of Route 101, south of Dewford, south of Route 117, south of Route 112), each with its own puzzle, a strange steel Pokémon that can't be beaten there, and a relic. All four relics wake a stone on Route 112 and open a cave with strong wild Pokémon, a real fight, and Jirachi.
+
 - **Fixed:** skipping the opening montage with START while a line of text was showing freed its text twice, which could corrupt memory (a malloc assert in dev builds).
 
 - **The montage's summit:** Volo now has his own sprite, and his challenger, who wasn't showing at all, appears.

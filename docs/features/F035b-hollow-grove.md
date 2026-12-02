@@ -1,5 +1,5 @@
 # F035b — Hollow Grove and Rift Shard
-Status: TODO — D077 authorises complete quest, existing woodland branch not yet accepted.
+Status: BUILT with the whole quest on `claude/funny-mccarthy-r6rcqw`; awaiting the owner's end-to-end playtest (D077). As built: see the [full quest spec](F035c-g-relic-questline.md#as-built-2026-12-02-branch-claudefunny-mccarthy-r6rcqw).
 Dependencies: F035a, F038, existing woodland map branch.
 Owner decision IDs: D056, D058, D069 (hold superseded for F035b by D076), D076, D077.
 Branch: feature/F035b-woodland (reconcile with current main; preserve prior work).
