@@ -8591,9 +8591,8 @@ bool32 CanMegaEvolve(enum BattlerId battler)
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
     enum BattlerPosition position = GetBattlerPosition(battler);
 
-    // Pokémon Ascension F031 (D041-4): your Megas are permanent, made with the stone outside battle.
-    if (ASCENSION_MOVE_LIST && IsOnPlayerSide(battler))
-        return FALSE;
+    // Pokémon Ascension F039 (D059-1): your Pokémon Mega Evolve in battle as in the original games
+    // (the Mega Bracelet below, once per battle). A permanent Mega is already Mega: no form to reach.
 
     // Check if Player has a Mega Ring.
     if (!TESTING
@@ -8677,7 +8676,9 @@ void ActivateMegaEvolution(enum BattlerId battler)
     }
     else
     {
-        TryBattleFormChange(battler, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, ability);
+        u32 baseSpecies = gBattleMons[battler].species;
+        if (TryBattleFormChange(battler, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM, ability))
+            Ascension_OnMegaEvolved(battler, baseSpecies, gBattleMons[battler].species);   // F039: attunement
         BattleScriptPushCursorAndCallback(BattleScript_MegaEvolution);
     }
 }
@@ -8823,6 +8824,8 @@ bool32 TryBattleFormChange(enum BattlerId battler, enum FormChanges method, enum
     {
         targetSpecies = battlePartyState->changedSpecies;
     }
+    if (battlePartyState != NULL && Ascension_TemporaryMegaRevert(method, currentSpecies, battlePartyState->changedSpecies))
+        targetSpecies = battlePartyState->changedSpecies;   // Pokémon Ascension F039: a temporary Mega reverts
 
     assertf(targetSpecies != SPECIES_NONE, "form change target returned NONE. cur:%d, method:%d", currentSpecies, method)
     {

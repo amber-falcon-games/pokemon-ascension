@@ -861,48 +861,90 @@ s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch)
     return MonBranchNode(mon, species, branch, GetJumps(mon));
 }
 
-// How well a Mega form suits a role: Defence its bulk, Assault its best attack and Speed, Tactics
-// its Speed and Sp. Def.
-static u32 MegaRoleFit(u32 species, u32 role)
+// F039 (D059-4): the stone picks the form (X or Y), for the temporary and the permanent Mega.
+// formIndex (optional): 0 for the species' first Mega form, 1 for its second.
+static u32 MegaFormForStone(u32 species, u16 item, u32 *formIndex)
 {
-    switch (role)
-    {
-    case ASC_ROLE_DEFENCE:
-        return GetSpeciesBaseStat(species, STAT_HP) + GetSpeciesBaseStat(species, STAT_DEF) + GetSpeciesBaseStat(species, STAT_SPDEF);
-    case ASC_ROLE_ASSAULT:
-        return max(GetSpeciesBaseStat(species, STAT_ATK), GetSpeciesBaseStat(species, STAT_SPATK)) + GetSpeciesBaseStat(species, STAT_SPEED);
-    default:
-        return GetSpeciesBaseStat(species, STAT_SPEED) + GetSpeciesBaseStat(species, STAT_SPDEF);
-    }
-}
-
-u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item)
-{
-    u32 species = GetMonData(mon, MON_DATA_SPECIES), i, n = 0, own = SPECIES_NONE, lead;
-    u32 forms[2] = {SPECIES_NONE, SPECIES_NONE};
-    const struct FormChange *fc;
-    if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || gSpeciesInfo[species].isMegaEvolution)
-        return SPECIES_NONE;
-    fc = GetSpeciesFormChanges(species);
+    u32 i, n = 0;
+    const struct FormChange *fc = GetSpeciesFormChanges(species);
     for (i = 0; fc != NULL && fc[i].method != FORM_CHANGE_TERMINATOR; i++)
     {
         if (fc[i].method != FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM)
             continue;
-        if (n < ARRAY_COUNT(forms))
-            forms[n++] = fc[i].targetSpecies;
-        if (fc[i].param1 == item)
-            own = fc[i].targetSpecies;
+        if (item == ITEM_NONE || fc[i].param1 == item)
+        {
+            if (formIndex != NULL)
+                *formIndex = n;
+            return fc[i].targetSpecies;
+        }
+        n++;
     }
-    if (item == ITEM_NONE)
-        return n > 0 ? forms[0] : SPECIES_NONE;
-    if (own == SPECIES_NONE)
+    return SPECIES_NONE;
+}
+
+u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || gSpeciesInfo[species].isMegaEvolution)
         return SPECIES_NONE;
-    if (n < 2)
-        return own;
-    lead = Ascension_LeadingRole(GetMonData(mon, MON_DATA_ASC_AFFINITY));
-    if (lead == ASC_ROLE_COUNT)
-        return own;   // no lean yet: the stone's own form
-    return MegaRoleFit(forms[0], lead) >= MegaRoleFit(forms[1], lead) ? forms[0] : forms[1];
+    return MegaFormForStone(species, item, NULL);
+}
+
+// F039 (D059): Pokémon that Mega Evolved in the current battle (player party slots), until the
+// post-battle evolutions are done.
+static EWRAM_DATA u8 sMegaThisBattle = 0;
+
+static s32 PlayerPartySlot(struct Pokemon *mon)
+{
+    s32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+        if (mon == &gParties[B_TRAINER_PLAYER][i])
+            return i;
+    return -1;
+}
+
+void Ascension_OnMegaEvolved(u32 battler, u32 baseSpecies, u32 megaSpecies)
+{
+    struct Pokemon *mon = GetBattlerMon(battler);
+    u32 formIndex = 0, attuned;
+    s32 slot;
+    if (!IsOnPlayerSide(battler) || BattleLab_IsLabBattle() || !gSpeciesInfo[megaSpecies].isMegaEvolution)
+        return;
+    slot = PlayerPartySlot(mon);
+    if (slot >= 0)
+        sMegaThisBattle |= 1u << slot;
+    if (MegaFormForStone(baseSpecies, gBattleMons[battler].item, &formIndex) != megaSpecies)
+        formIndex = 0;
+    attuned = GetMonData(mon, MON_DATA_ASC_MEGA_ATTUNED) | (1u << (formIndex > 1 ? 1 : formIndex));
+    SetMonData(mon, MON_DATA_ASC_MEGA_ATTUNED, &attuned);
+    DebugPrintf("LAB mega: %S attuned to form %d", GetSpeciesName(baseSpecies), formIndex);
+}
+
+void Ascension_ClearMegaThisBattle(void)
+{
+    sMegaThisBattle = 0;
+}
+
+u32 Ascension_MegaStabiliseTarget(struct Pokemon *mon, u16 item, bool32 battleEnd)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), formIndex = 0, mega;
+    s32 slot = PlayerPartySlot(mon);
+    bool32 thisBattle = slot >= 0 && (sMegaThisBattle & (1u << slot));
+    if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || gSpeciesInfo[species].isMegaEvolution)
+        return SPECIES_NONE;
+    mega = MegaFormForStone(species, item, &formIndex);
+    if (mega == SPECIES_NONE || !(GetMonData(mon, MON_DATA_ASC_MEGA_ATTUNED) & (1u << (formIndex > 1 ? 1 : formIndex))))
+        return SPECIES_NONE;
+    if (battleEnd)
+        return thisBattle ? mega : SPECIES_NONE;   // Lv 100: at the end of the battle it Mega Evolved in
+    return thisBattle ? SPECIES_NONE : mega;       // otherwise only at a level-up after that battle
+}
+
+bool32 Ascension_TemporaryMegaRevert(u32 method, u32 currentSpecies, u32 changedSpecies)
+{
+    return ASCENSION_MOVE_LIST && (method == FORM_CHANGE_FAINT || method == FORM_CHANGE_END_BATTLE)
+        && gSpeciesInfo[currentSpecies].isMegaEvolution
+        && changedSpecies != SPECIES_NONE && !gSpeciesInfo[changedSpecies].isMegaEvolution;
 }
 
 // F028b (D044): the summary's moves page, grouped by role. A move's role is its talent branch's

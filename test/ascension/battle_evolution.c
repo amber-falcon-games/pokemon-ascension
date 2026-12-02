@@ -1,5 +1,9 @@
 #include "global.h"
 #include "test/battle.h"
+
+// F039 (D059): only a Pokémon attuned to a Mega form (it Mega Evolved in battle before) Mega Evolves
+// for good at a level-up.
+#define MEGA_ATTUNED(bits) do { u32 a_ = (bits); SetMonData(gBattleTestRunnerState->data.currentMon, MON_DATA_ASC_MEGA_ATTUNED, &a_); } while (0)
 #include "battle_lab.h"
 #include "ascension_moves.h"
 
@@ -90,7 +94,7 @@ WILD_BATTLE_TEST("Battle evolution (F031): Venusaur holding Venusaurite levels u
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][41] - 1;
         gAscensionMoveListTestOverride = TRUE;
-        PLAYER(SPECIES_VENUSAUR) { Level(40); Item(ITEM_VENUSAURITE); }
+        PLAYER(SPECIES_VENUSAUR) { Level(40); Item(ITEM_VENUSAURITE); MEGA_ATTUNED(1); }
         SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
         OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
     } WHEN {
@@ -111,7 +115,7 @@ WILD_BATTLE_TEST("Battle evolution (F034c): a Mega Evolution names the Mega in f
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][33] - 1;
         gAscensionMoveListTestOverride = TRUE;
-        PLAYER(SPECIES_VENUSAUR) { Level(32); Item(ITEM_VENUSAURITE); }
+        PLAYER(SPECIES_VENUSAUR) { Level(32); Item(ITEM_VENUSAURITE); MEGA_ATTUNED(1); }
         SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
         OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
     } WHEN {

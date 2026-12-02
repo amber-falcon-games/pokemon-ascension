@@ -74,7 +74,8 @@ enum MonData {
     MON_DATA_POKEBALL,
     MON_DATA_TALENT_CHOICES,   // Pokémon Ascension (F015): 2 bits per talent-tree branch (8 branches)
     MON_DATA_ASC_FATIGUE,      // Pokémon Ascension (F019): energy spent, % of max (0 = full), kept between battles
-    MON_DATA_ASC_ENERGY_UPS,   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
+    MON_DATA_ASC_ENERGY_UPS,
+    MON_DATA_ASC_MEGA_ATTUNED,   // Pokémon Ascension F039 (D059-2): bit 0 first Mega form, bit 1 second (spare bits)   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
     MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, in the EV bytes
     MON_DATA_HP_IV,
@@ -160,7 +161,7 @@ struct PokemonSubstruct1
     u16 talentChoicesD:5;   // Pokémon Ascension (F015): bits 11-15
     enum Move move4:11; // 2047 moves.
     u16 ascEnergyUps:2;   // Pokémon Ascension (F034b): PP Ups used, each +5% max energy (was unused)
-    u16 unused_06:1;
+    u16 ascMegaAttunedA:1;   // Pokémon Ascension F039 (D059-2): Mega Evolved in battle to its first Mega form (was unused)
     u16 hyperTrainedHP:1;
     u16 hyperTrainedAttack:1;
     u8 pp1:7; // 127 PP.
@@ -223,7 +224,7 @@ struct PokemonSubstruct3
     u32 earthRibbon:1;    // Given to teams that have beaten Mt. Battle's 100-battle challenge in Colosseum/XD.
     u32 worldRibbon:1;    // Distributed during Pokémon Festa '04 and '05 to tournament winners.
     u32 isShadow:1;
-    u32 unused_0B:1;
+    u32 ascMegaAttunedB:1;   // Pokémon Ascension F039 (D059-2): ... to its second Mega form, X/Y's Y (was unused)
     u32 abilityNum:2;
 
     // The functionality of this bit changed in FRLG:

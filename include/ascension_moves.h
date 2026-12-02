@@ -75,7 +75,12 @@ u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate); 
 s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
 // F031 (D041-4): the Mega a stone makes of this Pokémon (Lv 50+; where there are two, its leading
 // role picks); SPECIES_NONE if none. ITEM_NONE: whether it has any Mega at all (ignoring the level).
-u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);
+u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);   // the Mega form this stone gives (D059-4)
+// F039 (D059): temporary Megas, attunement and stabilisation.
+void Ascension_OnMegaEvolved(u32 battler, u32 baseSpecies, u32 megaSpecies);
+void Ascension_ClearMegaThisBattle(void);
+u32 Ascension_MegaStabiliseTarget(struct Pokemon *mon, u16 item, bool32 battleEnd);
+bool32 Ascension_TemporaryMegaRevert(u32 method, u32 currentSpecies, u32 changedSpecies);
 void Ascension_SeasonCheckpointParty(void);   // special: dev checkpoints (D042)
 void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery);
 u32 Ascension_TrainerRole(u32 trainerId);
