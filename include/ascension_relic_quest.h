@@ -66,5 +66,8 @@ void Ascension_RQ_BoxChosenPartyMon(void);
 void Ascension_RQ_DebugFillStorage(void);   // dev checkpoint RQ9
 
 void Ascension_RQ_FaceEachOther(void);
+void Ascension_RQ_PortalOpen(void);    // src/ascension_rift.c
+void Ascension_RQ_PortalClose(void);
+void Ascension_RQ_WhitenObject(void);
 
 #endif // GUARD_ASCENSION_RELIC_QUEST_H

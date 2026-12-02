@@ -27,7 +27,7 @@ AscensionMontage_Lab_Scene::
 	waitmessage
 	delay 75
 	closemessage
-	applymovement LOCALID_MONTAGE_MEWTWO, AscensionMontage_Movement_FaceRight
+	applymovement LOCALID_MONTAGE_MEWTWO, AscensionMontage_Movement_FaceLeft
 	waitmovement 0
 	playmoncry SPECIES_MEWTWO, CRY_MODE_ENCOUNTER
 	applymovement LOCALID_MONTAGE_SCIENTIST, AscensionMontage_Movement_Exclaim

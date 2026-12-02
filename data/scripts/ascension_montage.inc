@@ -44,6 +44,10 @@ AscensionMontage_Movement_Exclaim::
 	emote_exclamation_mark
 	step_end
 
+AscensionMontage_Movement_FaceLeft::
+	face_left
+	step_end
+
 AscensionMontage_Movement_FaceRight::
 	face_right
 	step_end
