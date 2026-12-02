@@ -111,4 +111,26 @@ Today each Elite Four member has 5 Pokémon at vanilla levels (46–55). Some ar
 - Options: (a) as above; (b) levels and items only, keeping the vanilla species; (c) your own rosters.
 
 ## Evidence and acceptance
-Pending the build.
+**F040a–c built** on `feature/F040-battle-length`:
+- Tests: `test/ascension/battle_tiers.c` 4/4.
+- Route 101 rescue (headless): Cyndaquil's Tackle knocks out the Zigzagoon in **4 hits** (14 before).
+
+**Regression** (`gym_regression.py`, the headless team presses A every turn). W/L and turns per fight, before (main at b98bfe38) and with F040:
+
+| Battle | Before, Easy | F040, Easy | Before, Normal | F040, Normal |
+|---|---|---|---|---|
+| Gym 1 | W 46 | L 25 | L 37 | L 19 |
+| Gym 2 | W 50 | W 25 | W 48 | L 23 |
+| Gym 3 | L 107 | W 43 | W 98 | L 69 |
+| Gym 4 | W 67 | W 42 | W 69 | L 39 |
+| Gym 5 | W 91 | L 82 | W 142 | L 144 |
+| Gym 6 | W 116 | L 71 | L 182 | L 85 |
+| Gym 7 | W 74 | L 64 | W 91 | L 33 |
+| Gym 8 | W 198 | W 97 | W 152 | L 112 |
+| League 1 | W 131 | W 46 | W 64 | L 81 |
+| League 2 | W 255 | W 58 | W 84 | – |
+| League 3 | W 111 | L 76 | W 153 | – |
+| League 4 | W 100 | – | W 85 | – |
+| League 5 | L 244 | – | L 129 | – |
+
+**Finding (D068 question, dashboard a044):** with 67% damage the player's Pokémon also take about 2.7× the damage they did at 25%, and only opponents get extra HP. Fights against trainers, gyms and bosses become harder but **shorter**, the opposite of D061. Proposal (a): in tier battles the player's Pokémon get extra battle HP too, smaller than the opponent's (×1.25 / ×1.75 / ×2.25 against ×1.5 / ×2.5 / ×3.5), restored to the same percentage afterwards. Not merged until the owner decides.
