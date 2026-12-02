@@ -483,6 +483,7 @@ gStdScripts_End::
 	.include "data/maps/BattleColosseum_4P/scripts.inc"
 	.include "data/maps/ContestHall/scripts.inc"
 	.include "data/maps/InsideOfTruck/scripts.inc"
+	.include "data/maps/AscensionWoodland/scripts.inc"  @ Pokémon Ascension F035b
 	.include "data/maps/AscensionMontage_Summit/scripts.inc"  @ Pokémon Ascension F038d
 	.include "data/maps/AscensionMontage_Lab/scripts.inc"  @ Pokémon Ascension F038d
 	.include "data/maps/AscensionMontage_Observers/scripts.inc"  @ Pokémon Ascension F038d
