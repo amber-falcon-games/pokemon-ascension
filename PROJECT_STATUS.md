@@ -1,10 +1,10 @@
 # Project status
 
-Last updated: 2026-12-02 00:20 UTC (Claude: v1 release candidate 906c7e40 on the dashboard (a039); F038c-2 merged (#70) after it. Waiting on owner decisions D064–D068 (dashboard a040–a044) before F040, F035b, F035c and F039 can finish).
+Last updated: 2026-12-02 16:10 UTC (Claude: F039 built on `feature/F039-megas` (a–d); PR open for the owner's playtest. F040 #71 still waits on the owner's playtest (a045)).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: blocked on decisions. F040 built on `feature/F040-battle-length` (not merged: D068, the player's HP in tier battles). F035b woodland map built on `feature/F035b-woodland` (puzzle, shrine and relic wait for D065).
+Current feature: F039 Megas built (PR from `feature/F039-megas`, not merged: subjective gameplay, owner playtest). F040 on `feature/F040-battle-length` (#71, owner playtest a045). F035b woodland on hold (D069).
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/c-2/d, F035a (E01–E03), asset A02. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner); 0.8.0 from bed16386b1 (owner).
-Next eligible step: on D068, finish F040 (player HP in tier battles if (a)), regression, merge; on D064, F040d Elite Four teams; on D065, F035b puzzle, shrine and relic; on D066, F035c; on D067, F039.
+Next eligible step: on the owner's F039 and F040 playtests, tune and merge; F039e later-generation stone spots; D064 Elite Four teams (F040d); F035b/c on the owner's ChatGPT picks (a041/a042); then the Gym 1–2 and Gym 3–4 lore slices.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: CI green on #65–#69 (full suite in 4 shards). Local full suite at b98bfe38: 5,564 passed, 19 known-failing. Merged main f3195355: build rc 0, opening.shots to the first battle with no asserts, montage skips with no asserts.

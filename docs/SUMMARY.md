@@ -220,3 +220,4 @@
         - [F037 Debug give tools: item search and Mega kit](./features/F037-debug-give-tools.md)
         - [F038 A gripping opening](./features/F038-gripping-opening.md)
         - [F035a Early clues on existing maps](./features/F035a-early-clues.md)
+        - [F039 Mega Evolution, the two Lati and the Mega Stones](./features/F039-megas.md)
