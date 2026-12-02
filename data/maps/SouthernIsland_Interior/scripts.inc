@@ -14,6 +14,7 @@ SouthernIsland_Interior_EventScript_TryRemoveLati::
 	return
 
 SouthernIsland_Interior_OnTransition:
+	call_if_unset FLAG_CAUGHT_LATIAS_OR_LATIOS, SouthernIsland_Interior_EventScript_AscPickLati
 	call_if_eq VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_SetUpLatios
 	call_if_ne VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_SetUpLatias
 	call SouthernIsland_Interior_EventScript_SetUpPlayerGfx
@@ -71,18 +72,64 @@ SouthernIsland_Interior_EventScript_Lati::
 	waitmovement 0
 	delay 50
 	special RemoveCameraObject
-	setvar VAR_LAST_TALKED, LOCALID_SOUTHERN_ISLAND_LATI
-	call_if_eq VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_SetLatiosBattleVars
-	call_if_ne VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_SetLatiasBattleVars
-	setflag FLAG_SYS_CTRL_OBJ_DELETE
-	special BattleSetup_StartLatiBattle
-	clearflag FLAG_SYS_CTRL_OBJ_DELETE
-	specialvar VAR_RESULT, GetBattleOutcome
-	goto_if_eq VAR_RESULT, B_OUTCOME_WON, SouthernIsland_Interior_EventScript_LatiDefeated
-	goto_if_eq VAR_RESULT, B_OUTCOME_RAN, SouthernIsland_Interior_EventScript_RanFromLati
-	goto_if_eq VAR_RESULT, B_OUTCOME_PLAYER_TELEPORTED, SouthernIsland_Interior_EventScript_RanFromLati
+	goto SouthernIsland_Interior_EventScript_AscLatiJoins
+	end
+
+@ Pokémon Ascension F039b (D073, D075): as in ORAS, the Lati joins you holding its Mega Stone, and
+@ Steven gives the Mega Bracelet. Which one comes from Birch's questions; the other starts roaming.
+SouthernIsland_Interior_EventScript_AscPickLati::
+	callnative Ascension_SetIslandLati
+	return
+
+SouthernIsland_Interior_EventScript_AscLatiJoins::
+	bufferspeciesname STR_VAR_1, VAR_TEMP_4
+	msgbox SouthernIsland_Interior_Text_AscLatiGazes, MSGBOX_DEFAULT
+	call_if_eq VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_AscGiveLatios
+	call_if_ne VAR_ROAMER_POKEMON, 0, SouthernIsland_Interior_EventScript_AscGiveLatias
+	goto_if_eq VAR_RESULT, MON_CANT_GIVE, SouthernIsland_Interior_EventScript_AscNoRoom
+	copyvar VAR_0x8008, VAR_RESULT
+	removeobject LOCALID_SOUTHERN_ISLAND_LATI
 	setflag FLAG_CAUGHT_LATIAS_OR_LATIOS
+	playfanfare MUS_OBTAIN_ITEM
+	message SouthernIsland_Interior_Text_AscLatiJoined
+	waitmessage
+	waitfanfare
+	call_if_eq VAR_0x8008, MON_GIVEN_TO_PC, SouthernIsland_Interior_EventScript_AscSentToPC
+	closemessage
+	addobject LOCALID_SOUTHERN_ISLAND_STEVEN
+	applymovement LOCALID_SOUTHERN_ISLAND_STEVEN, SouthernIsland_Interior_Movement_AscStevenApproach
+	waitmovement 0
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
+	waitmovement 0
+	msgbox SouthernIsland_Interior_Text_AscStevenBracelet, MSGBOX_DEFAULT
+	giveitem ITEM_MEGA_RING
+	callnative Ascension_StartOtherLatiRoaming
+	msgbox SouthernIsland_Interior_Text_AscStevenOtherLati, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_SOUTHERN_ISLAND_STEVEN, SouthernIsland_Interior_Movement_AscStevenLeave
+	waitmovement 0
+	removeobject LOCALID_SOUTHERN_ISLAND_STEVEN
+	setflag FLAG_HIDE_SOUTHERN_ISLAND_STEVEN
 	releaseall
+	end
+
+SouthernIsland_Interior_EventScript_AscGiveLatios::
+	givemon SPECIES_LATIOS, 35, ITEM_LATIOSITE
+	return
+
+SouthernIsland_Interior_EventScript_AscGiveLatias::
+	givemon SPECIES_LATIAS, 35, ITEM_LATIASITE
+	return
+
+SouthernIsland_Interior_EventScript_AscSentToPC::
+	msgbox SouthernIsland_Interior_Text_AscSentToPC, MSGBOX_DEFAULT
+	return
+
+@ Party and boxes full: it flies off, and returns next visit.
+SouthernIsland_Interior_EventScript_AscNoRoom::
+	msgbox SouthernIsland_Interior_Text_AscNoRoom, MSGBOX_DEFAULT
+	copyvar VAR_0x8004, VAR_TEMP_4
+	goto Common_EventScript_LegendaryFlewAway
 	end
 
 SouthernIsland_Interior_EventScript_LatiDefeated::
@@ -108,6 +155,21 @@ SouthernIsland_Interior_EventScript_SetLatiosBattleVars::
 SouthernIsland_Interior_EventScript_SetLatiasBattleVars::
 	seteventmon SPECIES_LATIAS, 50, ITEM_SOUL_DEW
 	return
+
+SouthernIsland_Interior_Movement_AscStevenApproach:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	step_end
+
+SouthernIsland_Interior_Movement_AscStevenLeave:
+	walk_down
+	walk_down
+	walk_down
+	walk_down
+	walk_down
+	step_end
 
 SouthernIsland_Interior_Movement_CameraPanUp:
 	walk_up
@@ -142,3 +204,37 @@ SouthernIsland_Interior_Movement_LatiApproach:
 	walk_down
 	walk_down
 	step_end
+
+SouthernIsland_Interior_Text_AscLatiGazes:
+	.string "{STR_VAR_1} gazes at you…\p"
+	.string "It seems to have sensed something\n"
+	.string "in your heart.$"
+
+SouthernIsland_Interior_Text_AscLatiJoined:
+	.string "{STR_VAR_1} chose to come with\n"
+	.string "{PLAYER}!$"
+
+SouthernIsland_Interior_Text_AscSentToPC:
+	.string "There was no room in your party,\n"
+	.string "so {STR_VAR_1} was sent to the PC.$"
+
+SouthernIsland_Interior_Text_AscNoRoom:
+	.string "{STR_VAR_1} wanted to come with you,\n"
+	.string "but there's no room for it anywhere.$"
+
+SouthernIsland_Interior_Text_AscStevenBracelet:
+	.string "STEVEN: So it chose you. I thought\n"
+	.string "it might.\p"
+	.string "It was holding a MEGA STONE, wasn't\n"
+	.string "it? Then you'll need this.\p"
+	.string "A KEY STONE, set in a bracelet.\n"
+	.string "With it, a POKéMON that trusts you\l"
+	.string "can MEGA EVOLVE in battle.$"
+
+SouthernIsland_Interior_Text_AscStevenOtherLati:
+	.string "STEVEN: There were two of them, you\n"
+	.string "know. The other flew off when we\l"
+	.string "arrived.\p"
+	.string "It's wandering HOENN now. If you see\n"
+	.string "it, don't let it slip away.\p"
+	.string "I'll be seeing you, {PLAYER}{KUN}.$"

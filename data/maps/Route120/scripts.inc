@@ -217,6 +217,7 @@ Route120_EventScript_StevenGiveDeconScope::
 	msgbox Route120_Text_StevenGiveDevonScope, MSGBOX_DEFAULT
 	giveitem ITEM_DEVON_SCOPE
 	setflag FLAG_RECEIVED_DEVON_SCOPE
+	call Route120_EventScript_StevenGiveMegaStones
 	msgbox Route120_Text_StevenGoodbye, MSGBOX_DEFAULT
 	closemessage
 	applymovement LOCALID_ROUTE120_STEVEN, Common_Movement_WalkInPlaceFasterDown
@@ -234,6 +235,27 @@ Route120_EventScript_StevenGiveDeconScope::
 	special DrawWholeMapView
 	release
 	end
+
+@ Pokémon Ascension F039b (D073): as in ORAS, Steven gives your starter line's Mega Stone (both,
+@ for a line with two), and the Eon Ticket that once came from Mystery Gift.
+Route120_EventScript_StevenGiveMegaStones::
+	setvar VAR_0x800B, 0
+	callnative Ascension_GetStarterMegaStone
+	goto_if_eq VAR_RESULT, ITEM_NONE, Route120_EventScript_StevenGiveEonTicket
+	msgbox Route120_Text_StevenMegaStone, MSGBOX_DEFAULT
+Route120_EventScript_StevenNextMegaStone::
+	giveitem VAR_RESULT
+	addvar VAR_0x800B, 1
+	callnative Ascension_GetStarterMegaStone
+	goto_if_ne VAR_RESULT, ITEM_NONE, Route120_EventScript_StevenNextMegaStone
+	msgbox Route120_Text_StevenMegaStoneNeedsBracelet, MSGBOX_DEFAULT
+Route120_EventScript_StevenGiveEonTicket::
+	msgbox Route120_Text_StevenEonTicket, MSGBOX_DEFAULT
+	giveitem ITEM_EON_TICKET
+	setflag FLAG_ENABLE_SHIP_SOUTHERN_ISLAND
+	callnative Ascension_SetIslandLati
+	msgbox Route120_Text_StevenSouthernIsland, MSGBOX_DEFAULT
+	return
 
 Route120_EventScript_PlayerApproachKecleonNorth::
 	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterLeft
@@ -427,3 +449,28 @@ Route120_Text_RouteSignFortree:
 Route120_Text_RouteSign121:
 	.string "{RIGHT_ARROW} ROUTE 121\n"
 	.string "{LEFT_ARROW} ROUTE 120$"
+
+Route120_Text_StevenMegaStone:
+	.string "STEVEN: One more thing. Your partner\n"
+	.string "reminded me of something I found in\l"
+	.string "a cave not long ago.\p"
+	.string "It's a MEGA STONE. It answers to\n"
+	.string "the line your first POKéMON belongs to.$"
+
+Route120_Text_StevenMegaStoneNeedsBracelet:
+	.string "STEVEN: A MEGA STONE does nothing on\n"
+	.string "its own. It needs a KEY STONE to\l"
+	.string "answer it, worn by its TRAINER.$"
+
+Route120_Text_StevenEonTicket:
+	.string "STEVEN: And take this, too.\p"
+	.string "A friend of mine at the LILYCOVE\n"
+	.string "harbor will sail you to SOUTHERN\l"
+	.string "ISLAND if you show it.$"
+
+Route120_Text_StevenSouthernIsland:
+	.string "STEVEN: Something has been seen\n"
+	.string "on that island. A pair of POKéMON,\l"
+	.string "they say, that can sense hearts.\p"
+	.string "Go when you're ready. I'll meet you\n"
+	.string "there.$"

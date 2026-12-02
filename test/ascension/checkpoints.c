@@ -136,6 +136,9 @@ TEST("Checkpoint Gym 6: before Winona")
     EXPECT(CheckBagHasItem(ITEM_HM_FLY, 1));
     EXPECT(CheckBagHasItem(ITEM_DEVON_SCOPE, 1));
     EXPECT(FlagGet(FLAG_HIDE_FORTREE_CITY_KECLEON));
+    EXPECT(CheckBagHasItem(ITEM_SWAMPERTITE, 1));   // F039b (D073): Steven's gifts on Route 120
+    EXPECT(CheckBagHasItem(ITEM_EON_TICKET, 1));
+    EXPECT(FlagGet(FLAG_ENABLE_SHIP_SOUTHERN_ISLAND));
 }
 
 TEST("Checkpoint Gym 7: before Tate & Liza")

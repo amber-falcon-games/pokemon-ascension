@@ -9,7 +9,7 @@ LilycoveCity_Harbor_OnTransition:
 LilycoveCity_Harbor_EventScript_FerryAttendant::
 	lock
 	faceplayer
-	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_FerryUnavailable
+	goto_if_unset FLAG_SYS_GAME_CLEAR, LilycoveCity_Harbor_EventScript_BeforeLeague
 	call LilycoveCity_Harbor_EventScript_GetEonTicketState
 	call LilycoveCity_Harbor_EventScript_GetAuroraTicketState
 	call LilycoveCity_Harbor_EventScript_GetOldSeaMapState
@@ -336,6 +336,17 @@ LilycoveCity_Harbor_EventScript_BoardFerryWithSailor::
 	call Common_EventScript_FerryDepart
 	return
 
+@ Pokémon Ascension F039b (D073): Steven's Eon Ticket sails to Southern Island before the League;
+@ every other route still opens after it, as in Emerald.
+LilycoveCity_Harbor_EventScript_BeforeLeague::
+	call LilycoveCity_Harbor_EventScript_GetEonTicketState
+	goto_if_eq VAR_TEMP_E, 0, LilycoveCity_Harbor_EventScript_FerryUnavailable
+	goto_if_eq VAR_TEMP_E, 2, LilycoveCity_Harbor_EventScript_EonTicketFirstTime
+	msgbox LilycoveCity_Harbor_Text_AscSouthernIslandAgain, MSGBOX_YESNO
+	goto_if_eq VAR_RESULT, NO, LilycoveCity_Harbor_EventScript_ExitSailSelect
+	goto LilycoveCity_Harbor_EventScript_GoToSouthernIsland
+	end
+
 LilycoveCity_Harbor_EventScript_FerryUnavailable::
 	msgbox LilycoveCity_Harbor_Text_FerryUnavailable, MSGBOX_DEFAULT
 	release
@@ -583,3 +594,7 @@ LilycoveCity_Harbor_Text_SailorFerryAvailable:
 	.string "The folks at the SHIPYARD in SLATEPORT\n"
 	.string "must've worked extra hard.\p"
 	.string "Well, it's my turn to get busy now!$"
+
+LilycoveCity_Harbor_Text_AscSouthernIslandAgain:
+	.string "Ah, STEVEN's friend! Off to SOUTHERN\n"
+	.string "ISLAND again?$"
