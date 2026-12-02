@@ -14,11 +14,15 @@ Status: audit needed for every row. **Audit 2026-12-01 (F038d):** A01 existing (
 | A07 | M05 temporal echo | Palette fade, distortion, existing species/tiles | Optional effect tiles; exact scene undecided | Enhancement O |
 | A08 | E01/E02 lab/scholar | Existing NPC, book/terminal and tiles | Scholar overworld sheet only if recurring character needs unique silhouette | Conditional L1 |
 | A09 | E03 footprints | Existing Oldale NPC and ground metatiles | Track tiles/object matching anomaly species | Conditional L1 |
-| A10 | E04 woodland/shrine | Existing forest/cave/ruin tile sets, map objects | A few compatible symbols, switch/door/inscription tiles if necessary; map layout itself separate | Blocking L1b |
-| A11 | E05 first relic | Existing key-item/stone icon placeholder | Custom Weathered Fragment icon and optional world sprite | Conditional L1b |
+| A10 | E04 woodland/shrine | Existing forest/cave/ruin tile sets, map objects | None planned; reuse existing stones, slab and native object reveal | Blocking L1b |
+| A11 | E05 first relic | Existing key-item/stone icon placeholder (owner approval only) | Rift Shard 24×24 icon; no world sprite | Conditional L1b |
 | A12 | E06 anomaly | Existing Gen IX/other species battle and overworld assets | Overworld sprite only if unavailable; choose species after audit | Conditional L1c |
-| A13 | E07 future legendary | Existing legendary sprites/egg assets | Egg-specific sprite if selected; new form sheets only after approved design | Later |
+| A13 | E07 future legendary | Existing legendary overworld/battle sprites; anonymous native shadow/fade for first glimpse | No new sprites planned; species selection pending | Later |
 | A14 | Primal Rayquaza, new Titans, new evos | Existing forms remain; bespoke forms later | Battle front/back (all required variants), icon, palettes, overworld if needed, cries/animations where supported | Deferred |
+
+| A15 | Later three relics (F035d–f) | Existing icon tooling; distinct 24×24 16-colour icons for Echo Stone, Twin Relic, Blank Seal | One new item icon per relic; no new sprites | Later |
+
+See [four-relic quest design](RELIC_QUESTLINE.md) for art direction; all assets are still subject to audit/validation.
 
 ## Every concrete request must include
 - Asset ID, feature, exact purpose, priority (blocking/enhancement/placeholder-safe), existing file paths inspected and why they cannot serve, example target style from repo.

@@ -168,6 +168,7 @@
         - [World Bible](./design/ascension-lore/WORLD_BIBLE.md)
         - [Canon reference](./design/ascension-lore/CANON_REFERENCE.md)
         - [Adventure design](./design/ascension-lore/ADVENTURE_DESIGN.md)
+        - [Four-relic legendary trail](./design/ascension-lore/RELIC_QUESTLINE.md)
         - [Asset register](./design/ascension-lore/ASSET_REGISTER.md)
         - [Idea prompts](./design/ascension-lore/IDEA_PROMPTS.md)
         - [Lore handoff (original input)](./design/ascension-lore/CLAUDE_HANDOFF.md)

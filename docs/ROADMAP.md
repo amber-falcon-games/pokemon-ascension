@@ -49,10 +49,16 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F033 | Boss scenarios, tutorials and progression: tips and bosses 0.7.0; pacing readout 0.7.0, gate tuning after playtest (D049) | F032 |
 | F034 | Full campaign regression (F034a gym regression built), economy (D050) and polish | F033 |
 | F038 | A gripping opening: changes to the start of the game so it hooks the player quickly, 0.9.0 (D053). a–d DONE (d: montage and truck, D057, #65); owner playtest of the opening v1; c-2 tactics trainer next | F034 |
-| F035 | Original quests, exploration and mythology (D056, D058; reference: [lore docs](design/ascension-lore/WORLD_BIBLE.md)). Slices in player order: F035a existing-map clues (E01–E03), F035b woodland shrine and first relic (E04–E05; on hold, D069), F035c anomalous encounter (ideas first, D070) and legendary trail seed (E06–E07); then Gym 1–2, Gym 3–4 slices | F038 |
+| F035 | Original quests, exploration and mythology (D056, D058; reference: [lore docs](design/ascension-lore/WORLD_BIBLE.md)). Slices in player order: F035a existing-map clues (E01–E03), F035b Hollow Grove and Rift Shard (E04–E05; D072 lifts D069 hold; [spec](features/F035b-hollow-grove.md)), F035c anomalous encounter (ideas first, D070) and legendary trail seed (E06–E07); then four-relic trail slices below ([design](design/ascension-lore/RELIC_QUESTLINE.md)) | F038 |
+| F035d | Whispering Grove / Echo Stone (proposed next relic, Gym 1–2; spec and site approval pending) | F035b |
+| F035e | Twin Shrine / Twin Relic (Gym 2–3; spec and site approval pending) | F035b |
+| F035f | Forgotten Shrine / Blank Seal (Gym 3–4; spec and site approval pending) | F035b |
+| F035g | Resonance Stone and Sleeping Vault: all four relics unlock optional cave and slumbering legendary (Gym 3–4; species, levels and encounter rules pending) | F035b,F035d,F035e,F035f |
 | F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Key Stone and the starter's Mega Stone from Steven on Route 120 after Gym 6 (D071) | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
 Milestone releases: F006 baseline; F013 foundation; F016 expanded commands; F021 dynamic combat; F026 reactive combat; F031 evolution/mastery; F034 integrated campaign. F035 open-ended. Assess scheduler and move-library feasibility during F001, before investing; escalate if GBA constraints undermine vision.
 
+
+F035d–g are proposed delivery IDs for D072; verify collisions with current branches and split if needed. They are implementation dependencies only, not player prerequisites. Do not implement them during F035b. Preserve approved execution order for other features and review each later slice before coding.
