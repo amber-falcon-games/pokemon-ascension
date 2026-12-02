@@ -1,6 +1,6 @@
 # F035c–g — Echoes of the Forgotten: complete quest
-Status: TODO (owner-approved D076). Dependencies: F035a, F035b existing woodland, F038, F040 layered HP for final boss only. Branch: preserve feature/F035b-woodland and reconcile current main/feature branches; work in stable stacked increments.
-Canonical design: [RELIC_QUESTLINE](../design/ascension-lore/RELIC_QUESTLINE.md). F035b [local spec](F035b-hollow-grove.md). D076 supersedes older scope restrictions. IDs can be subdivided after audit.
+Status: TODO (owner-approved D077). Dependencies: F035a, F035b existing woodland, F038, F040 layered HP for final boss only. Branch: preserve feature/F035b-woodland and reconcile current main/feature branches; work in stable stacked increments.
+Canonical design: [RELIC_QUESTLINE](../design/ascension-lore/RELIC_QUESTLINE.md). F035b [local spec](F035b-hollow-grove.md). D077 supersedes older scope restrictions. IDs can be subdivided after audit.
 ## Objective and scope
 Build the full quest, 4 independent puzzles, shared scripted Iron Valiant defeat, four relics, all-four resonance entrance, cave exploration, real Iron Valiant boss, slash passage, sleeping Jirachi, wish home, mandatory party gift, player teleport, observer-only Convergence device/cave-in epilogue, final exterior reveal. No new region, global quest UI, mandatory main-story gate, later Iron Valiant capture, global damage changes, wish mechanic or wider lore revelations.
 ## Delivery order
