@@ -20,6 +20,13 @@
 - **The opening montage and the truck (F038d, D057):** after Birch's questions, a short scene-by-scene montage hints at what's happening far away and long ago (press START to skip it). Then a brief ride in the moving truck, and you step out into Littleroot.
 
 - **Oldale (F035a):** the man sketching footprints never blocks your way any more, and what he found is stranger than he expected.
+- **Curious notes (F035a):** after your adventure starts, Prof. Birch's field notebook lies open on his desk, and a travelling folklorist lingers by Oldale's west road.
+
+- **Fixed:** skipping the opening montage with START while a line of text was showing freed its text twice, which could corrupt memory (a malloc assert in dev builds).
+
+- **The montage's summit:** Volo now has his own sprite, and his challenger, who wasn't showing at all, appears.
+
+- **Route 102 (F038c-2):** Youngster Allen's new Machop waits for you to hit, then strikes back: your first taste of COUNTER.
 
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 

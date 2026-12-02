@@ -34,9 +34,12 @@ Route102_Text_CalvinRematchPostBattle:
 	.string "If you're going to get stronger,\n"
 	.string "I'll get stronger, too.$"
 
+@ Pokémon Ascension F038c-2 (D054-4a): Allen's Machop teaches COUNTER (Revenge waits for a hit).
 Route102_Text_AllenIntro:
 	.string "Did you just become a TRAINER?\n"
-	.string "We're both beginners!$"
+	.string "We're both beginners!\p"
+	.string "My MACHOP lets you hit first…\n"
+	.string "then hits back twice as hard!$"
 
 Route102_Text_AllenDefeated:
 	.string "I called you because I thought\n"

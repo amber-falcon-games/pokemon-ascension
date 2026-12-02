@@ -152,7 +152,13 @@ The answers are stored in one spare var, and the trio is recomputed from it, so 
 - **The first rival battle** is the rival's existing Oldale meeting, on the way north from Route 101. It uses the Route 103 trainers, then the usual exit (`Ascension_Opening_OldaleRivalBattle`).
 - **Wally's tutorial is shorter:** Dad lends Wally a Zigzagoon and a Poké Ball, Wally sets off alone, and Dad sends you on to Rustboro (`Ascension_Opening_ShortWally`).
 - **Dad:** you still meet him in Petalburg Gym, which is on the way (the west road stays blocked until then), so there's no backtracking.
-- **Follow-up (F038c-2):** an early trainer who uses GUARD, COUNTER or TRAP. At Lv 4–5, opponents' talent-tree moves rarely include those roles, so this needs a species and level chosen with care.
+- **F038c-2 (built): an early trainer who uses COUNTER.**
+  - Route 102 Youngster Allen (no rematches) now has Zigzagoon Lv 4 and **Machop Lv 5**, in place of Taillow Lv 3.
+  - Machop's own talent tree has Revenge from Lv 1. Revenge is on the COUNTER list, so no moveset override is needed.
+  - Machop is slow, so the player usually acts first: that's when the AI waits and strikes back.
+  - His intro adds: "My MACHOP lets you hit first… then hits back twice as hard!"
+  - Headless battle on a temporary warp beside him (not committed): `LAB ai: Machop boosts COUNTER`.
+  - Test: `test/ascension/guard.c` "Early tactics trainer (F038c-2)".
 - **Open question (dashboard a036):** the first battles are slow at 25% damage. The rescue battle took 23 actions.
 
 ## F038d: montage and truck (D057), the opening v1 (D060)
@@ -193,7 +199,7 @@ M05 (the temporal echo) is left out of v1, as the Adventure Design allows.
 
 **Save compatibility:** no save layout change. Five maps are appended to the end of `gMapGroup_SpecialArea`, so no existing map changes number. The montage runs only on NEW GAME; saving isn't possible during it. The truck can be saved in, as in vanilla.
 
-**Assets:** everything reuses existing graphics: species overworld sprites for Garchomp, Hisuian Typhlosion, Giratina and Mewtwo; NPC sprites; existing layouts and music. Volo uses a stand-in (`OBJ_EVENT_GFX_MAN_5`) until his sprite arrives (asset A02, the request below).
+**Assets:** everything reuses existing graphics: species overworld sprites for Garchomp, Hisuian Typhlosion, Giratina and Mewtwo; NPC sprites; existing layouts and music. Volo uses his own sprite (`OBJ_EVENT_GFX_VOLO`, asset A02, received from the owner). The challenger is the Emerald Camper: the FRLG Cooltrainer used before isn't compiled into Emerald builds and never showed.
 
 **Owner review:** scene text and pacing, whether M01's captions help, and the Volo sprite.
 

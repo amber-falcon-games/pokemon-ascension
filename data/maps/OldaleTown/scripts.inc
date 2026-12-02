@@ -370,6 +370,18 @@ OldaleTown_Text_WaitDontComeInHere:
 	.string "Wait until I finish sketching\n"
 	.string "them, okay?$"
 
+@ Pokémon Ascension F035a (E02, Adventure Design): a travelling folklorist, optional. Identity and
+@ allegiance are open (not the Convergence visitor); she may reappear in Dewford or Rustboro.
+Ascension_Oldale_EventScript_Folklorist::
+	msgbox Ascension_Oldale_Text_Folklorist, MSGBOX_NPC
+	end
+
+Ascension_Oldale_Text_Folklorist:
+	.string "Everyone hurries north to the cities.\n"
+	.string "Nobody walks the old trails any more.\p"
+	.string "Some paths around here are older than\n"
+	.string "the towns. Older than the maps, even.$"
+
 @ Pokémon Ascension F035a (E03, Adventure Design): real tracks that match nothing local. Pays off in
 @ F035b (the Route 101 woodland); it promises no place the player can't reach yet.
 Ascension_Oldale_Text_StrangeFootprints:

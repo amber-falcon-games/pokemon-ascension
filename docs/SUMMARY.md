@@ -169,6 +169,7 @@
         - [Canon reference](./design/ascension-lore/CANON_REFERENCE.md)
         - [Adventure design](./design/ascension-lore/ADVENTURE_DESIGN.md)
         - [Asset register](./design/ascension-lore/ASSET_REGISTER.md)
+        - [Idea prompts](./design/ascension-lore/IDEA_PROMPTS.md)
         - [Lore handoff (original input)](./design/ascension-lore/CLAUDE_HANDOFF.md)
         - [Implementation brief (original input)](./design/ascension-lore/IMPLEMENTATION_BRIEF.md)
     - [Feature specs]()
