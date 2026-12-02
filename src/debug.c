@@ -407,6 +407,16 @@ extern const u8 Ascension_Checkpoint_Gym6[];
 extern const u8 Ascension_Checkpoint_Gym7[];
 extern const u8 Ascension_Checkpoint_Gym8[];
 extern const u8 Ascension_Checkpoint_League[];   // F034d
+extern const u8 Ascension_Checkpoint_RQ_HollowGrove[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_WhisperingGrove[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_TwinShrine[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_ForgottenShrine[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_ResonanceStone[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_Boss[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_Jirachi[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_JirachiFullParty[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_JirachiFullStorage[];   // F035 (D076)
+extern const u8 Ascension_Checkpoint_RQ_Complete[];   // F035 (D076)
 extern const u8 Debug_CheatStartFrlg[];
 extern const u8 Debug_HatchAnEgg[];
 extern const u8 PlayersHouse_2F_EventScript_SetWallClock[];
@@ -809,12 +819,30 @@ static const struct DebugMenuOption sDebugMenu_Actions_Checkpoints[] =
     { NULL }
 };
 
+// Pokémon Ascension F035 (D076): Echoes of the Forgotten. Each sets the story state of the
+// matching main checkpoint (team included) and, for the finale, the quest state before it.
+static const struct DebugMenuOption sDebugMenu_Actions_RelicQuest[] =
+{
+    { COMPOUND_STRING("Relic: Hollow Grove"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_HollowGrove },
+    { COMPOUND_STRING("Relic: Whispering Grove"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_WhisperingGrove },
+    { COMPOUND_STRING("Relic: Twin Shrine"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_TwinShrine },
+    { COMPOUND_STRING("Relic: Forgotten Shrine"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_ForgottenShrine },
+    { COMPOUND_STRING("Relic: Resonance Stone"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_ResonanceStone },
+    { COMPOUND_STRING("Relic: Iron Valiant boss"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_Boss },
+    { COMPOUND_STRING("Relic: wake Jirachi"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_Jirachi },
+    { COMPOUND_STRING("Relic: Jirachi, full party"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_JirachiFullParty },
+    { COMPOUND_STRING("Relic: Jirachi, all full"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_JirachiFullStorage },
+    { COMPOUND_STRING("Relic: quest complete"), DebugAction_AscensionCheckpoint, Ascension_Checkpoint_RQ_Complete },
+    { NULL }
+};
+
 static const struct DebugMenuOption sDebugMenu_Actions_Main[] =
 {
     { COMPOUND_STRING("Checkpoints…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_Checkpoints, },
     { COMPOUND_STRING("Pacing readout"), DebugAction_ExecuteScript, Debug_EventScript_AscPacing, },   // F033c
     { COMPOUND_STRING("Gym/League (auto)"), DebugAction_AscensionGymLeaderAuto, },   // F034a, F034d
     { COMPOUND_STRING("Difficulty (cycle)"), DebugAction_AscensionDifficulty, },   // F034d
+    { COMPOUND_STRING("Relic quest…"),  DebugAction_OpenSubMenu, sDebugMenu_Actions_RelicQuest, },   // F035 (D076)
     { COMPOUND_STRING("Utilities…"),    DebugAction_OpenSubMenu, sDebugMenu_Actions_Utilities, },
     { COMPOUND_STRING("PC/Bag…"),       DebugAction_OpenSubMenu, sDebugMenu_Actions_PCBag, },
     { COMPOUND_STRING("Party…"),        DebugAction_OpenSubMenu, sDebugMenu_Actions_Party, },

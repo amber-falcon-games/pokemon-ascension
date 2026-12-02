@@ -1,0 +1,15 @@
+{
+  "id": "LAB-019",
+  "name": "Iron Valiant boss",
+  "rules": { "format": "wild_single", "weather": "none", "terrain": "none", "ai": "smart", "seed": null, "combat": "dual", "moves": "tree", "growth": "level", "quest": "boss" },
+  "player": [
+    { "species": "MARSHTOMP", "level": 29 },
+    { "species": "SWELLOW", "level": 28 },
+    { "species": "GRAVELER", "level": 27 },
+    { "species": "KIRLIA", "level": 27 },
+    { "species": "MACHOP", "level": 27 }
+  ],
+  "opponent": [
+    { "species": "IRON_VALIANT", "level": 30 }
+  ]
+}

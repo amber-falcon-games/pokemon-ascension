@@ -32,6 +32,8 @@
 #include "constants/difficulty.h"
 #include "constants/items.h"
 #include "constants/species.h"
+#include "gba/isagbprint.h"
+#include "string_util.h"
 
 static EWRAM_DATA struct Pokemon sPartyBackup[PARTY_SIZE] = {0};
 static EWRAM_DATA u32 sMoneyBackup = 0;
@@ -61,11 +63,21 @@ bool32 Ascension_RQ_IronValiantBattle(void)
     return Ascension_RQ_ShrineBattle() || Ascension_RQ_BossBattle();
 }
 
+static void BlockGimmicks(struct Pokemon *mon)
+{
+    u32 noDynamax = BLOCK_AI_DYNAMAX, noTera = TYPE_MYSTERY;
+    // A thinking wild Pokémon may otherwise Dynamax or Terastallize (battle_gimmick.c).
+    SetMonData(mon, MON_DATA_DYNAMAX_LEVEL, &noDynamax);
+    SetMonData(mon, MON_DATA_TERA_TYPE, &noTera);
+}
+
 void Ascension_RQ_SetLabMode(u32 mode)
 {
     sLabMode = mode;
     sPlayerActions = 0;
     sActionKey = 0;
+    if (mode != 0)
+        BlockGimmicks(&gParties[B_TRAINER_OPPONENT_A][0]);
 }
 
 s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg)
@@ -166,13 +178,33 @@ u32 Ascension_RQ_ScriptedHpLayers(void)
 
 // ---- Specials.
 
+// Dev builds: one log line per party member (headless checks compare before and after).
+static void LogParty(const char *when)
+{
+#ifndef NDEBUG
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+            continue;
+        DebugPrintf("RQ %s: %S lv %d exp %d hp %d/%d affinity %d item %d", when, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)),
+                    GetMonData(mon, MON_DATA_LEVEL), GetMonData(mon, MON_DATA_EXP), GetMonData(mon, MON_DATA_HP),
+                    GetMonData(mon, MON_DATA_MAX_HP), GetMonData(mon, MON_DATA_ASC_AFFINITY), GetMonData(mon, MON_DATA_HELD_ITEM));
+    }
+    DebugPrintf("RQ %s: money %d", when, GetMoney(&gSaveBlock1Ptr->money));
+#endif
+}
+
 static void CreateIronValiant(u32 level)
 {
     u32 ivs = 31, i;
+    struct Pokemon *mon = &gParties[B_TRAINER_OPPONENT_A][0];
     CreateScriptedWildMon(SPECIES_IRON_VALIANT, level, ITEM_NONE);
     for (i = 0; i < NUM_STATS; i++)
-        SetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HP_IV + i, &ivs);
-    CalculateMonStats(&gParties[B_TRAINER_OPPONENT_A][0]);
+        SetMonData(mon, MON_DATA_HP_IV + i, &ivs);
+    BlockGimmicks(mon);
+    CalculateMonStats(mon);
 }
 
 // VAR_0x8004: the shrine (0 Hollow, 1 Whispering, 2 Twin, 3 Forgotten), for future tuning.
@@ -183,6 +215,7 @@ void Ascension_RQ_PrepareShrineBattle(void)
         CopyMon(&sPartyBackup[i], &gParties[B_TRAINER_PLAYER][i], sizeof(struct Pokemon));
     sPartyBackupCount = gPartiesCount[B_TRAINER_PLAYER];
     sMoneyBackup = GetMoney(&gSaveBlock1Ptr->money);
+    LogParty("before");
     sPlayerActions = 0;
     sActionKey = 0;
     FlagSet(FLAG_ASC_IV_BATTLE);
@@ -216,7 +249,9 @@ void Ascension_RQ_EndShrineBattle(void)
     FlagClear(FLAG_ASC_SHRINE_BATTLE);
     FlagClear(FLAG_ASC_IV_BATTLE);
     CalculatePlayerPartyCount();
+    LogParty("restored");
     HealPlayerParty();
+    LogParty("healed");
 }
 
 // After the boss battle: VAR_RESULT is TRUE only for a real victory. A loss or anything else
@@ -224,6 +259,9 @@ void Ascension_RQ_EndShrineBattle(void)
 void Ascension_RQ_EndBossBattle(void)
 {
     gSpecialVar_Result = (gBattleOutcome == B_OUTCOME_WON);
+#ifndef NDEBUG
+    DebugPrintf("RQ boss: outcome %d won %d", gBattleOutcome, gSpecialVar_Result);
+#endif
     FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
     FlagClear(FLAG_ASC_IV_BATTLE);
     if (!gSpecialVar_Result)
@@ -275,4 +313,21 @@ void Ascension_RQ_BoxChosenPartyMon(void)
     CompactPartySlots();
     CalculatePlayerPartyCount();
     gSpecialVar_Result = TRUE;
+}
+
+// Dev checkpoint RQ9 only (data/scripts/ascension_checkpoints.inc): fills every PC Box slot.
+void Ascension_RQ_DebugFillStorage(void)
+{
+    u32 box, pos;
+    struct BoxPokemon boxMon;
+    for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+    {
+        for (pos = 0; pos < IN_BOX_COUNT; pos++)
+        {
+            if (GetBoxMonDataAt(box, pos, MON_DATA_SPECIES) != SPECIES_NONE)
+                continue;
+            CreateBoxMon(&boxMon, SPECIES_ZIGZAGOON, 5, Random32(), OTID_STRUCT_PLAYER_ID);
+            SetBoxMonAt(box, pos, &boxMon);
+        }
+    }
 }

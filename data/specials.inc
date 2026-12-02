@@ -650,3 +650,4 @@ gSpecials::
 	def_special Ascension_RQ_CountRelics
 	def_special Ascension_RQ_JirachiPreflight
 	def_special Ascension_RQ_BoxChosenPartyMon
+	def_special Ascension_RQ_DebugFillStorage

@@ -44,7 +44,7 @@ def build(plan):
             elif c == "s":
                 v = blk(SAND)
             elif c == "p":
-                v = blk(DIRT)
+                v = blk(DIRT, 1)   # a platform: faced, never stood on
             elif c == "~":
                 up = y > 0 and rows[y - 1][x] == "~"
                 lf = x > 0 and rows[y][x - 1] == "~"
