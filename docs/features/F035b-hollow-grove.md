@@ -1,7 +1,7 @@
 # F035b — Hollow Grove and Rift Shard
-Status: TODO — D076 authorises complete quest, existing woodland branch not yet accepted.
+Status: TODO — D077 authorises complete quest, existing woodland branch not yet accepted.
 Dependencies: F035a, F038, existing woodland map branch.
-Owner decision IDs: D056, D058, D069 (hold superseded for F035b by D075), D075, D076.
+Owner decision IDs: D056, D058, D069 (hold superseded for F035b by D076), D076, D077.
 Branch: feature/F035b-woodland (reconcile with current main; preserve prior work).
 Canonical design: [Four-relic trail](../design/ascension-lore/RELIC_QUESTLINE.md), Shrine 1. First shrine and shared encounter integration; [full quest spec](F035c-g-relic-questline.md) governs remaining slices.
 
