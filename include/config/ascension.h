@@ -54,4 +54,8 @@
 #define ASCENSION_OPENING_MONTAGE TRUE
 #define ASCENSION_OPENING_TRUCK   TRUE
 
+// F039c (D075-3): when the roaming Latios or Latias is met in the grass or on the water, its
+// overworld sprite swoops in before the battle. FALSE: Emerald's plain roamer encounter.
+#define ASCENSION_ROAMER_APPEARS  TRUE
+
 #endif // GUARD_CONFIG_ASCENSION_H

@@ -4,15 +4,21 @@
 //   other one starts roaming. Mom gives the other one's stone after the Hall of Fame (as ORAS).
 #include "global.h"
 #include "ascension_lati.h"
+#include "config/ascension.h"
 #include "ascension_progression.h"
 #include "ascension_starters.h"
+#include "battle_setup.h"
 #include "event_data.h"
+#include "event_object_movement.h"
+#include "field_player_avatar.h"
 #include "item.h"
 #include "pokemon.h"
 #include "roamer.h"
 #include "script.h"
 #include "constants/form_change_types.h"
 #include "constants/items.h"
+#include "constants/event_object_movement.h"
+#include "constants/event_objects.h"
 #include "constants/species.h"
 
 #define LINE_MAX 8
@@ -104,4 +110,57 @@ void Ascension_StartOtherLatiRoaming(struct ScriptContext *ctx)
         return;
     TryAddRoamer(VarGet(VAR_ROAMER_POKEMON) == 0 ? SPECIES_LATIAS : SPECIES_LATIOS, 40);
     FlagSet(FLAG_LATIOS_OR_LATIAS_ROAMING);
+}
+
+// F039c (D075-3): the roaming Lati is met like Gold and Silver's legendary beasts (a random
+// encounter on the route it is on), but its overworld sprite swoops in first.
+#define LOCALID_ASC_ROAMER  235   // just below the Berry Blender ids (236-240), unused by maps
+#define ROAMER_APPEAR_DIST  3
+
+extern const u8 Ascension_EventScript_RoamerAppears[];
+
+static const u8 sFaceTowards[] =
+{
+    [DIR_SOUTH] = MOVEMENT_TYPE_FACE_UP,
+    [DIR_NORTH] = MOVEMENT_TYPE_FACE_DOWN,
+    [DIR_WEST]  = MOVEMENT_TYPE_FACE_RIGHT,
+    [DIR_EAST]  = MOVEMENT_TYPE_FACE_LEFT,
+};
+
+// Replaces BattleSetup_StartRoamerBattle for encounters found by walking or surfing: for a Lati,
+// spawns its sprite ahead of the player and runs the script that brings it in, then the battle.
+void Ascension_StartRoamerEncounter(void)
+{
+    struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
+    u32 species = gSaveBlock1Ptr->roamer[gEncounteredRoamerIndex].species;
+    enum Direction dir = GetPlayerFacingDirection();
+    s16 x = player->currentCoords.x, y = player->currentCoords.y;
+    u32 gfx;
+
+    if (!ASCENSION_ROAMER_APPEARS || (species != SPECIES_LATIOS && species != SPECIES_LATIAS)
+     || dir < DIR_SOUTH || dir > DIR_EAST)
+    {
+        BattleSetup_StartRoamerBattle();
+        return;
+    }
+    gfx = species == SPECIES_LATIOS ? OBJ_EVENT_GFX_LATIOS : OBJ_EVENT_GFX_LATIAS;
+    MoveCoords(dir, &x, &y);
+    MoveCoords(dir, &x, &y);
+    MoveCoords(dir, &x, &y);
+    if (SpawnSpecialObjectEventParameterized(gfx, sFaceTowards[dir], LOCALID_ASC_ROAMER, x, y,
+                                             player->currentElevation) >= OBJECT_EVENTS_COUNT)
+    {
+        BattleSetup_StartRoamerBattle();
+        return;
+    }
+    gSpecialVar_0x8004 = species;
+    gSpecialVar_0x8005 = dir;
+    ScriptContext_SetupScript(Ascension_EventScript_RoamerAppears);
+}
+
+// callnative, the end of that script: the battle (the script then waits, as the OWE script does).
+void Ascension_BeginRoamerBattle(struct ScriptContext *ctx)
+{
+    RemoveObjectEventByLocalIdAndMap(LOCALID_ASC_ROAMER, gSaveBlock1Ptr->location.mapNum, gSaveBlock1Ptr->location.mapGroup);
+    BattleSetup_StartRoamerBattle();
 }

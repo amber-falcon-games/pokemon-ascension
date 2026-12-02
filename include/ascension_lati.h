@@ -12,5 +12,7 @@ void Ascension_GetStarterMegaStone(struct ScriptContext *ctx);
 void Ascension_AddStarterMegaStones(struct ScriptContext *ctx);
 void Ascension_GetOtherLatiStone(struct ScriptContext *ctx);
 void Ascension_StartOtherLatiRoaming(struct ScriptContext *ctx);
+void Ascension_StartRoamerEncounter(void);                   // F039c: replaces BattleSetup_StartRoamerBattle
+void Ascension_BeginRoamerBattle(struct ScriptContext *ctx);
 
 #endif // GUARD_ASCENSION_LATI_H
