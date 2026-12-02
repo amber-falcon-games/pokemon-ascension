@@ -275,6 +275,9 @@ u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
 // ---- F040 (D061, D063): battle length tiers.
 enum AscBattleTier Ascension_TrainerTier(u16 trainerId)
 {
+    // Not a listed trainer (a test runner's or a special battle's id): an ordinary trainer.
+    if (trainerId >= TRAINERS_COUNT)
+        return ASC_TIER_TRAINER;
     return Ascension_TrainerClassTier(GetTrainerClassFromId(trainerId));
 }
 
@@ -355,7 +358,7 @@ static EWRAM_DATA u8 sOpponentHpLayers[2] = {0};   // opponent sides A and B; 0 
 static u32 TrainerLayers(u16 trainerId)
 {
     return Ascension_TierHpLayers(Ascension_TrainerTier(trainerId), CountBadges(),
-                                  GetTrainerClassFromId(trainerId) == TRAINER_CLASS_CHAMPION);
+                                  trainerId < TRAINERS_COUNT && GetTrainerClassFromId(trainerId) == TRAINER_CLASS_CHAMPION);
 }
 
 void Ascension_SetOpponentHpTiers(void)

@@ -90,13 +90,13 @@ WILD_BATTLE_TEST("Progression (F027): a new ability node is announced")
     }
 }
 
-// F032e (D046-1): on Hard, a trainer's Pokémon battle 2 levels higher; on Easy, 2 lower.
+// F032e, F040 (D072-1): a trainer's Pokémon battle 10% higher on Normal, 20% on Hard, as listed on Easy.
 SINGLE_BATTLE_TEST("Progression (F032e): the difficulty shifts trainers' levels")
 {
     u32 difficulty, level;
-    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; level = 20; }
-    PARAMETRIZE { difficulty = DIFFICULTY_HARD; level = 22; }
-    PARAMETRIZE { difficulty = DIFFICULTY_EASY; level = 18; }
+    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; level = 22; }
+    PARAMETRIZE { difficulty = DIFFICULTY_HARD; level = 24; }
+    PARAMETRIZE { difficulty = DIFFICULTY_EASY; level = 20; }
     GIVEN {
         gAscensionMoveListTestOverride = TRUE;
         Ascension_SetDifficulty(difficulty);
