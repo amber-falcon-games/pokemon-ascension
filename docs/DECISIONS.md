@@ -316,3 +316,20 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   1. Stones go where ORAS places them in Hoenn, mapped to the Emerald equivalents (research: `docs/design/ascension-lore/research/oras-mega-stones.md`).
   2. They are **not gated behind story events**: a player can find a stone before getting the Mega Bracelet; it does nothing until they have it.
   3. The starter's stone from Steven and the Latios/Latias stone as D073; the other starters' stones from a stone seller as in ORAS; stones with no ORAS location (later-generation Megas) later in the game or after the League, in the F039 spec.
+- D075 (2026-12-02): **F039 Mega Stones and the two Lati** (owner). Amends D074-2: "Keep gates that are true to the original Emerald or ORAS, if possible."
+  1. **Gates:**
+     - A stone that ORAS gates (after the Cave of Origin, after the Delta Episode, a field move, a tide) keeps that gate. Post-Delta becomes post-Hall of Fame.
+     - Where Emerald's own map access differs, Emerald's gate applies.
+     - A stone with no ORAS gate is placed plainly. Like any stone, it does nothing until the player has the Mega Bracelet.
+  2. **Which Lati joins on Southern Island** comes from Birch's starter questions (D055).
+     - **Latias** if the storm answer was Defense or the map answer was "keep it safe".
+     - **Latios** otherwise, or when the questions were never answered.
+     - Claude's mapping of the owner's rule, following their stats: Latias is the defensive one, Latios the attacker.
+  3. **The other Lati** can be met at random places throughout the game after the Southern Island scene. It roams like Gold and Silver's legendary beasts, and an overworld sprite shows when it appears.
+  4. **As ORAS:**
+     - Mom gives the other Lati's stone (after the Hall of Fame).
+     - A Route 114 stone seller has the non-chosen starter stones after the Cave of Origin.
+  5. **Stones tied to cut systems or events:** Garchompite and Lucarionite become ordinary items on fitting routes (Meteor Falls and Mt. Pyre). Diancite gets an appropriate location too.
+  6. **Cameruptite and Sharpedonite:** both, from Tabitha and Shelly once each Team is beaten.
+  7. **Metagrossite:** Steven's reward for a rematch after the League.
+  8. **Placement:** stones are new items; none replaces an existing item ball.
