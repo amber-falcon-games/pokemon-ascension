@@ -4983,6 +4983,8 @@ static void Task_BattleLab_Input(u8 taskId)
 static void LabResetBattleState(void)
 {
     sLabBossBattle = FALSE;   // F033b
+    sLabActors = 0;           // owner playtest a049: no "acts again" carried over from the last battle
+    sLabPrevActors = 0;
     memset(sLabQueue, 0, sizeof(sLabQueue));
     sLabFromQueue = 0;
     memset(sLabGuard, 0, sizeof(sLabGuard));

@@ -7,6 +7,7 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
+#include "ascension_relic_quest.h"
 #include "battle_special.h"
 #include "battle_partner.h"
 #include "battle_tower.h"
@@ -733,9 +734,19 @@ static void CB2_EndScriptedWildBattle(void)
     CpuFill16(0, (void *)(BG_PLTT), BG_PLTT_SIZE);
     ResetOamRange(0, 128);
 
-    // Pokémon Ascension F035 (D077): Iron Valiant's battles never white out; the quest script
-    // recovers the player where they are.
-    if (FlagGet(FLAG_ASC_IV_BATTLE))
+    // Pokémon Ascension F035 (D077): the shrine encounters never white out; the quest script
+    // recovers the player where they are. The real boss battle does (owner playtest a049): a loss
+    // sends the player to the last Pokémon Center as usual, with the quest's battle flags cleared.
+    if (FlagGet(FLAG_ASC_IV_BOSS_BATTLE) && IsPlayerDefeated(gBattleOutcome) == TRUE)
+    {
+        FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
+        FlagClear(FLAG_ASC_IV_BATTLE);
+        gAscensionRQMode = 0;
+        SetMainCallback2(CB2_WhiteOut);
+    }
+    else if (FlagGet(FLAG_ASC_SHRINE_BATTLE))
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptStayBlack);   // the script fades back in
+    else if (FlagGet(FLAG_ASC_IV_BATTLE))
         SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
     else if (IsPlayerDefeated(gBattleOutcome) == TRUE)
     {

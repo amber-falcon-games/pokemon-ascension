@@ -2092,6 +2092,13 @@ void CB2_ReturnToFieldContinueScript(void)
     CB2_ReturnToField();
 }
 
+void CB2_ReturnToFieldContinueScriptStayBlack(void)   // Pokémon Ascension F035 (playtest a049)
+{
+    FieldClearVBlankHBlankCallbacks();
+    gFieldCallback = FieldCB_ContinueScriptStayBlack;
+    CB2_ReturnToField();
+}
+
 void CB2_ReturnToFieldContinueScriptPlayMapMusic(void)
 {
     FieldClearVBlankHBlankCallbacks();

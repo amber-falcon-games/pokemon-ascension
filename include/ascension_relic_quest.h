@@ -10,7 +10,7 @@
 // Shrine encounters (FLAG_ASC_SHRINE_BATTLE): short and unwinnable.
 #define ASC_SHRINE_IV_LEVEL          70
 #define ASC_SHRINE_MAX_PLAYER_ACTIONS 3    // the battle ends before the player's fourth action
-#define ASC_SHRINE_HIT_PERCENT       40    // each Iron Valiant hit takes this share of the target's max HP
+#define ASC_SHRINE_HIT_PERCENT       100   // each Iron Valiant hit takes this share of the target's max HP (owner playtest a049: one hit, as a Lv 70 should)
 
 // The true boss (FLAG_ASC_IV_BOSS_BATTLE): winnable, with F040 HP layers and boss-tier AI.
 #define ASC_BOSS_IV_LEVEL   30
