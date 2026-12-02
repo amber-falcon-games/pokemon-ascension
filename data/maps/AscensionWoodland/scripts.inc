@@ -37,6 +37,8 @@ AscensionWoodland_EventScript_MissingStone::
 	applymovement LOCALID_PLAYER, Ascension_RQ_Movement_FaceDown
 	applymovement LOCALID_HOLLOW_IRON_VALIANT, AscensionWoodland_Movement_IronValiantArrives
 	waitmovement 0
+	setvar VAR_0x8007, LOCALID_HOLLOW_IRON_VALIANT
+	special Ascension_RQ_FaceEachOther   @ owner playtest a049: face each other
 	setvar VAR_0x8004, 0
 	call Ascension_RQ_EventScript_ShrineBattle
 	removeobject LOCALID_HOLLOW_IRON_VALIANT

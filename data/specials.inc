@@ -644,6 +644,7 @@ gSpecials::
 	def_special Ascension_Montage_Next
 	def_special Ascension_RQ_PrepareShrineBattle
 	def_special Ascension_RQ_PrepareBossBattle
+	def_special Ascension_RQ_FaceEachOther
 	def_special Ascension_RQ_StartBattle
 	def_special Ascension_RQ_EndShrineBattle
 	def_special Ascension_RQ_EndBossBattle

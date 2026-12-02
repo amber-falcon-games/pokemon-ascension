@@ -65,4 +65,6 @@ void Ascension_RQ_JirachiPreflight(void);
 void Ascension_RQ_BoxChosenPartyMon(void);
 void Ascension_RQ_DebugFillStorage(void);   // dev checkpoint RQ9
 
+void Ascension_RQ_FaceEachOther(void);
+
 #endif // GUARD_ASCENSION_RELIC_QUEST_H

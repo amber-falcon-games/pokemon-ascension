@@ -76,6 +76,8 @@ AscensionForgottenShrine_EventScript_Solved::
 	waitmovement 0
 	applymovement LOCALID_PLAYER, Ascension_RQ_Movement_FaceRight
 	waitmovement 0
+	setvar VAR_0x8007, LOCALID_FORGOTTEN_IRON_VALIANT
+	special Ascension_RQ_FaceEachOther   @ owner playtest a049: face each other
 	setvar VAR_0x8004, 3
 	call Ascension_RQ_EventScript_ShrineBattle
 	removeobject LOCALID_FORGOTTEN_IRON_VALIANT

@@ -21,6 +21,8 @@
 #include "battle_lab.h"
 #include "battle_setup.h"
 #include "event_data.h"
+#include "event_object_movement.h"
+#include "field_player_avatar.h"
 #include "item.h"
 #include "money.h"
 #include "pokemon.h"
@@ -336,4 +338,25 @@ void Ascension_RQ_DebugFillStorage(void)
             SetBoxMonAt(box, pos, &boxMon);
         }
     }
+}
+
+// Owner playtest (a049): the player and Iron Valiant turn to face each other, wherever the player
+// stood (they turned fixed ways before). VAR_0x8007: Iron Valiant's local id.
+void Ascension_RQ_FaceEachOther(void)
+{
+    u32 id = GetObjectEventIdByLocalId(gSpecialVar_0x8007);
+    struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId], *iv;
+    s32 dx, dy;
+    enum Direction towardsIv;
+    if (id >= OBJECT_EVENTS_COUNT)
+        return;
+    iv = &gObjectEvents[id];
+    dx = iv->currentCoords.x - player->currentCoords.x;
+    dy = iv->currentCoords.y - player->currentCoords.y;
+    if (abs(dx) >= abs(dy))
+        towardsIv = dx > 0 ? DIR_EAST : DIR_WEST;
+    else
+        towardsIv = dy > 0 ? DIR_SOUTH : DIR_NORTH;
+    ObjectEventTurn(player, towardsIv);
+    ObjectEventTurn(iv, GetOppositeDirection(towardsIv));
 }

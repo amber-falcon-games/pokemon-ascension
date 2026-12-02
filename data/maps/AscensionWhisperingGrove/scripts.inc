@@ -76,6 +76,8 @@ AscensionWhisperingGrove_EventScript_Solved::
 	applymovement LOCALID_PLAYER, Ascension_RQ_Movement_FaceDown
 	applymovement LOCALID_WHISPER_IRON_VALIANT, Ascension_RQ_Movement_WalkUp2
 	waitmovement 0
+	setvar VAR_0x8007, LOCALID_WHISPER_IRON_VALIANT
+	special Ascension_RQ_FaceEachOther   @ owner playtest a049: face each other
 	setvar VAR_0x8004, 1
 	call Ascension_RQ_EventScript_ShrineBattle
 	removeobject LOCALID_WHISPER_IRON_VALIANT
