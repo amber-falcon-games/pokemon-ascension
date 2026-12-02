@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "ascension_progression.h"
 #include "main.h"
 #include "malloc.h"
@@ -246,6 +247,7 @@ static u64 GetWildAiFlags(void)
 
     if (B_VAR_WILD_AI_FLAGS != 0 && VarGet(B_VAR_WILD_AI_FLAGS) != 0)
         flags |= VarGet(B_VAR_WILD_AI_FLAGS);
+    flags |= Ascension_RQ_WildAiFlags();   // Pokémon Ascension F035: the Iron Valiant boss thinks like a boss
 
     return flags;
 }

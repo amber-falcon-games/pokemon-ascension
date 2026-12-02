@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "ascension_hp_layers.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
@@ -1250,6 +1251,7 @@ static void Cmd_datahpupdate(void)
     }
 
     gBattleStruct->passiveHpUpdate[battler] = 0;
+    Ascension_RQ_ClampHp(battler);   // Pokémon Ascension F035c: Iron Valiant can't fall in a shrine encounter
 
     if (gBattleMons[battler].hp > gBattleMons[battler].maxHP / 2)
         gBattleStruct->battlerState[battler].wasAboveHalfHp = TRUE;
@@ -2568,7 +2570,7 @@ static void Cmd_checkteamslost(void)
     if (gBattleControllerExecFlags)
         return;
 
-    if (NoAliveMonsForPlayer())
+    if (NoAliveMonsForPlayer() || Ascension_RQ_ShrineBattleOver())   // Pokémon Ascension F035c: a shrine encounter ends at the first faint
         gBattleOutcome |= B_OUTCOME_LOST;
     if (NoAliveMonsForOpponent())
         gBattleOutcome |= B_OUTCOME_WON;

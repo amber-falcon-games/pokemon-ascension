@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "ascension_moves.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -7769,7 +7770,8 @@ s32 ApplyModifiersAfterDmgRoll(struct DamageContext *ctx, s32 dmg)
     DAMAGE_APPLY_MODIFIER(GetMoveAgainstProtectionModifier(ctx));
     DAMAGE_APPLY_MODIFIER(GetOtherModifiers(ctx));
 
-    return BattleLab_StaminaMode() ? BattleLab_ScaleDamage(dmg) : dmg;   // Pokémon Ascension (F017 spike): Lab "Damage" rule in stamina battles
+    dmg = BattleLab_StaminaMode() ? BattleLab_ScaleDamage(dmg) : dmg;   // Pokémon Ascension (F017 spike): Lab "Damage" rule in stamina battles
+    return Ascension_RQ_ModifyDamage(ctx->battlerAtk, ctx->battlerDef, dmg);   // Pokémon Ascension F035c: shrine encounters only
 }
 
 s32 DoFixedDamageMoveCalc(struct DamageContext *ctx)
@@ -10933,6 +10935,8 @@ bool32 IsBattlerInvalidForSpreadMove(enum BattlerId battlerAtk, enum BattlerId b
 
 bool32 IsAllowedToUseBag(void)
 {
+    if (Ascension_RQ_ShrineBattle())
+        return FALSE;   // Pokémon Ascension F035c: nothing is used up in a shrine encounter
     switch (VarGet(B_VAR_NO_BAG_USE))
     {
     case NO_BAG_RESTRICTION:

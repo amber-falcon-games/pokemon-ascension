@@ -624,6 +624,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_ASCTIP]                               = COMPOUND_STRING("TIP: Water moves make a Pokémon\nWet: Electric hits it harder.\p"),   // sample; text from Ascension_TipText
     [STRINGID_ASCEVOLVED]                           = COMPOUND_STRING("{B_BUFF1} evolved into\n{B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),
+    [STRINGID_ASCSHRINEOVERWHELMED]                 = COMPOUND_STRING("A surge of power tore through\nthe air…\pEverything went white…\p"),
     [STRINGID_ASCABILITYGREW]                       = COMPOUND_STRING("{B_BUFF1}'s ability\nbecame {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTGREW]                        = COMPOUND_STRING("{B_BUFF1}'s {B_BUFF3} grew into {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTBRANCHES]                    = COMPOUND_STRING("{B_BUFF1}'s talent can grow in more than one way!\p"),

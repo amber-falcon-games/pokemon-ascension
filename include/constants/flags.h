@@ -1267,40 +1267,40 @@
 #define FLAG_UNUSED_0x4BD                                           0x4BD // Unused Flag
 #define FLAG_UNUSED_0x4BE                                           0x4BE // Unused Flag
 #define FLAG_UNUSED_0x4BF                                           0x4BF // Unused Flag
-#define FLAG_UNUSED_0x4C0                                           0x4C0 // Unused Flag
-#define FLAG_UNUSED_0x4C1                                           0x4C1 // Unused Flag
-#define FLAG_UNUSED_0x4C2                                           0x4C2 // Unused Flag
-#define FLAG_UNUSED_0x4C3                                           0x4C3 // Unused Flag
-#define FLAG_UNUSED_0x4C4                                           0x4C4 // Unused Flag
-#define FLAG_UNUSED_0x4C5                                           0x4C5 // Unused Flag
-#define FLAG_UNUSED_0x4C6                                           0x4C6 // Unused Flag
-#define FLAG_UNUSED_0x4C7                                           0x4C7 // Unused Flag
-#define FLAG_UNUSED_0x4C8                                           0x4C8 // Unused Flag
-#define FLAG_UNUSED_0x4C9                                           0x4C9 // Unused Flag
-#define FLAG_UNUSED_0x4CA                                           0x4CA // Unused Flag
-#define FLAG_UNUSED_0x4CB                                           0x4CB // Unused Flag
-#define FLAG_UNUSED_0x4CC                                           0x4CC // Unused Flag
-#define FLAG_UNUSED_0x4CD                                           0x4CD // Unused Flag
-#define FLAG_UNUSED_0x4CE                                           0x4CE // Unused Flag
-#define FLAG_UNUSED_0x4CF                                           0x4CF // Unused Flag
-#define FLAG_UNUSED_0x4D0                                           0x4D0 // Unused Flag
-#define FLAG_UNUSED_0x4D1                                           0x4D1 // Unused Flag
-#define FLAG_UNUSED_0x4D2                                           0x4D2 // Unused Flag
-#define FLAG_UNUSED_0x4D3                                           0x4D3 // Unused Flag
-#define FLAG_UNUSED_0x4D4                                           0x4D4 // Unused Flag
-#define FLAG_UNUSED_0x4D5                                           0x4D5 // Unused Flag
-#define FLAG_UNUSED_0x4D6                                           0x4D6 // Unused Flag
-#define FLAG_UNUSED_0x4D7                                           0x4D7 // Unused Flag
-#define FLAG_UNUSED_0x4D8                                           0x4D8 // Unused Flag
-#define FLAG_UNUSED_0x4D9                                           0x4D9 // Unused Flag
-#define FLAG_UNUSED_0x4DA                                           0x4DA // Unused Flag
-#define FLAG_UNUSED_0x4DB                                           0x4DB // Unused Flag
-#define FLAG_UNUSED_0x4DC                                           0x4DC // Unused Flag
-#define FLAG_UNUSED_0x4DD                                           0x4DD // Unused Flag
-#define FLAG_UNUSED_0x4DE                                           0x4DE // Unused Flag
-#define FLAG_UNUSED_0x4DF                                           0x4DF // Unused Flag
-#define FLAG_UNUSED_0x4E0                                           0x4E0 // Unused Flag
-#define FLAG_UNUSED_0x4E1                                           0x4E1 // Unused Flag
+#define FLAG_ASC_HOLLOW_SOLVED                                      0x4C0 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_HOLLOW_RESOLVED                                    0x4C1 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_HOLLOW_RELIC                                       0x4C2 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_HOLLOW_REWARD                                      0x4C3 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_WHISPER_SOLVED                                     0x4C4 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_WHISPER_RESOLVED                                   0x4C5 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_WHISPER_RELIC                                      0x4C6 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_WHISPER_REWARD                                     0x4C7 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_SOLVED                                        0x4C8 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_RESOLVED                                      0x4C9 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_RELIC                                         0x4CA // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_REWARD                                        0x4CB // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_FORGOTTEN_SOLVED                                   0x4CC // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_FORGOTTEN_RESOLVED                                 0x4CD // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_FORGOTTEN_RELIC                                    0x4CE // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_FORGOTTEN_REWARD                                   0x4CF // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_EAST_TOP                                      0x4D0 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_EAST_MIDDLE                                   0x4D1 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_TWIN_EAST_BOTTOM                                   0x4D2 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_OPEN                                         0x4D3 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_IV_BOSS_WON                                        0x4D4 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_JIRACHI_RECEIVED                                   0x4D5 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_SANCTUM_SEALED                                     0x4D6 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_IV_BATTLE                                          0x4D7 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_SHRINE_BATTLE                                      0x4D8 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_IV_BOSS_BATTLE                                     0x4D9 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_ITEM_1                                       0x4DA // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_ITEM_2                                       0x4DB // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_ITEM_3                                       0x4DC // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_HIDDEN_1                                     0x4DD // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_VAULT_HIDDEN_2                                     0x4DE // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_BIRCH_TALKED                                       0x4DF // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_SANCTUM_ENTERED                                    0x4E0 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
+#define FLAG_ASC_HIDE_SANCTUM_ACTORS                                0x4E1 // Pokémon Ascension F035 (D076): Echoes of the Forgotten (was unused)
 #define FLAG_UNUSED_0x4E2                                           0x4E2 // Unused Flag
 #define FLAG_UNUSED_0x4E3                                           0x4E3 // Unused Flag
 #define FLAG_UNUSED_0x4E4                                           0x4E4 // Unused Flag

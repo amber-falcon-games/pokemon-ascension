@@ -1,5 +1,6 @@
 // Pokémon Ascension F027 (D039): role affinity and the EVs derived from it.
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "pokemon.h"
 #include "ascension_progression.h"
 #include "constants/pokemon.h"
@@ -365,13 +366,23 @@ void Ascension_SetOpponentHpTiers(void)
 {
     u32 side, i;
     Ascension_ClearOpponentHpTiers();
-    if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+    if (Ascension_RQ_ScriptedHpLayers() > 1)
+    {
+        // F035g (D076): a scripted encounter's boss (the Iron Valiant boss) has its own layers.
+        sOpponentHpLayers[0] = sOpponentHpLayers[1] = Ascension_RQ_ScriptedHpLayers();
+    }
+    else if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+    {
         return;
-    sOpponentHpLayers[0] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentA);
-    if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
-        sOpponentHpLayers[1] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentB);
+    }
     else
-        sOpponentHpLayers[1] = sOpponentHpLayers[0];   // one trainer's party spans both slots
+    {
+        sOpponentHpLayers[0] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentA);
+        if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+            sOpponentHpLayers[1] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentB);
+        else
+            sOpponentHpLayers[1] = sOpponentHpLayers[0];   // one trainer's party spans both slots
+    }
     if (sOpponentHpLayers[0] <= 1 && sOpponentHpLayers[1] <= 1)
         return;
     // Recalculate so the layers are in each Pokémon's max HP (and its HP, full at the start).

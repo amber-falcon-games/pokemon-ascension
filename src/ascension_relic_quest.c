@@ -1,0 +1,278 @@
+// Pokémon Ascension F035b–g (D075, D076): Echoes of the Forgotten (see the header).
+//
+// Shrine encounters (F035c): FLAG_ASC_SHRINE_BATTLE turns on, for that battle only:
+//   - every Iron Valiant hit takes ASC_SHRINE_HIT_PERCENT of the target's max HP (so pacing does
+//     not depend on the player's levels);
+//   - Iron Valiant's HP never drops below 1 (whatever the source: OHKO, fixed damage, recoil...);
+//   - the battle ends, lost, as soon as one of the player's Pokémon faints or before the player's
+//     fourth action, whichever comes first, with a short scripted message and no money lost;
+//   - no Bag (nothing is consumed), no catching, no running (FLAG_ASC_IV_BATTLE).
+// The party is copied before the battle and copied back after it (no experience, effort, role
+// growth, item use, form change or evolution survives), then fully healed. Even an outcome the
+// rules should prevent (Iron Valiant fainting) ends in the same recovery: the script treats every
+// outcome as the defeat.
+//
+// The boss (F035g): FLAG_ASC_IV_BOSS_BATTLE gives Iron Valiant F040's HP layers and the boss-tier
+// AI. No forced outcome; catching and running are blocked (FLAG_ASC_IV_BATTLE).
+#include "global.h"
+#include "ascension_relic_quest.h"
+#include "ascension_progression.h"
+#include "battle.h"
+#include "battle_lab.h"
+#include "battle_setup.h"
+#include "event_data.h"
+#include "item.h"
+#include "money.h"
+#include "pokemon.h"
+#include "pokemon_storage_system.h"
+#include "random.h"
+#include "script_pokemon_util.h"
+#include "constants/battle.h"
+#include "constants/battle_ai.h"
+#include "constants/difficulty.h"
+#include "constants/items.h"
+#include "constants/species.h"
+
+static EWRAM_DATA struct Pokemon sPartyBackup[PARTY_SIZE] = {0};
+static EWRAM_DATA u32 sMoneyBackup = 0;
+static EWRAM_DATA u8 sPartyBackupCount = 0;
+static EWRAM_DATA u8 sPlayerActions = 0;
+static EWRAM_DATA u16 sActionKey = 0;
+static EWRAM_DATA u8 sLabMode = 0;
+
+static const u16 sShrineMoves[] = {MOVE_MOONBLAST, MOVE_CLOSE_COMBAT, MOVE_PSYCHO_CUT, MOVE_NIGHT_SLASH};
+// The boss: Assault (Dazzling Gleam, Psycho Cut, Low Sweep, Night Slash), Defence (Detect) and
+// Tactics (Swords Dance, Thunder Wave, Electric Terrain, which powers its Quark Drive).
+static const u16 sBossMoves[] = {MOVE_DAZZLING_GLEAM, MOVE_PSYCHO_CUT, MOVE_LOW_SWEEP, MOVE_NIGHT_SLASH,
+                                 MOVE_DETECT, MOVE_SWORDS_DANCE, MOVE_THUNDER_WAVE, MOVE_ELECTRIC_TERRAIN};
+
+bool32 Ascension_RQ_ShrineBattle(void)
+{
+    return FlagGet(FLAG_ASC_SHRINE_BATTLE) || (sLabMode == 1 && BattleLab_IsLabBattle());
+}
+
+bool32 Ascension_RQ_BossBattle(void)
+{
+    return FlagGet(FLAG_ASC_IV_BOSS_BATTLE) || (sLabMode == 2 && BattleLab_IsLabBattle());
+}
+
+bool32 Ascension_RQ_IronValiantBattle(void)
+{
+    return Ascension_RQ_ShrineBattle() || Ascension_RQ_BossBattle();
+}
+
+void Ascension_RQ_SetLabMode(u32 mode)
+{
+    sLabMode = mode;
+    sPlayerActions = 0;
+    sActionKey = 0;
+}
+
+s32 Ascension_RQ_ModifyDamage(u32 battlerAtk, u32 battlerDef, s32 dmg)
+{
+    if (dmg <= 0 || !Ascension_RQ_ShrineBattle() || battlerAtk >= MAX_BATTLERS_COUNT || battlerDef >= MAX_BATTLERS_COUNT)
+        return dmg;
+    if (!IsOnPlayerSide(battlerAtk) && IsOnPlayerSide(battlerDef))
+    {
+        s32 hit = gBattleMons[battlerDef].maxHP * ASC_SHRINE_HIT_PERCENT / 100;
+        return hit > 0 ? hit : 1;
+    }
+    return dmg;
+}
+
+// Cmd_datahpupdate, after the HP change: Iron Valiant keeps at least 1 HP in a shrine battle.
+void Ascension_RQ_ClampHp(u32 battler)
+{
+    if (battler < MAX_BATTLERS_COUNT && !IsOnPlayerSide(battler) && Ascension_RQ_ShrineBattle() && gBattleMons[battler].hp == 0)
+        gBattleMons[battler].hp = 1;
+}
+
+// Cmd_checkteamslost and the action loop: has the shrine battle run its course?
+bool32 Ascension_RQ_ShrineBattleOver(void)
+{
+    u32 i;
+    if (!Ascension_RQ_ShrineBattle())
+        return FALSE;
+    if (sPlayerActions > ASC_SHRINE_MAX_PLAYER_ACTIONS)
+        return TRUE;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG)
+         && GetMonData(mon, MON_DATA_HP) == 0 && (i >= sPartyBackupCount || GetMonData(&sPartyBackup[i], MON_DATA_HP) != 0))
+            return TRUE;   // one of the player's Pokémon fainted in this battle
+    }
+    for (i = 0; i < gBattlersCount; i++)
+        if (IsOnPlayerSide(i) && gBattleMons[i].hp == 0 && gBattleMons[i].species != SPECIES_NONE)
+            return TRUE;
+    return FALSE;
+}
+
+// RunTurnActionsFunctions, before each action: count the player's actions. The fourth one never
+// happens: the battle ends instead.
+void Ascension_RQ_ActionBoundary(u32 battler, u32 actionNumber, u32 action)
+{
+    u16 key = ((gBattleTurnCounter << 3) | actionNumber) + 1;
+    if (!Ascension_RQ_ShrineBattle() || battler >= MAX_BATTLERS_COUNT || !IsOnPlayerSide(battler) || key == sActionKey)
+        return;
+    sActionKey = key;
+    if (action == B_ACTION_USE_MOVE || action == B_ACTION_USE_ITEM || action == B_ACTION_SWITCH)
+        sPlayerActions++;
+    if (sPlayerActions > ASC_SHRINE_MAX_PLAYER_ACTIONS)
+        gBattleOutcome |= B_OUTCOME_LOST;
+}
+
+// Ascension_FillExtraBattleMoves: Iron Valiant's own move list in its quest battles.
+bool32 Ascension_RQ_OpponentMoves(struct Pokemon *mon, enum Move *moves, u8 *pp, u32 *count)
+{
+    const u16 *list;
+    u32 n, i;
+    if (mon != &gParties[B_TRAINER_OPPONENT_A][0] || GetMonData(mon, MON_DATA_SPECIES) != SPECIES_IRON_VALIANT)
+        return FALSE;
+    if (Ascension_RQ_ShrineBattle())
+        list = sShrineMoves, n = ARRAY_COUNT(sShrineMoves);
+    else if (Ascension_RQ_BossBattle())
+        list = sBossMoves, n = ARRAY_COUNT(sBossMoves);
+    else
+        return FALSE;
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        moves[i] = i < n ? list[i] : MOVE_NONE;
+        pp[i] = i < n ? GetMovePP(list[i]) : 0;
+    }
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u32 move = moves[i], movePp = pp[i];
+        SetMonData(mon, MON_DATA_MOVE1 + i, &move);
+        SetMonData(mon, MON_DATA_PP1 + i, &movePp);
+    }
+    *count = n;
+    return TRUE;
+}
+
+u64 Ascension_RQ_WildAiFlags(void)
+{
+    if (Ascension_RQ_BossBattle())
+        return Ascension_TierAiFlags(ASC_TIER_BOSS, Ascension_GetDifficulty());
+    if (Ascension_RQ_ShrineBattle())
+        return AI_FLAG_CHECK_BAD_MOVE | AI_FLAG_CHECK_VIABILITY;
+    return 0;
+}
+
+u32 Ascension_RQ_ScriptedHpLayers(void)
+{
+    return Ascension_RQ_BossBattle() ? ASC_BOSS_IV_LAYERS : 1;
+}
+
+// ---- Specials.
+
+static void CreateIronValiant(u32 level)
+{
+    u32 ivs = 31, i;
+    CreateScriptedWildMon(SPECIES_IRON_VALIANT, level, ITEM_NONE);
+    for (i = 0; i < NUM_STATS; i++)
+        SetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_HP_IV + i, &ivs);
+    CalculateMonStats(&gParties[B_TRAINER_OPPONENT_A][0]);
+}
+
+// VAR_0x8004: the shrine (0 Hollow, 1 Whispering, 2 Twin, 3 Forgotten), for future tuning.
+void Ascension_RQ_PrepareShrineBattle(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+        CopyMon(&sPartyBackup[i], &gParties[B_TRAINER_PLAYER][i], sizeof(struct Pokemon));
+    sPartyBackupCount = gPartiesCount[B_TRAINER_PLAYER];
+    sMoneyBackup = GetMoney(&gSaveBlock1Ptr->money);
+    sPlayerActions = 0;
+    sActionKey = 0;
+    FlagSet(FLAG_ASC_IV_BATTLE);
+    FlagSet(FLAG_ASC_SHRINE_BATTLE);
+    CreateIronValiant(ASC_SHRINE_IV_LEVEL);
+}
+
+void Ascension_RQ_PrepareBossBattle(void)
+{
+    FlagSet(FLAG_ASC_IV_BATTLE);
+    FlagSet(FLAG_ASC_IV_BOSS_BATTLE);
+    CreateIronValiant(ASC_BOSS_IV_LEVEL);
+}
+
+void Ascension_RQ_StartBattle(void)
+{
+    BattleSetup_StartAscensionIronValiantBattle(Ascension_RQ_BossBattle());
+}
+
+// After a shrine battle, whatever its outcome: the party exactly as it was, then fully healed.
+void Ascension_RQ_EndShrineBattle(void)
+{
+    u32 i;
+    if (FlagGet(FLAG_ASC_SHRINE_BATTLE))
+    {
+        for (i = 0; i < PARTY_SIZE; i++)
+            CopyMon(&gParties[B_TRAINER_PLAYER][i], &sPartyBackup[i], sizeof(struct Pokemon));
+        gPartiesCount[B_TRAINER_PLAYER] = sPartyBackupCount;
+        SetMoney(&gSaveBlock1Ptr->money, sMoneyBackup);
+    }
+    FlagClear(FLAG_ASC_SHRINE_BATTLE);
+    FlagClear(FLAG_ASC_IV_BATTLE);
+    CalculatePlayerPartyCount();
+    HealPlayerParty();
+}
+
+// After the boss battle: VAR_RESULT is TRUE only for a real victory. A loss or anything else
+// leaves the boss in place (the script recovers the player locally, healed, money kept).
+void Ascension_RQ_EndBossBattle(void)
+{
+    gSpecialVar_Result = (gBattleOutcome == B_OUTCOME_WON);
+    FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
+    FlagClear(FLAG_ASC_IV_BATTLE);
+    if (!gSpecialVar_Result)
+        HealPlayerParty();
+}
+
+void Ascension_RQ_CountRelics(void)
+{
+    gSpecialVar_Result = CheckBagHasItem(ITEM_RIFT_SHARD, 1) + CheckBagHasItem(ITEM_ECHO_STONE, 1)
+                       + CheckBagHasItem(ITEM_TWIN_RELIC, 1) + CheckBagHasItem(ITEM_BLANK_SEAL, 1);
+}
+
+static bool32 PcHasFreeSlot(void)
+{
+    u32 box;
+    for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+        if (GetFirstFreeBoxSpot(box) >= 0)
+            return TRUE;
+    return FALSE;
+}
+
+// Before Jirachi wakes: 0 = a free party slot, 1 = party full but the PC has room (the player will
+// choose a Pokémon to send there), 2 = party and PC both full (the player must make room first).
+void Ascension_RQ_JirachiPreflight(void)
+{
+    CalculatePlayerPartyCount();
+    if (gPartiesCount[B_TRAINER_PLAYER] < PARTY_SIZE)
+        gSpecialVar_Result = 0;
+    else if (PcHasFreeSlot())
+        gSpecialVar_Result = 1;
+    else
+        gSpecialVar_Result = 2;
+}
+
+// VAR_0x8004: the party slot the player chose. Sends that Pokémon, whole (held item, moves,
+// talents and every Ascension field live in its box data), to the PC. VAR_RESULT: TRUE on success.
+void Ascension_RQ_BoxChosenPartyMon(void)
+{
+    u32 slot = gSpecialVar_0x8004;
+    struct Pokemon *mon;
+    gSpecialVar_Result = FALSE;
+    CalculatePlayerPartyCount();
+    if (slot >= gPartiesCount[B_TRAINER_PLAYER] || gPartiesCount[B_TRAINER_PLAYER] < 2)
+        return;
+    mon = &gParties[B_TRAINER_PLAYER][slot];
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE || CopyMonToPC(mon) != MON_GIVEN_TO_PC)
+        return;
+    ZeroMonData(mon);
+    CompactPartySlots();
+    CalculatePlayerPartyCount();
+    gSpecialVar_Result = TRUE;
+}

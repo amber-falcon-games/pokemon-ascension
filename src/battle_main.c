@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "ascension_tips.h"
 #include "ascension_battle_dex.h"
 #include "battle.h"
@@ -5074,6 +5075,8 @@ static void CheckChangingTurnOrderEffects(void)
 
 static void RunTurnActionsFunctions(void)
 {
+    if (gCurrentTurnActionNumber < gBattlersCount)   // Pokémon Ascension F035c: a shrine encounter is short
+        Ascension_RQ_ActionBoundary(gBattlerByTurnOrder[gCurrentTurnActionNumber], gCurrentTurnActionNumber, gCurrentActionFuncId);
     if (gBattleOutcome != 0)
         gCurrentActionFuncId = B_ACTION_FINISHED;
 
@@ -5208,6 +5211,8 @@ static void HandleEndTurn_BattleLost(void)
             gBattleCommunication[MULTISTRING_CHOOSER] = 0;
         }
         gBattlescriptCurrInstr = BattleScript_LocalBattleLost;
+        if (Ascension_RQ_ShrineBattle())
+            gBattlescriptCurrInstr = BattleScript_AscensionShrineLost;   // Pokémon Ascension F035c: no white-out, no money lost
     }
 
     gBattleMainFunc = HandleEndTurn_FinishBattle;

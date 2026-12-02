@@ -484,6 +484,11 @@ gStdScripts_End::
 	.include "data/maps/ContestHall/scripts.inc"
 	.include "data/maps/InsideOfTruck/scripts.inc"
 	.include "data/maps/AscensionWoodland/scripts.inc"  @ Pokémon Ascension F035b
+	.include "data/maps/AscensionWhisperingGrove/scripts.inc"  @ Pokémon Ascension F035d
+	.include "data/maps/AscensionTwinShrine/scripts.inc"  @ Pokémon Ascension F035e
+	.include "data/maps/AscensionForgottenShrine/scripts.inc"  @ Pokémon Ascension F035f
+	.include "data/maps/AscensionSleepingVault/scripts.inc"  @ Pokémon Ascension F035g
+	.include "data/maps/AscensionStillwaterHollow/scripts.inc"  @ Pokémon Ascension F035g
 	.include "data/maps/AscensionMontage_Summit/scripts.inc"  @ Pokémon Ascension F038d
 	.include "data/maps/AscensionMontage_Lab/scripts.inc"  @ Pokémon Ascension F038d
 	.include "data/maps/AscensionMontage_Observers/scripts.inc"  @ Pokémon Ascension F038d
@@ -1065,6 +1070,7 @@ gStdScripts_End::
 	.include "data/scripts/debug.inc"
 	.include "data/scripts/ascension_montage.inc"  @ Pokémon Ascension F038d: the opening montage
 	.include "data/scripts/ascension_opening.inc"  @ Pokémon Ascension F038a: the faster opening
+	.include "data/scripts/ascension_relic_quest.inc"  @ Pokémon Ascension F035b-g: Echoes of the Forgotten
 #if !defined(RELEASE)
 	.include "data/scripts/ascension_checkpoints.inc"  @ Pokémon Ascension dev checkpoints (F007b), dev builds only
 #endif
