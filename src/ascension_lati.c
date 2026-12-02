@@ -88,6 +88,28 @@ void Ascension_GetStarterMegaStone(struct ScriptContext *ctx)
     gSpecialVar_Result = Ascension_StarterLineMegaStone(species, gSpecialVar_0x800B);
 }
 
+// callnative: VAR_0x800B picks which; VAR_RESULT is a Mega Stone of the two starters Birch offered
+// that the player did not choose (the Route 114 Stone Salesman, D075-4), or ITEM_NONE.
+void Ascension_GetOtherStarterMegaStone(struct ScriptContext *ctx)
+{
+    u32 answers = VarGet(VAR_ASCENSION_STARTER_ANSWERS), chosen = VarGet(VAR_STARTER_MON);
+    u32 slot, which, n = 0, stone;
+    for (slot = 0; slot < 3; slot++)
+    {
+        if (slot == chosen)
+            continue;
+        for (which = 0; (stone = Ascension_StarterLineMegaStone(Ascension_StarterForSlot(slot, answers), which)) != ITEM_NONE; which++)
+        {
+            if (n++ == gSpecialVar_0x800B)
+            {
+                gSpecialVar_Result = stone;
+                return;
+            }
+        }
+    }
+    gSpecialVar_Result = ITEM_NONE;
+}
+
 // callnative, for the dev checkpoints: adds the starter line's stones, as Steven gives them.
 void Ascension_AddStarterMegaStones(struct ScriptContext *ctx)
 {

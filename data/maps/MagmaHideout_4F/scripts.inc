@@ -120,9 +120,23 @@ MagmaHideout_4F_EventScript_Grunt13::
 	end
 
 MagmaHideout_4F_EventScript_Tabitha::
-	trainerbattle_single TRAINER_TABITHA_MAGMA_HIDEOUT, MagmaHideout_4F_Text_TabithaIntro, MagmaHideout_4F_Text_TabithaDefeat
+	trainerbattle_single TRAINER_TABITHA_MAGMA_HIDEOUT, MagmaHideout_4F_Text_TabithaIntro, MagmaHideout_4F_Text_TabithaDefeat, MagmaHideout_4F_EventScript_AscTabithaStone
+	call_if_unset FLAG_RECEIVED_ASC_CAMERUPTITE, MagmaHideout_4F_EventScript_AscTabithaGiveStone
 	msgbox MagmaHideout_4F_Text_TabithaPostBattle, MSGBOX_AUTOCLOSE
 	end
+
+@ Pokémon Ascension F039d (D075-6): beaten, the admin hands over their Mega Stone.
+MagmaHideout_4F_EventScript_AscTabithaStone::
+	call_if_unset FLAG_RECEIVED_ASC_CAMERUPTITE, MagmaHideout_4F_EventScript_AscTabithaGiveStone
+	release
+	end
+
+MagmaHideout_4F_EventScript_AscTabithaGiveStone::
+	msgbox MagmaHideout_4F_Text_AscTabithaStone, MSGBOX_DEFAULT
+	giveitem ITEM_CAMERUPTITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	setflag FLAG_RECEIVED_ASC_CAMERUPTITE
+	return
 
 MagmaHideout_4F_Text_Grunt11Intro:
 	.string "I want to see GROUDON, too, but they\n"
@@ -221,3 +235,8 @@ MagmaHideout_4F_Text_MaxieImGoingAfterGroudon:
 	.string "any need for this blasted volcano.\p"
 	.string "I am going after GROUDON, so this\n"
 	.string "is where we part!$"
+
+MagmaHideout_4F_Text_AscTabithaStone:
+	.string "TABITHA: Hehehe… Fine. You win.\p"
+	.string "Take this. My CAMERUPT won't need\n"
+	.string "it where MAXIE is taking us.$"

@@ -35,6 +35,7 @@ ShoalCave_LowTideEntranceRoom_EventScript_ShellBellExpert::
 	giveitem ITEM_SHELL_BELL
 	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull  @ Never FALSE, we already made sure there will be room in the bag.
 	msgbox ShoalCave_LowTideEntranceRoom_Text_ExplainShellBell, MSGBOX_DEFAULT
+	call_if_unset FLAG_RECEIVED_ASC_SLOWBRONITE, ShoalCave_LowTideEntranceRoom_EventScript_AscGiveSlowbronite
 	setflag FLAG_TEMP_2  @ Not read. Perhaps meant to stop him from re-explaining the Shell Bell if multiple are received in one sitting.
 	release
 	end
@@ -89,3 +90,16 @@ ShoalCave_LowTideEntranceRoom_EventScript_ResetShoalItems::
 	clearflag FLAG_RECEIVED_SHOAL_SHELL_4
 	clearflag FLAG_SYS_SHOAL_ITEM
 	return
+
+@ Pokémon Ascension F039d (D074): the first Shell Bell comes with Slowbronite, as in ORAS.
+ShoalCave_LowTideEntranceRoom_EventScript_AscGiveSlowbronite::
+	msgbox ShoalCave_LowTideEntranceRoom_Text_AscSlowbronite, MSGBOX_DEFAULT
+	giveitem ITEM_SLOWBRONITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	setflag FLAG_RECEIVED_ASC_SLOWBRONITE
+	return
+
+ShoalCave_LowTideEntranceRoom_Text_AscSlowbronite:
+	.string "Oh, and this was mixed in with the\n"
+	.string "shells you brought. A SLOWBRO\l"
+	.string "stone, I'd wager. Take it!$"

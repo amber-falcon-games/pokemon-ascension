@@ -15,6 +15,8 @@ MeteorFalls_StevensCave_EventScript_Steven::
 	msgbox MeteorFalls_StevensCave_Text_ShouldKnowHowGoodIAmExpectWorst, MSGBOX_DEFAULT
 	trainerbattle_no_intro TRAINER_STEVEN, MeteorFalls_StevensCave_Text_StevenDefeat
 	msgbox MeteorFalls_StevensCave_Text_MyPredictionCameTrue, MSGBOX_DEFAULT
+	msgbox MeteorFalls_StevensCave_Text_AscMetagrossite, MSGBOX_DEFAULT   @ F039d (D075-7)
+	giveitem ITEM_METAGROSSITE
 	setflag FLAG_DEFEATED_METEOR_FALLS_STEVEN
 	release
 	end
@@ -55,3 +57,8 @@ MeteorFalls_StevensCave_Text_MyPredictionCameTrue:
 	.string "… … … … … …\p"
 	.string "Fufufu, even I couldn't tell you that.$"
 
+MeteorFalls_StevensCave_Text_AscMetagrossite:
+	.string "STEVEN: Take this. It's the stone\n"
+	.string "my METAGROSS holds.\p"
+	.string "I have a feeling you'll make better\n"
+	.string "use of it than I have lately.$"

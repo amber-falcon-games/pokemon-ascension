@@ -41,6 +41,9 @@ VerdanturfTown_WandasHouse_EventScript_WandasBoyfriend::
 VerdanturfTown_WandasHouse_EventScript_Wanda::
 	lock
 	faceplayer
+	goto_if_unset FLAG_RECEIVED_HM_WATERFALL, VerdanturfTown_WandasHouse_EventScript_AscWandaUsual
+	goto_if_unset FLAG_RECEIVED_ASC_GARDEVOIRITE, VerdanturfTown_WandasHouse_EventScript_AscGiveGardevoirite
+VerdanturfTown_WandasHouse_EventScript_AscWandaUsual::
 	goto_if_set FLAG_DEFEATED_LAVARIDGE_GYM, VerdanturfTown_WandasHouse_EventScript_WandaDontWorry
 	goto_if_set FLAG_DEFEATED_WALLY_MAUVILLE, VerdanturfTown_WandasHouse_EventScript_MeetWanda
 	msgbox VerdanturfTown_WandasHouse_Text_DontWorryAboutWally, MSGBOX_DEFAULT
@@ -166,3 +169,19 @@ VerdanturfTown_WandasHouse_Text_WallyWasInEverGrande:
 	.string "His parents in PETALBURG would be\n"
 	.string "astonished to hear that!$"
 
+@ Pokémon Ascension F039d (D075): Wanda's Gardevoirite, after the Sootopolis crisis (ORAS: after
+@ the Primal story).
+VerdanturfTown_WandasHouse_EventScript_AscGiveGardevoirite::
+	msgbox VerdanturfTown_WandasHouse_Text_AscGardevoirite, MSGBOX_DEFAULT
+	giveitem ITEM_GARDEVOIRITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_ASC_GARDEVOIRITE
+	release
+	end
+
+VerdanturfTown_WandasHouse_Text_AscGardevoirite:
+	.string "WANDA: WALLY told me how you've\n"
+	.string "helped him. Thank you.\p"
+	.string "My boyfriend dug this up in the\n"
+	.string "tunnel. WALLY thinks it's meant for\l"
+	.string "a GARDEVOIR. Please, take it.$"

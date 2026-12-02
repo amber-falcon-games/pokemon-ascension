@@ -4,6 +4,9 @@ FallarborTown_CozmosHouse_MapScripts::
 FallarborTown_CozmosHouse_EventScript_ProfCozmo::
 	lock
 	faceplayer
+	goto_if_unset FLAG_SYS_GAME_CLEAR, FallarborTown_CozmosHouse_EventScript_AscCozmoUsual
+	goto_if_unset FLAG_RECEIVED_ASC_GALLADITE, FallarborTown_CozmosHouse_EventScript_AscGiveGalladite
+FallarborTown_CozmosHouse_EventScript_AscCozmoUsual::
 	goto_if_set FLAG_RECEIVED_TM_RETURN, FallarborTown_CozmosHouse_EventScript_GaveMeteorite
 	checkitem ITEM_METEORITE
 	goto_if_eq VAR_RESULT, TRUE, FallarborTown_CozmosHouse_EventScript_PlayerHasMeteorite
@@ -116,3 +119,19 @@ FallarborTown_CozmosHouse_Text_CozmoIsSoHappy:
 	.string "Look at PROF. COZMO…\n"
 	.string "He's so happy! I think it's cute.$"
 
+@ Pokémon Ascension F039d (D075): Prof. Cozmo's Galladite after the League (ORAS: Delta Episode).
+FallarborTown_CozmosHouse_EventScript_AscGiveGalladite::
+	msgbox FallarborTown_CozmosHouse_Text_AscGalladite, MSGBOX_DEFAULT
+	giveitem ITEM_GALLADITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_ASC_GALLADITE
+	release
+	end
+
+FallarborTown_CozmosHouse_Text_AscGalladite:
+	.string "PROF. COZMO: The CHAMPION, in my\n"
+	.string "house! I've been studying a stone\l"
+	.string "from the sky…\p"
+	.string "It isn't a meteorite at all. It's a\n"
+	.string "MEGA STONE, for GALLADE. Please,\l"
+	.string "take it. It should be used!$"

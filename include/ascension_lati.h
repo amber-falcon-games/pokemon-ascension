@@ -9,6 +9,7 @@ bool32 Ascension_IslandLatiIsLatias(u32 answers);           // D075-2, from Birc
 u32 Ascension_StarterLineMegaStone(u32 species, u32 which);  // ITEM_NONE past the last one
 void Ascension_SetIslandLati(struct ScriptContext *ctx);     // VAR_ROAMER_POKEMON: 0 Latios, 1 Latias
 void Ascension_GetStarterMegaStone(struct ScriptContext *ctx);
+void Ascension_GetOtherStarterMegaStone(struct ScriptContext *ctx);
 void Ascension_AddStarterMegaStones(struct ScriptContext *ctx);
 void Ascension_GetOtherLatiStone(struct ScriptContext *ctx);
 void Ascension_StartOtherLatiRoaming(struct ScriptContext *ctx);

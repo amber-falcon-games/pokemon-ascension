@@ -91,14 +91,14 @@
 #define FLAG_ITEM_ASC_ABOMASITE    0x45 // Pokémon Ascension F039d: Mega Stone
 #define FLAG_ITEM_ASC_BLASTOISINITE    0x46 // Pokémon Ascension F039d: Mega Stone
 #define FLAG_ITEM_ASC_GENGARITE    0x47 // Pokémon Ascension F039d: Mega Stone
-#define FLAG_UNUSED_0x048    0x48 // Unused Flag
-#define FLAG_UNUSED_0x049    0x49 // Unused Flag
-#define FLAG_UNUSED_0x04A    0x4A // Unused Flag
-#define FLAG_UNUSED_0x04B    0x4B // Unused Flag
-#define FLAG_UNUSED_0x04C    0x4C // Unused Flag
-#define FLAG_UNUSED_0x04D    0x4D // Unused Flag
-#define FLAG_UNUSED_0x04E    0x4E // Unused Flag
-#define FLAG_UNUSED_0x04F    0x4F // Unused Flag
+#define FLAG_RECEIVED_ASC_PIDGEOTITE    0x48 // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_SLOWBRONITE    0x49 // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_ALTARIANITE    0x4A // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_GARDEVOIRITE    0x4B // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_LOPUNNITE    0x4C // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_GALLADITE    0x4D // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_CAMERUPTITE    0x4E // Pokémon Ascension F039d: Mega Stone gift
+#define FLAG_RECEIVED_ASC_SHARPEDONITE    0x4F // Pokémon Ascension F039d: Mega Stone gift
 
 // Scripts
 #define FLAG_HIDE_SKY_PILLAR_TOP_RAYQUAZA_STILL  0x50
@@ -106,8 +106,8 @@
 #define FLAG_RESCUED_BIRCH                       0x52
 #define FLAG_LEGENDARIES_IN_SOOTOPOLIS           0x53
 
-#define FLAG_UNUSED_0x054                    0x54  // Unused Flag
-#define FLAG_UNUSED_0x055                    0x55  // Unused Flag
+#define FLAG_RECEIVED_ASC_STONE_SALESMAN                    0x54  // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_SALAMENCITE                    0x55  // Pokémon Ascension F039d: Mega Stone
 
 #define FLAG_HIDE_CONTEST_POKE_BALL          0x56  // Always set after new game, object it hides is added directly
 #define FLAG_MET_RIVAL_MOM                   0x57
@@ -128,7 +128,7 @@
 #define FLAG_MOSSDEEP_GYM_SWITCH_3           0x66 //
 #define FLAG_MOSSDEEP_GYM_SWITCH_4           0x67 //
 
-#define FLAG_UNUSED_0x068                    0x68  // Unused Flag
+#define FLAG_ITEM_ASC_AUDINITE                    0x68  // Pokémon Ascension F039d: Mega Stone
 
 #define FLAG_OCEANIC_MUSEUM_MET_REPORTER     0x69
 #define FLAG_RECEIVED_HM_STRENGTH            0x6A
@@ -263,7 +263,7 @@
 #define FLAG_RECEIVED_TM_ROAR                0xE7
 #define FLAG_RECEIVED_TM_GIGA_DRAIN          0xE8
 
-#define FLAG_UNUSED_0x0E9                    0xE9 // Unused Flag
+#define FLAG_ITEM_ASC_DIANCITE               0xE9 // Pokémon Ascension F039d: Mega Stone
 
 #define FLAG_RECEIVED_TM_REST                0xEA
 #define FLAG_RECEIVED_TM_ATTRACT             0xEB
