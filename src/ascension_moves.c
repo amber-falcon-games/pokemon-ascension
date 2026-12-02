@@ -721,6 +721,8 @@ static void GiveOpponentsAffinity(void)
     for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
     {
         u32 role = ASC_NO_TRAINER_ROLE;
+        if (side == B_TRAINER_PARTNER)
+            continue;   // the parties go player, opponent A, partner, opponent B: an ally isn't an opponent (PR #71)
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
             role = Ascension_TrainerRole(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB);
         if (role != ASC_NO_TRAINER_ROLE)

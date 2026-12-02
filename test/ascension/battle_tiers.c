@@ -68,3 +68,13 @@ TEST("Battle tiers (F040): outside a campaign trainer battle no Pokémon's HP is
     EXPECT_EQ(Ascension_OpponentMaxHp(&mon, 30), 30);
     EXPECT_EQ(Ascension_OpponentMaxHp(&gEnemyParty[0], 30), 30);
 }
+
+TEST("Battle tiers (F040): opponent B's party is the one after the partner's (PR #71)")
+{
+    // BattleTrainer: player, opponent A, partner, opponent B. Layers must never land on the partner.
+    EXPECT_EQ(B_TRAINER_OPPONENT_A, 1);
+    EXPECT_EQ(B_TRAINER_PARTNER, 2);
+    EXPECT_EQ(B_TRAINER_OPPONENT_B, 3);
+    Ascension_ClearOpponentHpTiers();
+    EXPECT_EQ(Ascension_OpponentMaxHp(&gParties[B_TRAINER_PARTNER][0], 30), 30);
+}

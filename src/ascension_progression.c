@@ -372,10 +372,10 @@ void Ascension_SetOpponentHpTiers(void)
     if (sOpponentHpLayers[0] <= 1 && sOpponentHpLayers[1] <= 1)
         return;
     // Recalculate so the layers are in each Pokémon's max HP (and its HP, full at the start).
-    for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
+    for (side = 0; side < 2; side++)
         for (i = 0; i < PARTY_SIZE; i++)
         {
-            struct Pokemon *mon = &gParties[side][i];
+            struct Pokemon *mon = &gParties[side == 0 ? B_TRAINER_OPPONENT_A : B_TRAINER_OPPONENT_B][i];
             if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG))
                 CalculateMonStats(mon);
         }
@@ -396,7 +396,8 @@ s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
     u32 side;
     for (side = 0; side < 2; side++)
     {
-        struct Pokemon *party = gParties[B_TRAINER_OPPONENT_A + side];
+        // The parties are player, opponent A, partner, opponent B (BattleTrainer): never the partner's.
+        struct Pokemon *party = gParties[side == 0 ? B_TRAINER_OPPONENT_A : B_TRAINER_OPPONENT_B];
         if (mon >= &party[0] && mon < &party[PARTY_SIZE] && sOpponentHpLayers[side] > 1)
             return maxHp * sOpponentHpLayers[side];
     }
