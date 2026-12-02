@@ -313,6 +313,6 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Southern Island:** the player meets Latios or Latias; it joins holding its Mega Stone, and Steven gives the **Mega Bracelet** (the Key Stone).
   4. Which of the two joins: the recommendation was the player's choice on the island. Not answered; to confirm in the F039 spec. The other still roams after the League, as in Emerald.
 - D074 (2026-12-02): **Where Mega Stones come from** (owner: recommended option, researched).
-  1. Stones go where ORAS places them in Hoenn, mapped to the Emerald equivalents (research: `reports/ORAS Mega Stone locations.md`).
+  1. Stones go where ORAS places them in Hoenn, mapped to the Emerald equivalents (research: `docs/design/ascension-lore/research/oras-mega-stones.md`).
   2. They are **not gated behind story events**: a player can find a stone before getting the Mega Bracelet; it does nothing until they have it.
   3. The starter's stone from Steven and the Latios/Latias stone as D073; the other starters' stones from a stone seller as in ORAS; stones with no ORAS location (later-generation Megas) later in the game or after the League, in the F039 spec.
