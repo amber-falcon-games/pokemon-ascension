@@ -5,7 +5,7 @@ Canonical design: [RELIC_QUESTLINE](../design/ascension-lore/RELIC_QUESTLINE.md)
 Build the full quest, 4 independent puzzles, shared scripted Iron Valiant defeat, four relics, all-four resonance entrance, cave exploration, real Iron Valiant boss, slash passage, sleeping Jirachi, wish home, mandatory party gift, player teleport, observer-only Convergence device/cave-in epilogue, final exterior reveal. No new region, global quest UI, mandatory main-story gate, later Iron Valiant capture, global damage changes, wish mechanic or wider lore revelations.
 ## Delivery order
 1. Reconcile docs, branch state, flags/items/maps, available assets, checkpoint and test infrastructure. F035b/c: finish woodland and reusable scoped encounter/recovery, one complete shrine playable.
-2. F035d/f/e in geographic progression (Whispering, Twin, Forgotten; actual order d,e,f), each fully playable and independent. Audit natural access, clue directions and all items.
+2. F035d–f in geographic progression (Whispering, Twin, Forgotten), each fully playable and independent. Audit natural access, clue directions and all items.
 3. F035g-a: resonance gate and cave maps, safe routing; until boss ready do not expose incomplete chamber/warps in release.
 4. F035g-b: integrate verified F040 boss layers; true Iron Valiant boss, persistent slash passage.
 5. F035g-c: inner sanctum, awakening and wish, mandatory gift/party swap, teleport and observer epilogue, permanent closure.
