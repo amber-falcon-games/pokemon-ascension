@@ -1,15 +1,15 @@
 # Project status
 
-Last updated: 2026-12-01 23:20 UTC (Claude: v1 release candidate on main: opening v1, Oldale hint (#66), Birch's notebook and the folklorist (#67), montage-skip memory fix (#68), Volo sprite (#69). F040 battle tiers and F038c-2 on their branches).
+Last updated: 2026-12-02 00:20 UTC (Claude: v1 release candidate 906c7e40 on the dashboard (a039); F038c-2 merged (#70) after it. Waiting on owner decisions D064–D068 (dashboard a040–a044) before F040, F035b, F035c and F039 can finish).
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F040 battle length tiers (`feature/F040-battle-length`, regression running) and F038c-2 (`feature/F038c2-tactics-trainer`). Waiting on D064–D067 (dashboard a040–a043).
-Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/d, F035a (E01–E03), asset A02. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner); 0.8.0 from bed16386b1 (owner).
-Next eligible step: F040a damage 67%, F040b HP tiers, F040c AI tiers, F040d Elite Four teams; then F038c-2; F035a E01/E02; F035b; F035c; F039 Megas.
+Current feature: blocked on decisions. F040 built on `feature/F040-battle-length` (not merged: D068, the player's HP in tier battles). F035b woodland map built on `feature/F035b-woodland` (puzzle, shrine and relic wait for D065).
+Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/c-2/d, F035a (E01–E03), asset A02. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0 and v0.7.0 (built and published by the owner); 0.8.0 from bed16386b1 (owner).
+Next eligible step: on D068, finish F040 (player HP in tier battles if (a)), regression, merge; on D064, F040d Elite Four teams; on D065, F035b puzzle, shrine and relic; on D066, F035c; on D067, F039.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: CI green on #65–#69 (full suite in 4 shards). Local full suite at b98bfe38: 5,564 passed, 19 known-failing. Merged main f3195355: build rc 0, opening.shots to the first battle with no asserts, montage skips with no asserts.
-Pending owner decisions: none blocking. Key Stone placement (D059-7, for F039).
-Owner actions: build the v1 release from the hash on the dashboard (a039); playtest (a037); answer D064–D067 (a040–a043).
+Pending owner decisions: D064 Elite Four teams (a040), D065 woodland relic and puzzle (a041), D066 impossible encounter (a042), D067 Key Stone (a043), D068 player HP in tier battles (a044).
+Owner actions: build v1 from 906c7e40 (a039); playtest (a037); answer a040–a044.
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.
