@@ -27,7 +27,8 @@ SINGLE_BATTLE_TEST("Progression (F027): a battle action builds the player's affi
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_DEFENCE), 0);
         EXPECT_EQ(PlayerAffinity(ASC_ROLE_TACTICS), 0);
         // F027d: an opponent's affinity comes from its level and base stats, not from its actions.
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), Ascension_OpponentAffinity(SPECIES_SQUIRTLE, 8));
+        // F040 (D072-1): on Normal a trainer's Pokémon is 10% higher (Lv 8 -> 9) before its affinity is set.
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_AFFINITY), Ascension_OpponentAffinity(SPECIES_SQUIRTLE, 8 + Ascension_DifficultyLevelShift(DIFFICULTY_NORMAL, 8)));
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_ASC_MASTERY), 0xFFFFFF);   // opponents: full mastery
     }
 }
@@ -90,13 +91,13 @@ WILD_BATTLE_TEST("Progression (F027): a new ability node is announced")
     }
 }
 
-// F032e (D046-1): on Hard, a trainer's Pokémon battle 2 levels higher; on Easy, 2 lower.
+// F032e, F040 (D072-1): a trainer's Pokémon battle 10% higher on Normal, 20% on Hard, as listed on Easy.
 SINGLE_BATTLE_TEST("Progression (F032e): the difficulty shifts trainers' levels")
 {
     u32 difficulty, level;
-    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; level = 20; }
-    PARAMETRIZE { difficulty = DIFFICULTY_HARD; level = 22; }
-    PARAMETRIZE { difficulty = DIFFICULTY_EASY; level = 18; }
+    PARAMETRIZE { difficulty = DIFFICULTY_NORMAL; level = 22; }
+    PARAMETRIZE { difficulty = DIFFICULTY_HARD; level = 24; }
+    PARAMETRIZE { difficulty = DIFFICULTY_EASY; level = 20; }
     GIVEN {
         gAscensionMoveListTestOverride = TRUE;
         Ascension_SetDifficulty(difficulty);

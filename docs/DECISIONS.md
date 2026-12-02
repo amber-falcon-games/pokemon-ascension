@@ -299,6 +299,14 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   3. **Tiers:** ordinary trainers are harder and can take more damage than wild Pokémon; gym leaders more again; boss battles have much stronger AI and much more HP, so they "take real skill and perseverance".
   - a036's options (a)–(d) are withdrawn. To be specified and measured in F040 (battle length tiers) before any change.
 - D062 (2026-12-01): **Oldale footprints man: option c** (owner, D058). He is never in the way. Talking to him is optional and gives the mystery hint (Adventure Design E03). Built in F035a.
+- D063 (2026-12-01): **F040 battle length tiers** (owner: "1. A 2. A 3. A and B for now… 4. A – scale throughout the game… Think: Final Fantasy").
+  1. **Damage:** one setting for the whole game, **67%** (was 25%).
+  2. **Opponent HP:** wild ×1, trainers ×1.5, gym tier ×2.5, bosses ×3.5 (difficulty scales the tiers).
+  3. **Tiers:**
+     - Gym tier: gym leaders and Team admins.
+     - Bosses: Maxie, Archie, the Elite Four, the Champion, and rival battles.
+     - Optional **super bosses**, legendaries included, are added later as their own tier.
+  4. **AI scales through the game:** trainers, then gyms, then bosses; the Elite Four have strong AI and strong teams; optional super bosses are the strongest.
 - D068 (2026-12-02): **Battle length: levels and boss HP layers, not HP multipliers** (owner, answering a044; replaces D063-2 and D063-3's HP tiers). "Base stats should remain the same as in the original game, but trainer and gym levels should be increased. I don't want to artificially adjust damage or HP of any Pokemon based on the type of battle they're in. Maybe in gym and boss battles, actually, their Pokemon should have significantly more HP – like in Kingdom Hearts where bosses have multiple layers of HP… presented as different colours, layered on one another in the health bar, with the top most layer always coming down first."
   1. Ordinary trainers: higher levels; no HP or damage change.
   2. Gym leaders and bosses: **HP layers**. Each layer is one full bar of the Pokémon's own HP. The bar shows the layers stacked in colours, and the top layer always comes down first.
@@ -307,6 +315,19 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
 - D069 (2026-12-02): **Route 101 woodland on hold** (owner, a041: "block it off for now"). The woodland map stays on its branch, unmerged. Route 101's west gaps stay dead ends. The owner generates ideas for the relic, shrine and puzzle with ChatGPT (prompt in `docs/design/ascension-lore/IDEA_PROMPTS.md`).
 - D070 (2026-12-02): **The impossible encounter: ideas first** (owner, a042). A separate ChatGPT prompt (same file); F035c waits for the owner's choice.
 - D071 (2026-12-02): **Key Stone: the ORAS story segment, without Latios/Latias** (owner, a043). In ORAS, Steven gives the starter's Mega Stone on Route 120, and the Mega Bracelet on Southern Island once Latios or Latias joins. Ascension combines them in Emerald's existing Route 120 scene after the Feather Badge (Gym 6): after the Kecleon and the Devon Scope, Steven gives the **Key Stone** and, where the player's starter line can Mega Evolve, its **Mega Stone**. No Eon Ticket, Southern Island or Latios/Latias needed. Built with F039 (D059).
+- D072 (2026-12-02): **F040 numbers and follow-ups** (owner).
+  1. **Trainer levels by difficulty:** Easy no change, Normal +10%, Hard +20%. This replaces D046's Easy −2 / Hard +2.
+  2. **HP layers scale through the game:** every boss up to and including Gym 1 has 1 layer; the count then rises periodically, and the final boss has 6. Built as layers by the player's badges for gym leaders, Team admins and bosses:
+     - 0 badges: 1;
+     - 1–2 badges: 2;
+     - 3–4 badges: 3;
+     - 5–6 badges: 4;
+     - 7–8 badges (Elite Four): 5;
+     - the Champion: 6.
+     Wild Pokémon and ordinary trainers: 1. Each layer is the Pokémon's own full HP; the top layer comes down first.
+  3. **Layer colours:** "Look at what KH does." Kingdom Hearts stacks green → yellow → orange → pink → purple from the bottom bar up. Ascension keeps the bottom layer as the normal green/yellow/red bar; the layers above it are yellow, orange, pink, purple, then white for a sixth.
+  4. **Woodland puzzle (D069):** it opens only once the player has followed the optional clues, such as talking to the Oldale footprints man. To specify with the owner's chosen concept.
+  5. **Open:** whether the Mega Bracelet comes in its own Southern Island scene with Latios or Latias (D071 follow-up), and how Mega Stones are placed in the world (F039 spec). None of the 95 Mega Stones in the engine can be found in the campaign today; they are only in the dev give-kit (F037).
 - D073 (2026-12-02): **The Mega Bracelet scene: Southern Island, with Steven's ticket** (owner, option a with a change). Builds on D071.
   1. **Route 120, after Gym 6:** Steven reveals the Kecleon, gives the Devon Scope and the player's starter's Mega Stone (as in ORAS).
   2. Steven also gives the **Eon Ticket**, which used to come from Mystery Gift (cut in F005b), so the Lilycove boat can take the player to Southern Island.
