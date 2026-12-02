@@ -721,6 +721,8 @@ static void GiveOpponentsAffinity(void)
     for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
     {
         u32 role = ASC_NO_TRAINER_ROLE;
+        if (side == B_TRAINER_PARTNER)
+            continue;   // the parties go player, opponent A, partner, opponent B: an ally isn't an opponent (PR #71)
         if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
             role = Ascension_TrainerRole(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB);
         if (role != ASC_NO_TRAINER_ROLE)
@@ -732,7 +734,7 @@ static void GiveOpponentsAffinity(void)
             if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
                 continue;
             if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty()));   // F032e
+                ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty(), GetMonData(mon, MON_DATA_LEVEL)));   // F032e, F040 (D072-1)
             {
                 u32 level = GetMonData(mon, MON_DATA_LEVEL);
                 u32 monRole = role == ASC_TRAINER_ROLE_YIN_YANG ? Ascension_YinYangRole(i) : role;
@@ -769,6 +771,7 @@ void Ascension_ProgressionBattleStart(void)
         Ascension_TakeGrowthSnapshot(i);
     memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
     GiveOpponentsAffinity();
+    Ascension_SetOpponentHpTiers();   // F040 (D068, D072): gym leaders' and bosses' HP layers
 }
 
 // Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).

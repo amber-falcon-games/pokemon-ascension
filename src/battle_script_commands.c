@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_hp_layers.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "ascension_tips.h"
@@ -1215,6 +1216,7 @@ static void Cmd_healthbarupdate(void)
     if (gBattleControllerExecFlags)
         return;
 
+    gBattleStruct->passiveHpUpdate[battler] = Ascension_CapLayerHeal(battler, gBattleStruct->passiveHpUpdate[battler]);   // Pokémon Ascension F040: a broken layer stays broken
     BtlController_EmitHealthBarUpdate(battler, B_COMM_TO_CONTROLLER, min(gBattleStruct->passiveHpUpdate[battler], 10000));
     MarkBattlerForControllerExec(battler);
     gBattlescriptCurrInstr = cmd->nextInstr;
@@ -1228,6 +1230,7 @@ static void Cmd_datahpupdate(void)
     if (gBattleControllerExecFlags)
         return;
 
+    gBattleStruct->passiveHpUpdate[battler] = Ascension_CapLayerHeal(battler, gBattleStruct->passiveHpUpdate[battler]);   // Pokémon Ascension F040
     if (gBattleStruct->passiveHpUpdate[battler] < 0)
     {
         // Negative damage is HP gain

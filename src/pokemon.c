@@ -1435,6 +1435,7 @@ void CalculateMonStatsCont(struct Pokemon *mon, bool32 updateSpeedStat)
     {
         s32 n = 2 * GetSpeciesBaseHP(species) + iv[STAT_HP];
         newMaxHP = (((n + ev[STAT_HP] / 4) * level) / 100) + level + 10;
+        newMaxHP = Ascension_OpponentMaxHp(mon, newMaxHP);   // Pokémon Ascension F040: opponents' HP tiers
     }
 
     gBattleScripting.levelUpHP = newMaxHP - oldMaxHP;

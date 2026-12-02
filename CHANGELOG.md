@@ -28,6 +28,12 @@
 
 - **Route 102 (F038c-2):** Youngster Allen's new Machop waits for you to hit, then strikes back: your first taste of COUNTER.
 
+- **Battle length (F040):**
+  - Every hit lands harder (one setting for the whole game), so early wild battles end in a few moves.
+  - Trainers' Pokémon are higher level on Normal and Hard.
+  - Gym leaders and bosses have stacked HP bars that you break one colour at a time, more of them as you earn badges; the Champion has six. A broken bar stays broken.
+  - Stronger opponents play smarter.
+
 **Dev:** `tools/ascension/shots/opening.shots` plays NEW GAME to the Route 101 call for help headless.
 
 ## 0.8.0 — A campaign you can finish

@@ -223,3 +223,4 @@
         - [F038 A gripping opening](./features/F038-gripping-opening.md)
         - [F035a Early clues on existing maps](./features/F035a-early-clues.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
+        - [F040 Battle length tiers](./features/F040-battle-length-tiers.md)

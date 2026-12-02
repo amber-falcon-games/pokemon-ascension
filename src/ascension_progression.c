@@ -10,6 +10,13 @@
 #include "party_menu.h"
 #include "string_util.h"
 #include "constants/items.h"
+#include "constants/difficulty.h"
+#include "constants/trainers.h"
+#include "constants/battle_ai.h"
+#include "data.h"
+#include "battle_lab.h"
+#include "battle.h"
+#include "battle_setup.h"
 
 const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
 {
@@ -242,11 +249,17 @@ void Ascension_SetDifficulty(enum DifficultyLevel difficulty)
     VarSet(VAR_ASCENSION_DIFFICULTY, difficulty == DIFFICULTY_EASY ? 1 : (difficulty == DIFFICULTY_HARD ? 2 : 0));
 }
 
-// What a difficulty does to trainers' Pokémon (proposal, tuned at the playtest): Easy, 2 levels
-// lower and three-quarters of the role growth; Hard, 2 levels higher and a quarter more.
-s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty)
+// What a difficulty does to trainers' Pokémon: role growth three-quarters on Easy, a quarter more on
+// Hard (D046); levels below (F040).
+// F040 (D068-1, D072-1): trainers' Pokémon are higher level: Easy as listed, Normal +10%, Hard +20%
+// (rounded, at least 1 level). Replaces D046's Easy -2 / Hard +2.
+s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty, u32 level)
 {
-    return difficulty == DIFFICULTY_EASY ? -2 : (difficulty == DIFFICULTY_HARD ? 2 : 0);
+    u32 percent = difficulty == DIFFICULTY_EASY ? 0 : (difficulty == DIFFICULTY_HARD ? 20 : 10);
+    s32 shift = (level * percent + 50) / 100;
+    if (percent != 0 && shift < 1)
+        shift = 1;
+    return shift;
 }
 
 u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
@@ -257,6 +270,141 @@ u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
     for (role = 0; role < ASC_ROLE_COUNT; role++)
         out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
     return out;
+}
+
+// ---- F040 (D061, D063): battle length tiers.
+enum AscBattleTier Ascension_TrainerTier(u16 trainerId)
+{
+    // Not a listed trainer (a test runner's or a special battle's id): an ordinary trainer.
+    if (trainerId >= TRAINERS_COUNT)
+        return ASC_TIER_TRAINER;
+    return Ascension_TrainerClassTier(GetTrainerClassFromId(trainerId));
+}
+
+enum AscBattleTier Ascension_TrainerClassTier(enum TrainerClassID trainerClass)
+{
+    switch (trainerClass)
+    {
+    case TRAINER_CLASS_LEADER:
+    case TRAINER_CLASS_MAGMA_ADMIN:
+    case TRAINER_CLASS_AQUA_ADMIN:
+        return ASC_TIER_GYM;
+    case TRAINER_CLASS_MAGMA_LEADER:
+    case TRAINER_CLASS_AQUA_LEADER:
+    case TRAINER_CLASS_ELITE_FOUR:
+    case TRAINER_CLASS_CHAMPION:
+    case TRAINER_CLASS_RIVAL:
+        return ASC_TIER_BOSS;
+    default:
+        return ASC_TIER_TRAINER;
+    }
+}
+
+// F040 (D068, D072-2): HP layers. Gym leaders, Team admins and bosses get layers by the player's
+// badges (bosses up to Gym 1 have one); the Champion has six. Wild Pokémon and other trainers: one.
+u32 Ascension_TierHpLayers(enum AscBattleTier tier, u32 badges, bool32 champion)
+{
+    if (tier != ASC_TIER_GYM && tier != ASC_TIER_BOSS)
+        return 1;
+    if (champion)
+        return 6;
+    if (badges >= 7) return 5;
+    if (badges >= 5) return 4;
+    if (badges >= 3) return 3;
+    if (badges >= 1) return 2;
+    return 1;
+}
+
+static u32 CountBadges(void)
+{
+    u32 i, n = 0;
+    for (i = FLAG_BADGE01_GET; i <= FLAG_BADGE08_GET; i++)
+        if (FlagGet(i))
+            n++;
+    return n;
+}
+
+// AI by tier (D063-4, "scale throughout the game"): added to a trainer's own flags. Easy takes each
+// tier one step down, Hard one step up (bosses are already the strongest until super bosses).
+static const u64 sTierAiFlags[ASC_TIER_COUNT] =
+{
+    [ASC_TIER_WILD]    = 0,
+    [ASC_TIER_TRAINER] = AI_FLAG_BASIC_TRAINER,
+    [ASC_TIER_GYM]     = AI_FLAG_BASIC_TRAINER | AI_FLAG_HP_AWARE | AI_FLAG_SMART_SWITCHING | AI_FLAG_SMART_MON_CHOICES,
+    [ASC_TIER_BOSS]    = AI_FLAG_SMART_TRAINER | AI_FLAG_HP_AWARE | AI_FLAG_PREDICTION,
+};
+
+u64 Ascension_TierAiFlags(enum AscBattleTier tier, enum DifficultyLevel difficulty)
+{
+    s32 step = tier;
+    if (tier == ASC_TIER_WILD || tier >= ASC_TIER_COUNT)
+        return 0;
+    if (difficulty == DIFFICULTY_EASY)
+        step--;
+    else if (difficulty == DIFFICULTY_HARD && step < ASC_TIER_BOSS)
+        step++;
+    return sTierAiFlags[step];
+}
+
+u64 Ascension_TrainerTierAiFlags(u16 trainerId)
+{
+    if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        return 0;
+    return Ascension_TierAiFlags(Ascension_TrainerTier(trainerId), Ascension_GetDifficulty());
+}
+
+static EWRAM_DATA u8 sOpponentHpLayers[2] = {0};   // opponent sides A and B; 0 = not a layered battle
+
+static u32 TrainerLayers(u16 trainerId)
+{
+    return Ascension_TierHpLayers(Ascension_TrainerTier(trainerId), CountBadges(),
+                                  trainerId < TRAINERS_COUNT && GetTrainerClassFromId(trainerId) == TRAINER_CLASS_CHAMPION);
+}
+
+void Ascension_SetOpponentHpTiers(void)
+{
+    u32 side, i;
+    Ascension_ClearOpponentHpTiers();
+    if (!ASCENSION_BATTLE_TIERS || !BattleLab_CampaignBattle() || !(gBattleTypeFlags & BATTLE_TYPE_TRAINER))
+        return;
+    sOpponentHpLayers[0] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentA);
+    if (gBattleTypeFlags & BATTLE_TYPE_TWO_OPPONENTS)
+        sOpponentHpLayers[1] = TrainerLayers(TRAINER_BATTLE_PARAM.opponentB);
+    else
+        sOpponentHpLayers[1] = sOpponentHpLayers[0];   // one trainer's party spans both slots
+    if (sOpponentHpLayers[0] <= 1 && sOpponentHpLayers[1] <= 1)
+        return;
+    // Recalculate so the layers are in each Pokémon's max HP (and its HP, full at the start).
+    for (side = 0; side < 2; side++)
+        for (i = 0; i < PARTY_SIZE; i++)
+        {
+            struct Pokemon *mon = &gParties[side == 0 ? B_TRAINER_OPPONENT_A : B_TRAINER_OPPONENT_B][i];
+            if (GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE && !GetMonData(mon, MON_DATA_IS_EGG))
+                CalculateMonStats(mon);
+        }
+}
+
+void Ascension_ClearOpponentHpTiers(void)
+{
+    sOpponentHpLayers[0] = sOpponentHpLayers[1] = 0;
+}
+
+u32 Ascension_OpponentHpLayers(u32 side)
+{
+    return (side < 2 && sOpponentHpLayers[side] > 1) ? sOpponentHpLayers[side] : 1;
+}
+
+s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
+{
+    u32 side;
+    for (side = 0; side < 2; side++)
+    {
+        // The parties are player, opponent A, partner, opponent B (BattleTrainer): never the partner's.
+        struct Pokemon *party = gParties[side == 0 ? B_TRAINER_OPPONENT_A : B_TRAINER_OPPONENT_B];
+        if (mon >= &party[0] && mon < &party[PARTY_SIZE] && sOpponentHpLayers[side] > 1)
+            return maxHp * sOpponentHpLayers[side];
+    }
+    return maxHp;
 }
 
 // ---- F034b (D050): economy items.
