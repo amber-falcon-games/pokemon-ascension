@@ -307,3 +307,12 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
 - D069 (2026-12-02): **Route 101 woodland on hold** (owner, a041: "block it off for now"). The woodland map stays on its branch, unmerged. Route 101's west gaps stay dead ends. The owner generates ideas for the relic, shrine and puzzle with ChatGPT (prompt in `docs/design/ascension-lore/IDEA_PROMPTS.md`).
 - D070 (2026-12-02): **The impossible encounter: ideas first** (owner, a042). A separate ChatGPT prompt (same file); F035c waits for the owner's choice.
 - D071 (2026-12-02): **Key Stone: the ORAS story segment, without Latios/Latias** (owner, a043). In ORAS, Steven gives the starter's Mega Stone on Route 120, and the Mega Bracelet on Southern Island once Latios or Latias joins. Ascension combines them in Emerald's existing Route 120 scene after the Feather Badge (Gym 6): after the Kecleon and the Devon Scope, Steven gives the **Key Stone** and, where the player's starter line can Mega Evolve, its **Mega Stone**. No Eon Ticket, Southern Island or Latios/Latias needed. Built with F039 (D059).
+- D073 (2026-12-02): **The Mega Bracelet scene: Southern Island, with Steven's ticket** (owner, option a with a change). Builds on D071.
+  1. **Route 120, after Gym 6:** Steven reveals the Kecleon, gives the Devon Scope and the player's starter's Mega Stone (as in ORAS).
+  2. Steven also gives the **Eon Ticket**, which used to come from Mystery Gift (cut in F005b), so the Lilycove boat can take the player to Southern Island.
+  3. **Southern Island:** the player meets Latios or Latias; it joins holding its Mega Stone, and Steven gives the **Mega Bracelet** (the Key Stone).
+  4. Which of the two joins: the recommendation was the player's choice on the island. Not answered; to confirm in the F039 spec. The other still roams after the League, as in Emerald.
+- D074 (2026-12-02): **Where Mega Stones come from** (owner: recommended option, researched).
+  1. Stones go where ORAS places them in Hoenn, mapped to the Emerald equivalents (research: `reports/ORAS Mega Stone locations.md`).
+  2. They are **not gated behind story events**: a player can find a stone before getting the Mega Bracelet; it does nothing until they have it.
+  3. The starter's stone from Steven and the Latios/Latias stone as D073; the other starters' stones from a stone seller as in ORAS; stones with no ORAS location (later-generation Megas) later in the game or after the League, in the F039 spec.
