@@ -20,12 +20,14 @@ extern const u8 Ascension_CPState_Gym5[];
 extern const u8 Ascension_CPState_Gym6[];
 extern const u8 Ascension_CPState_Gym7[];
 extern const u8 Ascension_CPState_Gym8[];
+extern const u8 EventScript_ResetAllMapFlags[];
 
 static void ApplyCheckpoint(const u8 *state)
 {
     ZeroPlayerPartyMons();
     ClearBag();
     InitEventData();
+    RunScriptImmediately(EventScript_ResetAllMapFlags);   // as NEW GAME does (hides F039d's late stones)
     SetMoney(&gSaveBlock1Ptr->money, 3000);
     RunScriptImmediately(state);
 }
@@ -139,6 +141,8 @@ TEST("Checkpoint Gym 6: before Winona")
     EXPECT(CheckBagHasItem(ITEM_SWAMPERTITE, 1));   // F039b (D073): Steven's gifts on Route 120
     EXPECT(CheckBagHasItem(ITEM_EON_TICKET, 1));
     EXPECT(FlagGet(FLAG_ENABLE_SHIP_SOUTHERN_ISLAND));
+    EXPECT(FlagGet(FLAG_ITEM_ASC_VENUSAURITE));    // F039d: after-Primal stones still hidden
+    EXPECT(!FlagGet(FLAG_ITEM_ASC_STEELIXITE));    // open from the start
 }
 
 TEST("Checkpoint Gym 7: before Tate & Liza")
@@ -162,5 +166,7 @@ TEST("Checkpoint Gym 8: before Juan")
     EXPECT(!FlagGet(FLAG_SYS_WEATHER_CTRL));
     EXPECT(CheckBagHasItem(ITEM_HM_DIVE, 1));
     EXPECT(CheckBagHasItem(ITEM_HM_WATERFALL, 1));
+    EXPECT(!FlagGet(FLAG_ITEM_ASC_VENUSAURITE));   // F039d: revealed with Wallace's HM
+    EXPECT(!FlagGet(FLAG_ITEM_ASC_MEWTWONITE_X));
     EXPECT(!FlagGet(FLAG_DEFEATED_SOOTOPOLIS_GYM));
 }

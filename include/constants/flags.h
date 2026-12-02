@@ -61,36 +61,36 @@
 #define FLAG_ASCENSION_TIP_WET     0x27 // (was unused)
 #define FLAG_ASCENSION_AUTO_BATTLE 0x28 // Pokémon Ascension F034a: dev regression, the AI plays the player's side (was unused; set only from the debug menu)
 #define FLAG_HIDE_SOUTHERN_ISLAND_STEVEN    0x29 // Pokémon Ascension F039b (D073)
-#define FLAG_UNUSED_0x02A    0x2A // Unused Flag
-#define FLAG_UNUSED_0x02B    0x2B // Unused Flag
-#define FLAG_UNUSED_0x02C    0x2C // Unused Flag
-#define FLAG_UNUSED_0x02D    0x2D // Unused Flag
-#define FLAG_UNUSED_0x02E    0x2E // Unused Flag
-#define FLAG_UNUSED_0x02F    0x2F // Unused Flag
-#define FLAG_UNUSED_0x030    0x30 // Unused Flag
-#define FLAG_UNUSED_0x031    0x31 // Unused Flag
-#define FLAG_UNUSED_0x032    0x32 // Unused Flag
-#define FLAG_UNUSED_0x033    0x33 // Unused Flag
-#define FLAG_UNUSED_0x034    0x34 // Unused Flag
-#define FLAG_UNUSED_0x035    0x35 // Unused Flag
-#define FLAG_UNUSED_0x036    0x36 // Unused Flag
-#define FLAG_UNUSED_0x037    0x37 // Unused Flag
-#define FLAG_UNUSED_0x038    0x38 // Unused Flag
-#define FLAG_UNUSED_0x039    0x39 // Unused Flag
-#define FLAG_UNUSED_0x03A    0x3A // Unused Flag
-#define FLAG_UNUSED_0x03B    0x3B // Unused Flag
-#define FLAG_UNUSED_0x03C    0x3C // Unused Flag
-#define FLAG_UNUSED_0x03D    0x3D // Unused Flag
-#define FLAG_UNUSED_0x03E    0x3E // Unused Flag
-#define FLAG_UNUSED_0x03F    0x3F // Unused Flag
-#define FLAG_UNUSED_0x040    0x40 // Unused Flag
-#define FLAG_UNUSED_0x041    0x41 // Unused Flag
-#define FLAG_UNUSED_0x042    0x42 // Unused Flag
-#define FLAG_UNUSED_0x043    0x43 // Unused Flag
-#define FLAG_UNUSED_0x044    0x44 // Unused Flag
-#define FLAG_UNUSED_0x045    0x45 // Unused Flag
-#define FLAG_UNUSED_0x046    0x46 // Unused Flag
-#define FLAG_UNUSED_0x047    0x47 // Unused Flag
+#define FLAG_ITEM_ASC_BEEDRILLITE    0x2A // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_STEELIXITE    0x2B // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_SABLENITE    0x2C // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_GLALITITE    0x2D // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_MAWILITE    0x2E // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_AGGRONITE    0x2F // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_MEDICHAMITE    0x30 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_BANETTITE    0x31 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_MANECTITE    0x32 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_ABSOLITE    0x33 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_PINSIRITE    0x34 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_GYARADOSITE    0x35 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_HERACRONITE    0x36 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_ALAKAZITE    0x37 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_GARCHOMPITE    0x38 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_LUCARIONITE    0x39 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_VENUSAURITE    0x3A // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_CHARIZARDITE_X    0x3B // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_CHARIZARDITE_Y    0x3C // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_KANGASKHANITE    0x3D // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_AERODACTYLITE    0x3E // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_MEWTWONITE_X    0x3F // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_MEWTWONITE_Y    0x40 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_AMPHAROSITE    0x41 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_SCIZORITE    0x42 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_HOUNDOOMINITE    0x43 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_TYRANITARITE    0x44 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_ABOMASITE    0x45 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_BLASTOISINITE    0x46 // Pokémon Ascension F039d: Mega Stone
+#define FLAG_ITEM_ASC_GENGARITE    0x47 // Pokémon Ascension F039d: Mega Stone
 #define FLAG_UNUSED_0x048    0x48 // Unused Flag
 #define FLAG_UNUSED_0x049    0x49 // Unused Flag
 #define FLAG_UNUSED_0x04A    0x4A // Unused Flag

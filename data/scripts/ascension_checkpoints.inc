@@ -570,6 +570,7 @@ Ascension_Story_Gym7ToGym8::
 	setvar VAR_MT_PYRE_STATE, 2
 	setflag FLAG_RECEIVED_HM_WATERFALL
 	additem ITEM_HM_WATERFALL
+	call Ascension_EventScript_ShowLateMegaStones
 	setvar VAR_SOOTOPOLIS_WALLACE_STATE, 1
 	return
 
@@ -682,6 +683,7 @@ Ascension_Story_Gym8ToLeague::
 	additem ITEM_TM_WATER_PULSE
 	setflag FLAG_RECEIVED_HM_WATERFALL
 	additem ITEM_HM_WATERFALL
+	call Ascension_EventScript_ShowLateMegaStones
 	settrainerflag TRAINER_WALLY_VR_1
 	setflag FLAG_VISITED_EVER_GRANDE_CITY
 	return
