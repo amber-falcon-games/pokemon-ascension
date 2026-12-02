@@ -5213,6 +5213,8 @@ static void HandleEndTurn_BattleLost(void)
         gBattlescriptCurrInstr = BattleScript_LocalBattleLost;
         if (Ascension_RQ_ShrineBattle())
             gBattlescriptCurrInstr = BattleScript_AscensionShrineLost;   // Pokémon Ascension F035c: no white-out, no money lost
+        else if (Ascension_RQ_BossBattle())
+            gBattlescriptCurrInstr = BattleScript_AscensionBossLost;     // F035g: lost to the boss: no money lost, retry
     }
 
     gBattleMainFunc = HandleEndTurn_FinishBattle;

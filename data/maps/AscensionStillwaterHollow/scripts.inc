@@ -14,11 +14,17 @@ AscensionStillwaterHollow_OnTransition:
 	setflag FLAG_ASC_SANCTUM_ENTERED
 	end
 
+AscensionStillwaterHollow_EventScript_End::
+	end
+
 AscensionStillwaterHollow_EventScript_IronValiant::
 	msgbox AscensionStillwaterHollow_Text_Ellipsis, MSGBOX_NPC
 	end
 
+@ Jirachi rests on the water, so a facing trigger on its tile runs this too (object interaction
+@ needs matching elevations).
 AscensionStillwaterHollow_EventScript_Jirachi::
+	goto_if_set FLAG_ASC_JIRACHI_RECEIVED, AscensionStillwaterHollow_EventScript_End
 	lockall
 	special Ascension_RQ_JirachiPreflight
 	goto_if_eq VAR_RESULT, 2, AscensionStillwaterHollow_EventScript_NoRoom
@@ -178,8 +184,8 @@ AscensionStillwaterHollow_EventScript_Observer::
 	setvar VAR_0x8007, 3
 	special ShakeCamera
 	setmetatile 13, 26, 0x266, TRUE
-	setmetatile 16, 26, 0x250, TRUE
-	setmetatile 11, 24, 0x266, TRUE
+	setmetatile 12, 27, 0x250, TRUE
+	setmetatile 17, 27, 0x266, TRUE
 	special DrawWholeMapView
 	waitstate
 	playse SE_M_ROCK_THROW
@@ -214,12 +220,14 @@ AscensionStillwaterHollow_Movement_IronValiantToLight:
 AscensionStillwaterHollow_Movement_ObserverEnters:
 	walk_slow_left
 	walk_slow_left
+	walk_slow_left
+	walk_slow_left
 	step_end
 
 AscensionStillwaterHollow_Movement_ObserverToRift:
 	walk_slow_left
 	walk_slow_up
-	face_left
+	face_up
 	step_end
 
 AscensionStillwaterHollow_Text_Ellipsis:

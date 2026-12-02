@@ -260,7 +260,7 @@ void Ascension_RQ_EndBossBattle(void)
 {
     gSpecialVar_Result = (gBattleOutcome == B_OUTCOME_WON);
 #ifndef NDEBUG
-    DebugPrintf("RQ boss: outcome %d won %d", gBattleOutcome, gSpecialVar_Result);
+    DebugPrintf("RQ boss: outcome %d won %d money %d", gBattleOutcome, gSpecialVar_Result, GetMoney(&gSaveBlock1Ptr->money));
 #endif
     FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
     FlagClear(FLAG_ASC_IV_BATTLE);

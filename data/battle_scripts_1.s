@@ -2898,6 +2898,13 @@ BattleScript_AscensionShrineLost::
 	waitmessage B_WAIT_TIME_LONG
 	end
 
+@ Pokémon Ascension F035g (D077): lost to the Iron Valiant boss. No money taken; the quest script
+@ recovers the player on the spot and the boss can be fought again.
+BattleScript_AscensionBossLost::
+	printstring STRINGID_ASCBOSSLOST
+	waitmessage B_WAIT_TIME_LONG
+	end
+
 BattleScript_LocalBattleLost::
 	jumpifbattletype BATTLE_TYPE_DOME, BattleScript_CheckDomeDrew
 	jumpifbattletype BATTLE_TYPE_FRONTIER, BattleScript_LocalBattleLostPrintTrainersWinText
