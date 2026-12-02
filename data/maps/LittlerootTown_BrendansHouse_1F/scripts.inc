@@ -431,6 +431,19 @@ PlayersHouse_1F_Text_WhatColorDidTheySay:
 	.string "What color did the announcer say\n"
 	.string "that POKéMON was?$"
 
+PlayersHouse_1F_Text_AscMomLatiStone:
+	.string "MOM: That POKéMON on the news…\n"
+	.string "It looked just like yours, dear!\p"
+	.string "Oh, that reminds me. A young man in\n"
+	.string "a smart suit left this for you while\l"
+	.string "you were at the LEAGUE.\p"
+	.string "He said you'd know what it was for.$"
+
+PlayersHouse_1F_Text_AscMomAfterStone:
+	.string "MOM: Well, isn't that something!\n"
+	.string "A stone that matches a POKéMON\l"
+	.string "flying around on the news.$"
+
 PlayersHouse_1F_Text_StillUnknownPokemon:
 	.string "MOM: Well, isn't that something!\n"
 	.string "There are still unknown POKéMON.$"

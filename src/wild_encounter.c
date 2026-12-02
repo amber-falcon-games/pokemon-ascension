@@ -19,6 +19,7 @@
 #include "pokemon.h"
 #include "random.h"
 #include "roamer.h"
+#include "ascension_lati.h"
 #include "safari_zone.h"
 #include "script.h"
 #include "tv.h"
@@ -736,7 +737,7 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
                 if (!IsWildLevelAllowedByRepel(roamer->level))
                     return FALSE;
 
-                BattleSetup_StartRoamerBattle();
+                Ascension_StartRoamerEncounter();   // F039c: a Lati's sprite swoops in first
                 return TRUE;
             }
             else
@@ -787,7 +788,7 @@ bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
                 if (!IsWildLevelAllowedByRepel(roamer->level))
                     return FALSE;
 
-                BattleSetup_StartRoamerBattle();
+                Ascension_StartRoamerEncounter();   // F039c: a Lati's sprite swoops in first
                 return TRUE;
             }
             else // try a regular surfing encounter

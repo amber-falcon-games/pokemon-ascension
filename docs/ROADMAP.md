@@ -55,7 +55,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F035f | Forgotten Shrine / Blank Seal (Gym 3–4; D077 approved) | F035b,F035c |
 | F035g | Resonance Stone, Sleeping Vault, layered-HP Iron Valiant boss, Stillwater Hollow, mandatory Jirachi gift and Convergence cave-in epilogue (Gym 3–4; D077; [spec](features/F035c-g-relic-questline.md)) | F035b,F035c,F035d,F035e,F035f,F040 |
 | F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 |
-| F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Key Stone and the starter's Mega Stone from Steven on Route 120 after Gym 6 (D071) | F031, F038 |
+| F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: later-generation stones | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
 Milestone releases: F006 baseline; F013 foundation; F016 expanded commands; F021 dynamic combat; F026 reactive combat; F031 evolution/mastery; F034 integrated campaign. F035 open-ended. Assess scheduler and move-library feasibility during F001, before investing; escalate if GBA constraints undermine vision.

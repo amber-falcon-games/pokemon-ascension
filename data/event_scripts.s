@@ -1064,6 +1064,8 @@ gStdScripts_End::
 	.include "data/scripts/debug.inc"
 	.include "data/scripts/ascension_montage.inc"  @ Pokémon Ascension F038d: the opening montage
 	.include "data/scripts/ascension_opening.inc"  @ Pokémon Ascension F038a: the faster opening
+	.include "data/scripts/ascension_lati.inc"  @ Pokémon Ascension F039c: the roaming Lati appears
+	.include "data/scripts/ascension_mega_stones.inc"  @ Pokémon Ascension F039d: Mega Stone gates
 #if !defined(RELEASE)
 	.include "data/scripts/ascension_checkpoints.inc"  @ Pokémon Ascension dev checkpoints (F007b), dev builds only
 #endif

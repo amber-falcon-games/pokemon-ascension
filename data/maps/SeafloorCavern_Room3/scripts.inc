@@ -2,9 +2,23 @@ SeafloorCavern_Room3_MapScripts::
 	.byte 0
 
 SeafloorCavern_Room3_EventScript_Shelly::
-	trainerbattle_single TRAINER_SHELLY_SEAFLOOR_CAVERN, SeafloorCavern_Room3_Text_ShellyIntro, SeafloorCavern_Room3_Text_ShellyDefeat
+	trainerbattle_single TRAINER_SHELLY_SEAFLOOR_CAVERN, SeafloorCavern_Room3_Text_ShellyIntro, SeafloorCavern_Room3_Text_ShellyDefeat, SeafloorCavern_Room3_EventScript_AscShellyStone
+	call_if_unset FLAG_RECEIVED_ASC_SHARPEDONITE, SeafloorCavern_Room3_EventScript_AscShellyGiveStone
 	msgbox SeafloorCavern_Room3_Text_ShellyPostBattle, MSGBOX_AUTOCLOSE
 	end
+
+@ Pokémon Ascension F039d (D075-6): beaten, the admin hands over their Mega Stone.
+SeafloorCavern_Room3_EventScript_AscShellyStone::
+	call_if_unset FLAG_RECEIVED_ASC_SHARPEDONITE, SeafloorCavern_Room3_EventScript_AscShellyGiveStone
+	release
+	end
+
+SeafloorCavern_Room3_EventScript_AscShellyGiveStone::
+	msgbox SeafloorCavern_Room3_Text_AscShellyStone, MSGBOX_DEFAULT
+	giveitem ITEM_SHARPEDONITE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_NopReturn
+	setflag FLAG_RECEIVED_ASC_SHARPEDONITE
+	return
 
 SeafloorCavern_Room3_EventScript_Grunt5::
 	trainerbattle_single TRAINER_GRUNT_SEAFLOOR_CAVERN_5, SeafloorCavern_Room3_Text_Grunt5Intro, SeafloorCavern_Room3_Text_Grunt5Defeat
@@ -56,3 +70,8 @@ SeafloorCavern_Room3_Text_Grunt5PostBattle:
 	.string "Maybe…\n"
 	.string "You must be something…$"
 
+SeafloorCavern_Room3_Text_AscShellyStone:
+	.string "SHELLY: Ahahaha… You really are\n"
+	.string "something.\p"
+	.string "Here. My SHARPEDO's stone. Keep it\n"
+	.string "away from ARCHIE, will you?$"
