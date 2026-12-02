@@ -7,6 +7,11 @@
 #include "ascension_montage.h"
 #include "event_data.h"
 #include "event_object_movement.h"
+#include "field_effect.h"
+#include "fieldmap.h"
+#include "util.h"
+#include "constants/field_effects.h"
+#include "constants/rgb.h"
 #include "field_message_box.h"
 #include "field_player_avatar.h"
 #include "field_screen_effect.h"
@@ -123,5 +128,56 @@ static void Task_MontageSkip(u8 taskId)
         HideFieldMessageBox();
         DeactivateAllTextPrinters();
         EndMontage();
+    }
+}
+
+// Owner playtest (a049): a livelier M01 battle. special Ascension_Montage_Hit: VAR_0x8007 the struck
+// Pokémon's local id, VAR_0x8006 the effect on it (0 none, 1 sparkle: a fire hit, 2 dust: a blow).
+// The Pokémon blinks, as a Pokémon hit in battle does (a palette flash is undone by the scene's
+// colour processing).
+#define tObject data[0]   // object event id (its sprite's visibility follows the object's)
+#define tStep   data[1]
+
+static void Task_HitFlash(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    struct ObjectEvent *obj = &gObjectEvents[tObject];
+    if (++tStep > 24)
+    {
+        obj->invisible = FALSE;
+        DestroyTask(taskId);
+        return;
+    }
+    obj->invisible = (tStep / 4) & 1;
+}
+
+void Ascension_Montage_Hit(void)
+{
+    u8 objectEventId = GetObjectEventIdByLocalId(gSpecialVar_0x8007);
+    struct ObjectEvent *obj;
+    u8 taskId;
+    if (objectEventId >= OBJECT_EVENTS_COUNT)
+        return;
+    obj = &gObjectEvents[objectEventId];
+    taskId = CreateTask(Task_HitFlash, 80);
+    gTasks[taskId].tObject = objectEventId;
+    gTasks[taskId].tStep = 0;
+    if (gSpecialVar_0x8006 == 0)
+        return;
+    gFieldEffectArguments[0] = obj->currentCoords.x;
+    gFieldEffectArguments[1] = obj->currentCoords.y;
+    if (gSpecialVar_0x8006 == 1)
+    {
+        // A fire hit: a burst of sparkle on the target (the ash puff read as grass tufts).
+        gFieldEffectArguments[0] = obj->currentCoords.x - MAP_OFFSET;
+        gFieldEffectArguments[1] = obj->currentCoords.y - MAP_OFFSET;
+        gFieldEffectArguments[2] = 1;
+        FieldEffectStart(FLDEFF_SPARKLE);
+    }
+    else
+    {
+        gFieldEffectArguments[2] = 0;
+        gFieldEffectArguments[3] = 2;
+        FieldEffectStart(FLDEFF_DUST);
     }
 }

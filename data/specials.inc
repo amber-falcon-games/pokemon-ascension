@@ -645,6 +645,7 @@ gSpecials::
 	def_special Ascension_RQ_PrepareShrineBattle
 	def_special Ascension_RQ_PrepareBossBattle
 	def_special Ascension_RQ_FaceEachOther
+	def_special Ascension_Montage_Hit
 	def_special Ascension_RQ_PortalOpen
 	def_special Ascension_RQ_PortalClose
 	def_special Ascension_RQ_WhitenObject

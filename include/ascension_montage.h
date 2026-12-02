@@ -16,4 +16,6 @@ void Ascension_Montage_HidePlayer(void);   // ON_WARP_INTO_MAP: the camera is an
 void Ascension_Montage_SceneStart(void);   // first thing in each scene: START skips from here
 void Ascension_Montage_Next(void);         // VAR_0x8004: the next scene's index (past the last = the truck)
 
+void Ascension_Montage_Hit(void);
+
 #endif // GUARD_ASCENSION_MONTAGE_H

@@ -32,6 +32,36 @@ AscensionMontage_Movement_BackRight::
 	unlock_facing_direction
 	step_end
 
+@ Owner playtest (a049): faster moves for the M01 battle.
+AscensionMontage_Movement_DashRight::
+	lock_facing_direction
+	walk_faster_right
+	walk_faster_right
+	step_end
+
+AscensionMontage_Movement_DashLeft::
+	lock_facing_direction
+	walk_faster_left
+	walk_faster_left
+	step_end
+
+AscensionMontage_Movement_DashBackLeft::
+	walk_fast_left
+	walk_fast_left
+	unlock_facing_direction
+	step_end
+
+AscensionMontage_Movement_DashBackRight::
+	walk_fast_right
+	walk_fast_right
+	unlock_facing_direction
+	step_end
+
+AscensionMontage_Movement_WindUpLeft::
+	jump_in_place_left
+	jump_in_place_left
+	step_end
+
 AscensionMontage_Movement_HitFromLeft::
 	jump_in_place_left
 	step_end
