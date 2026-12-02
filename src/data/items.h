@@ -16113,7 +16113,7 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_DuskStone,
+        .iconPic = gItemIcon_RiftShard,
         .iconPalette = gItemIconPalette_RiftShard,
     },
 
@@ -16131,7 +16131,7 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_Everstone,
+        .iconPic = gItemIcon_EchoStone,
         .iconPalette = gItemIconPalette_EchoStone,
     },
 
@@ -16149,7 +16149,7 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_OddKeystone,
+        .iconPic = gItemIcon_TwinRelic,
         .iconPalette = gItemIconPalette_TwinRelic,
     },
 
@@ -16167,7 +16167,7 @@ const struct ItemInfo gItemsInfo[] =
         .pocket = POCKET_KEY_ITEMS,
         .type = ITEM_USE_BAG_MENU,
         .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
-        .iconPic = gItemIcon_RelicCoin,
+        .iconPic = gItemIcon_BlankSeal,
         .iconPalette = gItemIconPalette_BlankSeal,
     },
 };
