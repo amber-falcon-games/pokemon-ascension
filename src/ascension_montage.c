@@ -4,6 +4,7 @@
 // the party or the Pokédex. START skips to the truck. The truck ride is the vanilla sequence,
 // shortened (field_special_scene.c).
 #include "global.h"
+#include "gpu_regs.h"
 #include "ascension_montage.h"
 #include "event_data.h"
 #include "event_object_movement.h"
@@ -84,9 +85,12 @@ void Ascension_Montage_SceneStart(void)
         CreateTask(Task_MontageSkip, 80);
 }
 
+void Ascension_Montage_ClearBlend(void);
+
 static void EndMontage(void)
 {
     u8 taskId = FindTaskIdByFunc(Task_MontageSkip);
+    Ascension_Montage_ClearBlend();   // M02's glass, if skipped mid-scene
     if (taskId != TASK_NONE)
         DestroyTask(taskId);
     sMontageWarping = TRUE;
@@ -180,4 +184,27 @@ void Ascension_Montage_Hit(void)
         gFieldEffectArguments[3] = 2;
         FieldEffectStart(FLDEFF_DUST);
     }
+}
+
+// Owner playtest (a049): M02's Mewtwo floats in the tank, behind its glass. special
+// Ascension_Montage_InTank: VAR_0x8007 the local id. The sprite is centred on the two-tile-wide
+// tank (half a tile right) and drawn semi-transparent over the background (hardware blending);
+// special Ascension_Montage_ClearBlend turns the blending off again before the next scene.
+void Ascension_Montage_InTank(void)
+{
+    u8 objectEventId = GetObjectEventIdByLocalId(gSpecialVar_0x8007);
+    struct Sprite *sprite;
+    if (objectEventId >= OBJECT_EVENTS_COUNT)
+        return;
+    sprite = &gSprites[gObjectEvents[objectEventId].spriteId];
+    sprite->x2 = 8;
+    sprite->oam.objMode = ST_OAM_OBJ_BLEND;
+    SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_BG_ALL | BLDCNT_TGT2_BD);
+    SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(9, 9));
+}
+
+void Ascension_Montage_ClearBlend(void)
+{
+    SetGpuReg(REG_OFFSET_BLDCNT, 0);
+    SetGpuReg(REG_OFFSET_BLDALPHA, 0);
 }

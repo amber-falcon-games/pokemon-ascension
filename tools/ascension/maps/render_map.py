@@ -24,8 +24,11 @@ PRIMARY_PALS = 6
 def tileset_dir(name):
     src = open("src/data/tilesets/graphics.h").read() + open("src/graphics.c").read()
     short = name[len("gTileset_"):]
-    m = re.search(r"gTilesetTiles_%s\[\] = \w+\(\"([^\"]+)/tiles\.png\"" % re.escape(short), src)
-    return m.group(1)
+    for name in (short, short.replace("Frlg", "_Frlg") if not short.endswith("_Frlg") else short):
+        m = re.search(r"gTilesetTiles_%s\[\] = \w+\(\"([^\"]+)/tiles\.png\"" % re.escape(name), src)
+        if m:
+            return m.group(1)
+    raise KeyError(name)
 
 
 def load_pal(path):
@@ -44,6 +47,7 @@ def load_tileset(name):
         tx, ty = t % w, t // w
         tilepix.append([idx[(ty * 8 + y) * tiles.width + tx * 8 + x] & 0xF for y in range(8) for x in range(8)])
     data = open(d + "/metatiles.bin", "rb").read()
+    # FRLG primaries hold 640 metatiles and 640 tiles (Emerald 512); see PRIMARY_* below.
     metas = [struct.unpack("<8H", data[i:i + 16]) for i in range(0, len(data), 16)]
     pals = [load_pal(f"{d}/palettes/{i:02d}.pal") for i in range(16)]
     return tilepix, metas, pals
@@ -55,6 +59,9 @@ def render(map_name, out, scale=2, collision=False):
     w, h = lay["width"], lay["height"]
     raw = open(lay["blockdata_filepath"], "rb").read()
     blocks = struct.unpack("<%dH" % (w * h), raw[: w * h * 2])
+    global PRIMARY_TILES, PRIMARY_METATILES, PRIMARY_PALS
+    frlg = "Frlg" in lay["primary_tileset"]
+    PRIMARY_TILES, PRIMARY_METATILES, PRIMARY_PALS = (640, 640, 7) if frlg else (512, 512, 6)
     ptiles, pmetas, ppals = load_tileset(lay["primary_tileset"])
     stiles, smetas, spals = load_tileset(lay["secondary_tileset"])
     pals = ppals[:PRIMARY_PALS] + spals[PRIMARY_PALS:]

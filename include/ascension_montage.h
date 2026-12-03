@@ -17,5 +17,7 @@ void Ascension_Montage_SceneStart(void);   // first thing in each scene: START s
 void Ascension_Montage_Next(void);         // VAR_0x8004: the next scene's index (past the last = the truck)
 
 void Ascension_Montage_Hit(void);
+void Ascension_Montage_InTank(void);
+void Ascension_Montage_ClearBlend(void);
 
 #endif // GUARD_ASCENSION_MONTAGE_H
