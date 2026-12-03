@@ -167,6 +167,16 @@ void FieldCB_ContinueScriptHandleMusic(void)
     CreateTask(Task_WaitForFadeAndEnableScriptCtx, 10);
 }
 
+// Pokémon Ascension F035 (owner playtest a049): back from a shrine encounter with the screen kept
+// black, so the script's recovery doesn't flash the field first.
+void FieldCB_ContinueScriptStayBlack(void)
+{
+    LockPlayerFieldControls();
+    Overworld_PlaySpecialMapMusic();
+    BeginNormalPaletteFade(PALETTES_ALL, 0, 16, 16, RGB_BLACK);
+    CreateTask(Task_WaitForFadeAndEnableScriptCtx, 10);
+}
+
 void FieldCB_ContinueScript(void)
 {
     LockPlayerFieldControls();

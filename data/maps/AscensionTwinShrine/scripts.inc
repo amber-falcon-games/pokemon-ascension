@@ -146,6 +146,8 @@ AscensionTwinShrine_EventScript_Solved::
 	applymovement LOCALID_TWIN_IRON_VALIANT, Ascension_RQ_Movement_FaceLeft
 	applymovement LOCALID_PLAYER, Ascension_RQ_Movement_FaceRight
 	waitmovement 0
+	setvar VAR_0x8007, LOCALID_TWIN_IRON_VALIANT
+	special Ascension_RQ_FaceEachOther   @ owner playtest a049: face each other
 	setvar VAR_0x8004, 2
 	call Ascension_RQ_EventScript_ShrineBattle
 	removeobject LOCALID_TWIN_IRON_VALIANT

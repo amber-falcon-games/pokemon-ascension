@@ -13,7 +13,9 @@ Ascension_RQ_EventScript_ShrineBattle::
 	special Ascension_RQ_StartBattle
 	waitstate
 	special Ascension_RQ_EndShrineBattle
-	fadescreen FADE_TO_BLACK
+	@ Already black: the battle returns with the screen kept black (FieldCB_ContinueScriptStayBlack).
+	@ No fadescreen FADE_TO_BLACK here: it would copy the black palettes over the real ones
+	@ (FadeSelectedPals), and the wake-up fade could not restore them (PR #75 review).
 	return
 
 Ascension_RQ_EventScript_WakeUp::

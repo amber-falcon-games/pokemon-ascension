@@ -107,3 +107,20 @@ SINGLE_BATTLE_TEST("Megas (F039): a Mega Evolution in battle attunes the Pokémo
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_MEGA_ATTUNED), 1);
     }
 }
+
+// Owner playtest (a049): Mega Evolution with Ascension's combat (timeline, energy, command menu) on.
+SINGLE_BATTLE_TEST("Megas (F039): Mega Evolution works in a campaign battle")
+{
+    GIVEN {
+        gAscensionMoveListTestOverride = TRUE;
+        gAscensionCombatTestOverride = TRUE;
+        PLAYER(SPECIES_VENUSAUR) { Item(ITEM_VENUSAURITE); }
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { MOVE(player, MOVE_CELEBRATE, gimmick: GIMMICK_MEGA); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, player);
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_MEGA_ATTUNED), 1);
+    }
+}
