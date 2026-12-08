@@ -62,16 +62,18 @@ AscensionStillwaterHollow_EventScript_Jirachi::
 	special FadeOutOrbEffect
 	waitstate
 	delay 30
-	@ A light opens by the water.
+	@ A light opens by the water (owner playtest a049: a vortex, not the red orb). A sparkle, a pause,
+	@ then the rift grows to a Pokémon's size and turns.
 	playse SE_M_MORNING_SUN
 	dofieldeffectsparkle 14, 25, 0
 	waitfieldeffect FLDEFF_SPARKLE
-	dofieldeffectsparkle 14, 25, 0
-	waitfieldeffect FLDEFF_SPARKLE
-	setvar VAR_RESULT, 2
-	special DoOrbEffect
 	delay 40
-	@ Iron Valiant goes to it, turns once towards you, and steps through.
+	playse SE_M_MIST
+	setvar VAR_0x8005, 14
+	setvar VAR_0x8006, 25
+	special Ascension_RQ_PortalOpen
+	delay 50
+	@ Iron Valiant goes to it, turns once towards you, and steps into it.
 	applymovement LOCALID_STILLWATER_IRON_VALIANT, AscensionStillwaterHollow_Movement_IronValiantToLight
 	waitmovement 0
 	applymovement LOCALID_STILLWATER_IRON_VALIANT, Ascension_RQ_Movement_FaceLeft
@@ -81,13 +83,23 @@ AscensionStillwaterHollow_EventScript_Jirachi::
 	waitmovement 0
 	applymovement LOCALID_STILLWATER_IRON_VALIANT, Ascension_RQ_Movement_WalkRight1
 	waitmovement 0
+	@ It turns white, the white fills the screen, and when it clears both are gone.
+	playse SE_M_DETECT
+	setvar VAR_0x8007, LOCALID_STILLWATER_IRON_VALIANT
+	special Ascension_RQ_WhitenObject
+	delay 30
 	playse SE_WARP_OUT
-	dofieldeffectsparkle 14, 25, 0
+	fadescreenswapbuffers FADE_TO_WHITE
 	removeobject LOCALID_STILLWATER_IRON_VALIANT
-	waitse
-	special FadeOutOrbEffect
-	waitstate
+	special Ascension_RQ_PortalClose
+	delay 20
+	fadescreenswapbuffers FADE_FROM_WHITE
 	delay 40
+	@ Jirachi can't speak: the player understands what happened (owner playtest a049).
+	applymovement LOCALID_STILLWATER_JIRACHI, Ascension_RQ_Movement_FaceRight
+	waitmovement 0
+	msgbox AscensionStillwaterHollow_Text_IronValiantGone, MSGBOX_DEFAULT
+	closemessage
 	@ Jirachi comes to you.
 	applymovement LOCALID_STILLWATER_JIRACHI, Ascension_RQ_Movement_FaceDown
 	waitmovement 0
@@ -105,14 +117,13 @@ AscensionStillwaterHollow_EventScript_Jirachi::
 	waitfanfare
 	closemessage
 	delay 30
-	@ Jirachi carries you away. The camera stays.
+	@ Jirachi carries you away in a flash of white, as Iron Valiant left (owner playtest a049: the red
+	@ orb drew a bare disc here). The camera stays.
 	playse SE_WARP_OUT
-	setvar VAR_RESULT, 2
-	special DoOrbEffect
-	delay 20
+	fadescreenswapbuffers FADE_TO_WHITE
 	special Ascension_Montage_HidePlayer
-	special FadeOutOrbEffect
-	waitstate
+	delay 20
+	fadescreenswapbuffers FADE_FROM_WHITE
 	delay 60
 	goto AscensionStillwaterHollow_EventScript_Observer
 
@@ -143,6 +154,7 @@ AscensionStillwaterHollow_EventScript_Observer::
 	delay 30
 	msgbox AscensionStillwaterHollow_Text_HowItWorks, MSGBOX_DEFAULT
 	closemessage
+	setseenmon SPECIES_IRON_VALIANT   @ owner direction: the Pokédex names it only once the observer has
 	applymovement LOCALID_STILLWATER_OBSERVER, AscensionStillwaterHollow_Movement_ObserverToRift
 	waitmovement 0
 	dofieldeffectsparkle 14, 25, 0
@@ -155,8 +167,11 @@ AscensionStillwaterHollow_EventScript_Observer::
 	waitse
 	playse SE_M_CHARGE
 	dofieldeffectsparkle 14, 25, 0
-	setvar VAR_RESULT, 0
-	special DoOrbEffect
+	@ The device tears the rift open again: the vortex (owner playtest a049: the orb whited out the
+	@ whole scene, with a line through its circle).
+	setvar VAR_0x8005, 14
+	setvar VAR_0x8006, 25
+	special Ascension_RQ_PortalOpen
 	delay 40
 	setvar VAR_0x8004, 1  @ vertical pan
 	setvar VAR_0x8005, 1  @ horizontal pan
@@ -191,8 +206,11 @@ AscensionStillwaterHollow_EventScript_Observer::
 	playse SE_M_ROCK_THROW
 	msgbox AscensionStillwaterHollow_Text_NotYet, MSGBOX_DEFAULT
 	closemessage
-	special FadeOutOrbEffect
-	waitstate
+	playse SE_WARP_OUT
+	fadescreenswapbuffers FADE_TO_WHITE
+	special Ascension_RQ_PortalClose
+	delay 10
+	fadescreenswapbuffers FADE_FROM_WHITE
 	playse SE_M_EARTHQUAKE
 	fadescreenspeed FADE_TO_BLACK, 4
 	setflag FLAG_ASC_SANCTUM_SEALED
@@ -260,7 +278,9 @@ AscensionStillwaterHollow_Text_JirachiJoined:
 	.string "Jirachi joined your team!$"
 
 AscensionStillwaterHollow_Text_HowItWorks:
-	.string "???: So that is how it works.$"
+	.string "???: So that's how it works.\p"
+	.string "Iron Valiant was able to pass right\n"
+	.string "through the rift.$"
 
 AscensionStillwaterHollow_Text_StillOpen:
 	.string "???: The rift is still open.$"
@@ -273,3 +293,10 @@ AscensionStillwaterHollow_Text_Unstable:
 
 AscensionStillwaterHollow_Text_NotYet:
 	.string "???: No… not yet!$"
+
+AscensionStillwaterHollow_Text_IronValiantGone:
+	.string "The strange Pokémon is gone.\p"
+	.string "Jirachi gazes at the place where the\n"
+	.string "rift closed, and then back at you.\p"
+	.string "Somehow, you understand.\n"
+	.string "It has gone home, to its own time.$"

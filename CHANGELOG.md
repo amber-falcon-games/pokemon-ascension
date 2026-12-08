@@ -4,6 +4,15 @@
 
 ## 0.9.0 (unreleased)
 **For players:**
+- **Playtest fixes:**
+  - Mega Evolution: in FIGHT, press START on the move list ("START: Mega"), then pick the move.
+  - Volo and Iron Valiant are drawn at a person's height.
+  - Trees on the new quest maps are whole, with proper edges.
+  - Iron Valiant's shrine encounters end at its first hit; losing to it in the Sleeping Vault sends you back to a Pokémon Center.
+  - A boss's HP bar starts in its top layer's colour, and the first move of a battle no longer says it "acts again".
+  - The man sketching footprints in Oldale now tells you what he glimpsed and which way it went (west off Route 101). Each relic has an inscription that names it as you pick it up.
+  - In its battles Iron Valiant is only "a wild Pokémon", and it stays out of the Pokédex until the scene after you leave Stillwater Hollow names it.
+
 - **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No trip upstairs, no visit next door first.
 
 - **Birch's three questions (F038b, D055):** after you give your name, Prof. Birch asks about a storm, a map and what you'd like to fall asleep to. Your answers decide which starters wait in his bag: one Grass, one Fire and one Water, from any region. The one you pick starts with a slight lean towards your kind of battling.

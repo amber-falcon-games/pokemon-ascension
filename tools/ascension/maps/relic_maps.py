@@ -18,6 +18,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 # Metatile ids (General primary), with collision (0/1) and elevation.
 GRASS, TALL = 0x001, 0x00D
 TREE = {(0, 0): 0x1D4, (1, 0): 0x1D5, (0, 1): 0x1DC, (1, 1): 0x1DD}
+# Owner playtest (a049): trees at a clearing's edge use Emerald's edge metatiles, chosen from the
+# neighbours as the vanilla maps do (derived from every General-tileset map): a rounded crown where
+# the tree meets open ground, the trunk's shadow on the grass below, and the crown of a tree drawn
+# over the grass (or tall grass) cell above it.
+QUAD = {(0, 0): "TL", (1, 0): "TR", (0, 1): "BL", (1, 1): "BR"}
+CROWN_ON_GRASS = {"TL": 0x1CE, "TR": 0x1CF}
+CROWN_ON_TALL = {"TL": 0x1C6, "TR": 0x1C7}
 POND = dict(tl=0xB0, t=0xB1, tr=0xB2, l=0xB8, w=0xA1, r=0xBA, b=0x002)
 SAND = 0x124        # Dewford secondary sand
 DIRT = 0x121        # General: sandy ground (the Twin Shrine platforms)
@@ -27,16 +34,59 @@ def blk(m, coll=0, elev=3):
     return m | (coll << 10) | (elev << 12)
 
 
+def whole_trees(rows, w, h):
+    """A tree is 2x2: a plan's tree cell whose 2x2 block is only partly trees becomes grass, so no
+    half-trees are drawn (owner playtest a049: trees were cut off)."""
+    rows = [list(r) for r in rows]
+    for by in range(0, h, 2):
+        for bx in range(0, w, 2):
+            cells = [(bx + dx, by + dy) for dx in range(2) for dy in range(2) if bx + dx < w and by + dy < h]
+            trees = [c for c in cells if rows[c[1]][c[0]] == "T"]
+            if trees and len(trees) < 4:
+                for x, y in trees:
+                    rows[y][x] = "."
+    return ["".join(r) for r in rows]
+
+
+def tree_edges(blocks, quad, w, h):
+    """Emerald's edge metatiles for the trees (see QUAD), given each cell's tree quadrant or None."""
+    def tree(x, y):
+        return not (0 <= x < w and 0 <= y < h) or quad[y * w + x] is not None
+    for y in range(h):
+        for x in range(w):
+            q = quad[y * w + x]
+            if q is None:
+                continue
+            up, down, left, right = tree(x, y - 1), tree(x, y + 1), tree(x - 1, y), tree(x + 1, y)
+            if q == "TL":
+                m = 0x1D6 if not up and not left else 0x1D4
+            elif q == "TR":
+                m = 0x1D7 if not up and not right else 0x1D5
+            elif q == "BL":
+                m = 0x1DC if down else (0x1E6 if not left else 0x1E4)
+            else:
+                m = 0x1DD if down else (0x1E7 if not right else 0x1E5)
+            blocks[y * w + x] = blk(m, 1)
+            if q in ("TL", "TR") and y > 0 and quad[(y - 1) * w + x] is None:
+                above = blocks[(y - 1) * w + x] & 0x3FF
+                if above == GRASS:
+                    blocks[(y - 1) * w + x] = blk(CROWN_ON_GRASS[q])
+                elif above == TALL:
+                    blocks[(y - 1) * w + x] = blk(CROWN_ON_TALL[q])
+
+
 def build(plan):
     rows = [r for r in plan.strip("\n").split("\n")]
     h, w = len(rows), max(len(r) for r in rows)
-    rows = [r.ljust(w, "T") for r in rows]
+    rows = whole_trees([r.ljust(w, "T") for r in rows], w, h)
     out = [0] * (w * h)
+    quad = [None] * (w * h)
     for y in range(h):
         for x in range(w):
             c = rows[y][x]
             if c == "T":
                 v = blk(TREE[(x % 2, y % 2)], 1)
+                quad[y * w + x] = QUAD[(x % 2, y % 2)]
             elif c == ".":
                 v = blk(GRASS)
             elif c == ",":
@@ -67,7 +117,7 @@ def build(plan):
             else:
                 raise ValueError("bad plan char %r" % c)
             out[y * w + x] = v
-    return w, h, out
+    return w, h, out, quad
 
 
 def write_layout(name, w, h, blocks, border=None):
@@ -183,27 +233,32 @@ TTTTTTTTTTTTTTTTTTTT
 """
 
 
-def lone_tree(blocks, w, x, y):
+def lone_tree(blocks, quad, w, x, y):
     for dx in range(2):
         for dy in range(2):
             blocks[(y + dy) * w + x + dx] = blk(TREE[(dx, dy)], 1)
+            quad[(y + dy) * w + x + dx] = QUAD[(dx, dy)]
 
 
 def main():
-    w, h, b = build(HOLLOW)
+    w, h, b, q = build(HOLLOW)
     assert (w, h) == (24, 20)
+    tree_edges(b, q, w, h)
     write_layout("AscensionWoodland", w, h, b)
 
-    w, h, b = build(WHISPER)
+    w, h, b, q = build(WHISPER)
+    tree_edges(b, q, w, h)
     write_layout("AscensionWhisperingGrove", w, h, b)
     print("WhisperingGrove", w, h)
 
-    w, h, b = build(TWIN)
+    w, h, b, q = build(TWIN)
+    tree_edges(b, q, w, h)
     write_layout("AscensionTwinShrine", w, h, b)
     print("TwinShrine", w, h)
 
-    w, h, b = build(FORGOTTEN)
-    lone_tree(b, w, 13, 7)   # the lone tree, (13,7)-(14,8)
+    w, h, b, q = build(FORGOTTEN)
+    lone_tree(b, q, w, 13, 7)   # the lone tree, (13,7)-(14,8)
+    tree_edges(b, q, w, h)
     write_layout("AscensionForgottenShrine", w, h, b)
     print("ForgottenShrine", w, h)
 

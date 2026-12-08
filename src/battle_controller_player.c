@@ -2106,6 +2106,25 @@ static void AscDrawCommands(enum BattlerId battler)
     AscListEnd();
 }
 
+// Owner playtest (a049): Mega Evolution from Ascension's move list. The upstream trigger icon sits
+// outside this menu, so the list's title says it instead: "START: Mega", then "MEGA EVOLVE" once on.
+static bool32 AscMegaAvailable(enum BattlerId battler)
+{
+    return gBattleStruct->gimmick.usableGimmick[battler] == GIMMICK_MEGA
+        && !HasTrainerUsedGimmick(battler, GIMMICK_MEGA);
+}
+
+static const u8 *AscListTitle(enum BattlerId battler)
+{
+    static EWRAM_DATA u8 sTitle[40] = {0};
+    u8 *end = StringCopy(sTitle, sAscActionNames[sAscMenuAction]);
+    if (!AscMegaAvailable(battler))
+        return sTitle;
+    StringCopy(end, gBattleStruct->gimmick.playerSelect ? COMPOUND_STRING("  {COLOR RED}MEGA EVOLVE")
+                                                         : COMPOUND_STRING("  START: Mega"));
+    return sTitle;
+}
+
 static void AscDrawMoves(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
@@ -2116,7 +2135,7 @@ static void AscDrawMoves(enum BattlerId battler)
         sAscMenuIndexDrawn = sAscMenuAction + 1;
     }
     sAscListIconRoom = TRUE;
-    AscListBegin(sAscActionNames[sAscMenuAction]);
+    AscListBegin(AscListTitle(battler));
     for (i = 0; i < sAscMenuCount; i++)
     {
         u32 slot = sAscMenuSlots[i];
@@ -2187,6 +2206,7 @@ static void AscOpenCommands(enum BattlerId battler)
         AscListSaveOrRestoreTiles(FALSE);
     sAscMenuState = ASC_MENU_COMMANDS;
     BattleLab_SetBoost(battler, LAB_BOOST_NONE);
+    HideGimmickTriggerSprite();   // the list's title shows Mega instead (owner playtest a049)
     AscDrawCommands(battler);
     gBattlerControllerFuncs[battler] = AscHandleInputCommands;
 }
@@ -2298,6 +2318,16 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
         AscDrawCommands(battler);
         gBattlerControllerFuncs[battler] = AscHandleInputCommands;
         return TRUE;
+    }
+    if (JOY_NEW(START_BUTTON))
+    {
+        if (AscMegaAvailable(battler))
+        {
+            gBattleStruct->gimmick.playerSelect ^= 1;
+            PlaySE(SE_SELECT);
+            AscShowSelection(battler);
+        }
+        return TRUE;   // never the upstream toggle: it redraws the old move box
     }
     if (JOY_NEW(A_BUTTON))
     {

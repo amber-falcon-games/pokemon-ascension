@@ -191,12 +191,21 @@ OldaleTown_Movement_Unknown2:
 OldaleTown_EventScript_FootprintsMan::
 	lock
 	faceplayer
-	msgbox Ascension_Oldale_Text_StrangeFootprints, MSGBOX_DEFAULT   @ Pokémon Ascension F035a (E03)
+	call_if_unset FLAG_ASC_HOLLOW_RESOLVED, Ascension_Oldale_EventScript_Glimpse   @ Pokémon Ascension F035a (E03)
+	call_if_set FLAG_ASC_HOLLOW_RESOLVED, Ascension_Oldale_EventScript_FoundIt
 	closemessage
 	applymovement LOCALID_FOOTPRINTS_MAN, Common_Movement_FaceOriginalDirection
 	waitmovement 0
 	release
 	end
+
+Ascension_Oldale_EventScript_Glimpse::
+	msgbox Ascension_Oldale_Text_StrangeFootprints, MSGBOX_DEFAULT
+	return
+
+Ascension_Oldale_EventScript_FoundIt::
+	msgbox Ascension_Oldale_Text_FoundIt, MSGBOX_DEFAULT
+	return
 
 OldaleTown_EventScript_BlockedPath::
 	lockall
@@ -385,12 +394,23 @@ Ascension_Oldale_Text_Folklorist:
 @ Pokémon Ascension F035a (E03, Adventure Design): real tracks that match nothing local. Pays off in
 @ F035b (the Route 101 woodland); it promises no place the player can't reach yet.
 Ascension_Oldale_Text_StrangeFootprints:
-	.string "I've sketched every POOCHYENA and\n"
-	.string "ZIGZAGOON track around OLDALE.\l"
-	.string "These aren't theirs.\p"
-	.string "They come out of the trees south of\n"
-	.string "town… then stop dead. As if whatever\l"
-	.string "made them just vanished.$"
+	.string "These tracks aren't POOCHYENA or\n"
+	.string "ZIGZAGOON. So I followed them.\p"
+	.string "Down the road south of town, I saw\n"
+	.string "it. Just for a moment.\p"
+	.string "Tall and pale, like a knight. Arms\n"
+	.string "like long, thin blades.\p"
+	.string "I've never seen anything like it.\n"
+	.string "One blink, and it was gone.\p"
+	.string "It went west, off ROUTE 101, into\n"
+	.string "the trees. I didn't dare follow.$"
+
+@ Owner a049: once Hollow Grove is resolved, he knows the player found it too.
+Ascension_Oldale_Text_FoundIt:
+	.string "You went into those trees? And you\n"
+	.string "saw it too?\p"
+	.string "Then I wasn't seeing things!\n"
+	.string "I'll finish my sketch from memory.$"
 
 OldaleTown_Text_DiscoveredFootprints:
 	.string "I just discovered the footprints of\n"

@@ -140,3 +140,19 @@ u32 Ascension_LayeredBarFill(u32 battler, u32 healthbarSpriteId, s32 currValue, 
     SetLayerColours(battler, healthbarSpriteId, layer);
     return layer;
 }
+
+// SpriteCB_HealthBar, every frame: a layered bar shows its own palette (the layer's colours).
+// TRUE: the bar has never been drawn with its layers (it was drawn before they were set), so the
+// caller redraws it once (owner playtest a049: the boss's bar started green).
+bool32 Ascension_KeepLayerPalette(struct Sprite *healthbar, u32 battler)
+{
+    u32 index;
+    if (Ascension_BattlerHpLayers(battler) <= 1)
+        return FALSE;
+    index = IndexOfSpritePaletteTag(TAG_LAYERED_HEALTHBAR_PAL + battler);
+    if (index == 0xFF)
+        return TRUE;
+    if (healthbar->oam.paletteNum != index)
+        healthbar->oam.paletteNum = index;
+    return FALSE;
+}

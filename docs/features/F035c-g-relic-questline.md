@@ -58,6 +58,7 @@ Glimpses grow clearer: a flicker beyond the slab; a reflection on the pond; an o
 ### Boss and finale (F035g)
 - Boss: Iron Valiant Lv30, 3 HP layers (F040, via a scripted-encounter hook in `Ascension_SetOpponentHpTiers`), boss-tier AI (F040 tiers), moves Dazzling Gleam, Psycho Cut, Low Sweep, Night Slash (Assault), Detect (Defence), Swords Dance, Thunder Wave, Electric Terrain (Tactics; terrain powers its Quark Drive). Uncatchable, no running. A loss: no money, recovered on the spot, retry. Only a win opens the passage.
 - Jirachi Lv25 (the checkpoint party at this point is 27–29). Given with `givemon` (Pokédex and met data as a gift); with a full party the native party menu picks who goes to the PC (cancel re-asks); with party and PC full nothing starts.
+- Owner direction (2026-12-08): Iron Valiant is never named to the player. In its battles its nickname is "Pokémon" ("You encountered a wild Pokémon!"), and these battles don't mark it seen in the Pokédex. The observer names it for the audience: "So that's how it works. Iron Valiant was able to pass right through the rift." Only then is it marked seen in the Pokédex (owner, 2026-12-08).
 - After the gift the player is hidden, the camera stays, "???" (the montage's observer sprite, WOMAN_5) enters, speaks, uses the device, the roof falls, fade, and the player is outside the Vault door on Route 112.
 - Closure: `FLAG_ASC_SANCTUM_SEALED` turns the passage to rubble on every load of the Vault; the Vault itself stays open. Relics are kept. Birch has one optional line afterwards.
 

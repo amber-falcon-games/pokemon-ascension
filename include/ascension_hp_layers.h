@@ -22,4 +22,7 @@ s32 Ascension_CapLayerHeal(u32 battler, s32 hpUpdate);
 u32 Ascension_LayeredBarFill(u32 battler, u32 healthbarSpriteId, s32 currValue, s32 maxValue, u8 fill[6], s32 *within, s32 *layerHp);
 void Ascension_CopyLayerTile(const u8 *src, void *dest);
 
+struct Sprite;
+bool32 Ascension_KeepLayerPalette(struct Sprite *healthbar, u32 battler);
+
 #endif // GUARD_ASCENSION_HP_LAYERS_H

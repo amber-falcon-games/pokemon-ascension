@@ -6,6 +6,7 @@
 #include "money.h"
 #include "pokemon_storage_system.h"
 #include "script.h"
+#include "string_util.h"
 #include "test/test.h"
 #include "constants/items.h"
 #include "constants/hold_effects.h"
@@ -221,4 +222,18 @@ TEST("Relic quest: the boss has HP layers only in its own battle")
     EXPECT_EQ(Ascension_RQ_ScriptedHpLayers(), ASC_BOSS_IV_LAYERS);
     FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
     EXPECT_EQ(Ascension_RQ_ScriptedHpLayers(), 1);
+}
+
+TEST("Relic quest: Iron Valiant is unnamed in its battles (\"a wild Pokémon\")")
+{
+    u8 name[POKEMON_NAME_BUFFER_SIZE];
+    static const u8 sExpected[] = _("Pokémon");
+    Ascension_RQ_PrepareBossBattle();
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_IRON_VALIANT);
+    GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, name);
+    EXPECT_EQ(StringCompare(name, sExpected), 0);
+    EXPECT(Ascension_RQ_IronValiantBattle());   // battle_main.c skips marking it seen
+    FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
+    FlagClear(FLAG_ASC_IV_BATTLE);
+    gAscensionRQMode = 0;
 }

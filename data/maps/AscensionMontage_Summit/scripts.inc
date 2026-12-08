@@ -23,24 +23,57 @@ AscensionMontage_Summit_Scene::
 	waitmessage
 	delay 60
 	closemessage
+	@ Owner playtest (a049): a faster, livelier exchange. Each hit flashes the struck Pokémon white
+	@ with a puff at its feet (special Ascension_Montage_Hit) and jolts the camera.
 	playmoncry SPECIES_GARCHOMP, CRY_MODE_ENCOUNTER
 	waitmoncry
-	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_LungeRight
+	@ 1. Garchomp dashes in: Dragon Claw.
+	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_DashRight
 	waitmovement 0
 	playse SE_M_DRAGON_RAGE
+	setvar VAR_0x8007, LOCALID_MONTAGE_TYPHLOSION
+	setvar VAR_0x8006, 2
+	special Ascension_Montage_Hit
 	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_HitFromLeft
+	call AscensionMontage_Summit_EventScript_Jolt
+	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_DashBackLeft
 	waitmovement 0
-	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_BackLeft
+	@ 2. Typhlosion answers: two bursts of flame.
+	playmoncry SPECIES_TYPHLOSION_HISUI, CRY_MODE_ENCOUNTER
+	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_WindUpLeft
 	waitmovement 0
-	waitse
-	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_LungeLeft
-	waitmovement 0
+	waitmoncry
 	playse SE_M_FLAMETHROWER
+	setvar VAR_0x8007, LOCALID_MONTAGE_GARCHOMP
+	setvar VAR_0x8006, 1
+	special Ascension_Montage_Hit
 	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_HitFromRight
+	call AscensionMontage_Summit_EventScript_Jolt
 	waitmovement 0
-	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_BackRight
-	waitmovement 0
+	delay 6
+	special Ascension_Montage_Hit
+	call AscensionMontage_Summit_EventScript_Jolt
 	waitse
+	@ 3. Both charge: a clash in the middle, and both are thrown back.
+	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_DashRight
+	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_DashLeft
+	waitmovement 0
+	playse SE_M_MEGA_KICK
+	setvar VAR_0x8006, 2
+	setvar VAR_0x8007, LOCALID_MONTAGE_GARCHOMP
+	special Ascension_Montage_Hit
+	setvar VAR_0x8007, LOCALID_MONTAGE_TYPHLOSION
+	special Ascension_Montage_Hit
+	setvar VAR_0x8004, 2  @ vertical pan
+	setvar VAR_0x8005, 2  @ horizontal pan
+	setvar VAR_0x8006, 4  @ num shakes
+	setvar VAR_0x8007, 3  @ shake delay
+	special ShakeCamera
+	waitstate
+	applymovement LOCALID_MONTAGE_GARCHOMP, AscensionMontage_Movement_DashBackLeft
+	applymovement LOCALID_MONTAGE_TYPHLOSION, AscensionMontage_Movement_DashBackRight
+	waitmovement 0
+	delay 20
 	message AscensionMontage_Summit_Text_NotEnough
 	waitmessage
 	delay 45
@@ -84,3 +117,13 @@ AscensionMontage_Summit_Text_NotEnough:
 AscensionMontage_Summit_Text_LendMe:
 	.string "???: Lend me your power, and together\n"
 	.string "we'll take what the god keeps hidden!$"
+
+@ A short camera jolt for a hit.
+AscensionMontage_Summit_EventScript_Jolt::
+	setvar VAR_0x8004, 1  @ vertical pan
+	setvar VAR_0x8005, 1  @ horizontal pan
+	setvar VAR_0x8006, 2  @ num shakes
+	setvar VAR_0x8007, 3  @ shake delay
+	special ShakeCamera
+	waitstate
+	return

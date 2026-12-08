@@ -76,6 +76,8 @@ AscensionForgottenShrine_EventScript_Solved::
 	waitmovement 0
 	applymovement LOCALID_PLAYER, Ascension_RQ_Movement_FaceRight
 	waitmovement 0
+	setvar VAR_0x8007, LOCALID_FORGOTTEN_IRON_VALIANT
+	special Ascension_RQ_FaceEachOther   @ owner playtest a049: face each other
 	setvar VAR_0x8004, 3
 	call Ascension_RQ_EventScript_ShrineBattle
 	removeobject LOCALID_FORGOTTEN_IRON_VALIANT
@@ -90,6 +92,7 @@ AscensionForgottenShrine_EventScript_Solved::
 
 AscensionForgottenShrine_EventScript_Relic::
 	lock
+	msgbox AscensionForgottenShrine_Text_BlankSealName, MSGBOX_DEFAULT   @ owner a049: the relic's name
 	setvar VAR_0x8000, ITEM_BLANK_SEAL
 	call Ascension_RQ_EventScript_PickUp
 	call_if_eq VAR_RESULT, TRUE, AscensionForgottenShrine_EventScript_GotRelic
@@ -159,3 +162,10 @@ AscensionForgottenShrine_Text_TreeSearch:
 
 AscensionForgottenShrine_Text_TreeAfter:
 	.string "The hollow among the roots is empty.$"
+
+@ Owner a049: how the player learns the relic's name (read just before picking it up).
+AscensionForgottenShrine_Text_BlankSealName:
+	.string "A smooth seal lies in the dust. Words\n"
+	.string "are cut beside it:\p"
+	.string "“The Blank Seal. They took the words.\n"
+	.string "The seal kept their shape.”$"
