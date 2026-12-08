@@ -277,7 +277,9 @@ AscensionStillwaterHollow_Text_JirachiJoined:
 	.string "Jirachi joined your team!$"
 
 AscensionStillwaterHollow_Text_HowItWorks:
-	.string "???: So that is how it works.$"
+	.string "???: So that's how it works.\p"
+	.string "Iron Valiant was able to pass right\n"
+	.string "through the rift.$"
 
 AscensionStillwaterHollow_Text_StillOpen:
 	.string "???: The rift is still open.$"
@@ -292,7 +294,7 @@ AscensionStillwaterHollow_Text_NotYet:
 	.string "???: No… not yet!$"
 
 AscensionStillwaterHollow_Text_IronValiantGone:
-	.string "Iron Valiant is gone.\p"
+	.string "The strange Pokémon is gone.\p"
 	.string "Jirachi gazes at the place where the\n"
 	.string "rift closed, and then back at you.\p"
 	.string "Somehow, you understand.\n"

@@ -200,6 +200,8 @@ static void LogParty(const char *when)
 #endif
 }
 
+static const u8 sUnknownName[] = _("Pokémon");
+
 static void CreateIronValiant(u32 level)
 {
     u32 ivs = 31, i;
@@ -208,6 +210,9 @@ static void CreateIronValiant(u32 level)
     for (i = 0; i < NUM_STATS; i++)
         SetMonData(mon, MON_DATA_HP_IV + i, &ivs);
     BlockGimmicks(mon);
+    // Owner direction: the player never learns its name in battle ("You encountered a wild
+    // Pokémon!"); only the observer names it, after the player has gone.
+    SetMonData(mon, MON_DATA_NICKNAME, sUnknownName);
     CalculateMonStats(mon);
 }
 

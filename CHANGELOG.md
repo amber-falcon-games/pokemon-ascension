@@ -11,6 +11,7 @@
   - Iron Valiant's shrine encounters end at its first hit; losing to it in the Sleeping Vault sends you back to a Pokémon Center.
   - A boss's HP bar starts in its top layer's colour, and the first move of a battle no longer says it "acts again".
   - The man sketching footprints in Oldale now tells you what he glimpsed and which way it went (west off Route 101). Each relic has an inscription that names it as you pick it up.
+  - In its battles Iron Valiant is only "a wild Pokémon", and it stays out of the Pokédex. You learn its name in the scene after you leave Stillwater Hollow.
 
 - **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No trip upstairs, no visit next door first.
 
