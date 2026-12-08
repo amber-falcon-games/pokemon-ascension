@@ -9,6 +9,7 @@ The first lore clues of the early slice ([Adventure Design](../design/ascension-
 - **E03, Oldale's real footprints (built):**
   - The footprints man never blocks the west road. The vanilla `OldaleTown_EventScript_BlockWestEntrance` call is removed. `VAR_OLDALE_TOWN_STATE` is set on every visit, so the coord trigger `OldaleTown_EventScript_BlockedPath` never fires.
   - Talking to him is optional. He says (draft): "I've sketched every POOCHYENA and ZIGZAGOON track around OLDALE. These aren't theirs. / They come out of the trees south of town… then stop dead. As if whatever made them just vanished."
+  - Revised on the owner's direction (2026-12-08): he followed the tracks, glimpsed something he'd never seen ("Tall and pale, like a knight. Arms like long, thin blades."), and saw it go west off Route 101 into the trees. That points to Hollow Grove's opening. Once Hollow Grove is resolved, he says the player must have seen it too.
   - It promises no place the player can't reach yet. F035b's Route 101 woodland pays it off, and his line can change once the woodland is found.
 - **E01, Birch's field notebook (built):**
   - The open book on his desk (lab tiles 7,1 and 8,1) reads, once the adventure has started (draft): "It's PROF. BIRCH's field notebook. / "Energy readings vary with what a POKéMON does, not only its species. / Some readings fit no species at all. Must compare with colleagues abroad.""

@@ -72,6 +72,7 @@ AscensionWoodland_Movement_IronValiantArrives:
 
 AscensionWoodland_EventScript_Relic::
 	lock
+	msgbox AscensionWoodland_Text_RiftShardName, MSGBOX_DEFAULT   @ owner a049: the relic's name
 	setvar VAR_0x8000, ITEM_RIFT_SHARD
 	call Ascension_RQ_EventScript_PickUp
 	call_if_eq VAR_RESULT, TRUE, AscensionWoodland_EventScript_GotRelic
@@ -146,3 +147,10 @@ AscensionWoodland_Text_StoneBeyond:
 AscensionWoodland_Text_StoneNeverFilled:
 	.string "Words are scratched into the stone:\p"
 	.string "“Its place was never filled.”$"
+
+@ Owner a049: how the player learns the relic's name (read just before picking it up).
+AscensionWoodland_Text_RiftShardName:
+	.string "A sliver of something like glass lies\n"
+	.string "in the grass. Words are cut beside it:\p"
+	.string "“The Rift Shard. Broken from the\n"
+	.string "wall between days.”$"

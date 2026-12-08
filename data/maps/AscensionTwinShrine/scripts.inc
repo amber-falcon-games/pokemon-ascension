@@ -162,6 +162,7 @@ AscensionTwinShrine_EventScript_Solved::
 
 AscensionTwinShrine_EventScript_Relic::
 	lock
+	msgbox AscensionTwinShrine_Text_TwinRelicName, MSGBOX_DEFAULT   @ owner a049: the relic's name
 	setvar VAR_0x8000, ITEM_TWIN_RELIC
 	call Ascension_RQ_EventScript_PickUp
 	call_if_eq VAR_RESULT, TRUE, AscensionTwinShrine_EventScript_GotRelic
@@ -227,3 +228,10 @@ AscensionTwinShrine_Text_SlabAfter:
 	.string "“Not all things have a twin.”\p"
 	.string "“Seek the stones with no names,\n"
 	.string "beyond the road north.”$"
+
+@ Owner a049: how the player learns the relic's name (read just before picking it up).
+AscensionTwinShrine_Text_TwinRelicName:
+	.string "Something lies where the stones\n"
+	.string "settled. Words are cut beside it:\p"
+	.string "“The Twin Relic. One half of a pair\n"
+	.string "that never met.”$"

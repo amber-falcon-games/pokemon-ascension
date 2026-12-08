@@ -92,6 +92,7 @@ AscensionWhisperingGrove_EventScript_Solved::
 
 AscensionWhisperingGrove_EventScript_Relic::
 	lock
+	msgbox AscensionWhisperingGrove_Text_EchoStoneName, MSGBOX_DEFAULT   @ owner a049: the relic's name
 	setvar VAR_0x8000, ITEM_ECHO_STONE
 	call Ascension_RQ_EventScript_PickUp
 	call_if_eq VAR_RESULT, TRUE, AscensionWhisperingGrove_EventScript_GotRelic
@@ -159,3 +160,10 @@ AscensionWhisperingGrove_Text_SlabAfter:
 	.string "“Between two still waters, on the\n"
 	.string "road of flowers, the stones are\l"
 	.string "twinned.”$"
+
+@ Owner a049: how the player learns the relic's name (read just before picking it up).
+AscensionWhisperingGrove_Text_EchoStoneName:
+	.string "A pale stone lies in the grass. Words\n"
+	.string "are cut beside it:\p"
+	.string "“The Echo Stone. It keeps every\n"
+	.string "voice the wind has carried.”$"
