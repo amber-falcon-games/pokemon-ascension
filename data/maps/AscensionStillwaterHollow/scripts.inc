@@ -154,6 +154,7 @@ AscensionStillwaterHollow_EventScript_Observer::
 	delay 30
 	msgbox AscensionStillwaterHollow_Text_HowItWorks, MSGBOX_DEFAULT
 	closemessage
+	setseenmon SPECIES_IRON_VALIANT   @ owner direction: the Pokédex names it only once the observer has
 	applymovement LOCALID_STILLWATER_OBSERVER, AscensionStillwaterHollow_Movement_ObserverToRift
 	waitmovement 0
 	dofieldeffectsparkle 14, 25, 0
