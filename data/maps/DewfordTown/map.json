@@ -23,6 +23,11 @@
       "map": "MAP_ROUTE107",
       "offset": 0,
       "direction": "right"
+    },
+    {
+      "map": "MAP_ASCENSION_WHISPERING_GROVE",
+      "offset": 0,
+      "direction": "down"
     }
   ],
   "object_events": [

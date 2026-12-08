@@ -18,7 +18,8 @@ Up to 14 files fit.
     "ai": "scenario",                    // scenario (basic trainer) | smart | random
     "seed": null,                        // null = random, or 0-65535 for a repeatable run
     "moves": "set",                      // set (the moves below) | tree (talent-tree battle list, F015)
-    "growth": "fresh"                    // fresh | level (both teams grown as if played to their levels, D042)
+    "growth": "fresh",                   // fresh | level (both teams grown as if played to their levels, D042)
+    "quest": "none"                      // none | shrine | boss: Iron Valiant encounter rules (F035, D077; LAB-018, LAB-019)
   },
   "player":   [ { ... up to 6 Pokémon ... } ],
   "opponent": [ { ... up to 6 Pokémon ... } ]

@@ -1,0 +1,13 @@
+{
+  "id": "LAB-018",
+  "name": "Shrine Iron Valiant",
+  "rules": { "format": "wild_single", "weather": "none", "terrain": "none", "ai": "smart", "seed": null, "combat": "dual", "quest": "shrine" },
+  "player": [
+    { "species": "SWAMPERT", "level": 100, "moves": ["FISSURE", "EARTHQUAKE", "PROTECT", "ENDEAVOR"] },
+    { "species": "SHEDINJA", "level": 100, "moves": ["SHADOW_CLAW", "PROTECT", "DESTINY_BOND", "X_SCISSOR"] },
+    { "species": "MEWTWO", "level": 100, "moves": ["PSYSTRIKE", "RECOVER", "THUNDER_WAVE", "PERISH_SONG"] }
+  ],
+  "opponent": [
+    { "species": "IRON_VALIANT", "level": 70 }
+  ]
+}

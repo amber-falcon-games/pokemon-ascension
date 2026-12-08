@@ -1771,6 +1771,14 @@ extern const u32 gItemIcon_SwapSnack[];
 extern const u16 gItemIconPalette_SwapSnack[];
 extern const u32 gItemIcon_TwiceSpicedRadish[];
 extern const u16 gItemIconPalette_TwiceSpicedRadish[];
+extern const u32 gItemIcon_RiftShard[];   // Pokémon Ascension F035
+extern const u32 gItemIcon_EchoStone[];
+extern const u32 gItemIcon_TwinRelic[];
+extern const u32 gItemIcon_BlankSeal[];
+extern const u16 gItemIconPalette_RiftShard[];
+extern const u16 gItemIconPalette_EchoStone[];
+extern const u16 gItemIconPalette_TwinRelic[];
+extern const u16 gItemIconPalette_BlankSeal[];
 
 extern const u32 gItemIcon_ReturnToFieldArrow[];
 extern const u16 gItemIconPalette_ReturnToFieldArrow[];

@@ -720,3 +720,146 @@ Ascension_CPTeam_Gym8::
 	addmoney 36000
 	special Ascension_SeasonCheckpointParty
 	return
+
+@ ---- Pokémon Ascension F035 (D077): Echoes of the Forgotten. Shrine checkpoints set only the
+@ main story and team of the matching gym checkpoint (no quest flags: the shrine is unsolved),
+@ so each shrine can be played as a player would meet it. The finale checkpoints add the quest
+@ state that would come before them: all four shrines done and their relics and rewards taken.
+
+@ RQ1: Mudkip, before Gym 1. Route 101, a few steps east of the woodland gap (walk west).
+Ascension_Checkpoint_RQ_HollowGrove::
+	lockall
+	call Ascension_CPState_PokeBalls
+	warp MAP_ROUTE101, 3, 14
+	waitstate
+	end
+
+@ RQ2: one badge, Dewford Town's south beach (walk south).
+Ascension_Checkpoint_RQ_WhisperingGrove::
+	lockall
+	call Ascension_CPState_Gym2
+	warp MAP_DEWFORD_TOWN, 8, 18
+	waitstate
+	end
+
+@ RQ3: two badges, Route 117 by the gap in its south edge (walk south).
+Ascension_Checkpoint_RQ_TwinShrine::
+	lockall
+	call Ascension_CPState_Gym3
+	warp MAP_ROUTE117, 35, 18
+	waitstate
+	end
+
+@ RQ4: three badges, Route 112 at the gap south of the path (walk south).
+Ascension_Checkpoint_RQ_ForgottenShrine::
+	lockall
+	call Ascension_CPState_Gym4
+	warp MAP_ROUTE112, 20, 52
+	waitstate
+	end
+
+@ RQ5: three badges, all four relics. Route 112, facing the Resonance Stone.
+Ascension_Checkpoint_RQ_ResonanceStone::
+	lockall
+	call Ascension_CPState_RQ_ResonanceStone
+	warp MAP_ROUTE112, 25, 50
+	waitstate
+	end
+
+Ascension_CPState_RQ_ResonanceStone::
+	call Ascension_CPState_Gym4
+	call Ascension_CPStory_RQ_ShrinesDone
+	return
+
+@ RQ6: the Vault open. Inside, at the foot of the steps to Iron Valiant.
+Ascension_Checkpoint_RQ_Boss::
+	lockall
+	call Ascension_CPState_RQ_Boss
+	warp MAP_ASCENSION_SLEEPING_VAULT, 26, 15
+	waitstate
+	end
+
+Ascension_CPState_RQ_Boss::
+	call Ascension_CPState_RQ_ResonanceStone
+	setflag FLAG_ASC_VAULT_OPEN
+	return
+
+@ RQ7: Iron Valiant beaten. Stillwater Hollow, at the pool, five Pokémon in the party.
+Ascension_Checkpoint_RQ_Jirachi::
+	lockall
+	call Ascension_CPState_RQ_Jirachi
+	warp MAP_ASCENSION_STILLWATER_HOLLOW, 9, 26
+	waitstate
+	end
+
+Ascension_CPState_RQ_Jirachi::
+	call Ascension_CPState_RQ_Boss
+	setflag FLAG_ASC_IV_BOSS_WON
+	return
+
+@ RQ8: as RQ7 with a full party (a sixth Pokémon holding an item, to check what goes to the PC).
+Ascension_Checkpoint_RQ_JirachiFullParty::
+	lockall
+	call Ascension_CPState_RQ_JirachiFullParty
+	warp MAP_ASCENSION_STILLWATER_HOLLOW, 9, 26
+	waitstate
+	end
+
+Ascension_CPState_RQ_JirachiFullParty::
+	call Ascension_CPState_RQ_Jirachi
+	givemon SPECIES_NUMEL, 27, ITEM_ORAN_BERRY
+	special Ascension_SeasonCheckpointParty
+	return
+
+@ RQ9: as RQ8 with every PC Box full too (Jirachi must not wake until there is room).
+Ascension_Checkpoint_RQ_JirachiFullStorage::
+	lockall
+	call Ascension_CPState_RQ_JirachiFullParty
+	special Ascension_RQ_DebugFillStorage
+	warp MAP_ASCENSION_STILLWATER_HOLLOW, 9, 26
+	waitstate
+	end
+
+@ RQ10: the quest finished: Jirachi in the party, the sanctum sealed. Inside the Vault, below
+@ the steps (the passage above is rubble).
+Ascension_Checkpoint_RQ_Complete::
+	lockall
+	call Ascension_CPState_RQ_Complete
+	warp MAP_ASCENSION_SLEEPING_VAULT, 26, 15
+	waitstate
+	end
+
+Ascension_CPState_RQ_Complete::
+	call Ascension_CPState_RQ_Jirachi
+	givemon SPECIES_JIRACHI, 25
+	setflag FLAG_ASC_JIRACHI_RECEIVED
+	setflag FLAG_ASC_HIDE_SANCTUM_ACTORS
+	setflag FLAG_ASC_SANCTUM_ENTERED
+	setflag FLAG_ASC_SANCTUM_SEALED
+	return
+
+Ascension_CPStory_RQ_ShrinesDone::
+	setflag FLAG_ASC_HOLLOW_SOLVED
+	setflag FLAG_ASC_HOLLOW_RESOLVED
+	setflag FLAG_ASC_HOLLOW_RELIC
+	setflag FLAG_ASC_HOLLOW_REWARD
+	setflag FLAG_ASC_WHISPER_SOLVED
+	setflag FLAG_ASC_WHISPER_RESOLVED
+	setflag FLAG_ASC_WHISPER_RELIC
+	setflag FLAG_ASC_WHISPER_REWARD
+	setflag FLAG_ASC_TWIN_SOLVED
+	setflag FLAG_ASC_TWIN_RESOLVED
+	setflag FLAG_ASC_TWIN_RELIC
+	setflag FLAG_ASC_TWIN_REWARD
+	setflag FLAG_ASC_TWIN_EAST_TOP
+	setflag FLAG_ASC_TWIN_EAST_MIDDLE
+	setflag FLAG_ASC_TWIN_EAST_BOTTOM
+	setflag FLAG_ASC_FORGOTTEN_SOLVED
+	setflag FLAG_ASC_FORGOTTEN_RESOLVED
+	setflag FLAG_ASC_FORGOTTEN_RELIC
+	setflag FLAG_ASC_FORGOTTEN_REWARD
+	additem ITEM_RIFT_SHARD
+	additem ITEM_ECHO_STONE
+	additem ITEM_TWIN_RELIC
+	additem ITEM_BLANK_SEAL
+	return

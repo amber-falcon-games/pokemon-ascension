@@ -9323,6 +9323,72 @@
       "border_filepath": "data/layouts/OneIsland_KindleRoad_EmberSpa_Frlg/border.bin",
       "blockdata_filepath": "data/layouts/OneIsland_KindleRoad_EmberSpa_Frlg/map.bin",
       "layout_version": "frlg"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_WOODLAND",
+      "name": "AscensionWoodland_Layout",
+      "width": 24,
+      "height": 20,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Petalburg",
+      "border_filepath": "data/layouts/AscensionWoodland/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionWoodland/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_WHISPERING_GROVE",
+      "name": "AscensionWhisperingGrove_Layout",
+      "width": 20,
+      "height": 14,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Dewford",
+      "border_filepath": "data/layouts/AscensionWhisperingGrove/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionWhisperingGrove/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_TWIN_SHRINE",
+      "name": "AscensionTwinShrine_Layout",
+      "width": 22,
+      "height": 16,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Mauville",
+      "border_filepath": "data/layouts/AscensionTwinShrine/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionTwinShrine/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_FORGOTTEN_SHRINE",
+      "name": "AscensionForgottenShrine_Layout",
+      "width": 20,
+      "height": 14,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Lavaridge",
+      "border_filepath": "data/layouts/AscensionForgottenShrine/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionForgottenShrine/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_SLEEPING_VAULT",
+      "name": "AscensionSleepingVault_Layout",
+      "width": 32,
+      "height": 24,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Cave",
+      "border_filepath": "data/layouts/AscensionSleepingVault/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionSleepingVault/map.bin",
+      "layout_version": "emerald"
+    },
+    {
+      "id": "LAYOUT_ASCENSION_STILLWATER_HOLLOW",
+      "name": "AscensionStillwaterHollow_Layout",
+      "width": 27,
+      "height": 30,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_Cave",
+      "border_filepath": "data/layouts/AscensionStillwaterHollow/border.bin",
+      "blockdata_filepath": "data/layouts/AscensionStillwaterHollow/map.bin",
+      "layout_version": "emerald"
     }
   ]
 }

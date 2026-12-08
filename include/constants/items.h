@@ -1052,6 +1052,12 @@ enum __attribute__((packed)) Item
     ITEM_TATSUGIRINITE = 872,
     ITEM_GLIMMORANITE = 873,
 
+    // Pokémon Ascension F035 (D077): the four relics of the Echoes of the Forgotten quest
+    ITEM_RIFT_SHARD = 874,
+    ITEM_ECHO_STONE = 875,
+    ITEM_TWIN_RELIC = 876,
+    ITEM_BLANK_SEAL = 877,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

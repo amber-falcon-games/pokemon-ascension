@@ -16099,6 +16099,77 @@ const struct ItemInfo gItemsInfo[] =
         .iconPic = gItemIcon_PokeshiDoll,
         .iconPalette = gItemIconPalette_PokeshiDoll,
     },
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // used, held, sold or thrown away.
+    [ITEM_RIFT_SHARD] =
+    {
+        .name = ITEM_NAME("Rift Shard"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A piece of stone\n"
+            "with a pale seam.\n"
+            "Cold to the touch."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_RiftShard,
+        .iconPalette = gItemIconPalette_RiftShard,
+    },
+
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // used, held, sold or thrown away.
+    [ITEM_ECHO_STONE] =
+    {
+        .name = ITEM_NAME("Echo Stone"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A smooth grey bead\n"
+            "with a hollow core.\n"
+            "It makes no sound."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_EchoStone,
+        .iconPalette = gItemIconPalette_EchoStone,
+    },
+
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // used, held, sold or thrown away.
+    [ITEM_TWIN_RELIC] =
+    {
+        .name = ITEM_NAME("Twin Relic"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Two stone halves.\n"
+            "They fit together.\n"
+            "Their seams differ."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_TwinRelic,
+        .iconPalette = gItemIconPalette_TwinRelic,
+    },
+
+    // Pokémon Ascension F035 (D077): a relic of the Echoes of the Forgotten quest. Inert: it can't be
+    // used, held, sold or thrown away.
+    [ITEM_BLANK_SEAL] =
+    {
+        .name = ITEM_NAME("Blank Seal"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A worn stone seal.\n"
+            "Its mark was cut\n"
+            "away long ago."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_BAG_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_CannotUse,
+        .iconPic = gItemIcon_BlankSeal,
+        .iconPalette = gItemIconPalette_BlankSeal,
+    },
 };
 
 #undef ITEM_NAME

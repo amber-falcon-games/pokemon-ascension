@@ -71,3 +71,11 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - **Pokémon data, 2 spare bits** (`unused_06`, beside move 4; F034b): PP Ups used, 0–3, each +5% maximum energy (`MON_DATA_ASC_ENERGY_UPS`). They were always 0, so older Pokémon read as no PP Ups.
 - **Flag 0x28** (was unused): `FLAG_ASCENSION_AUTO_BATTLE` (F034a), set only from the debug menu for one auto battle and cleared when it ends. Older saves read it as clear.
 - No layout change.
+
+## F035b–g Echoes of the Forgotten (branch, D077)
+- **Flags 0x4C0–0x4E1** (were unused): each shrine's solved, resolved, relic and reward flags; the Twin Shrine's three platforms; Vault open, boss won, Jirachi received, sanctum sealed; three scoped battle flags (set only during an Iron Valiant battle and cleared after it); five Vault item flags; Birch's line; two sanctum flags. Older saves read them all as clear: every shrine unsolved.
+- **Items 874–877** (new, after the last item): Rift Shard, Echo Stone, Twin Relic, Blank Seal (Key Items). No existing item id moves.
+- **Maps:** six maps appended to the end of map group 0 (Whispering Grove, Twin Shrine, Forgotten Shrine, Sleeping Vault, Stillwater Hollow; the woodland map was already there on its branch). No existing map number moves. Dewford Town, Route 117 and Route 112 gain a connection; Route 112 gains a warp and an object; Route 112's layout opens a gap south of the path.
+- **Battle Lab scenario record:** 2 of the 5 spare rule bits hold the quest rule (LAB-018/019). Old records read as none.
+- No save-structure change; no migration.
+

@@ -2891,6 +2891,20 @@ BattleScript_RivalBattleLostSkipMonRecall::
 	jumpifbyte CMP_EQUAL, cMULTISTRING_CHOOSER, 2, BattleScript_LocalBattleLostPrintWhiteOut
 	end
 
+@ Pokémon Ascension F035c (D077): a shrine encounter ends here, lost; no white-out text and no
+@ money taken (the quest script fades out and recovers the player at the shrine).
+BattleScript_AscensionShrineLost::
+	printstring STRINGID_ASCSHRINEOVERWHELMED
+	waitmessage B_WAIT_TIME_LONG
+	end
+
+@ Pokémon Ascension F035g (D077): lost to the Iron Valiant boss. No money taken; the quest script
+@ recovers the player on the spot and the boss can be fought again.
+BattleScript_AscensionBossLost::
+	printstring STRINGID_ASCBOSSLOST
+	waitmessage B_WAIT_TIME_LONG
+	end
+
 BattleScript_LocalBattleLost::
 	jumpifbattletype BATTLE_TYPE_DOME, BattleScript_CheckDomeDrew
 	jumpifbattletype BATTLE_TYPE_FRONTIER, BattleScript_LocalBattleLostPrintTrainersWinText

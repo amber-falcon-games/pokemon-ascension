@@ -764,6 +764,10 @@ static void SpriteCB_HealthBar(struct Sprite *sprite)
 
     sprite->x2 = gSprites[healthboxSpriteId].x2;
     sprite->y2 = gSprites[healthboxSpriteId].y2;
+    // Pokémon Ascension F040 (owner playtest a049): a layered bar keeps its layer's colours even if
+    // something resets the sprite's palette before its next redraw (it showed green at the start).
+    if (Ascension_KeepLayerPalette(sprite, gSprites[healthboxSpriteId].hMain_Battler))
+        UpdateHealthboxAttribute(healthboxSpriteId, GetBattlerMon(gSprites[healthboxSpriteId].hMain_Battler), HEALTHBOX_HEALTH_BAR);
 }
 
 static void SpriteCB_HealthBoxOther(struct Sprite *sprite)

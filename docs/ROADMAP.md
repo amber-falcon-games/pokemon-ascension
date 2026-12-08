@@ -50,10 +50,10 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F034 | Full campaign regression (F034a gym regression built), economy (D050) and polish | F033 |
 | F038 | A gripping opening: changes to the start of the game so it hooks the player quickly, 0.9.0 (D053). a–d DONE (d: montage and truck, D057, #65); owner playtest of the opening v1; c-2 tactics trainer next | F034 |
 | F035 | Original quests, exploration and mythology (D056, D058; reference: [lore docs](design/ascension-lore/WORLD_BIBLE.md)). Slices in player order: F035a existing-map clues (E01–E03), F035b Hollow Grove and Rift Shard (E04–E05; D076 lifts D069 hold; [spec](features/F035b-hollow-grove.md)), F035c shared recurring Iron Valiant scripted defeat (D077, E06; replaces standalone D070) and legendary trail seed (E07); then four-relic trail slices below ([design](design/ascension-lore/RELIC_QUESTLINE.md)) | F038 |
-| F035d | Whispering Grove / Echo Stone (Gym 1–2; D077 approved) | F035b,F035c |
-| F035e | Twin Shrine / Twin Relic (Gym 2–3; D077 approved) | F035b,F035c |
-| F035f | Forgotten Shrine / Blank Seal (Gym 3–4; D077 approved) | F035b,F035c |
-| F035g | Resonance Stone, Sleeping Vault, layered-HP Iron Valiant boss, Stillwater Hollow, mandatory Jirachi gift and Convergence cave-in epilogue (Gym 3–4; D077; [spec](features/F035c-g-relic-questline.md)) | F035b,F035c,F035d,F035e,F035f,F040 |
+| F035d | Whispering Grove / Echo Stone (Gym 1–2; D077 approved). BUILT, awaiting playtest (branch `claude/funny-mccarthy-r6rcqw`) | F035b,F035c |
+| F035e | Twin Shrine / Twin Relic (Gym 2–3; D077 approved). BUILT, awaiting playtest | F035b,F035c |
+| F035f | Forgotten Shrine / Blank Seal (Gym 3–4; D077 approved). BUILT, awaiting playtest | F035b,F035c |
+| F035g | Resonance Stone, Sleeping Vault, layered-HP Iron Valiant boss, Stillwater Hollow, mandatory Jirachi gift and Convergence cave-in epilogue (Gym 3–4; D077; BUILT, awaiting playtest; [spec](features/F035c-g-relic-questline.md)) | F035b,F035c,F035d,F035e,F035f,F040 |
 | F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: later-generation stones | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |

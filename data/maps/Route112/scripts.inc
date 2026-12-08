@@ -1,6 +1,18 @@
 Route112_MapScripts::
 	map_script MAP_SCRIPT_ON_TRANSITION, Route112_OnTransition
+	map_script MAP_SCRIPT_ON_LOAD, Route112_OnLoad   @ Pokémon Ascension F035g
 	.byte 0
+
+@ Pokémon Ascension F035g (D077): once the relics have woken the Resonance Stone, the passage into
+@ the Sleeping Vault stays open.
+Route112_OnLoad:
+	call_if_set FLAG_ASC_VAULT_OPEN, Route112_EventScript_SetVaultDoor
+	end
+
+Route112_EventScript_SetVaultDoor::
+	setmetatile 27, 47, 0x256, TRUE
+	setmetatile 27, 48, 0x25E, FALSE
+	return
 
 Route112_OnTransition:
 	clearflag FLAG_FORCE_MIRAGE_TOWER_VISIBLE
@@ -140,3 +152,117 @@ Route112_Text_RouteSignLavaridge:
 	.string "ROUTE 112\n"
 	.string "{LEFT_ARROW} LAVARIDGE TOWN$"
 
+
+@ Pokémon Ascension F035g (D077): the Resonance Stone. It answers the four relics (the Rift Shard,
+@ Echo Stone, Twin Relic and Blank Seal) in the Bag; none are used up, in any order.
+Route112_EventScript_ResonanceStone::
+	lock
+	goto_if_set FLAG_ASC_VAULT_OPEN, Route112_EventScript_ResonanceStoneOpen
+	msgbox Route112_Text_ResonanceStone, MSGBOX_DEFAULT
+	special Ascension_RQ_CountRelics
+	goto_if_eq VAR_RESULT, 0, Route112_EventScript_ResonanceSilent
+	goto_if_eq VAR_RESULT, 4, Route112_EventScript_ResonanceAwake
+	msgbox Route112_Text_ResonanceHum, MSGBOX_DEFAULT
+	call_if_eq VAR_RESULT, 1, Route112_EventScript_ResonanceThreeDark
+	call_if_eq VAR_RESULT, 2, Route112_EventScript_ResonanceTwoDark
+	call_if_eq VAR_RESULT, 3, Route112_EventScript_ResonanceOneDark
+	release
+	end
+
+Route112_EventScript_ResonanceThreeDark::
+	msgbox Route112_Text_ResonanceThreeDark, MSGBOX_DEFAULT
+	return
+
+Route112_EventScript_ResonanceTwoDark::
+	msgbox Route112_Text_ResonanceTwoDark, MSGBOX_DEFAULT
+	return
+
+Route112_EventScript_ResonanceOneDark::
+	msgbox Route112_Text_ResonanceOneDark, MSGBOX_DEFAULT
+	return
+
+Route112_EventScript_ResonanceSilent::
+	msgbox Route112_Text_ResonanceSilent, MSGBOX_DEFAULT
+	release
+	end
+
+Route112_EventScript_ResonanceStoneOpen::
+	msgbox Route112_Text_ResonanceStoneOpen, MSGBOX_DEFAULT
+	release
+	end
+
+Route112_EventScript_ResonanceAwake::
+	msgbox Route112_Text_ResonanceAwake, MSGBOX_DEFAULT
+	closemessage
+	@ One relic at a time, each with its own shrine's sound.
+	playse SE_M_HEAL_BELL
+	dofieldeffectsparkle 25, 49, 0
+	waitse
+	delay 20
+	playse SE_PIN
+	dofieldeffectsparkle 25, 49, 0
+	waitse
+	delay 20
+	playse SE_M_STRENGTH
+	dofieldeffectsparkle 25, 49, 0
+	waitse
+	delay 20
+	playse SE_M_MORNING_SUN
+	dofieldeffectsparkle 25, 49, 0
+	waitse
+	delay 20
+	setvar VAR_RESULT, 2
+	playse SE_ORB
+	special DoOrbEffect
+	delay 60
+	setvar VAR_0x8004, 1  @ vertical pan
+	setvar VAR_0x8005, 1  @ horizontal pan
+	setvar VAR_0x8006, 8  @ num shakes
+	setvar VAR_0x8007, 5  @ shake delay
+	special ShakeCamera
+	playse SE_M_EARTHQUAKE
+	waitstate
+	call Route112_EventScript_SetVaultDoor
+	special DrawWholeMapView
+	playse SE_M_ROCK_THROW
+	special FadeOutOrbEffect
+	waitstate
+	setflag FLAG_ASC_VAULT_OPEN
+	msgbox Route112_Text_ResonancePassage, MSGBOX_DEFAULT
+	release
+	end
+
+Route112_Text_ResonanceStone:
+	.string "A great weathered stone leans against\n"
+	.string "the rock. Four hollows are cut into\l"
+	.string "its face.$"
+
+Route112_Text_ResonanceSilent:
+	.string "The stone is silent.$"
+
+Route112_Text_ResonanceHum:
+	.string "A faint hum comes from your Bag.$"
+
+Route112_Text_ResonanceThreeDark:
+	.string "One hollow glows faintly.\n"
+	.string "Three stay dark.$"
+
+Route112_Text_ResonanceTwoDark:
+	.string "Two hollows glow faintly.\n"
+	.string "Two stay dark.$"
+
+Route112_Text_ResonanceOneDark:
+	.string "Three hollows glow faintly.\n"
+	.string "One stays dark.$"
+
+Route112_Text_ResonanceAwake:
+	.string "A deep hum rises from your Bag…\p"
+	.string "The relics are trembling!$"
+
+Route112_Text_ResonancePassage:
+	.string "The rock beside the stone has split\n"
+	.string "open. A passage leads inside.$"
+
+Route112_Text_ResonanceStoneOpen:
+	.string "The stone hums softly.\n"
+	.string "The passage beside it stays open.$"

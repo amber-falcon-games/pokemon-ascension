@@ -12,6 +12,8 @@ AscensionMontage_Lab_Scene::
 	lockall
 	setvar VAR_TEMP_0, 1
 	special Ascension_Montage_SceneStart
+	setvar VAR_0x8007, LOCALID_MONTAGE_MEWTWO
+	special Ascension_Montage_InTank   @ owner playtest a049: in the tank, behind the glass
 	delay 20
 	message AscensionMontage_Lab_Text_Caption
 	waitmessage
@@ -27,7 +29,7 @@ AscensionMontage_Lab_Scene::
 	waitmessage
 	delay 75
 	closemessage
-	applymovement LOCALID_MONTAGE_MEWTWO, AscensionMontage_Movement_FaceRight
+	applymovement LOCALID_MONTAGE_MEWTWO, AscensionMontage_Movement_FaceLeft
 	waitmovement 0
 	playmoncry SPECIES_MEWTWO, CRY_MODE_ENCOUNTER
 	applymovement LOCALID_MONTAGE_SCIENTIST, AscensionMontage_Movement_Exclaim
@@ -36,6 +38,7 @@ AscensionMontage_Lab_Scene::
 	playse SE_M_PSYBEAM
 	fadescreenspeed FADE_TO_BLACK, 0
 	waitse
+	special Ascension_Montage_ClearBlend
 	setvar VAR_0x8004, 2
 	special Ascension_Montage_Next
 	waitstate

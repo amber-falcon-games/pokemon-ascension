@@ -464,6 +464,7 @@ LittlerootTown_ProfessorBirchsLab_EventScript_ReceivedJohtoStarter::
 LittlerootTown_ProfessorBirchsLab_EventScript_Birch::
 	lock
 	faceplayer
+	call_if_set FLAG_ASC_SANCTUM_SEALED, Ascension_BirchsLab_EventScript_RelicQuest   @ Pokémon Ascension F035g (D077)
 	goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 5, LittlerootTown_ProfessorBirchsLab_EventScript_CanHaveAnyOneOfRarePokemon
 	goto_if_eq VAR_DEX_UPGRADE_JOHTO_STARTER_STATE, 2, LittlerootTown_ProfessorBirchsLab_EventScript_GrassyPatchWaiting
 	goto_if_unset FLAG_HAS_MATCH_CALL, LittlerootTown_ProfessorBirchsLab_EventScript_TryRatePokedexOrRegister
@@ -1007,3 +1008,24 @@ LittlerootTown_ProfessorBirchsLab_Text_ScottAboardSSTidalCall:
 	.string "we meet. I'll be waiting!\p"
 	.string "… … … … … …\n"
 	.string "… … … … … Click!$"
+
+@ Pokémon Ascension F035g (D077): optional, once, after Echoes of the Forgotten. Birch only hears the
+@ player's account; he saw nothing of the sanctum and knows nothing of the observer.
+Ascension_BirchsLab_EventScript_RelicQuest::
+	goto_if_set FLAG_ASC_BIRCH_TALKED, Ascension_BirchsLab_EventScript_RelicQuestEnd
+	setflag FLAG_ASC_BIRCH_TALKED
+	msgbox Ascension_BirchsLab_Text_RelicQuest, MSGBOX_DEFAULT
+Ascension_BirchsLab_EventScript_RelicQuestEnd::
+	return
+
+Ascension_BirchsLab_Text_RelicQuest:
+	.string "PROF. BIRCH: Hm? That Pokémon with\n"
+	.string "you… I've only seen it in old drawings!\p"
+	.string "You told PROF. BIRCH about the shrines,\n"
+	.string "the steel Pokémon, and the light.\p"
+	.string "PROF. BIRCH: A Pokémon no one has\n"
+	.string "recorded, searching for a way out…\p"
+	.string "Perhaps it wasn't lost here.\n"
+	.string "Perhaps here was the wrong place.\p"
+	.string "…Ha! Listen to me. Look after that\n"
+	.string "Pokémon, {PLAYER}.$"

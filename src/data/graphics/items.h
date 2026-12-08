@@ -2112,3 +2112,13 @@ const u16 gItemIconPalette_SwapSnack[] = INCGFX_U16("graphics/items/icon_palette
 
 const u32 gItemIcon_TwiceSpicedRadish[] = INCGFX_U32("graphics/items/icons/twice_spiced_radish.png", ".4bpp.smol");
 const u16 gItemIconPalette_TwiceSpicedRadish[] = INCGFX_U16("graphics/items/icon_palettes/twice_spiced_radish.pal", ".gbapal");
+
+// Pokémon Ascension F035 (D077): the four relics (asset A11/A15, owner-supplied art).
+const u32 gItemIcon_RiftShard[] = INCGFX_U32("graphics/items/icons/rift_shard.png", ".4bpp.smol");
+const u16 gItemIconPalette_RiftShard[] = INCGFX_U16("graphics/items/icon_palettes/rift_shard.pal", ".gbapal");
+const u32 gItemIcon_EchoStone[] = INCGFX_U32("graphics/items/icons/echo_stone.png", ".4bpp.smol");
+const u16 gItemIconPalette_EchoStone[] = INCGFX_U16("graphics/items/icon_palettes/echo_stone.pal", ".gbapal");
+const u32 gItemIcon_TwinRelic[] = INCGFX_U32("graphics/items/icons/twin_relic.png", ".4bpp.smol");
+const u16 gItemIconPalette_TwinRelic[] = INCGFX_U16("graphics/items/icon_palettes/twin_relic.pal", ".gbapal");
+const u32 gItemIcon_BlankSeal[] = INCGFX_U32("graphics/items/icons/blank_seal.png", ".4bpp.smol");
+const u16 gItemIconPalette_BlankSeal[] = INCGFX_U16("graphics/items/icon_palettes/blank_seal.pal", ".gbapal");

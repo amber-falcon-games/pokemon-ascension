@@ -7,6 +7,7 @@
 #include "battle_pike.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
+#include "ascension_relic_quest.h"
 #include "battle_special.h"
 #include "battle_partner.h"
 #include "battle_tower.h"
@@ -585,6 +586,18 @@ void BattleSetup_StartLatiBattle(void)
     TryUpdateGymLeaderRematchFromWild();
 }
 
+// Pokémon Ascension F035 (D077): the Iron Valiant encounters (gEnemyParty already set by the
+// quest's prepare special). The shrine encounters use the legendary theme; the boss, Deoxys's.
+void BattleSetup_StartAscensionIronValiantBattle(bool32 boss)
+{
+    LockPlayerFieldControls();
+    gMain.savedCallback = CB2_EndScriptedWildBattle;
+    gBattleTypeFlags = BATTLE_TYPE_LEGENDARY;
+    CreateBattleStartTask(boss ? B_TRANSITION_GRID_SQUARES : B_TRANSITION_BLUR, boss ? MUS_RG_VS_DEOXYS : MUS_RG_VS_LEGEND);
+    IncrementGameStat(GAME_STAT_TOTAL_BATTLES);
+    IncrementGameStat(GAME_STAT_WILD_BATTLES);
+}
+
 void BattleSetup_StartLegendaryBattle(void)
 {
     LockPlayerFieldControls();
@@ -721,7 +734,21 @@ static void CB2_EndScriptedWildBattle(void)
     CpuFill16(0, (void *)(BG_PLTT), BG_PLTT_SIZE);
     ResetOamRange(0, 128);
 
-    if (IsPlayerDefeated(gBattleOutcome) == TRUE)
+    // Pokémon Ascension F035 (D077): the shrine encounters never white out; the quest script
+    // recovers the player where they are. The real boss battle does (owner playtest a049): a loss
+    // sends the player to the last Pokémon Center as usual, with the quest's battle flags cleared.
+    if (FlagGet(FLAG_ASC_IV_BOSS_BATTLE) && IsPlayerDefeated(gBattleOutcome) == TRUE)
+    {
+        FlagClear(FLAG_ASC_IV_BOSS_BATTLE);
+        FlagClear(FLAG_ASC_IV_BATTLE);
+        gAscensionRQMode = 0;
+        SetMainCallback2(CB2_WhiteOut);
+    }
+    else if (FlagGet(FLAG_ASC_SHRINE_BATTLE))
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptStayBlack);   // the script fades back in
+    else if (FlagGet(FLAG_ASC_IV_BATTLE))
+        SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);
+    else if (IsPlayerDefeated(gBattleOutcome) == TRUE)
     {
         if (CurrentBattlePyramidLocation() != PYRAMID_LOCATION_NONE)
             SetMainCallback2(CB2_ReturnToFieldContinueScriptPlayMapMusic);

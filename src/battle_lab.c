@@ -4,6 +4,7 @@
 // to itself afterwards. It never writes the save: Exit soft-resets, which reloads
 // the campaign save from flash. Compiled out of release builds (ASCENSION_BATTLE_LAB).
 #include "global.h"
+#include "ascension_relic_quest.h"
 #include "constants/battle_end_turn.h"
 #include "util.h"
 #include "config/ascension.h"
@@ -4982,6 +4983,8 @@ static void Task_BattleLab_Input(u8 taskId)
 static void LabResetBattleState(void)
 {
     sLabBossBattle = FALSE;   // F033b
+    sLabActors = 0;           // owner playtest a049: no "acts again" carried over from the last battle
+    sLabPrevActors = 0;
     memset(sLabQueue, 0, sizeof(sLabQueue));
     sLabFromQueue = 0;
     memset(sLabGuard, 0, sizeof(sLabGuard));
@@ -5254,6 +5257,7 @@ static void Task_BattleLab_StartBattle(u8 taskId)
     sLabInBattleFlag = TRUE;
     sActiveCombat = gBattleLabRules.combat;
     LabResetBattleState();
+    Ascension_RQ_SetLabMode(gBattleLabRules.questRule);   // F035 (D077): LAB-018 shrine, LAB-019 boss
     gIsDebugBattle = TRUE;   // upstream then keeps the Lab's prebuilt enemy party (battle_main.c)
     gDebugAIFlags = BattleLab_OpponentAiFlags();
     if (wild)

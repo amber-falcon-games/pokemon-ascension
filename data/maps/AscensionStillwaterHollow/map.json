@@ -1,0 +1,81 @@
+{
+  "id": "MAP_ASCENSION_STILLWATER_HOLLOW",
+  "name": "AscensionStillwaterHollow",
+  "layout": "LAYOUT_ASCENSION_STILLWATER_HOLLOW",
+  "music": "MUS_RG_MYSTERY_GIFT",
+  "region": "REGION_HOENN",
+  "region_map_section": "MAPSEC_ROUTE_112",
+  "requires_flash": false,
+  "weather": "WEATHER_NONE",
+  "map_type": "MAP_TYPE_UNDERGROUND",
+  "allow_cycling": true,
+  "allow_escaping": false,
+  "allow_running": true,
+  "show_map_name": true,
+  "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
+  "connections": null,
+  "object_events": [
+    {
+      "local_id": "LOCALID_STILLWATER_JIRACHI",
+      "graphics_id": "OBJ_EVENT_GFX_SPECIES(JIRACHI)",
+      "x": 9,
+      "y": 25,
+      "elevation": 0,
+      "movement_type": "MOVEMENT_TYPE_FACE_DOWN",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "AscensionStillwaterHollow_EventScript_Jirachi",
+      "flag": "FLAG_ASC_JIRACHI_RECEIVED"
+    },
+    {
+      "local_id": "LOCALID_STILLWATER_IRON_VALIANT",
+      "graphics_id": "OBJ_EVENT_GFX_IRON_VALIANT_SMALL",
+      "x": 12,
+      "y": 26,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_LEFT",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "AscensionStillwaterHollow_EventScript_IronValiant",
+      "flag": "FLAG_ASC_HIDE_SANCTUM_ACTORS"
+    },
+    {
+      "local_id": "LOCALID_STILLWATER_OBSERVER",
+      "graphics_id": "OBJ_EVENT_GFX_WOMAN_5",
+      "x": 19,
+      "y": 27,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_FACE_LEFT",
+      "movement_range_x": 0,
+      "movement_range_y": 0,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "0",
+      "flag": "FLAG_TEMP_11"
+    }
+  ],
+  "warp_events": [
+    {
+      "x": 20,
+      "y": 4,
+      "elevation": 0,
+      "dest_map": "MAP_ASCENSION_SLEEPING_VAULT",
+      "dest_warp_id": "1"
+    }
+  ],
+  "coord_events": [],
+  "bg_events": [
+    {
+      "type": "sign",
+      "x": 9,
+      "y": 25,
+      "elevation": 0,
+      "player_facing_dir": "BG_EVENT_PLAYER_FACING_ANY",
+      "script": "AscensionStillwaterHollow_EventScript_Jirachi"
+    }
+  ]
+}

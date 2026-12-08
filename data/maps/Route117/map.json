@@ -23,6 +23,11 @@
       "map": "MAP_MAUVILLE_CITY",
       "offset": 0,
       "direction": "right"
+    },
+    {
+      "map": "MAP_ASCENSION_TWIN_SHRINE",
+      "offset": 26,
+      "direction": "down"
     }
   ],
   "object_events": [
