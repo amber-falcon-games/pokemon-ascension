@@ -2233,6 +2233,14 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_ASC_ENERGY_UPS:   // F034b: spare bits beside move 4
             retVal = GetSubstruct1(boxMon)->ascEnergyUps;
             break;
+        case MON_DATA_ASC_HM_KNOWN:   // D080: the event ribbons no one can get, and a spare bit
+        {
+            struct PokemonSubstruct3 *sub3 = GetSubstruct3(boxMon);
+            retVal = sub3->marineRibbon | (sub3->landRibbon << 1) | (sub3->skyRibbon << 2)
+                   | (sub3->countryRibbon << 3) | (sub3->nationalRibbon << 4) | (sub3->earthRibbon << 5)
+                   | (sub3->worldRibbon << 6) | (boxMon->ascHmKnownDive << 7);
+            break;
+        }
         case MON_DATA_ASC_MEGA_ATTUNED:   // F039: two spare bits
             retVal = GetSubstruct1(boxMon)->ascMegaAttunedA | (GetSubstruct3(boxMon)->ascMegaAttunedB << 1);
             break;
@@ -2382,13 +2390,16 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
                 retVal += substruct3->winningRibbon;
                 retVal += substruct3->victoryRibbon;
                 retVal += substruct3->effortRibbon;
-                retVal += substruct3->marineRibbon;
-                retVal += substruct3->landRibbon;
-                retVal += substruct3->skyRibbon;
-                retVal += substruct3->countryRibbon;
-                retVal += substruct3->nationalRibbon;
-                retVal += substruct3->earthRibbon;
-                retVal += substruct3->worldRibbon;
+                if (!ASCENSION_MOVE_LIST)   // D080: with the move library on, these hold learned HMs
+                {
+                    retVal += substruct3->marineRibbon;
+                    retVal += substruct3->landRibbon;
+                    retVal += substruct3->skyRibbon;
+                    retVal += substruct3->countryRibbon;
+                    retVal += substruct3->nationalRibbon;
+                    retVal += substruct3->earthRibbon;
+                    retVal += substruct3->worldRibbon;
+                }
             }
             break;
         case MON_DATA_RIBBONS:
@@ -2398,14 +2409,15 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
                 retVal = substruct3->championRibbon
                        | (substruct3->winningRibbon << 16)
                        | (substruct3->victoryRibbon << 17)
-                       | (substruct3->effortRibbon << 19)
-                       | (substruct3->marineRibbon << 20)
-                       | (substruct3->landRibbon << 21)
-                       | (substruct3->skyRibbon << 22)
-                       | (substruct3->countryRibbon << 23)
-                       | (substruct3->nationalRibbon << 24)
-                       | (substruct3->earthRibbon << 25)
-                       | (substruct3->worldRibbon << 26);
+                       | (substruct3->effortRibbon << 19);
+                if (!ASCENSION_MOVE_LIST)   // D080: see MON_DATA_RIBBON_COUNT
+                    retVal |= (substruct3->marineRibbon << 20)
+                            | (substruct3->landRibbon << 21)
+                            | (substruct3->skyRibbon << 22)
+                            | (substruct3->countryRibbon << 23)
+                            | (substruct3->nationalRibbon << 24)
+                            | (substruct3->earthRibbon << 25)
+                            | (substruct3->worldRibbon << 26);
                 if (!ASCENSION_CONTEST_FIELDS_REUSED)   // see MON_DATA_RIBBON_COUNT
                     retVal |= (substruct3->coolRibbon << 1)
                             | (substruct3->beautyRibbon << 4)
@@ -2782,6 +2794,19 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_ASC_ENERGY_UPS:
             GetSubstruct1(boxMon)->ascEnergyUps = data[0] > 3 ? 3 : data[0];
             break;
+        case MON_DATA_ASC_HM_KNOWN:
+        {
+            struct PokemonSubstruct3 *sub3 = GetSubstruct3(boxMon);
+            sub3->marineRibbon = data[0] & 1;
+            sub3->landRibbon = (data[0] >> 1) & 1;
+            sub3->skyRibbon = (data[0] >> 2) & 1;
+            sub3->countryRibbon = (data[0] >> 3) & 1;
+            sub3->nationalRibbon = (data[0] >> 4) & 1;
+            sub3->earthRibbon = (data[0] >> 5) & 1;
+            sub3->worldRibbon = (data[0] >> 6) & 1;
+            boxMon->ascHmKnownDive = (data[0] >> 7) & 1;
+            break;
+        }
         case MON_DATA_ASC_MEGA_ATTUNED:
             GetSubstruct1(boxMon)->ascMegaAttunedA = data[0] & 1;
             GetSubstruct3(boxMon)->ascMegaAttunedB = (data[0] >> 1) & 1;

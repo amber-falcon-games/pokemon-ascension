@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_moves.h"
 #include "frontier_util.h"
 #include "battle_setup.h"
 #include "battle_util.h"
@@ -2309,7 +2310,7 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
         enum Species species = GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES);
         if (!species)
             break;
-        if (!GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG) && MonKnowsMove(&gParties[B_TRAINER_PLAYER][i], move) == TRUE)
+        if (!GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_IS_EGG) && Ascension_MonKnowsFieldMove(&gParties[B_TRAINER_PLAYER][i], move))  // Pokémon Ascension D080
         {
             gSpecialVar_Result = i;
             gSpecialVar_0x8004 = species;

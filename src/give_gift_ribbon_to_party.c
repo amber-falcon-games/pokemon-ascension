@@ -2,6 +2,7 @@
 #include "event_data.h"
 #include "give_gift_ribbon_to_party.h"
 #include "pokemon.h"
+#include "ascension_moves.h"
 
 static const u8 sGiftRibbonsMonDataIds[NUM_GIFT_RIBBONS] =
 {
@@ -25,7 +26,8 @@ void GiveGiftRibbonToParty(u8 index, u8 ribbonId)
         {
             struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
 
-            if (GetMonData(mon, MON_DATA_SPECIES) != 0 && GetMonData(mon, MON_DATA_SANITY_IS_EGG) == 0)
+            // Pokémon Ascension (D080): with the move library on, these ribbon bits hold learned HMs.
+            if (GetMonData(mon, MON_DATA_SPECIES) != 0 && GetMonData(mon, MON_DATA_SANITY_IS_EGG) == 0 && !ASCENSION_MOVE_LIST)
             {
                 SetMonData(mon, array[index], &data);
                 gotRibbon = TRUE;

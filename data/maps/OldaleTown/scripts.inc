@@ -14,13 +14,19 @@ OldaleTown_OnTransition:
 
 @ Pokémon Ascension (owner playtest 2026-12-09): until he has told the player what he saw, the
 @ footprints man is on Route 101, in the woodland gap. Entering town from the south, the player is
-@ chased down by him (VAR_TEMP_2 = 1 turns the row-16 triggers on); FLAG_TEMP_2 hides him here.
+@ chased down by him (VAR_TEMP_2 = 1 turns the row-16 triggers on), but only once the player has
+@ met him there (FLAG_ASC_FOOTPRINTS_MET: talked to him, or he stopped them at the gap). FLAG_TEMP_2
+@ hides him here.
 Ascension_Oldale_EventScript_FootprintsManState::
 	goto_if_set FLAG_ASC_FOOTPRINTS_TOLD, Ascension_Oldale_EventScript_FootprintsManHere
 	goto_if_set FLAG_ASC_HOLLOW_RESOLVED, Ascension_Oldale_EventScript_FootprintsManHere
 	setflag FLAG_TEMP_2
-	setvar VAR_TEMP_2, 1
+	call_if_set FLAG_ASC_FOOTPRINTS_MET, Ascension_Oldale_EventScript_ChasePending
 Ascension_Oldale_EventScript_FootprintsManHere::
+	return
+
+Ascension_Oldale_EventScript_ChasePending::
+	setvar VAR_TEMP_2, 1
 	return
 
 Ascension_Oldale_EventScript_FootprintsChase::

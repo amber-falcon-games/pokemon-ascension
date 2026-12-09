@@ -81,5 +81,6 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 
 ## Playtest fixes (2026-12-09, D079)
 - **Flag 0x4E2** (was unused): `FLAG_ASC_FOOTPRINTS_TOLD`, the footprints man has told the player in Oldale (Route 101's west gap open). Older saves read it as clear: the man stands in the gap until the player next enters Oldale from the south, unless Hollow Grove is already resolved (then he stays in Oldale and the gap stays open).
-- No save-structure change; no migration.
-
+- **Flag 0x4E3** (was unused): `FLAG_ASC_FOOTPRINTS_MET`, the player has met the footprints man on Route 101 (talked to him or tried to pass him); the Oldale chase needs it. Older saves read it as clear.
+- **Learned HMs (D080, behind `ASCENSION_MOVE_LIST`):** 8 bits per Pokémon, `MON_DATA_ASC_HM_KNOWN`, in the seven event ribbons (Marine, Land, Sky, Country, National, Earth, World: only ever given by distribution events, which Ascension never runs; gift-ribbon writes are off while the flag is on and they are not counted as ribbons) plus the spare header bit `unused_13` (now `ascHmKnownDive`). Bit order: Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive. Sizes unchanged. An old save's Pokémon start with no bits set; an HM still in its move list sets its bit the next time the list is refreshed. A Pokémon carrying a real event ribbon from an imported save would read as knowing that HM; no migration needed for saves made in Ascension.
+- No save-structure size change; no migration.

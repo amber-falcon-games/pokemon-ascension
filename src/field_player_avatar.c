@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_moves.h"
 #include "main.h"
 #include "bike.h"
 #include "event_data.h"
@@ -1624,7 +1625,7 @@ bool8 PartyHasMonWithSurf(void)
         {
             if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) == SPECIES_NONE)
                 break;
-            if (MonKnowsMove(&gParties[B_TRAINER_PLAYER][i], MOVE_SURF))
+            if (Ascension_MonKnowsFieldMove(&gParties[B_TRAINER_PLAYER][i], MOVE_SURF))  // Pokémon Ascension D080
                 return TRUE;
         }
     }

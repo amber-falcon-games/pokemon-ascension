@@ -26,6 +26,7 @@ Ascension_Route101_EventScript_NoFootprintsMan::
 Ascension_Route101_EventScript_FootprintsMan::
 	lock
 	faceplayer
+	setflag FLAG_ASC_FOOTPRINTS_MET   @ D079: only then does he run after the player into Oldale
 	msgbox Ascension_Route101_Text_FootprintsMan, MSGBOX_DEFAULT
 	closemessage
 	applymovement LOCALID_ROUTE101_FOOTPRINTS_MAN, Common_Movement_FaceOriginalDirection
@@ -36,6 +37,7 @@ Ascension_Route101_EventScript_FootprintsMan::
 @ The tile beside him, the gap's other half.
 Ascension_Route101_EventScript_GapBeside::
 	lockall
+	setflag FLAG_ASC_FOOTPRINTS_MET
 	applymovement LOCALID_ROUTE101_FOOTPRINTS_MAN, Common_Movement_WalkInPlaceFasterDown
 	waitmovement 0
 	msgbox Ascension_Route101_Text_DontStepOnThem, MSGBOX_DEFAULT
@@ -50,6 +52,7 @@ Ascension_Route101_EventScript_GapBeside::
 @ The northern gap: he is out of sight further south, and shouts.
 Ascension_Route101_EventScript_GapNorth::
 	lockall
+	setflag FLAG_ASC_FOOTPRINTS_MET
 	msgbox Ascension_Route101_Text_ShoutFromSouth, MSGBOX_DEFAULT
 	closemessage
 	applymovement LOCALID_PLAYER, Ascension_Route101_Movement_StepBackRight

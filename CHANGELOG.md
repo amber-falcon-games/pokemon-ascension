@@ -16,6 +16,8 @@
   - Twice the experience from wild Pokémon, and three times from trainers' Pokémon (twice, times the classic 1.5× trainer bonus), now that battles last longer.
   - The footprints man now stands in Route 101's west gap, sketching tracks, and won't let you into the trees yet. When you reach Oldale he runs after you, panicked: he's seen what made them. After that he's back in Oldale and the way west is open.
   - After a shrine encounter, the two Poké Balls no longer show on the black screen before you wake up.
+  - The footprints man only runs after you in Oldale if you've already met him on Route 101 (talked to him or tried to get past).
+- **HMs (D080):** an HM goes into a Pokémon's move list like any taught move, and a Pokémon that knows it anywhere in that list (not just its first four moves) can use it outside battle once you have the badge. It stays usable even after the list grows past it, and if the list has no room it is still learned for use outside battle.
 
 - **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No trip upstairs, no visit next door first.
 

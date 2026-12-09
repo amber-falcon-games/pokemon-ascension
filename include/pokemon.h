@@ -75,6 +75,7 @@ enum MonData {
     MON_DATA_TALENT_CHOICES,   // Pokémon Ascension (F015): 2 bits per talent-tree branch (8 branches)
     MON_DATA_ASC_FATIGUE,      // Pokémon Ascension (F019): energy spent, % of max (0 = full), kept between battles
     MON_DATA_ASC_ENERGY_UPS,
+    MON_DATA_ASC_HM_KNOWN,       // Pokémon Ascension (D080): HMs this Pokémon has learned, 1 bit per HM (unused event ribbons + a spare bit)
     MON_DATA_ASC_MEGA_ATTUNED,   // Pokémon Ascension F039 (D059-2): bit 0 first Mega form, bit 1 second (spare bits)   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
     MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, in the EV bytes
@@ -274,7 +275,7 @@ struct BoxPokemon
     u8 isEgg:1;
     u8 blockBoxRS:1; // Unused, but Pokémon Box Ruby & Sapphire will refuse to deposit a Pokémon with this flag set.
     u8 daysSinceFormChange:3; // 7 days.
-    u8 unused_13:1;
+    u8 ascHmKnownDive:1;   // Pokémon Ascension (D080): learned HM08 Dive (was unused_13)
     u8 otName[PLAYER_NAME_LENGTH];
     u8 markings:4;
     u8 compressedStatus:4;
