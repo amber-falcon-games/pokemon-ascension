@@ -24,6 +24,9 @@ Status: audit needed for every row. **Audit 2026-12-01 (F038d):** A01 existing (
 
 | A16 | F035g cinematic and rift device | Existing NPC, machine/object, slash, palette/light, rockfall, rubble metatiles and sound; no custom sprite | Request only if no suitable reuse, owner approval | Conditional L1 |
 
+| A17 | M03 senior Convergence observer (D079-4) | Replaces the GENTLEMAN stand-in | 16×32 overworld sheet, 9 frames; prompt in the F038 spec | Requested 2026-12-09 |
+| A18 | M03 Convergence field agent; F035g epilogue observer (D079-4) | Replaces the WOMAN_5 stand-in in both scenes | 16×32 overworld sheet, 9 frames; prompt in the F038 spec | Requested 2026-12-09 |
+
 See [four-relic quest design](RELIC_QUESTLINE.md) for art direction; all assets are still subject to audit/validation.
 
 ## Every concrete request must include

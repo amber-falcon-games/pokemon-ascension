@@ -19,6 +19,7 @@ Ascension_RQ_EventScript_ShrineBattle::
 	return
 
 Ascension_RQ_EventScript_WakeUp::
+	special Ascension_RQ_KeepObjectsBlack   @ owner playtest 2026-12-09: no item balls on the black screen
 	delay 90
 	fadescreen FADE_FROM_BLACK
 	msgbox Ascension_RQ_Text_WakeUp, MSGBOX_DEFAULT

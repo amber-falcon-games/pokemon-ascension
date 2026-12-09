@@ -2229,6 +2229,10 @@ static void Cmd_getexp(void)
             if (GetConfig(B_TRAINER_EXP_MULTIPLIER) <= GEN_7 && gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 calculatedExp = (calculatedExp * 150) / 100;
 
+            // Pokémon Ascension (owner playtest 2026-12-09): more experience now battles last longer.
+            if (ASCENSION_COMBAT)
+                calculatedExp = (calculatedExp * ((gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? ASCENSION_EXP_TRAINER_PERCENT : ASCENSION_EXP_WILD_PERCENT)) / 100;
+
             if (GetConfig(B_SPLIT_EXP) < GEN_6)
             {
                 if (viaExpShare) // at least one mon is getting exp via exp share

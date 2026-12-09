@@ -12,6 +12,10 @@
   - A boss's HP bar starts in its top layer's colour, and the first move of a battle no longer says it "acts again".
   - The man sketching footprints in Oldale now tells you what he glimpsed and which way it went (west off Route 101). Each relic has an inscription that names it as you pick it up.
   - In its battles Iron Valiant is only "a wild Pokémon", and it stays out of the Pokédex until the scene after you leave Stillwater Hollow names it.
+- **Playtest fixes (2026-12-09, D079):**
+  - Twice the experience from wild Pokémon, and three times from trainers' Pokémon (twice, times the classic 1.5× trainer bonus), now that battles last longer.
+  - The footprints man now stands in Route 101's west gap, sketching tracks, and won't let you into the trees yet. When you reach Oldale he runs after you, panicked: he's seen what made them. After that he's back in Oldale and the way west is open.
+  - After a shrine encounter, the two Poké Balls no longer show on the black screen before you wake up.
 
 - **A faster start (F038a, D054):** a new game begins as you step off the truck in Littleroot. Mom welcomes you in one line (she's set your clock), and you're free to head straight for Prof. Birch. No trip upstairs, no visit next door first.
 

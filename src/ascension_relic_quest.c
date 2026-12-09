@@ -25,6 +25,8 @@
 #include "field_player_avatar.h"
 #include "item.h"
 #include "money.h"
+#include "palette.h"
+#include "constants/rgb.h"
 #include "pokemon.h"
 #include "pokemon_storage_system.h"
 #include "random.h"
@@ -247,6 +249,14 @@ void Ascension_RQ_StartBattle(void)
 }
 
 // After a shrine battle, whatever its outcome: the party exactly as it was, then fully healed.
+// Owner playtest (2026-12-09): the relic and the reward are added while the screen is still black
+// after a shrine battle, and a new object loads its palette at full colour, so the two balls showed
+// on the black screen. Blend the object palettes black again; the wake-up fade brings them in.
+void Ascension_RQ_KeepObjectsBlack(void)
+{
+    BlendPalettes(PALETTES_OBJECTS, 16, RGB_BLACK);
+}
+
 void Ascension_RQ_EndShrineBattle(void)
 {
     u32 i;

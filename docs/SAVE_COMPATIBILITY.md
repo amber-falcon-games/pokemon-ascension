@@ -79,3 +79,7 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - **Battle Lab scenario record:** 2 of the 5 spare rule bits hold the quest rule (LAB-018/019). Old records read as none.
 - No save-structure change; no migration.
 
+## Playtest fixes (2026-12-09, D079)
+- **Flag 0x4E2** (was unused): `FLAG_ASC_FOOTPRINTS_TOLD`, the footprints man has told the player in Oldale (Route 101's west gap open). Older saves read it as clear: the man stands in the gap until the player next enters Oldale from the south, unless Hollow Grove is already resolved (then he stays in Oldale and the gap stays open).
+- No save-structure change; no migration.
+

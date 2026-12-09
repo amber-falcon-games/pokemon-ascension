@@ -361,4 +361,8 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. **The Iron Valiant boss:** losing it whites out to the last Pokémon Center, as any battle loss does. Amends D077 (the player was recovered on the spot).
   3. **Mega Evolution** is chosen in Ascension's FIGHT list with START; the list's title says "START: Mega", then "MEGA EVOLVE". Battle text names the Mega Bracelet.
   4. Volo and Iron Valiant's overworld sprites are drawn at a person's height.
-
+- D079 (2026-12-09): **Playtest feedback** (owner, chat).
+  1. **Experience:** wild battles give 2× (`ASCENSION_EXP_WILD_PERCENT` 200). Trainer battles "follow the current scale for trainer battles, applied to the 2× base": read as Gen 3's 1.5× trainer bonus on top, 3× in all (`ASCENSION_EXP_TRAINER_PERCENT` 300). Expansion's Gen 7+ setting had removed that bonus, so trainers gave the same as wild Pokémon before. Open: whether gym leaders and bosses should also multiply by their HP layers (asked in chat).
+  2. **The footprints man gates Hollow Grove** (amends D077's "no required NPC"): once the player has a starter he stands in Route 101's lower west gap sketching tracks; the tile beside him and the northern gap turn the player back. Entering Oldale from the south (row 16), he runs up behind the player, panicked, and tells them what he saw; he then stays at his usual place in Oldale and the gap is open (`FLAG_ASC_FOOTPRINTS_TOLD`). Saves that have already resolved Hollow Grove skip all of it.
+  3. **Shrine wake-up:** objects added on the black screen are blended black until the wake-up fade (fixes the two Poké Balls showing).
+  4. **Montage:** custom sprites for the two Convergence observers (prompts in the F038 spec, A17/A18); an object for Magma and Aqua to react to (options in chat, owner to choose).
