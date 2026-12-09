@@ -66,6 +66,10 @@ const u16 gObjectEventPal_Volo[] = INCGFX_U16("graphics/object_events/palettes/v
 // Pokémon Ascension (playtest a049): Iron Valiant scaled to a person's height for the relic quest's scenes.
 const u32 gObjectEventPic_IronValiantSmall[] = INCGFX_U32("graphics/object_events/pics/pokemon/iron_valiant_small.png", ".4bpp", "-mwidth 4 -mheight 4");
 const u16 gObjectEventPal_IronValiantSmall[] = INCGFX_U16("graphics/pokemon/iron_valiant/overworld_normal.pal", ".gbapal");
+const u32 gObjectEventPic_ConvergenceElder[] = INCGFX_U32("graphics/object_events/pics/people/convergence_elder.png", ".4bpp", "-mwidth 2 -mheight 4");   // Pokémon Ascension A17
+const u16 gObjectEventPal_ConvergenceElder[] = INCGFX_U16("graphics/object_events/palettes/convergence_elder.pal", ".gbapal");
+const u32 gObjectEventPic_ConvergenceAgent[] = INCGFX_U32("graphics/object_events/pics/people/convergence_agent.png", ".4bpp", "-mwidth 2 -mheight 4");   // Pokémon Ascension A18
+const u16 gObjectEventPal_ConvergenceAgent[] = INCGFX_U16("graphics/object_events/palettes/convergence_agent.pal", ".gbapal");
 const u16 gObjectEventPal_Npc4[] = INCGFX_U16("graphics/object_events/palettes/npc_4.pal", ".gbapal");
 const u16 gObjectEventPal_Npc1Reflection[] = INCGFX_U16("graphics/object_events/palettes/npc_1_reflection.pal", ".gbapal");
 const u16 gObjectEventPal_Npc2Reflection[] = INCGFX_U16("graphics/object_events/palettes/npc_2_reflection.pal", ".gbapal");
