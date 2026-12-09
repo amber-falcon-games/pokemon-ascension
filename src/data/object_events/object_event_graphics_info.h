@@ -7301,3 +7301,43 @@ const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_ConvergenceAgent =
     .anims = sAnimTable_Standard,
     .images = sPicTable_ConvergenceAgent,
 };
+
+// Pokémon Ascension (asset A20, D082): an ancient altar, 32x32. Frames: 0 dim (facing down), 1 lit
+// (facing up), 2 dim (facing left/right). It never walks: only the facing frames are drawn.
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_AscensionAltarMagma = {
+    .tileTag = TAG_NONE,
+    .paletteTag = OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_MAGMA,
+    .reflectionPaletteTag = OBJ_EVENT_PAL_TAG_NONE,
+    .size = 512,
+    .width = 32,
+    .height = 32,
+    .paletteSlot = PALSLOT_NPC_SPECIAL,
+    .shadowSize = SHADOW_SIZE_L,
+    .inanimate = FALSE,
+    .compressed = FALSE,
+    .tracks = TRACKS_NONE,
+    .oam = &gObjectEventBaseOam_32x32,
+    .subspriteTables = sOamTables_32x32,
+    .anims = sAnimTable_Standard,
+    .images = sPicTable_AscensionAltarMagma,
+};
+
+// Pokémon Ascension (asset A20, D082): an ancient altar, 32x32. Frames: 0 dim (facing down), 1 lit
+// (facing up), 2 dim (facing left/right). It never walks: only the facing frames are drawn.
+const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_AscensionAltarAqua = {
+    .tileTag = TAG_NONE,
+    .paletteTag = OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_AQUA,
+    .reflectionPaletteTag = OBJ_EVENT_PAL_TAG_NONE,
+    .size = 512,
+    .width = 32,
+    .height = 32,
+    .paletteSlot = PALSLOT_NPC_SPECIAL,
+    .shadowSize = SHADOW_SIZE_L,
+    .inanimate = FALSE,
+    .compressed = FALSE,
+    .tracks = TRACKS_NONE,
+    .oam = &gObjectEventBaseOam_32x32,
+    .subspriteTables = sOamTables_32x32,
+    .anims = sAnimTable_Standard,
+    .images = sPicTable_AscensionAltarAqua,
+};

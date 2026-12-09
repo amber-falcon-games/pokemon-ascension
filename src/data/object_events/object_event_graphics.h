@@ -70,6 +70,11 @@ const u32 gObjectEventPic_ConvergenceElder[] = INCGFX_U32("graphics/object_event
 const u16 gObjectEventPal_ConvergenceElder[] = INCGFX_U16("graphics/object_events/palettes/convergence_elder.pal", ".gbapal");
 const u32 gObjectEventPic_ConvergenceAgent[] = INCGFX_U32("graphics/object_events/pics/people/convergence_agent.png", ".4bpp", "-mwidth 2 -mheight 4");   // Pokémon Ascension A18
 const u16 gObjectEventPal_ConvergenceAgent[] = INCGFX_U16("graphics/object_events/palettes/convergence_agent.pal", ".gbapal");
+// Pokémon Ascension A20 (D082): drawn by tools/ascension/assets/altar_sprites.py.
+const u32 gObjectEventPic_AscensionAltarMagma[] = INCGFX_U32("graphics/object_events/pics/misc/ascension_altar_magma.png", ".4bpp", "-mwidth 4 -mheight 4");
+const u16 gObjectEventPal_AscensionAltarMagma[] = INCGFX_U16("graphics/object_events/palettes/ascension_altar_magma.pal", ".gbapal");
+const u32 gObjectEventPic_AscensionAltarAqua[] = INCGFX_U32("graphics/object_events/pics/misc/ascension_altar_aqua.png", ".4bpp", "-mwidth 4 -mheight 4");
+const u16 gObjectEventPal_AscensionAltarAqua[] = INCGFX_U16("graphics/object_events/palettes/ascension_altar_aqua.pal", ".gbapal");
 const u16 gObjectEventPal_Npc4[] = INCGFX_U16("graphics/object_events/palettes/npc_4.pal", ".gbapal");
 const u16 gObjectEventPal_Npc1Reflection[] = INCGFX_U16("graphics/object_events/palettes/npc_1_reflection.pal", ".gbapal");
 const u16 gObjectEventPal_Npc2Reflection[] = INCGFX_U16("graphics/object_events/palettes/npc_2_reflection.pal", ".gbapal");

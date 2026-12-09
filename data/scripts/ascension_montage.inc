@@ -74,6 +74,11 @@ AscensionMontage_Movement_Exclaim::
 	emote_exclamation_mark
 	step_end
 
+@ D082: an altar facing up shows its lit frame (the symbol and recesses glow).
+AscensionMontage_Movement_AltarGlow::
+	face_up
+	step_end
+
 AscensionMontage_Movement_FaceLeft::
 	face_left
 	step_end
