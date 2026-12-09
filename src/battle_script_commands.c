@@ -2231,7 +2231,11 @@ static void Cmd_getexp(void)
 
             // Pokémon Ascension (owner playtest 2026-12-09): more experience now battles last longer.
             if (ASCENSION_COMBAT)
+            {
                 calculatedExp = (calculatedExp * ((gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? ASCENSION_EXP_TRAINER_PERCENT : ASCENSION_EXP_WILD_PERCENT)) / 100;
+                // D081: gym leaders and bosses give that much more again for each HP layer.
+                calculatedExp *= Ascension_BattlerHpLayers(gBattlerFainted);
+            }
 
             if (GetConfig(B_SPLIT_EXP) < GEN_6)
             {
