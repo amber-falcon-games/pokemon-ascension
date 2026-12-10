@@ -22,12 +22,12 @@ FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 W, H = 128, 32
 SS = 8                      # supersampling
 TEXT = "ASCENSION"
-CAP = 18                    # cap height, pixels
+CAP = 15                    # cap height, pixels
 ARCH = 5                    # how much higher the middle sits than the ends
 TILT = 14                   # degrees of tilt for the end letters
 TRACK = -1.5                # pixels between letters (negative: overlap)
 ROUND = 0.35                # corner rounding (blur radius, in pixels)
-SQUASH = 0.85               # horizontal scale, to fit nine letters
+SQUASH = 1.04               # horizontal scale, to fit nine letters
 # Emerald's banner palette, unchanged (index: rgb).
 PAL = [(255, 74, 238), (156, 156, 156), (90, 90, 90), (222, 222, 222),
        (24, 16, 24), (74, 74, 74), (238, 238, 238), (41, 41, 41),

@@ -55,6 +55,6 @@ ROM: about +40 KB compressed graphics. No save change.
 Revert the F041 commit; `emerald_version.png`, `pokemon_logo.png/.pal` and `title_screen.c` return to Emerald's.
 
 ## Evidence and acceptance
-- `./scripts/build.sh`: ok, SHA-1 ae2b483b4b (2026-12-10); arched banner ok, SHA-1 566e6ad2b7, headless title shot checked; owner follow-up (larger, sharper corners, gaps between letters filled with outline) ok, SHA-1 69ae63f92d, headless shot checked.
+- `./scripts/build.sh`: ok, SHA-1 ae2b483b4b (2026-12-10); arched banner ok, SHA-1 566e6ad2b7, headless title shot checked; owner follow-up (larger, sharper corners, gaps between letters filled with outline) ok, SHA-1 69ae63f92d, headless shot checked; letters sized to match the reference E (face about 11-12 px wide, 14-15 px tall) ok, SHA-1 34e4c1aaaf, headless shot checked.
 - Headless (gbashot, scratch scripts): title from the intro, 140 frames every 3 frames through the reveal: logo and shine unchanged, banner slides in, scene and clouds appear, dragon fades in over ~48 frames, bob and pulse visible, clouds scroll; START reaches the main menu.
 - Owner approval: pending playtest.
