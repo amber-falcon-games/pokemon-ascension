@@ -10,7 +10,7 @@ Replace Emerald's title background and version banner with Ascension's, as appro
 - **Clouds (sprites):** the owner's cloud strip, recoloured to the scene's blues, drifting sideways **behind** the dragon (owner: clouds in front did not work).
 - **Dragon (BG1):** a silhouette of Mega Rayquaza made from the game's own Mega Rayquaza front sprite (flipped, three dark body tones, Scale3x to ~3×, rim-lit from the rift, two-step halo). It is centred and runs off the top and bottom of the screen.
 - **Animation:** the scene and clouds appear when the logo has settled; the dragon fades in out of the rift's light over about 48 frames, then bobs gently (±3 px, ~4 s period) while its rim and halo pulse. The scanline wave on the clouds and the 6/15 blend are gone.
-- **Banner:** "EMERALD VERSION" becomes "ASCENSION" in the same chunky grey style, rising left to right.
+- **Banner:** "EMERALD VERSION" becomes "ASCENSION" in the same lettering style: upright, heavy, rounded capitals on an arch, each letter tilted to follow it, white faces with grey edge pixels and a one-pixel black outline (owner, 2026-12-10: two ChatGPT attempts did not match, so it is drawn in code).
 
 The POKéMON logo, its shine, PRESS START, the copyright line and every button combination are unchanged.
 
@@ -34,7 +34,7 @@ The POKéMON logo, its shine, PRESS START, the copyright line and every button c
   - `ascension_clouds.png`: 256×96, 12 frames of 64×32, own palette.
 - To free palette rows, the POKéMON logo's 8bpp indices were compacted (153 used indices → 0–152, same colours, pixel-identical), so it uses rows 0–9. The logo map moved from screen 9 to screen 31 (it overlapped the new tiles).
 - Clouds: 15 sprites (5 columns × 3 rows) at OBJ priority 3, so in front of BG0 (priority 3) and behind BG1 (priority 2); each column shows the right sheet column for the scroll.
-- `tools/ascension/assets/title_banner.py` draws the banner into the existing `emerald_version.png` (same name, size and 16-grey palette), from Inter Display ExtraBold Italic (SIL Open Font License).
+- `tools/ascension/assets/title_banner.py` draws the banner into the existing `emerald_version.png` (same name, size and 16-grey palette), from Inter Black (SIL Open Font License), corners rounded, edges anti-aliased into the palette's greys.
 - Risks: VRAM (BG tiles end at 0xA7E0, maps at 0xE000+; OBJ 12 KB more); palette rows (logo must stay ≤160 colours: the tool asserts).
 
 ## Automated tests and regression
@@ -55,6 +55,6 @@ ROM: about +40 KB compressed graphics. No save change.
 Revert the F041 commit; `emerald_version.png`, `pokemon_logo.png/.pal` and `title_screen.c` return to Emerald's.
 
 ## Evidence and acceptance
-- `./scripts/build.sh`: ok, SHA-1 ae2b483b4b (2026-12-10).
+- `./scripts/build.sh`: ok, SHA-1 ae2b483b4b (2026-12-10); arched banner ok, SHA-1 566e6ad2b7, headless title shot checked.
 - Headless (gbashot, scratch scripts): title from the intro, 140 frames every 3 frames through the reveal: logo and shine unchanged, banner slides in, scene and clouds appear, dragon fades in over ~48 frames, bob and pulse visible, clouds scroll; START reaches the main menu.
 - Owner approval: pending playtest.

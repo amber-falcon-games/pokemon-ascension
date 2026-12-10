@@ -1,64 +1,54 @@
 #!/usr/bin/env python3
-"""Draw the "ASCENSION" title banner (A19) in place of Emerald's version banner.
+"""Draw the "ASCENSION" title banner (A19, D083) in Emerald's banner style.
 
 Writes graphics/title_screen/emerald_version.png (the file the title screen
 already loads, kept under the same name so no engine path changes): a
 128x32 8bpp sprite sheet using the original 16-grey palette, index 0
-transparent. Letters are rasterised from Inter Display ExtraBold Italic (SIL Open Font
-License), then given Emerald's chunky look: white face shaded to grey at the
-bottom, a near-black inner outline and a dark-grey outer rim. The baseline
-rises left to right, as the old "EMERALD" did.
+transparent.
+
+Style, matched to Emerald's "EMERALD" lettering: upright, heavy, rounded
+capitals (Inter Black, SIL Open Font License, with corners rounded) set on an
+arch, each letter tilted to follow it and overlapping its neighbours; white
+faces with grey edge pixels for smooth curves; one pixel of near-black outline.
 
 Usage: title_banner.py [--out PATH] [--preview PATH]
 """
 import argparse
-from PIL import Image, ImageDraw, ImageFont
+import math
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-FONT = "/usr/share/fonts/opentype/inter/InterDisplay-ExtraBoldItalic.otf"
+FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 W, H = 128, 32
+SS = 8                      # supersampling
+TEXT = "ASCENSION"
+CAP = 16                    # cap height, pixels
+ARCH = 4                    # how much higher the middle sits than the ends
+TILT = 14                   # degrees of tilt for the end letters
+TRACK = 0.0                # pixels between letters (negative: overlap)
+SQUASH = 0.84               # horizontal scale, to fit nine letters
 # Emerald's banner palette, unchanged (index: rgb).
 PAL = [(255, 74, 238), (156, 156, 156), (90, 90, 90), (222, 222, 222),
        (24, 16, 24), (74, 74, 74), (238, 238, 238), (41, 41, 41),
        (172, 172, 172), (106, 106, 106), (189, 189, 189), (139, 139, 139),
        (205, 205, 205), (123, 123, 123), (65, 57, 57), (255, 255, 255)]
-# Face shading, top to bottom (white -> light grey), by palette index.
-FACE = [15, 15, 15, 6, 6, 3, 3, 12, 12, 10, 10, 8, 8, 1]
-INNER, OUTER = 4, 5
-TEXT = "ASCENSION"
+OUTLINE = 4
+# Edge coverage ramp: low coverage = dark grey, high = white.
+RAMP = [(0.30, 2), (0.45, 13), (0.60, 11), (0.72, 8), (0.82, 12), (0.92, 6)]
+WHITE = 15
+BOTTOM_TINT = [(0.80, 3), (0.92, 10)]   # faint grey towards each letter's base
 
 
-def letter_mask(text, size, rise):
-    font = ImageFont.truetype(FONT, size)
-    big = Image.new("L", (W * 4, H * 4), 0)
-    d = ImageDraw.Draw(big)
-    # Measure total advance to centre the word.
-    adv = [font.getlength(c) * 4 for c in text]
-    track = 2 * 4
-    total = sum(adv) + track * (len(text) - 1)
-    x = (W * 4 - total) / 2
-    big_font = ImageFont.truetype(FONT, size * 4)
-    for i, c in enumerate(text):
-        t = i / (len(text) - 1)
-        y = (H * 4) / 2 - (size * 4) * 0.62 + (rise / 2 - rise * t) * 4
-        d.text((x, y), c, font=big_font, fill=255)
-        x += adv[i] + track
-    return big.resize((W, H), Image.LANCZOS).point(lambda v: 255 if v > 110 else 0)
-
-
-def grow(mask):
-    px = mask.load()
-    out = mask.copy()
-    o = out.load()
-    for y in range(H):
-        for x in range(W):
-            if px[x, y]:
-                continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
-                nx, ny = x + dx, y + dy
-                if 0 <= nx < W and 0 <= ny < H and px[nx, ny]:
-                    o[x, y] = 255
-                    break
-    return out
+def glyph(c, font):
+    """Supersampled, corner-rounded mask of one letter, cropped."""
+    box = font.getbbox(c)
+    w, h = box[2] - box[0] + 4 * SS, box[3] - box[1] + 4 * SS
+    im = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(im).text((2 * SS - box[0], 2 * SS - box[1]), c, font=font, fill=255)
+    im = im.resize((int(w * SQUASH), h), Image.LANCZOS)
+    # Round the corners: blur and re-threshold.
+    im = im.filter(ImageFilter.GaussianBlur(SS * 0.9)).point(lambda v: 255 if v > 128 else 0)
+    return im
 
 
 def main():
@@ -67,33 +57,65 @@ def main():
     ap.add_argument("--preview")
     a = ap.parse_args()
 
-    face = letter_mask(TEXT, 15, 6)
-    inner = grow(face)
-    outer = grow(inner)
-    fp, ip, op = face.load(), inner.load(), outer.load()
-    ys = [y for y in range(H) for x in range(W) if fp[x, y]]
-    top, bot = min(ys), max(ys)
+    font = ImageFont.truetype(FONT, int(CAP * SS / 0.727))  # Inter cap height ~0.727 em
+    glyphs = [glyph(c, font) for c in TEXT]
+    widths = [g.width - 4 * SS * SQUASH for g in glyphs]
+    total = sum(widths) + TRACK * SS * (len(TEXT) - 1)
+    cover = Image.new("L", (W * SS, H * SS), 0)
+    base = Image.new("L", (W * SS, H * SS), 0)     # 0 top .. 255 bottom of each letter
+    x = (W * SS - total) / 2
+    n = len(TEXT)
+    for i, g in enumerate(glyphs):
+        t = (i - (n - 1) / 2) / ((n - 1) / 2)        # -1 .. 1
+        cx = x + widths[i] / 2
+        lift = ARCH * (1 - t * t)
+        angle = -TILT * t                            # PIL: positive = anticlockwise
+        cy = (H / 2 + 1.5 - lift) * SS
+        grad = Image.linear_gradient("L").resize(g.size)
+        r = g.rotate(angle, resample=Image.BICUBIC, expand=True)
+        gr = grad.rotate(angle, resample=Image.BICUBIC, expand=True)
+        px, py = int(cx - r.width / 2), int(cy - r.height / 2)
+        cover.paste(255, (px, py), r)
+        base.paste(gr, (px, py), r)
+        x += widths[i] + TRACK * SS
 
-    img = Image.new("P", (W, H), 0)
-    img.putpalette([c for rgb in PAL for c in rgb])
-    out = img.load()
+    cov = np.array(cover.resize((W, H), Image.BOX)) / 255.0
+    bas = np.array(base.resize((W, H), Image.BOX)) / 255.0
+    inside = cov >= RAMP[0][0]
+    out = np.zeros((H, W), np.uint8)
     for y in range(H):
-        for x in range(W):
-            if fp[x, y]:
-                k = min(len(FACE) - 1, (y - top) * len(FACE) // (bot - top + 1))
-                out[x, y] = FACE[k]
-            elif ip[x, y]:
-                out[x, y] = INNER
-            elif op[x, y]:
-                out[x, y] = OUTER
+        for xx in range(W):
+            v = cov[y, xx]
+            if not inside[y, xx]:
+                continue
+            idx = WHITE
+            for th, k in RAMP:
+                if v >= th:
+                    idx = k
+            if v >= 0.97:
+                idx = WHITE
+                b = bas[y, xx] / max(v, 1e-3)
+                for th, k in BOTTOM_TINT:
+                    if b >= th:
+                        idx = k
+            out[y, xx] = idx
+    # One-pixel near-black outline around the letters.
+    for y in range(H):
+        for xx in range(W):
+            if inside[y, xx]:
+                continue
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    Y, X = y + dy, xx + dx
+                    if 0 <= Y < H and 0 <= X < W and inside[Y, X]:
+                        out[y, xx] = OUTLINE
+    img = Image.fromarray(out, "P")
+    img.putpalette([c for rgb in PAL for c in rgb])
     img.save(a.out)
     if a.preview:
-        rgb = img.convert("RGB")
-        bg = Image.new("RGB", (W, H), (40, 70, 120))
-        m = Image.new("L", (W, H), 0)
-        m.putdata([255 if v else 0 for v in img.get_flattened_data()])
-        bg.paste(rgb, (0, 0), m)
-        bg.resize((W * 5, H * 5), Image.NEAREST).save(a.preview)
+        rgb = np.array([PAL[v] for v in out.flat], np.uint8).reshape(H, W, 3)
+        rgb[out == 0] = (255, 0, 255)
+        Image.fromarray(rgb).resize((W * 8, H * 8), Image.NEAREST).save(a.preview)
 
 
 if __name__ == "__main__":
