@@ -54,6 +54,14 @@
 // max energy.
 #define ASCENSION_RETREAT_COST_PERCENT 15
 
+// Energy (owner playtest 0.10.0, D084: "too minor, it feels irrelevant"). A damaging move costs
+// its power / ASCENSION_MOVE_COST_DIVISOR percent of max energy (was 6: Tackle 6%, now 10%), a
+// status move ASCENSION_STATUS_COST_PERCENT (was 5); in battle, energy regenerates
+// ASCENSION_REGEN_PERCENT of max per action time at Speed 100 (was 3). Lab and campaign alike.
+#define ASCENSION_MOVE_COST_DIVISOR    4
+#define ASCENSION_STATUS_COST_PERCENT  8
+#define ASCENSION_REGEN_PERCENT        2
+
 // The contest data the overhaul reuses (F015 talent data, F019 energy) is not shown as ribbons.
 #define ASCENSION_CONTEST_FIELDS_REUSED (ASCENSION_MOVE_LIST || ASCENSION_COMBAT)
 

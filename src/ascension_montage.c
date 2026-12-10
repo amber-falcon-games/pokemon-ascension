@@ -197,6 +197,9 @@ void Ascension_Montage_InTank(void)
     if (objectEventId >= OBJECT_EVENTS_COUNT)
         return;
     sprite = &gSprites[gObjectEvents[objectEventId].spriteId];
+    // Owner playtest (0.10.0): no shadow. It stayed on the tile, half a tile left of the
+    // floating Mewtwo; the shadow effect ends itself on its next update.
+    gObjectEvents[objectEventId].noShadow = TRUE;
     sprite->x2 = 8;
     sprite->oam.objMode = ST_OAM_OBJ_BLEND;
     SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT2_BG_ALL | BLDCNT_TGT2_BD);

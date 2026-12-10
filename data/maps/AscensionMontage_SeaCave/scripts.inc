@@ -38,9 +38,9 @@ AscensionMontage_SeaCave_Scene::
 	end
 
 AscensionMontage_SeaCave_Text_Hollows:
-	.string "GRUNT: Same mark as the old sea\n"
-	.string "charts… and two empty hollows.$"
+	.string "GRUNT: Waves carved in rock, ha!\n"
+	.string "Two hollows… somethin's missin'.$"
 
 AscensionMontage_SeaCave_Text_NextPiece:
-	.string "GRUNT: It's reacting… It's the next\n"
-	.string "piece! Tell the boss!$"
+	.string "GRUNT: Whoa, it's lit up! Get the\n"
+	.string "Boss, quick, before the tide's in!$"

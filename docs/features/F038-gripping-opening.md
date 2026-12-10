@@ -149,7 +149,7 @@ The answers are stored in one spare var, and the trio is recomputed from it, so 
 - **No backtracking after the rescue:**
   - Birch hands over the Pokédex, five Poké Balls and the Running Shoes (from Mom) in the lab, then sends you after the rival (`Ascension_Opening_LabSendOff`).
   - The Route 103 rival, the second lab visit and Mom's doorstep scene are skipped; their vars and flags are set.
-- **The first rival battle** is the rival's existing Oldale meeting, on the way north from Route 101. It uses the Route 103 trainers, then the usual exit (`Ascension_Opening_OldaleRivalBattle`).
+- **The first rival battle** is the rival's existing Oldale meeting, on the way north from Route 101. It uses the Route 103 trainers, then the usual exit (`Ascension_Opening_OldaleRivalBattle`). 0.10.0 playtest (D084): the rival waits in the square at (10,13), in view as the player comes up from Route 101, spots them on row 16 and walks over (`Ascension_Oldale_EventScript_RivalSpots`), then leaves west along row 11; she used to appear on the border row as the player crossed it.
 - **Wally's tutorial is shorter:** Dad lends Wally a Zigzagoon and a Poké Ball, Wally sets off alone, and Dad sends you on to Rustboro (`Ascension_Opening_ShortWally`).
 - **Dad:** you still meet him in Petalburg Gym, which is on the way (the west road stays blocked until then), so there's no backtracking.
 - **F038c-2 (built): an early trainer who uses COUNTER.**

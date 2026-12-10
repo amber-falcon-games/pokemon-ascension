@@ -2,7 +2,18 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## 0.10.0 (unreleased) — A title of its own
+## 0.11.0 (unreleased)
+**For players (0.10.0 playtest, D084):**
+- **Energy matters more:** moves cost more energy (a damaging move costs its power ÷ 4 as a percentage of max energy, up from ÷ 6: Tackle 10%, Flamethrower 22%; status moves 8%, up from 5%), and energy regenerates more slowly in battle (2% per action, down from 3%).
+- **Your rival in Oldale** now waits in the town square, where you see her as you come up from Route 101, and walks over to challenge you; she used to pop up out of nowhere on the road. Afterwards she heads on west, ahead of you.
+- **The opening montage:**
+  - Volo and the two Convergence observers have the build of the game's other people: shorter and broader (about 14–17 × 21 pixels, like Steven), no longer tall and thin.
+  - Mewtwo in its tank has no shadow (it was drawn half a tile to the left, under the glass).
+  - Team Magma and Team Aqua sound like themselves: the Magma grunt talks of mountain carvings, the records and the Leader; the Aqua grunt of waves, what's missing and getting the Boss before the tide comes in.
+
+**Dev:** `convert_sprite_sheet.py` takes `--xscale` to widen a figure.
+
+## 0.10.0 — A title of its own
 **For players:**
 - **A new title screen (D083):** the rift over a night sea, with Mega Rayquaza's silhouette fading in out of its light, bobbing and glowing, clouds drifting behind it, and "ASCENSION" under the POKéMON logo.
 - **The opening montage (D082, A17, A18):**
