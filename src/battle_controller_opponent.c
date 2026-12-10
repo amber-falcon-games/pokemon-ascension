@@ -453,12 +453,14 @@ bool32 Ascension_WildMoveChangesNoStat(enum BattlerId battler, enum Move move)
         enum BattlerId who = (effect->self || GetMoveTarget(move) == TARGET_USER) ? battler : target;
         if (effect->moveEffect != STAT_CHANGE_EFFECT_PLUS && effect->moveEffect != STAT_CHANGE_EFFECT_MINUS)
             return FALSE;
+        // Contrary turns the change round (PR #79 review), so check the limit it would really hit.
+        bool32 lowers = (effect->moveEffect == STAT_CHANGE_EFFECT_MINUS) != (GetBattlerAbility(who) == ABILITY_CONTRARY);
         for (stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
         {
             if (GetStatStage(stat, effect) == 0)
                 continue;
-            if (effect->moveEffect == STAT_CHANGE_EFFECT_MINUS ? gBattleMons[who].statStages[stat] > MIN_STAT_STAGE
-                                                               : gBattleMons[who].statStages[stat] < MAX_STAT_STAGE)
+            if (lowers ? gBattleMons[who].statStages[stat] > MIN_STAT_STAGE
+                       : gBattleMons[who].statStages[stat] < MAX_STAT_STAGE)
                 return FALSE;
         }
     }
