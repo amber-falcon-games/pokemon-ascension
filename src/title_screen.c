@@ -35,8 +35,8 @@ enum {
 };
 
 #define VERSION_BANNER_RIGHT_TILEOFFSET 64
-#define VERSION_BANNER_LEFT_X 98
-#define VERSION_BANNER_RIGHT_X 162
+#define VERSION_BANNER_LEFT_X 85  // Ascension: 13 px left of Emerald, centring "ASCENSION" under the logo (D083)
+#define VERSION_BANNER_RIGHT_X 149
 #define VERSION_BANNER_Y 2
 #define VERSION_BANNER_Y_GOAL 66
 #define START_BANNER_X 128
