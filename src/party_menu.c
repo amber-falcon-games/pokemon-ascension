@@ -2979,10 +2979,30 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
     if (Ascension_UsesTalentTree(&mons[slotId]))
     {
         // Pokémon Ascension D080: any field move in its list, or an HM it has learned.
-        for (j = 0; j != FIELD_MOVES_COUNT; j++)
+        // The menu holds ARRAY_COUNT(actions) rows, so keep room for the entries added
+        // below (Switch, Item/Mail, Cancel). Moves that only work from this menu come
+        // first; obstacle moves can also be used by facing the obstacle (checkfieldmove
+        // and Surf use Ascension_MonKnowsFieldMove), so they fill whatever room is left.
+        u32 pass, room, trailing = 1; // Cancel
+
+        if (!InBattlePike())
+            trailing += 1 + (GetMonData(&mons[1], MON_DATA_SPECIES) != SPECIES_NONE); // Item or Mail, Switch
+        room = ARRAY_COUNT(sPartyMenuInternal->actions) - sPartyMenuInternal->numActions - trailing;
+        for (pass = 0; pass < 2; pass++)
         {
-            if (FieldMove_IsVisible(j) && Ascension_MonKnowsFieldMove(&mons[slotId], FieldMove_GetMoveId(j)))
-                AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, j + MENU_FIELD_MOVES);
+            for (j = 0; j != FIELD_MOVES_COUNT && room != 0; j++)
+            {
+                bool32 obstacle = (j == FIELD_MOVE_CUT || j == FIELD_MOVE_ROCK_SMASH || j == FIELD_MOVE_STRENGTH
+                                || j == FIELD_MOVE_SURF || j == FIELD_MOVE_DIVE || j == FIELD_MOVE_WATERFALL
+                                || j == FIELD_MOVE_ROCK_CLIMB);
+                if (obstacle != (pass == 1))
+                    continue;
+                if (FieldMove_IsVisible(j) && Ascension_MonKnowsFieldMove(&mons[slotId], FieldMove_GetMoveId(j)))
+                {
+                    AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, j + MENU_FIELD_MOVES);
+                    room--;
+                }
+            }
         }
     }
     else
