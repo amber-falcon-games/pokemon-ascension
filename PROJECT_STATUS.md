@@ -26,7 +26,7 @@ Last updated: 2026-12-10 (Claude: F042 Omniyena built on `claude/blissful-brown-
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
 Current feature: F042 Omniyena (merged to main via PR #81 at the owner's request, awaiting the owner's playtest). 0.10.0 is released (GitHub release 2026-12-10); F042 is the first change after it.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/c-2/d, F035a (E01–E03), F035b–g, F039, F040, F041, assets A02, A17–A20. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0, v0.7.0, v0.8.0 (bed16386b1), v0.9.0 (3521e1c6) (owner).
-Next eligible step: owner releases 0.10.0 from main (`./scripts/release.sh 0.10.0`); then F039e (45 Legends: Z-A stones, D074-3), D064 Elite Four teams (F040d proposal), a super-boss tier (most XP, D081), then the next F035 lore slice in geographic order.
+Next eligible step: owner playtests F042 on main; then F039e (45 Legends: Z-A stones, D074-3), D064 Elite Four teams (F040d proposal), a super-boss tier (most XP, D081), then the next F035 lore slice in geographic order.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full `./scripts/test.sh` on the merged branch head (80739e53 + docs): 5,596 passed, 0 failed, 19 known-failing, 9 expect-failing (858 s). `./scripts/build.sh --release` ok (dcb5d09512).
