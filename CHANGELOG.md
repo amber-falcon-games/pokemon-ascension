@@ -14,8 +14,10 @@
 - **HMs (D080):** an HM goes into a Pokémon's move list like any taught move, and a Pokémon that knows it anywhere in that list (not just its first four moves) can use it outside battle once you have the badge. It stays usable even after the list grows past it, and if the list has no room it is still learned for use outside battle.
 - **The footprints man (D079):** he now stands in Route 101's west gap, sketching tracks, and won't let you into the trees yet. Once you've met him, he runs after you in Oldale, panicked: he's seen what made them. After that he's back in Oldale and the way west is open.
 - **Fixed:** after a shrine encounter, the two Poké Balls no longer show on the black screen before you wake up.
+- **Battle menu:** the list of commands (Attack, Guard, Trap, Counter, Support) is only as tall as its five rows; the move list keeps its full height.
+- **Fixed:** a Pokémon that knows more field moves than its party menu can show no longer corrupts the menu: moves you can only use from the menu (Fly, Flash, Teleport, Dig, Softboiled…) are listed first, and Cut, Rock Smash, Strength, Surf, Dive, Waterfall and Rock Climb still work by facing the obstacle.
 
-**Dev:** `tools/ascension/assets/` gains `title_screen.py`, `title_banner.py` and `altar_sprites.py`, and `convert_sprite_sheet.py` takes arguments; `tools/ascension/maps/montage_sites.py` builds the montage caves and `render_map.py` renders a bare layout.
+**Dev:** the nightly build's "release excludes the Battle Lab" check looks only for the Lab's own code and the dev checkpoints (it had matched the energy-combat helpers every build needs, and failed every night since 29 November). `tools/ascension/assets/` gains `title_screen.py`, `title_banner.py` and `altar_sprites.py`, and `convert_sprite_sheet.py` takes arguments; `tools/ascension/maps/montage_sites.py` builds the montage caves and `render_map.py` renders a bare layout.
 
 ## 0.9.0
 **For players:**

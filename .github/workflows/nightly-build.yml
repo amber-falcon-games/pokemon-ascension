@@ -44,13 +44,18 @@ jobs:
       - name: Release excludes the Battle Lab
         if: steps.gate.outputs.run == 'true'
         run: |
-          if arm-none-eabi-nm pokeemerald-release.elf | grep -iE 'BattleLab|sLabTrainers|Ascension_C'; then
+          # The Lab's own entry points, screens and data, and the dev checkpoints. Not every
+          # BattleLab_* symbol: battle_lab.c also holds the energy combat every build uses
+          # (BattleLab_EnergyCost, ...), and Ascension_CapLayerHeal is the boss HP layers.
+          lab_only='BattleLab_Open$|BattleLab_ShowMainMenu|BattleLab_AutoOpenScenario|BattleLab_Draw(Editor|Rules|Scenarios|Team|Title|Letters)|CB2_BattleLab_|Task_BattleLab_|VBlankCB_BattleLab|gBattleLabScenarioBlock|gBattleLabTeams|sLabTrainers|Ascension_(CPState|CPTeam|CPStory|Checkpoint)_'
+          if arm-none-eabi-nm pokeemerald-release.elf | grep -E " ($lab_only)"; then
             echo "::error::Battle Lab or dev-checkpoint code found in the release build"; exit 1
           fi
           if grep -c ASCENSION-LAB-01 pokeemerald-release.gba; then
             echo "::error::Battle Lab scenario block found in the release ROM"; exit 1
           fi
           arm-none-eabi-nm pokeemerald.elf | grep -q BattleLab_Open || { echo "::error::Battle Lab missing from the dev build"; exit 1; }
+          arm-none-eabi-nm pokeemerald.elf | grep -qE " ($lab_only)" || { echo "::error::the Lab-only pattern matches nothing in the dev build"; exit 1; }
       - name: Pack build cache
         if: steps.gate.outputs.run == 'true'
         run: .github/ci/save-build-cache.sh ~/build-cache.tar
