@@ -6724,7 +6724,7 @@
    {"name": "Fairy Physical", "nodes": [{"level": 44, "moves": ["MOVE_PLAY_ROUGH"]}], "role": "Assault"},
    {"name": "Normal Status", "nodes": [{"level": 4, "moves": ["MOVE_HOWL"]}, {"level": 13, "moves": ["MOVE_LEER", "MOVE_ROAR"]}, {"level": 19, "moves": ["MOVE_SWAGGER"]}, {"level": 25, "moves": ["MOVE_SCARY_FACE"]}, {"level": 34, "moves": ["MOVE_YAWN"]}], "role": "Tactics"},
    {"name": "Dark Status", "nodes": [{"level": 28, "moves": ["MOVE_TAUNT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}, {"level": 48, "moves": ["MOVE_IRON_TAIL"]}]},
+   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}, {"level": 33, "moves": ["MOVE_COUNTER"]}, {"level": 48, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Fire Physical", "nodes": [{"level": 18, "moves": ["MOVE_FIRE_FANG"]}], "role": "Assault"},
    {"name": "Ice Physical", "nodes": [{"level": 18, "moves": ["MOVE_ICE_FANG"]}], "role": "Assault"}
   ], "abilities": [{"level": 25, "role": "Tactics", "ability": "ABILITY_QUICK_FEET"}, {"level": 40, "role": "Assault", "ability": "ABILITY_MOXIE"}]},
@@ -7356,6 +7356,16 @@
    {"name": "Water Status", "nodes": [{"level": 1, "moves": ["MOVE_WITHDRAW"]}], "role": "Defense"},
    {"name": "Dark Physical", "nodes": [{"level": 40, "moves": ["MOVE_CRUNCH"]}], "role": "Assault"}
   ], "abilities": [{"level": 25, "role": "Defense", "ability": "ABILITY_SHELL_ARMOR"}, {"level": 40, "role": "Defense", "ability": "ABILITY_WEAK_ARMOR"}]},
+  "SPECIES_OMNIYENA": {"branches": [
+   {"name": "Dark Physical", "nodes": [{"level": 1, "moves": ["MOVE_CRUNCH"]}, {"level": 18, "moves": ["MOVE_THIEF"]}, {"level": 22, "moves": ["MOVE_ASSURANCE"]}, {"level": 40, "moves": ["MOVE_SUCKER_PUNCH"]}, {"level": 47, "moves": ["MOVE_CRUNCH"]}, {"level": 52, "moves": ["MOVE_JAW_LOCK"]}], "role": "Assault"},
+   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_TACKLE"]}, {"level": 36, "moves": ["MOVE_TAKE_DOWN"]}], "role": "Assault"},
+   {"name": "Fairy Physical", "nodes": [{"level": 44, "moves": ["MOVE_PLAY_ROUGH"]}], "role": "Assault"},
+   {"name": "Normal Status", "nodes": [{"level": 4, "moves": ["MOVE_HOWL"]}, {"level": 13, "moves": ["MOVE_LEER", "MOVE_ROAR"]}, {"level": 19, "moves": ["MOVE_SWAGGER"]}, {"level": 25, "moves": ["MOVE_SCARY_FACE"]}, {"level": 34, "moves": ["MOVE_YAWN"]}], "role": "Tactics"},
+   {"name": "Dark Status", "nodes": [{"level": 28, "moves": ["MOVE_TAUNT"]}], "role": "Tactics"},
+   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}, {"level": 33, "moves": ["MOVE_COUNTER"]}, {"level": 60, "moves": ["MOVE_REVERSAL"]}]},
+   {"name": "Fighting Physical", "evolves_from": "Fire Physical", "nodes": [{"level": 1, "moves": ["MOVE_BRICK_BREAK"]}, {"level": 56, "moves": ["MOVE_CLOSE_COMBAT"]}], "role": "Assault"},
+   {"name": "Guard Path", "evolves_from": "Ice Physical", "nodes": [{"level": 18, "moves": ["MOVE_ICE_FANG"]}, {"level": 40, "moves": ["MOVE_ENDURE"]}], "role": "Defense"}
+  ], "abilities": [{"level": 25, "role": "Tactics", "ability": "ABILITY_INNER_FOCUS"}, {"level": 40, "role": "Assault", "ability": "ABILITY_MOXIE"}]},
   "SPECIES_ONIX": {"branches": [
    {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_BIND", "MOVE_TACKLE"]}, {"level": 36, "moves": ["MOVE_SLAM"]}, {"level": 56, "moves": ["MOVE_DOUBLE_EDGE"]}], "role": "Assault"},
    {"name": "Rock Physical", "nodes": [{"level": 1, "moves": ["MOVE_ROCK_THROW", "MOVE_SMACK_DOWN"]}, {"level": 20, "moves": ["MOVE_ROCK_SLIDE"]}, {"level": 52, "moves": ["MOVE_STONE_EDGE"]}], "role": "Assault"},

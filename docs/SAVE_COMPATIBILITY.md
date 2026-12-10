@@ -79,6 +79,12 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - **Battle Lab scenario record:** 2 of the 5 spare rule bits hold the quest rule (LAB-018/019). Old records read as none.
 - No save-structure change; no migration.
 
+## F042 Omniyena (branch, D084/D085)
+- **Species 1573** (`SPECIES_OMNIYENA`, new, after every upstream species): no existing species id moves. National Pokédex No. 1026: the seen/caught flag arrays still hold it (129 bytes each, room for 1032); sizes unchanged (`test/save.c`).
+- **Mightyena's Defense Path** gains Counter as node 1 (Protect/Endure 17 → Counter 33 → Iron Tail 48). Per-branch saved data is by node index: an unevolved Mightyena with a TM jump on that line (only Iron Tail could be jumped to) now points at Counter, which still leads to evolution; Iron Tail returns at 48 once it has 3 mastery pips. Branch choices (Protect/Endure) are unchanged. No migration.
+- **Battle Lab:** the dev Lab ROM's scenario block grows from 4 KB to 8 KB (release builds have none); scenario files are re-injected by `play.sh`, nothing saved refers to the block size.
+- No save-structure change; no migration. A rollback after an Omniyena has been obtained in a save would leave it as an invalid species.
+
 ## Playtest fixes (2026-12-09, D079)
 - **Flag 0x4E2** (was unused): `FLAG_ASC_FOOTPRINTS_TOLD`, the footprints man has told the player in Oldale (Route 101's west gap open). Older saves read it as clear: the man stands in the gap until the player next enters Oldale from the south, unless Hollow Grove is already resolved (then he stays in Oldale and the gap stays open).
 - **Flag 0x4E3** (was unused): `FLAG_ASC_FOOTPRINTS_MET`, the player has met the footprints man on Route 101 (talked to him or tried to pass him); the Oldale chase needs it. Older saves read it as clear.

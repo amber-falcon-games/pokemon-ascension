@@ -1,0 +1,317 @@
+#include "global.h"
+#include "test/battle.h"
+#include "ascension_moves.h"
+#include "ascension_progression.h"
+#include "pokemon.h"
+#include "constants/abilities.h"
+#include "constants/moves.h"
+#include "constants/pokedex.h"
+#include "constants/species.h"
+
+// Pokémon Ascension F042 (D084): Omniyena, Mightyena's evolution at Lv 36+ knowing Counter or an
+// upgrade in Counter's talent line (Mightyena's Defense Path: Protect/Endure 17 -> Counter 33 ->
+// Iron Tail 48).
+
+#define PACK(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
+#define PIPS(branch, n) ((n) << (3 * (branch)))
+#define DEFENSE_PATH 5
+
+static u32 EvoTarget(struct Pokemon *mon)
+{
+    bool32 canStop = TRUE;
+    return GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO);
+}
+
+static bool32 ListHas(struct Pokemon *mon, u16 move)
+{
+    u16 list[MAX_BATTLE_MOVES];
+    u32 i, count = Ascension_BuildTalentList(mon, list, NULL);
+    for (i = 0; i < count; i++)
+        if (list[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
+static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
+{
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
+    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
+}
+
+static void Evolve(struct Pokemon *mon)
+{
+    u32 species = SPECIES_OMNIYENA;
+    SetMonData(mon, MON_DATA_SPECIES, &species);
+    Ascension_OnEvolve(mon, SPECIES_MIGHTYENA);
+    CalculateMonStats(mon);
+}
+
+TEST("Omniyena (F042): species data, Pokédex number and ability slots")
+{
+    EXPECT_EQ(SPECIES_OMNIYENA, SPECIES_GLIMMORA_MEGA + 1);   // after every upstream id
+    EXPECT_EQ(GetSpeciesType(SPECIES_OMNIYENA, 0), TYPE_DARK);
+    EXPECT_EQ(GetSpeciesType(SPECIES_OMNIYENA, 1), TYPE_FIGHTING);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_HP), 85);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_ATK), 120);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_DEF), 100);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPATK), 60);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPDEF), 65);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPEED), 70);
+    EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_OMNIYENA), NATIONAL_DEX_OMNIYENA);
+    EXPECT_EQ(NATIONAL_DEX_OMNIYENA, NATIONAL_DEX_PECHARUNT + 1);
+    EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 0), ABILITY_INTIMIDATE);
+    EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 1), ABILITY_INNER_FOCUS);
+    EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 2), ABILITY_MOXIE);
+}
+
+TEST("Omniyena (F042): Mightyena learns Counter at Lv 33 in its Defense Path")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 32, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, DEFENSE_PATH, 33, 0), MOVE_COUNTER);
+    CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, DEFENSE_PATH, 48, 0), MOVE_IRON_TAIL);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): the Lv 35 / 36 boundary with Counter")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 35, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(Ascension_KnowsMoveOrLineUpgrade(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    CreateMon(&mon, SPECIES_MIGHTYENA, 36, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): an upgrade in Counter's line (Iron Tail, Lv 48) still qualifies")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 49, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_IRON_TAIL));
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    EXPECT(Ascension_KnowsMoveOrLineUpgrade(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    // A TM jump to Iron Tail before Lv 48 counts too (it is past Counter in the same line).
+    CreateMon(&mon, SPECIES_MIGHTYENA, 38, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_IRON_TAIL, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): no qualifying move, no evolution")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    // Gates closed: Lv 40, but no Defense affinity, so the Defense Path never reached Counter.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(150, 0, 60), 0);
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    // Reached Protect/Endure but not Counter (no mastery pip on the Defense Path).
+    SetGate(&mon, PACK(0, 100, 0), 0);
+    EXPECT(ListHas(&mon, MOVE_PROTECT));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    gAscensionTalentGatesTestOverride = FALSE;
+    // Counter's line replaced by a joined global chain from a TM: that line is no longer used.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SHADOW_BALL, DEFENSE_PATH), TALENT_TEACH_JOINED);
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): classic moves (no talent tree) need Counter in the four moves")
+{
+    struct Pokemon mon;
+    u16 counter = MOVE_COUNTER, crunch = MOVE_CRUNCH;
+    gAscensionMoveListTestOverride = FALSE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 36, 0, OTID_STRUCT_PRESET(0));
+    SetMonData(&mon, MON_DATA_MOVE1, &crunch);
+    SetMonData(&mon, MON_DATA_MOVE2, &crunch);
+    SetMonData(&mon, MON_DATA_MOVE3, &crunch);
+    SetMonData(&mon, MON_DATA_MOVE4, &crunch);
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    SetMonData(&mon, MON_DATA_MOVE3, &counter);
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    // An upgrade only counts with a talent tree: Iron Tail alone is not Counter.
+    counter = MOVE_IRON_TAIL;
+    SetMonData(&mon, MON_DATA_MOVE3, &counter);
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+}
+
+TEST("Omniyena (F042): a Mightyena that reaches Counter after Lv 36 evolves at its next check")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 41, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 99, 0), PIPS(DEFENSE_PATH, 1));   // one short of Counter's tier
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    SetGate(&mon, PACK(0, 100, 0), PIPS(DEFENSE_PATH, 1));  // the Defense Path grows into Counter
+    EXPECT(ListHas(&mon, MOVE_COUNTER));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): evolving keeps Counter and gives Brick Break at once, at 36 and later")
+{
+    struct Pokemon mon;
+    u32 level;
+    static const u8 sLevels[] = {36, 44, 55};
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    for (level = 0; level < ARRAY_COUNT(sLevels); level++)
+    {
+        CreateMon(&mon, SPECIES_MIGHTYENA, sLevels[level], 0, OTID_STRUCT_PRESET(0));
+        SetGate(&mon, PACK(0, 100, 40), PIPS(DEFENSE_PATH, 1));   // no Assault affinity at all
+        EXPECT(ListHas(&mon, MOVE_COUNTER));
+        EXPECT(!ListHas(&mon, MOVE_BRICK_BREAK));
+        Evolve(&mon);
+        EXPECT_EQ(GetMonData(&mon, MON_DATA_SPECIES), SPECIES_OMNIYENA);
+        EXPECT(ListHas(&mon, MOVE_BRICK_BREAK));
+        EXPECT(ListHas(&mon, MOVE_COUNTER));
+    }
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): level unlocks Endure 40, Taunt, Crunch 47, Jaw Lock 52, Close Combat 56, Reversal 60")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_OMNIYENA, 39, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(!ListHas(&mon, MOVE_ENDURE));
+    EXPECT(ListHas(&mon, MOVE_ICE_FANG));
+    CreateMon(&mon, SPECIES_OMNIYENA, 40, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_ENDURE));
+    CreateMon(&mon, SPECIES_OMNIYENA, 42, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_TAUNT));
+    CreateMon(&mon, SPECIES_OMNIYENA, 46, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(!ListHas(&mon, MOVE_CRUNCH));
+    CreateMon(&mon, SPECIES_OMNIYENA, 47, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_CRUNCH));
+    CreateMon(&mon, SPECIES_OMNIYENA, 52, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_JAW_LOCK));
+    CreateMon(&mon, SPECIES_OMNIYENA, 55, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_BRICK_BREAK));
+    CreateMon(&mon, SPECIES_OMNIYENA, 56, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_CLOSE_COMBAT));
+    EXPECT(ListHas(&mon, MOVE_COUNTER));
+    CreateMon(&mon, SPECIES_OMNIYENA, 60, 0, OTID_STRUCT_PRESET(0));
+    EXPECT(ListHas(&mon, MOVE_REVERSAL));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): ability slots carry over on evolving (classic slots)")
+{
+    struct Pokemon mon;
+    u32 slot;
+    static const u16 sExpected[] = {ABILITY_INTIMIDATE, ABILITY_INNER_FOCUS, ABILITY_MOXIE};
+    gAscensionMoveListTestOverride = FALSE;
+    for (slot = 0; slot < 3; slot++)
+    {
+        CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
+        SetMonData(&mon, MON_DATA_ABILITY_NUM, &slot);
+        Evolve(&mon);
+        EXPECT_EQ(GetMonAbility(&mon), sExpected[slot]);
+    }
+}
+
+TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick Feet -> Inner Focus)")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    // Neither node reached: Intimidate, as Mightyena.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 100, 0), PIPS(DEFENSE_PATH, 1));
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
+    Evolve(&mon);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
+    // The Lv 25 Tactics node: Quick Feet becomes Inner Focus.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 100, 40), PIPS(DEFENSE_PATH, 1));
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_QUICK_FEET);
+    Evolve(&mon);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_INNER_FOCUS);
+    // The Lv 40 Assault node: Moxie stays Moxie.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(100, 100, 40), PIPS(DEFENSE_PATH, 1));
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_MOXIE);
+    Evolve(&mon);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_MOXIE);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F042): Poochyena still evolves into Mightyena at Lv 18")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_POOCHYENA, 17, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    CreateMon(&mon, SPECIES_POOCHYENA, 18, 0, OTID_STRUCT_PRESET(0));
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_MIGHTYENA);
+    CreateMon(&mon, SPECIES_POOCHYENA, 40, 0, OTID_STRUCT_PRESET(0));   // never straight to Omniyena
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_MIGHTYENA);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// F029: the field rule applies mid-battle too.
+WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in battle evolves on the spot with Brick Break")
+{
+    GIVEN {
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MIGHTYENA].growthRate][36] - 1;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_MIGHTYENA) { Level(35); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("What? Mightyena is evolving!\n(B: stop)");
+        MESSAGE("Mightyena evolved into\nOmniyena!{WAIT_SE}\p");
+    } THEN {
+        u32 i;
+        bool32 brickBreak = FALSE, counter = FALSE;
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_OMNIYENA);
+        EXPECT_EQ(gBattleMons[0].species, SPECIES_OMNIYENA);
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)
+        {
+            brickBreak |= (gBattleMons[0].moves[i] == MOVE_BRICK_BREAK);
+            counter |= (gBattleMons[0].moves[i] == MOVE_COUNTER);
+        }
+        EXPECT(brickBreak);
+        EXPECT(counter);
+    }
+}
+
+WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching only Lv 35 in battle does not evolve")
+{
+    GIVEN {
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MIGHTYENA].growthRate][35] - 1;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_MIGHTYENA) { Level(34); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        NOT MESSAGE("What? Mightyena is evolving!\n(B: stop)");
+    } THEN {
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL), 35);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MIGHTYENA);
+    }
+}

@@ -470,6 +470,55 @@ bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move)
     return FALSE;
 }
 
+// F042 (D084): "knows Counter or an upgraded move in Counter's line" (Mightyena -> Omniyena).
+bool32 Ascension_KnowsMoveOrLineUpgrade(struct Pokemon *mon, u16 move)
+{
+    u32 species, level, jumps, n, b, k, hidden = 0;
+
+    if (move == MOVE_NONE)
+        return FALSE;
+    if (!Ascension_UsesTalentTree(mon))
+        return MonKnowsMove(mon, move);
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    level = GetMonData(mon, MON_DATA_LEVEL);
+    jumps = GetJumps(mon);
+    n = Ascension_TalentBranchCount(species);
+    // A joined global chain: it counts once it has grown to the move or past it (and joined before it).
+    for (k = 0; k < TALENT_MAX_JOINS; k++)
+    {
+        u32 join = GetJoin(mon, k), pos, at;
+        const struct TalentGlobalMove *c;
+        if (JOIN_CHAIN(join) < 0)
+            continue;
+        if (JOIN_SLOT(join) < n)
+            hidden |= 1u << JOIN_SLOT(join);   // the branch it replaced is not being used
+        c = gTalentGlobalChains[JOIN_CHAIN(join)];
+        for (at = JOIN_POS(join); c[at + 1].move != MOVE_NONE && c[at + 1].level <= level; at++)
+            ;
+        for (pos = 0; c[pos].move != MOVE_NONE && c[pos].move != move; pos++)
+            ;
+        if (c[pos].move == move && pos >= JOIN_POS(join) && at >= pos)
+            return TRUE;
+    }
+    // A tree branch holding the move: on its node with that option, or on a later node (an upgrade).
+    for (b = 0; b < n && b < MAX_BATTLE_MOVES; b++)
+    {
+        const struct TalentBranch *br = &gTalentTrees[species].branches[b];
+        s32 node, cur;
+        if (hidden & (1u << b))
+            continue;
+        node = NodeWithMove(br, move);
+        if (node < 0)
+            continue;
+        cur = MonBranchNode(mon, species, b, jumps);
+        if (cur > node)
+            return TRUE;
+        if (cur == node && br->nodes[node].moves[Ascension_GetTalentChoice(mon, b) % br->nodes[node].count] == move)
+            return TRUE;
+    }
+    return FALSE;
+}
+
 // Keeps the saved 4 move slots a cache of the first four tree moves (PP kept for unchanged moves).
 void Ascension_RefreshMoveCache(struct Pokemon *mon)
 {

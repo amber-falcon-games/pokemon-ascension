@@ -345,8 +345,8 @@ void BattleLab_LogBattleStart(void);
 // Block layout (tools/ascension/lab_scenario.py): 16-byte ASCII marker "ASCENSION-LAB-01",
 // then version (1), count, auto-open (0 = no, n = open scenario n-1), reserved, then `count`
 // records. Little-endian, same layout as these structs.
-#define LAB_SCENARIO_BLOCK_SIZE  4096
-#define LAB_MAX_BLOCK_SCENARIOS  14   // (4096 - 20) / 280
+#define LAB_SCENARIO_BLOCK_SIZE  8192   // F042: was 4096 (14 scenarios, all used)
+#define LAB_MAX_BLOCK_SCENARIOS  29   // (8192 - 20) / 280
 
 struct LabScenarioRecord
 {

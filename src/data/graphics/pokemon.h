@@ -10100,6 +10100,23 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
     const u16 gShinyOverworldPalette_Mightyena[] = INCGFX_U16("graphics/pokemon/mightyena/overworld_shiny.pal", ".gbapal");
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
+
+    // Pokémon Ascension F042: Omniyena (one art set; no GBA-style variant).
+    const u32 gMonFrontPic_Omniyena[] = INCGFX_U32("graphics/pokemon/omniyena/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Omniyena[] = INCGFX_U16("graphics/pokemon/omniyena/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Omniyena[] = INCGFX_U32("graphics/pokemon/omniyena/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Omniyena[] = INCGFX_U16("graphics/pokemon/omniyena/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Omniyena[] = INCGFX_U8("graphics/pokemon/omniyena/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Omniyena[] = INCGFX_U8("graphics/pokemon/omniyena/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+#if OW_POKEMON_OBJECT_EVENTS
+    const u32 gObjectEventPic_Omniyena[] = INCGFX_COMP("graphics/pokemon/omniyena/overworld.png", ".4bpp", "-mwidth 4 -mheight 4");
+#if OW_PKMN_OBJECTS_SHARE_PALETTES == FALSE
+    const u16 gOverworldPalette_Omniyena[] = INCGFX_U16("graphics/pokemon/omniyena/overworld_normal.pal", ".gbapal");
+    const u16 gShinyOverworldPalette_Omniyena[] = INCGFX_U16("graphics/pokemon/omniyena/overworld_shiny.pal", ".gbapal");
+#endif //OW_PKMN_OBJECTS_SHARE_PALETTES
+#endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_FAMILY_POOCHYENA
 
 #if P_FAMILY_ZIGZAGOON

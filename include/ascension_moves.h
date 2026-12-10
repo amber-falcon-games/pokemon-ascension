@@ -47,6 +47,10 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
 void Ascension_RefreshMoveCache(struct Pokemon *mon);
 // D080: an HM learned once stays usable in the field (with its badge) even after the list grows past it.
 void Ascension_MarkHmKnown(struct Pokemon *mon, u16 move);
+// F042: evolution condition IF_KNOWS_MOVE_LINE. With a talent tree: a line it is using holds `move`
+// and is at that node or later (an upgrade), or a joined chain grew through it. Classic: one of its
+// four moves is `move`.
+bool32 Ascension_KnowsMoveOrLineUpgrade(struct Pokemon *mon, u16 move);
 // Field use: in its 4 saved moves, its 8-move list, or an HM it has learned.
 bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move);
 // TRUE when this Pokémon's moves come from its talent tree (move library on, has a tree, not a Lab battle).

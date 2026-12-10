@@ -3813,6 +3813,11 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                     StringAppend(gStringVar4, gTypesInfo[evolutions[i].params[j].arg1].name);
                     StringAppend(gStringVar4, COMPOUND_STRING(" move"));
                     break;
+                case IF_KNOWS_MOVE_LINE:   // Pokémon Ascension F042
+                    StringAppend(gStringVar4, COMPOUND_STRING("knows "));
+                    StringAppend(gStringVar4, GetMoveName(evolutions[i].params[j].arg1));
+                    StringAppend(gStringVar4, COMPOUND_STRING(" line"));
+                    break;
                 case IF_REGION:
                 case IF_NOT_REGION:
                 {

@@ -1,6 +1,6 @@
 # Omniyena
 
-Decision [D084](../DECISIONS.md) records the approved design. Implementation is deferred.
+Decision [D084](../DECISIONS.md) records the approved design. Implemented in [F042](../features/F042-omniyena.md) (choices in D085); the art is a placeholder until the sprite sheet is in the repo.
 
 ## Evolution
 
@@ -22,46 +22,55 @@ The first two forms use Ascension’s [existing species data](../../src/data/pok
 | Speed | 35 | 70 | 70 | 0 |
 | **Total** | **220** | **420** | **500** | **+80** |
 
+## Abilities
+
+Omniyena keeps Mightyena's ability slots: Intimidate / Inner Focus / Moxie (hidden). Mightyena's second slot (Quick Feet) becomes Inner Focus, so a Pokémon keeps the slot it had when it evolves.
+
 ## Level-up moves
 
-Poochyena and Mightyena use the [existing learnsets](../../src/data/pokemon/level_up_learnsets/gen_3.h) as their baseline. The Mightyena table marks the Counter addition.
+The game uses the Gen 9 learnsets ([gen_9.h](../../src/data/pokemon/level_up_learnsets/gen_9.h), `P_LVL_UP_LEARNSETS GEN_LATEST`); the first version of this sheet quoted the Gen 3 tables. Poochyena's is unchanged. Mightyena's adds Counter at Lv. 33. With the Talent move library on (the default), moves come from the talent tree instead; see F042 for Counter's Talent line (the Defense Path).
 
-### Poochyena
+### Poochyena (unchanged)
 
 | Level | Move |
 | ---: | --- |
 | 1 | Tackle |
-| 5 | Howl |
-| 9 | Sand Attack |
-| 13 | Bite |
-| 17 | Odor Sleuth |
-| 21 | Roar |
-| 25 | Swagger |
-| 29 | Scary Face |
-| 33 | Take Down |
-| 37 | Taunt |
-| 41 | Crunch |
-| 45 | Thief |
+| 4 | Howl |
+| 7 | Sand Attack |
+| 10 | Bite |
+| 13 | Leer |
+| 16 | Roar |
+| 19 | Swagger |
+| 22 | Assurance |
+| 25 | Scary Face |
+| 28 | Taunt |
+| 31 | Crunch |
+| 34 | Yawn |
+| 36 | Take Down |
+| 40 | Sucker Punch |
+| 44 | Play Rough |
 
 ### Mightyena
 
 | Level | Move |
 | ---: | --- |
-| 1 | Tackle, Howl, Sand Attack, Bite |
-| 5 | Howl |
-| 9 | Sand Attack |
-| 13 | Bite |
-| 17 | Odor Sleuth |
-| 22 | Roar |
-| 27 | Swagger |
-| 32 | Scary Face |
+| On evolution | Snarl |
+| 1 | Crunch, Fire Fang, Ice Fang, Thunder Fang, Thief, Sand Attack, Bite, Tackle |
+| 13 | Howl, Leer |
+| 16 | Roar |
+| 20 | Swagger |
+| 24 | Assurance |
+| 28 | Scary Face |
 | 33 | **Counter (addition)** |
-| 37 | Take Down |
-| 42 | Taunt |
-| 47 | Crunch |
-| 52 | Thief |
+| 36 | Taunt |
+| 44 | Yawn |
+| 48 | Take Down |
+| 52 | Sucker Punch |
+| 56 | Play Rough |
 
 ### Omniyena
+
+Omniyena's classic list is Mightyena's (with Counter at 33) plus these. In the talent tree they are nodes in Mightyena's line slots (F042).
 
 | Level | Move | Role |
 | --- | --- | --- |
@@ -75,6 +84,6 @@ Poochyena and Mightyena use the [existing learnsets](../../src/data/pokemon/leve
 
 ## Art and Pokédex
 
-Use `Omniyena GBA Sprite Sheet.png` as the visual reference. Omniyena has heavier shoulders and forelegs, a swept-back silver mane, and red cheek markings. The sheet includes front and back battle poses and four directional overworld idle sprites. Validate the sheet before direct GBA import.
+Use `Omniyena GBA Sprite Sheet.png` as the visual reference. Omniyena has heavier shoulders and forelegs, a swept-back silver mane, and red cheek markings. The sheet includes front and back battle poses and four directional overworld idle sprites. Validate the sheet before direct GBA import. The sheet was not available to the implementing session: the game uses a placeholder (Mightyena's art recoloured: silver mane, charcoal body, red markings) until the sheet is added to the repo (F042, ASSET REQUIRED a052).
 
 > Mightyena that learn to stand their ground against stronger foes sometimes evolve. They wait for the first blow, then strike while their opponent is off balance.

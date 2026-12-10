@@ -637,6 +637,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_OKIDOGI,
     NATIONAL_DEX_OMANYTE,
     NATIONAL_DEX_OMASTAR,
+    NATIONAL_DEX_OMNIYENA,   // Pokémon Ascension F042
     NATIONAL_DEX_ONIX,
     NATIONAL_DEX_ORANGURU,
     NATIONAL_DEX_ORBEETLE,
@@ -2214,6 +2215,7 @@ const u16 gPokedexOrder_Weight[] =
     NATIONAL_DEX_BLAZIKEN,
     //NATIONAL_DEX_LATIAS_MEGA,
     NATIONAL_DEX_GALLADE,
+    NATIONAL_DEX_OMNIYENA,   // Pokémon Ascension F042
     // 115.1 lbs / 52.2 kg
     NATIONAL_DEX_SCEPTILE,
     // 115.7 lbs / 52.5 kg
@@ -3742,6 +3744,7 @@ const u16 gPokedexOrder_Height[] =
     NATIONAL_DEX_IRON_MOTH,
     NATIONAL_DEX_GHOLDENGO,
     NATIONAL_DEX_OGERPON,
+    NATIONAL_DEX_OMNIYENA,   // Pokémon Ascension F042
     // 4'03" / 1.3m
     NATIONAL_DEX_NIDOQUEEN,
     NATIONAL_DEX_CLEFABLE,

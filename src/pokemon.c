@@ -4509,6 +4509,10 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
             if (GetCurrentRegion() != params[i].arg1)
                 currentCondition = TRUE;
             break;
+        case IF_KNOWS_MOVE_LINE:   // Pokémon Ascension F042: the move or an upgrade in its talent line
+            if (Ascension_KnowsMoveOrLineUpgrade(mon, params[i].arg1))
+                currentCondition = TRUE;
+            break;
         case CONDITIONS_END:
             break;
         }

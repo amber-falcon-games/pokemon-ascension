@@ -25,11 +25,11 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MARKER = b"ASCENSION-LAB-01"
-BLOCK_SIZE = 4096
+BLOCK_SIZE = 8192   # F042: was 4096 (14 scenarios, all used)
 HEADER_SIZE = 4
 VERSION = 1
 RECORD_SIZE = 280
-MAX_SCENARIOS = (BLOCK_SIZE - len(MARKER) - HEADER_SIZE) // RECORD_SIZE   # 14
+MAX_SCENARIOS = (BLOCK_SIZE - len(MARKER) - HEADER_SIZE) // RECORD_SIZE   # 29
 PARTY_SIZE = 6
 SLOT_ACTIVE = 1
 

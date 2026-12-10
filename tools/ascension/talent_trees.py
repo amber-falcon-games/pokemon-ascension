@@ -379,12 +379,14 @@ def check(path=JSON_OUT):
         for a in tree.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
                 errors.append(f"{sp}: bad ability node {a}")
-    # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches.
+    # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches
+    # (or, with "evolves_from", a new line that takes over that slot on evolving, F042).
     for sp, info in parse_species().items():
         for evo, _ in info["evolves_to"]:
             if sp in data["species"] and evo in data["species"]:
                 a = [b["name"] for b in data["species"][sp]["branches"]]
-                b = [x["name"] for x in data["species"][evo]["branches"]]
+                # F042: an evolution's branch may take over a slot from another line ("evolves_from").
+                b = [x.get("evolves_from", x["name"]) for x in data["species"][evo]["branches"]]
                 if b[:len(a)] != a:
                     errors.append(f"{evo}: branches must start with {sp}'s, in order ({a})")
     for key, chain in data["global"].items():
