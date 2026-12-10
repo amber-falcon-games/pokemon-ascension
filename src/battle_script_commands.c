@@ -12656,6 +12656,10 @@ bool32 Ascension_TryQueueBattleEvolution(u32 monId)
     if (battler == MAX_BATTLERS_COUNT || gBattleMons[battler].hp == 0 || gBattleMons[battler].volatiles.transformed
      || GetActiveGimmick(battler) != GIMMICK_NONE)
         return FALSE;
+    // Owner playtest (D085): only while the battle goes on. Once a side has no one left, the
+    // Pokémon evolves after the battle in the usual way (gLeveledUpInBattle).
+    if (NoAliveMonsForEitherParty())
+        return FALSE;
     if (levelled)
         target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE, NULL, &canStop, CHECK_EVO);
     if (target == SPECIES_NONE)

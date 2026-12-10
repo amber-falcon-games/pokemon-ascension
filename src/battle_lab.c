@@ -1556,9 +1556,9 @@ u32 BattleLab_BoostedCost(u32 battler, u32 move)
     {
     case LAB_BOOST_SPEED:
     case LAB_BOOST_POWER:
-        return cost * 3 / 2;
+        return cost * ASCENSION_BOOST_ONE_PERCENT / 100;
     case LAB_BOOST_BOTH:
-        return cost * 2;
+        return cost * ASCENSION_BOOST_BOTH_PERCENT / 100;
     case LAB_BOOST_TRAP_SWITCH:
     case LAB_BOOST_TRAP_ATTACK:
     case LAB_BOOST_TRAP_STATUS:
