@@ -4,8 +4,10 @@ of its cell from one shared palette (k-means, GBA 5-bit, near duplicates merged;
 transparent), centred on the head in frames of --frame-width x 32, feet on row --bottom.
 Frames are found automatically as runs of non-magenta columns (or given with --segs).
 
-Assets: A02 Volo (--frame-width 32 --height 26 --bottom 31), A17/A18 the Convergence observers
-(--frame-width 16 --height 24 --bottom 30, like upstream's 16x32 NPCs). Check the result on screen.
+Assets (D086, at the proportions of Emerald's adult NPCs, 14-16 x 20-21): A17/A18 the Convergence
+observers (--frame-width 16 --height 21 --bottom 30 --xscale 1.45); A02 Volo (--frame-width 32
+--height 21 --bottom 31 --xscale 1.35 --colours 14, from his previous sheet drawn x8 on magenta, as
+the original render was not kept). Check the result on screen.
 
 Usage: python3 -I tools/ascension/assets/convert_sprite_sheet.py SRC.png OUT_NAME [options]
 Writes OUT_NAME.png (indexed, 16 colours), OUT_NAME.pal (JASC) and OUT_NAME_x4.png (a preview).
@@ -21,6 +23,8 @@ ap.add_argument('--frame-width', type=int, default=32)
 ap.add_argument('--height', type=int, default=26)
 ap.add_argument('--bottom', type=int, default=31, help='the row the feet stand on')
 ap.add_argument('--colours', type=int, default=15)
+ap.add_argument('--xscale', type=float, default=1.0,
+                help='widen (>1) or narrow the figure relative to its height')
 ap.add_argument('--segs', help='x0:x1,x0:x1,... (default: found automatically)')
 args = ap.parse_args()
 
@@ -82,12 +86,13 @@ s = max(y1 - y0 for y0, y1 in heights) / float(HEIGHT)
 
 frames = []
 for (x0, x1), (y0, y1) in zip(segs, heights):
-    h = int(round((y1 - y0) / s)); w = int(round((x1 - x0) / s))
+    sx = s / args.xscale
+    h = int(round((y1 - y0) / s)); w = int(round((x1 - x0) / sx))
     out = np.zeros((h, w), int)
     for r in range(h):
         for c in range(w):
             ya, yb = int(y1 - (h - r) * s), int(y1 - (h - r - 1) * s)
-            xa, xb = int(x0 + c * s), int(x0 + (c + 1) * s)
+            xa, xb = int(x0 + c * sx), int(x0 + (c + 1) * sx)
             cell = A[ya:yb, xa:xb].reshape(-1, 3); m = bgmask[ya:yb, xa:xb].reshape(-1)
             if m.mean() > 0.5:
                 continue

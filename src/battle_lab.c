@@ -817,9 +817,9 @@ u32 BattleLab_EnergyCost(u32 move, u32 maxEnergy)
      || effect == EFFECT_PROTECT || effect == EFFECT_ENDURE || effect == EFFECT_MAT_BLOCK)
         return 0;
     if (GetMoveCategory(move) == DAMAGE_CATEGORY_STATUS)
-        percent = 5;
+        percent = ASCENSION_STATUS_COST_PERCENT;
     else
-        percent = GetMovePower(move) / 6;
+        percent = GetMovePower(move) / ASCENSION_MOVE_COST_DIVISOR;
     if (percent == 0)
         percent = 3;   // variable-power moves (power 0/1): a light cost
     cost = maxEnergy * percent / 100;
@@ -1556,9 +1556,9 @@ u32 BattleLab_BoostedCost(u32 battler, u32 move)
     {
     case LAB_BOOST_SPEED:
     case LAB_BOOST_POWER:
-        return cost * 3 / 2;
+        return cost * ASCENSION_BOOST_ONE_PERCENT / 100;
     case LAB_BOOST_BOTH:
-        return cost * 2;
+        return cost * ASCENSION_BOOST_BOTH_PERCENT / 100;
     case LAB_BOOST_TRAP_SWITCH:
     case LAB_BOOST_TRAP_ATTACK:
     case LAB_BOOST_TRAP_STATUS:
@@ -2464,7 +2464,7 @@ static void LabRegenEnergy(void)
             sLabRegenCarry[battler] = 0;
             continue;
         }
-        sLabRegenCarry[battler] += LabEnergyMax(battler) * (BattleLab_DualMode() ? 3 : LAB_REGEN_PERCENT) * elapsed;   // units of 1/(100*SCALE) HP
+        sLabRegenCarry[battler] += LabEnergyMax(battler) * (BattleLab_DualMode() ? ASCENSION_REGEN_PERCENT : LAB_REGEN_PERCENT) * elapsed;   // units of 1/(100*SCALE) HP
         gain = sLabRegenCarry[battler] / (100 * LAB_TIMELINE_SCALE);
         sLabRegenCarry[battler] %= 100 * LAB_TIMELINE_SCALE;
         if (gain == 0)

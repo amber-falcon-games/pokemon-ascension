@@ -227,4 +227,5 @@
         - [F041 Ascension title screen](./features/F041-ascension-title-screen.md)
         - [F042 Omniyena](./features/F042-omniyena.md)
             - [Omniyena design sheet](./design/OMNIYENA.md)
+        - [F043 One move list, grouped by action](./features/F043-single-move-list.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
