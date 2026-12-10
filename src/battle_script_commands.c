@@ -3889,7 +3889,8 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
     gMoveToLearn = sAscGrowth.options[sAscGrowOption];
     PREPARE_MOVE_BUFFER(gBattleTextBuff3, sAscGrowth.from);
     // Recorded battles can't take input: a branch point keeps the saved (or suggested) choice.
-    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE)
+    // Tests (recorded too) do see the prompt; they answer YES (Cmd_yesnoboxstoplearningmove).
+    if (sAscGrowth.count > 1 && (!RECORDED_WILD_BATTLE || TESTING))
     {
         gBattlescriptCurrInstr = BattleScript_AscTalentBranchPoint;
         return TRUE;
