@@ -42,6 +42,8 @@
 #include "trainer_tower.h"
 #include "test_runner.h"
 #include "test/battle.h"
+#include "battle_stat_change.h"
+#include "config/ascension.h"
 
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
 static void OpponentHandleTrainerSlideBack(enum BattlerId battler);
@@ -430,6 +432,51 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     BtlController_Complete(battler);
 }
 
+// Pokémon Ascension (owner playtest 0.10.0, D084): a wild Pokémon still picks its move at random
+// (Gen 3), but not a status move that only changes stats when none of them can change (Wurmple's
+// String Shot with the player's Speed already at -6). If every move it knows is like that, any.
+bool32 Ascension_WildMoveChangesNoStat(enum BattlerId battler, enum Move move)
+{
+    enum BattlerId target = GetBattlerAtPosition(B_POSITION_PLAYER_LEFT);
+    u32 i, count;
+    enum Stat stat;
+    if (!ASCENSION_COMBAT || move == MOVE_NONE
+     || GetMoveCategory(move) != DAMAGE_CATEGORY_STATUS || GetMoveEffect(move) != EFFECT_STAT_CHANGE)
+        return FALSE;
+    count = GetMoveAdditionalEffectCount(move);
+    if (count == 0)
+        return FALSE;
+    for (i = 0; i < count; i++)
+    {
+        const struct AdditionalEffect *effect = GetMoveAdditionalEffectById(move, i);
+        enum BattlerId who = (effect->self || GetMoveTarget(move) == TARGET_USER) ? battler : target;
+        if (effect->moveEffect != STAT_CHANGE_EFFECT_PLUS && effect->moveEffect != STAT_CHANGE_EFFECT_MINUS)
+            return FALSE;
+        for (stat = STAT_ATK; stat < NUM_BATTLE_STATS; stat++)
+        {
+            if (GetStatStage(stat, effect) == 0)
+                continue;
+            if (effect->moveEffect == STAT_CHANGE_EFFECT_MINUS ? gBattleMons[who].statStages[stat] > MIN_STAT_STAGE
+                                                               : gBattleMons[who].statStages[stat] < MAX_STAT_STAGE)
+                return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+static bool32 Ascension_WildMoveIsPointless(enum BattlerId battler, struct ChooseMoveStruct *moveInfo, u32 index)
+{
+    u32 i;
+    if (!Ascension_WildMoveChangesNoStat(battler, moveInfo->moves[index]))
+        return FALSE;
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        if (moveInfo->moves[i] != MOVE_NONE && !Ascension_WildMoveChangesNoStat(battler, moveInfo->moves[i]))
+            return TRUE;   // something else would do something: pick again
+    }
+    return FALSE;
+}
+
 static void OpponentHandleChooseMove(enum BattlerId battler)
 {
     if (gBattleTypeFlags & (BATTLE_TYPE_TRAINER | BATTLE_TYPE_FIRST_BATTLE | BATTLE_TYPE_SAFARI | BATTLE_TYPE_ROAMER)
@@ -465,7 +512,7 @@ static void OpponentHandleChooseMove(enum BattlerId battler)
         {
             chosenMoveIndex = Random() & (MAX_BATTLE_MOVES - 1);
             move = moveInfo->moves[chosenMoveIndex];
-        } while (move == MOVE_NONE);
+        } while (move == MOVE_NONE || Ascension_WildMoveIsPointless(battler, moveInfo, chosenMoveIndex));
 
         enum MoveTarget moveTarget = GetBattlerMoveSelectionTargetType(battler, move);
         if (moveTarget == TARGET_USER || moveTarget == TARGET_USER_OR_ALLY || moveTarget == TARGET_ALLY)

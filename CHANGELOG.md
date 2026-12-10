@@ -5,6 +5,7 @@
 ## 0.11.0 (unreleased)
 **For players (0.10.0 playtest, D084):**
 - **Energy matters more:** moves cost more energy (a damaging move costs its power ÷ 4 as a percentage of max energy, up from ÷ 6: Tackle 10%, Flamethrower 22%; status moves 8%, up from 5%), and energy regenerates more slowly in battle (2% per action, down from 3%).
+- **Wild Pokémon** no longer waste turns on a move that can't do anything: Wurmple stops using String Shot once your Speed can't fall any further (the same for any move that only raises or lowers stats already at their limit).
 - **Your rival in Oldale** now waits in the town square, where you see her as you come up from Route 101, and walks over to challenge you; she used to pop up out of nowhere on the road. Afterwards she heads on west, ahead of you.
 - **The opening montage:**
   - Volo and the two Convergence observers have the build of the game's other people: shorter and broader (about 14–17 × 21 pixels, like Steven), no longer tall and thin.
