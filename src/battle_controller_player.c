@@ -1984,6 +1984,11 @@ static EWRAM_DATA u8 sAscMenuIndex = 0;
 #define ASC_LIST_RECT_H 14
 #define ASC_LIST_ROW_H  10
 #define ASC_LIST_TEXT_X 22   // move rows: the type icon sits at x 12-19
+// Owner (0.10.0): the command list is only as tall as its title and five rows; the move list
+// keeps the full panel (its lower half shows the move info). Both share one bottom edge.
+#define ASC_LIST_WIN_TOP        47   // bg0 row of B_WIN_ASC_LIST's full panel (battle_bg.c)
+#define ASC_LIST_FULL_H         12
+#define ASC_LIST_COMMANDS_H     8    // title at y 1, rows at 13 + 10 * row: 63 px for five
 static EWRAM_DATA u16 sAscListSavedTiles[ASC_LIST_RECT_H][ASC_LIST_RECT_W] = {0};
 static const u8 *const sAscActionNames[ASC_ACTION_COUNT] =
 {
@@ -2065,6 +2070,12 @@ static void AscDestroyRowIcons(void)
         Ascension_FreeListTypeIcons();
 }
 
+static void AscListSetHeight(u32 height)
+{
+    gWindows[B_WIN_ASC_LIST].window.tilemapTop = ASC_LIST_WIN_TOP + ASC_LIST_FULL_H - height;
+    gWindows[B_WIN_ASC_LIST].window.height = height;
+}
+
 static void AscListBegin(const u8 *title)
 {
     LoadMessageBoxAndBorderGfx();
@@ -2098,6 +2109,8 @@ static void AscDrawCommands(enum BattlerId battler)
     AscDestroyRowIcons();
     sAscMenuIndexDrawn = 0;
     sAscListIconRoom = FALSE;
+    AscListSaveOrRestoreTiles(TRUE);   // clear a taller move list's frame before the short panel
+    AscListSetHeight(ASC_LIST_COMMANDS_H);
     GetMonNickname(GetBattlerMon(battler), gStringVar1);
     StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("What will {STR_VAR_1} do?"));
     AscListBegin(gStringVar4);
@@ -2135,6 +2148,7 @@ static void AscDrawMoves(enum BattlerId battler)
         sAscMenuIndexDrawn = sAscMenuAction + 1;
     }
     sAscListIconRoom = TRUE;
+    AscListSetHeight(ASC_LIST_FULL_H);
     AscListBegin(AscListTitle(battler));
     for (i = 0; i < sAscMenuCount; i++)
     {
@@ -2195,6 +2209,7 @@ static void AscCloseList(void)
     AscDestroyRowIcons();
     sAscMenuIndexDrawn = 0;
     AscListSaveOrRestoreTiles(TRUE);
+    AscListSetHeight(ASC_LIST_FULL_H);
     CopyBgTilemapBufferToVram(0);
 }
 
