@@ -12,6 +12,14 @@
   - Mewtwo in its tank has no shadow (it was drawn half a tile to the left, under the glass).
   - Team Magma and Team Aqua sound like themselves: the Magma grunt talks of mountain carvings, the records and the Leader; the Aqua grunt of waves, what's missing and getting the Boss before the tide comes in.
 
+
+**For players (0.10.0 playtest, round 2, D085):**
+- **Energy matters even more:** a damaging move costs its power ÷ 3 as a percentage of max energy (Tackle 13%), a status move 10%.
+- **Boosts are expensive:** Spd+ or Pow+ costs twice the move's energy, All+ three times (were 1.5× and 2×), so All+ is a big play, not a habit.
+- **One move list:** FIGHT goes straight to a scrollable list of all your Pokémon's moves, grouped under ATTACK, GUARD, TRAP, COUNTER and SUPPORT headers like the summary page. A move that fits more than one (Iron Tail: attack or guard) is under each; pick the row for how to use it. B goes back to FIGHT / BAG / POKéMON / RUN.
+- **Evolving:** a Pokémon evolves mid-battle only if the battle goes on; when its level-up ends the battle, it evolves afterwards as usual.
+- **Talent branch points:** when a talent can grow in more than one way, you choose ("Grow into Leer?"), in battle too; the first offer is the one that suits how the Pokémon has been fighting.
+
 **Dev:** `convert_sprite_sheet.py` takes `--xscale` to widen a figure.
 
 ## 0.10.0 — A title of its own

@@ -3879,15 +3879,17 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
     if (ASCENSION_TALENT_GATES && sAscGrowth.count > 1)
     {
-        // F027 (D039-7): play style picks the path; no prompt.
+        // F027 (D039-7): play style suggests the path. D085 (owner playtest): the player still picks
+        // (most branch points offer moves of one role, so play style alone couldn't tell them apart);
+        // the prompt starts on the suggested move.
         sAscGrowOption = Ascension_RoleGrowthOption(mon, &sAscGrowth);
         if (sAscGrowth.source < MAX_BATTLE_MOVES)
             Ascension_SetTalentChoice(mon, sAscGrowth.source, sAscGrowOption);
     }
     gMoveToLearn = sAscGrowth.options[sAscGrowOption];
     PREPARE_MOVE_BUFFER(gBattleTextBuff3, sAscGrowth.from);
-    // Recorded battles can't take input: a branch point keeps the saved choice.
-    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE && !ASCENSION_TALENT_GATES)
+    // Recorded battles can't take input: a branch point keeps the saved (or suggested) choice.
+    if (sAscGrowth.count > 1 && !RECORDED_WILD_BATTLE)
     {
         gBattlescriptCurrInstr = BattleScript_AscTalentBranchPoint;
         return TRUE;
@@ -4163,7 +4165,7 @@ static void Cmd_yesnoboxstoplearningmove(void)
             gBattleCommunication[CURSOR_POSITION] = 1;
             BattleCreateYesNoCursorAt(1);
         }
-        if (JOY_NEW(A_BUTTON))
+        if (JOY_NEW(A_BUTTON) || TESTING)   // Pokémon Ascension D085: tests take the first answer (YES)
         {
             PlaySE(SE_SELECT);
 
