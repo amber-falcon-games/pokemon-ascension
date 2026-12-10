@@ -22,17 +22,19 @@ FONT = "/usr/share/fonts/opentype/inter/Inter-Black.otf"
 W, H = 128, 32
 SS = 8                      # supersampling
 TEXT = "ASCENSION"
-CAP = 16                    # cap height, pixels
-ARCH = 4                    # how much higher the middle sits than the ends
+CAP = 18                    # cap height, pixels
+ARCH = 5                    # how much higher the middle sits than the ends
 TILT = 14                   # degrees of tilt for the end letters
-TRACK = 0.0                # pixels between letters (negative: overlap)
-SQUASH = 0.84               # horizontal scale, to fit nine letters
+TRACK = -1.5                # pixels between letters (negative: overlap)
+ROUND = 0.35                # corner rounding (blur radius, in pixels)
+SQUASH = 0.85               # horizontal scale, to fit nine letters
 # Emerald's banner palette, unchanged (index: rgb).
 PAL = [(255, 74, 238), (156, 156, 156), (90, 90, 90), (222, 222, 222),
        (24, 16, 24), (74, 74, 74), (238, 238, 238), (41, 41, 41),
        (172, 172, 172), (106, 106, 106), (189, 189, 189), (139, 139, 139),
        (205, 205, 205), (123, 123, 123), (65, 57, 57), (255, 255, 255)]
 OUTLINE = 4
+GAP = 5                     # gaps narrower than about this fill with outline
 # Edge coverage ramp: low coverage = dark grey, high = white.
 RAMP = [(0.30, 2), (0.45, 13), (0.60, 11), (0.72, 8), (0.82, 12), (0.92, 6)]
 WHITE = 15
@@ -47,7 +49,7 @@ def glyph(c, font):
     ImageDraw.Draw(im).text((2 * SS - box[0], 2 * SS - box[1]), c, font=font, fill=255)
     im = im.resize((int(w * SQUASH), h), Image.LANCZOS)
     # Round the corners: blur and re-threshold.
-    im = im.filter(ImageFilter.GaussianBlur(SS * 0.9)).point(lambda v: 255 if v > 128 else 0)
+    im = im.filter(ImageFilter.GaussianBlur(SS * ROUND)).point(lambda v: 255 if v > 128 else 0)
     return im
 
 
@@ -99,6 +101,11 @@ def main():
                     if b >= th:
                         idx = k
             out[y, xx] = idx
+    # Fill narrow gaps between letters with outline (a 5x5 closing), as
+    # Emerald's letters sit in one shared black outline.
+    ins = Image.fromarray((inside * 255).astype(np.uint8))
+    closed = np.array(ins.filter(ImageFilter.MaxFilter(GAP)).filter(ImageFilter.MinFilter(GAP))) > 0
+    out[closed & ~inside] = OUTLINE
     # One-pixel near-black outline around the letters.
     for y in range(H):
         for xx in range(W):
