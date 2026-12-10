@@ -44,6 +44,7 @@
 #include "test/battle.h"
 #include "battle_stat_change.h"
 #include "config/ascension.h"
+#include "battle_lab.h"
 
 static void OpponentHandleDrawTrainerPic(enum BattlerId battler);
 static void OpponentHandleTrainerSlideBack(enum BattlerId battler);

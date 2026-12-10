@@ -1,6 +1,7 @@
 #include "global.h"
 #include "test/battle.h"
 #include "battle_controllers.h"
+#include "battle_lab.h"
 
 // Pokémon Ascension (owner playtest 0.10.0, D084): wild Pokémon pick moves at random, but skip a
 // stat move that can't change anything (Wurmple kept using String Shot at -6 Speed).

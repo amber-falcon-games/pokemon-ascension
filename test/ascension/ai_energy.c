@@ -59,7 +59,7 @@ AI_SINGLE_BATTLE_TEST("AI energy (F034d): an AI that can't afford any move still
         PLAYER(SPECIES_VAPOREON) { Ability(ABILITY_WATER_ABSORB); Speed(100); Moves(MOVE_CELEBRATE); }
         OPPONENT(SPECIES_KINGDRA) { HP(1); Speed(100); Moves(MOVE_HYDRO_PUMP); }
     } WHEN {
-        for (u32 i = 0; i < 7; i++)
+        for (u32 i = 0; i < 4; i++)   // D084: costlier moves drain Kingdra sooner (was 7 rounds)
             TURN { MOVE(player, MOVE_CELEBRATE); }
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, MOVE_STRUGGLE, opponent);
