@@ -343,3 +343,40 @@ WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching only Lv 35 in battle does 
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MIGHTYENA);
     }
 }
+
+// F042 playtest: the foe fainted before the Pokémon acted (the owner's Lab battle: Blissey on 1 HP
+// fainted from its own Double-Edge recoil), it evolved on the experience and its move list was
+// rebuilt, so the chosen slot held another move (Fire Fang's slot became Brick Break), used on an
+// empty field. Now: no foe left, no action; a foe left, the move it chose, wherever it now is.
+SINGLE_BATTLE_TEST("Omniyena (F042): after a mid-turn evolution its pending action keeps its move, or is dropped with no foe left")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { }
+    } THEN {
+        u32 player = 0, foe = 1, foeHp = gBattleMons[1].hp;
+        gCurrentTurnActionNumber = 0;
+        gBattlerByTurnOrder[0] = foe;
+        gBattlerByTurnOrder[1] = player;
+        // A foe left: the chosen Fire Fang moved from slot 1 to slot 3.
+        gActionsByTurnOrder[1] = B_ACTION_USE_MOVE;
+        gBattleStruct->chosenMovePositions[player] = 1;
+        gBattleMons[player].moves[1] = MOVE_BRICK_BREAK;
+        gBattleMons[player].moves[3] = MOVE_FIRE_FANG;
+        Ascension_FixActionAfterEvolve(player, MOVE_FIRE_FANG);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_USE_MOVE);
+        EXPECT_EQ(gBattleStruct->chosenMovePositions[player], 3);
+        EXPECT_EQ(gChosenMoveByBattler[player], MOVE_FIRE_FANG);
+        // No foe left on the field: it does not act.
+        gBattleMons[foe].hp = 0;
+        Ascension_FixActionAfterEvolve(player, MOVE_FIRE_FANG);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_NOTHING_FAINTED);
+        // The chosen move gone from the new list: it does not act either.
+        gBattleMons[foe].hp = foeHp;
+        gActionsByTurnOrder[1] = B_ACTION_USE_MOVE;
+        Ascension_FixActionAfterEvolve(player, MOVE_EMBER);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_NOTHING_FAINTED);
+    }
+}

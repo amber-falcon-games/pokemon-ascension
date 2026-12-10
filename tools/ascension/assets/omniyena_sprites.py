@@ -127,8 +127,9 @@ def downscale(lab, w, h):
     return out
 
 
-def outline(img):
-    """Every opaque pixel on the silhouette edge becomes the outline colour (index 1)."""
+def outline(img, cut=False):
+    """Every opaque pixel on the silhouette edge becomes the outline colour (index 1). cut: the art
+    runs off the frame's bottom and left (a back sprite's crop), so those edges get no outline."""
     o = img.copy()
     h, w = img.shape
     for y in range(h):
@@ -137,7 +138,10 @@ def outline(img):
                 continue
             for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 yy, xx = y + dy, x + dx
-                if not (0 <= yy < h and 0 <= xx < w) or img[yy, xx] < 0:
+                if not (0 <= yy < h and 0 <= xx < w):
+                    if not cut or yy < 0 or xx >= w:
+                        o[y, x] = 0
+                elif img[yy, xx] < 0:
                     o[y, x] = 0
     return o
 
@@ -207,9 +211,19 @@ else:
     front = fit(FRONT, pal, 62, 58)
     place(frames[:64], front, 32, 62)
     place(frames[64:], front, 32, 63)                # second frame: a pixel lower
-back = fit(BACK, pal, 64, 62)
+# Back: over the shoulder, as the game's back sprites are: the sheet's rear pose cropped to its head,
+# mane and shoulders (BACK_CROP: left, bottom as fractions of the pose), filling the frame's width
+# with the head at the right, running off the bottom and left edges.
+BACK_CROP = (0.38, 0.58)
+x0, y0, x1, y1 = BACK
+crop = (x0 + round((x1 - x0) * BACK_CROP[0]), y0, x1, y0 + round((y1 - y0) * BACK_CROP[1]))
+bs = 66 / (crop[2] - crop[0])
+bw, bh = round((crop[2] - crop[0]) * bs), round((crop[3] - crop[1]) * bs)
+back = outline(downscale(labels(crop, pal), bw, bh), cut=True)
 backimg = np.zeros((64, 64), int)
-place(backimg, back, 32, 63)
+sub = back[max(0, bh - 62):, max(0, bw - 63):]            # the top 2 rows and right column stay clear
+region = backimg[64 - sub.shape[0]:, 63 - sub.shape[1]:63]
+region[sub >= 0] = sub[sub >= 0] + 1
 
 ow = np.zeros((32, 192), int)
 for i, ((box, box2), maxw) in enumerate(zip(OW, (24, 24, 30))):

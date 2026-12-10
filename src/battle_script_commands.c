@@ -12691,6 +12691,7 @@ void BS_AscEvolveApply(void)
     enum BattlerId battler = gBattleScripting.battler;
     u32 oldSpecies = GetMonData(mon, MON_DATA_SPECIES), newSpecies = sAscEvolveTarget;
     u32 oldMax = GetMonData(mon, MON_DATA_MAX_HP), hp = gBattleMons[battler].hp, newMax;
+    enum Move chosenMove = gBattleMons[battler].moves[gBattleStruct->chosenMovePositions[battler] % MAX_BATTLE_MOVES];
     PREPARE_SPECIES_BUFFER(gBattleTextBuff2, newSpecies);
     if (gSpeciesInfo[newSpecies].isMegaEvolution)
     {
@@ -12748,7 +12749,39 @@ void BS_AscEvolveApply(void)
         }
     }
     BattleLab_OnBattlerEvolved(battler, oldMax, newMax);
+    Ascension_FixActionAfterEvolve(battler, chosenMove);
     gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// F042 playtest: a Pokémon that evolves mid-turn (a foe fainted before it acted, e.g. from its own
+// recoil) may still have this turn's move to come. Its battle move list was just rebuilt, so the
+// chosen slot can hold another move (Fire Fang's slot becomes Omniyena's Brick Break): keep the
+// move it chose, and with no opposing Pokémon left on the field (or the move gone) it doesn't act.
+void Ascension_FixActionAfterEvolve(u32 battler, u32 chosenMove)
+{
+    u32 i, slot;
+    bool32 foeLeft = FALSE;
+    for (i = 0; i < gBattlersCount; i++)
+        if (!IsOnPlayerSide(i) && IsBattlerAlive(i))
+            foeLeft = TRUE;
+    for (slot = 0; slot < MAX_BATTLE_MOVES; slot++)
+        if (chosenMove != MOVE_NONE && gBattleMons[battler].moves[slot] == chosenMove)
+            break;
+    for (i = gCurrentTurnActionNumber + 1; i < gBattlersCount; i++)
+    {
+        if (gBattlerByTurnOrder[i] != battler || gActionsByTurnOrder[i] != B_ACTION_USE_MOVE)
+            continue;
+        if (!foeLeft || slot == MAX_BATTLE_MOVES)
+        {
+            gActionsByTurnOrder[i] = B_ACTION_NOTHING_FAINTED;
+            gChosenActionByBattler[battler] = B_ACTION_NOTHING_FAINTED;
+        }
+        else
+        {
+            gBattleStruct->chosenMovePositions[battler] = slot;
+            gChosenMoveByBattler[battler] = chosenMove;
+        }
+    }
 }
 
 // Pokémon Ascension F033a (D049): after the first talent growth message, the TALENTS tip (once).
