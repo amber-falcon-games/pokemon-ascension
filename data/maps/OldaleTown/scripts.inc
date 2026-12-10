@@ -9,7 +9,190 @@ OldaleTown_OnTransition:
 	@ vanilla BlockWestEntrance and its coord trigger are off); talking to him gives the mystery hint.
 	call_if_unset FLAG_RECEIVED_POTION_OLDALE, OldaleTown_EventScript_MoveMartEmployee
 	call OldaleTown_EventScript_SetOldaleState
+	call Ascension_Oldale_EventScript_FootprintsManState
 	end
+
+@ Pokémon Ascension (owner playtest 2026-12-09): until he has told the player what he saw, the
+@ footprints man is on Route 101, in the woodland gap. Entering town from the south, the player is
+@ chased down by him (VAR_TEMP_2 = 1 turns the row-16 triggers on), but only once the player has
+@ met him there (FLAG_ASC_FOOTPRINTS_MET: talked to him, or he stopped them at the gap). FLAG_TEMP_2
+@ hides him here.
+Ascension_Oldale_EventScript_FootprintsManState::
+	goto_if_set FLAG_ASC_FOOTPRINTS_TOLD, Ascension_Oldale_EventScript_FootprintsManHere
+	goto_if_set FLAG_ASC_HOLLOW_RESOLVED, Ascension_Oldale_EventScript_FootprintsManHere
+	setflag FLAG_TEMP_2
+	call_if_set FLAG_ASC_FOOTPRINTS_MET, Ascension_Oldale_EventScript_ChasePending
+Ascension_Oldale_EventScript_FootprintsManHere::
+	return
+
+Ascension_Oldale_EventScript_ChasePending::
+	setvar VAR_TEMP_2, 1
+	return
+
+Ascension_Oldale_EventScript_FootprintsChase::
+	lockall
+	getplayerxy VAR_0x8008, VAR_0x8009
+	playse SE_PIN
+	msgbox Ascension_Oldale_Text_WaitUp, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterDown
+	waitmovement 0
+	@ He comes running up the road from Route 101, to the tile behind the player.
+	setobjectxyperm LOCALID_FOOTPRINTS_MAN, VAR_0x8008, 22
+	clearflag FLAG_TEMP_2
+	addobject LOCALID_FOOTPRINTS_MAN
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_RunUpBehind
+	waitmovement 0
+	msgbox Ascension_Oldale_Text_ISawIt, MSGBOX_DEFAULT
+	closemessage
+	@ Then he goes to his usual place in town (8,9), facing right.
+	call_if_eq VAR_0x8008, 4, Ascension_Oldale_EventScript_ManToSpotFrom4
+	call_if_eq VAR_0x8008, 9, Ascension_Oldale_EventScript_ManToSpotFrom9
+	call_if_eq VAR_0x8008, 10, Ascension_Oldale_EventScript_ManToSpotFrom10
+	call_if_eq VAR_0x8008, 11, Ascension_Oldale_EventScript_ManToSpotFrom11
+	call_if_eq VAR_0x8008, 12, Ascension_Oldale_EventScript_ManToSpotFrom12
+	call_if_eq VAR_0x8008, 13, Ascension_Oldale_EventScript_ManToSpotFrom13
+	setobjectxyperm LOCALID_FOOTPRINTS_MAN, 8, 9
+	setflag FLAG_ASC_FOOTPRINTS_TOLD
+	setvar VAR_TEMP_2, 0
+	releaseall
+	end
+
+Ascension_Oldale_EventScript_ManToSpotFrom4::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom4
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_ManToSpotFrom9::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom9
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_ManToSpotFrom10::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom10
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_ManToSpotFrom11::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom11
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_ManToSpotFrom12::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom12
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_ManToSpotFrom13::
+	applymovement LOCALID_FOOTPRINTS_MAN, Ascension_Oldale_Movement_ManToSpotFrom13
+	waitmovement 0
+	return
+
+@ From y 22 (below the town) to y 17, behind the player on row 16.
+Ascension_Oldale_Movement_RunUpBehind:
+	walk_faster_up
+	walk_faster_up
+	walk_faster_up
+	walk_faster_up
+	walk_faster_up
+	emote_exclamation_mark
+	step_end
+
+@ From (x, 17) up an open column of the road (9 to 12) to row 10, then to (8,9).
+Ascension_Oldale_Movement_ManToSpotFrom4:
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_right
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
+
+Ascension_Oldale_Movement_ManToSpotFrom9:
+	walk_fast_right
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
+
+Ascension_Oldale_Movement_ManToSpotFrom10:
+	walk_fast_left
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
+
+Ascension_Oldale_Movement_ManToSpotFrom11:
+	walk_fast_left
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
+
+Ascension_Oldale_Movement_ManToSpotFrom12:
+	walk_fast_left
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_left
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
+
+Ascension_Oldale_Movement_ManToSpotFrom13:
+	walk_fast_left
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_up
+	walk_fast_left
+	walk_fast_left
+	walk_fast_left
+	walk_fast_left
+	walk_fast_up
+	face_right
+	step_end
 
 @ This script seems pointless because nothing uses VAR_OLDALE_TOWN_STATE
 OldaleTown_EventScript_SetOldaleState::
@@ -394,16 +577,29 @@ Ascension_Oldale_Text_Folklorist:
 @ Pokémon Ascension F035a (E03, Adventure Design): real tracks that match nothing local. Pays off in
 @ F035b (the Route 101 woodland); it promises no place the player can't reach yet.
 Ascension_Oldale_Text_StrangeFootprints:
-	.string "These tracks aren't POOCHYENA or\n"
-	.string "ZIGZAGOON. So I followed them.\p"
-	.string "Down the road south of town, I saw\n"
-	.string "it. Just for a moment.\p"
+	.string "I still can't stop shaking…\p"
 	.string "Tall and pale, like a knight. Arms\n"
 	.string "like long, thin blades.\p"
-	.string "I've never seen anything like it.\n"
-	.string "One blink, and it was gone.\p"
 	.string "It went west, off ROUTE 101, into\n"
-	.string "the trees. I didn't dare follow.$"
+	.string "the trees. I'm not going back there!$"
+
+@ Owner playtest 2026-12-09: he runs after the player into town, panicked.
+Ascension_Oldale_Text_WaitUp:
+	.string "Wait! Hey! Wait up!$"
+
+Ascension_Oldale_Text_ISawIt:
+	.string "Hah… hah… You! From the road!\n"
+	.string "I saw it! I SAW it!\p"
+	.string "The POKéMON that made those\n"
+	.string "tracks! It was right there!\p"
+	.string "Tall and pale, like a knight. Arms\n"
+	.string "like long, thin blades.\p"
+	.string "It looked straight at me…\n"
+	.string "Then, one blink, and it was gone!\p"
+	.string "It went west, into the trees off\n"
+	.string "ROUTE 101. I'm not going back!\p"
+	.string "If you're braver than me… the\n"
+	.string "tracks are all yours.$"
 
 @ Owner a049: once Hollow Grove is resolved, he knows the player found it too.
 Ascension_Oldale_Text_FoundIt:

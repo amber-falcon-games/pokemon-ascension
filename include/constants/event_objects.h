@@ -415,6 +415,10 @@ enum
     OBJ_EVENT_GFX_BREAKABLE_ROCK_FRLG,
     OBJ_EVENT_GFX_VOLO,   // Pokémon Ascension F038d (asset A02): the montage's Volo
     OBJ_EVENT_GFX_IRON_VALIANT_SMALL,   // Pokémon Ascension F035 (playtest a049): player-sized Iron Valiant
+    OBJ_EVENT_GFX_CONVERGENCE_ELDER,    // Pokémon Ascension (asset A17): the montage's senior observer
+    OBJ_EVENT_GFX_CONVERGENCE_AGENT,    // Pokémon Ascension (asset A18): the field agent (montage, Stillwater Hollow)
+    OBJ_EVENT_GFX_ASCENSION_ALTAR_MAGMA,   // Pokémon Ascension D082 (asset A20): the Omega altar (facing up: lit)
+    OBJ_EVENT_GFX_ASCENSION_ALTAR_AQUA,    // Pokémon Ascension D082 (asset A20): the Alpha altar (facing up: lit)
     NUM_OBJ_EVENT_GFX,
 };
 
@@ -615,6 +619,10 @@ enum
 // Not a real OW palette tag; used for the white flash applied to followers
 #define OBJ_EVENT_PAL_TAG_VOLO                    0x11F0   // Pokémon Ascension (asset A02)
 #define OBJ_EVENT_PAL_TAG_IRON_VALIANT_SMALL      0x11F1   // Pokémon Ascension (playtest a049)
+#define OBJ_EVENT_PAL_TAG_CONVERGENCE_ELDER       0x11F2   // Pokémon Ascension (asset A17)
+#define OBJ_EVENT_PAL_TAG_CONVERGENCE_AGENT       0x11F3   // Pokémon Ascension (asset A18)
+#define OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_MAGMA   0x11F4   // Pokémon Ascension (asset A20)
+#define OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_AQUA    0x11F5   // Pokémon Ascension (asset A20)
 #define OBJ_EVENT_PAL_TAG_WHITE                   (OBJ_EVENT_PAL_TAG_NONE - 1)
 #define OBJ_EVENT_PAL_TAG_NONE                    0x11FF
 

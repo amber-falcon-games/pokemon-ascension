@@ -45,6 +45,10 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
 // 0-7 a tree branch (or a join replacing it), 8+k joined chain k; TALENT_SLOT_ASK for empty places.
 u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], u8 *sources);
 void Ascension_RefreshMoveCache(struct Pokemon *mon);
+// D080: an HM learned once stays usable in the field (with its badge) even after the list grows past it.
+void Ascension_MarkHmKnown(struct Pokemon *mon, u16 move);
+// Field use: in its 4 saved moves, its 8-move list, or an HM it has learned.
+bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move);
 // TRUE when this Pokémon's moves come from its talent tree (move library on, has a tree, not a Lab battle).
 bool32 Ascension_UsesTalentTree(struct Pokemon *mon);
 // Call right after an evolution sets the new species: carries TM jumps and choices over by move.

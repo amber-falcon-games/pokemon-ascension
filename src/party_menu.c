@@ -2976,6 +2976,36 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
         AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, MENU_ASC_TALENTS);
 
     // Add field moves to action list
+    if (Ascension_UsesTalentTree(&mons[slotId]))
+    {
+        // Pokémon Ascension D080: any field move in its list, or an HM it has learned.
+        // The menu holds ARRAY_COUNT(actions) rows, so keep room for the entries added
+        // below (Switch, Item/Mail, Cancel). Moves that only work from this menu come
+        // first; obstacle moves can also be used by facing the obstacle (checkfieldmove
+        // and Surf use Ascension_MonKnowsFieldMove), so they fill whatever room is left.
+        u32 pass, room, trailing = 1; // Cancel
+
+        if (!InBattlePike())
+            trailing += 1 + (GetMonData(&mons[1], MON_DATA_SPECIES) != SPECIES_NONE); // Item or Mail, Switch
+        room = ARRAY_COUNT(sPartyMenuInternal->actions) - sPartyMenuInternal->numActions - trailing;
+        for (pass = 0; pass < 2; pass++)
+        {
+            for (j = 0; j != FIELD_MOVES_COUNT && room != 0; j++)
+            {
+                bool32 obstacle = (j == FIELD_MOVE_CUT || j == FIELD_MOVE_ROCK_SMASH || j == FIELD_MOVE_STRENGTH
+                                || j == FIELD_MOVE_SURF || j == FIELD_MOVE_DIVE || j == FIELD_MOVE_WATERFALL
+                                || j == FIELD_MOVE_ROCK_CLIMB);
+                if (obstacle != (pass == 1))
+                    continue;
+                if (FieldMove_IsVisible(j) && Ascension_MonKnowsFieldMove(&mons[slotId], FieldMove_GetMoveId(j)))
+                {
+                    AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, j + MENU_FIELD_MOVES);
+                    room--;
+                }
+            }
+        }
+    }
+    else
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         for (j = 0; j != FIELD_MOVES_COUNT; j++)
@@ -5746,6 +5776,7 @@ static const u8 sText_AscJumped[] = _("{STR_VAR_1}'s talent jumped\nahead to {ST
 static const u8 sText_AscJoined[] = _("{STR_VAR_1} started a new talent\npath with {STR_VAR_2}!");
 static const u8 sText_AscGrownPast[] = _("{STR_VAR_1} has already grown\npast {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscNoRoom[] = _("{STR_VAR_1} can't follow any more\nnew talent paths.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscHmFieldOnly[] = _("{STR_VAR_1} learned {STR_VAR_2}\nfor use outside battle!");
 static const u8 sText_AscListFull[] = _("{STR_VAR_1}'s moves are full. Pick\na move for {STR_VAR_2} to replace.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscDidNotLearn[] = _("{STR_VAR_1} did not learn\n{STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 
@@ -5779,18 +5810,28 @@ static void AscTeachFromItem(u8 taskId, u32 replaceSlot)
     {
     case TALENT_TEACH_JUMPED:
     case TALENT_TEACH_JOINED:
+        Ascension_MarkHmKnown(mon, move);
         Ascension_RefreshMoveCache(mon);
         sAscLearnedText = (result == TALENT_TEACH_JUMPED) ? sText_AscJumped : sText_AscJoined;
         gTasks[taskId].func = Task_LearnedMove;
         break;
     case TALENT_TEACH_ALREADY_KNOWN:
+        Ascension_MarkHmKnown(mon, move);
         DisplayLearnMoveMessageAndClose(taskId, gText_PkmnAlreadyKnows);
         break;
     case TALENT_TEACH_GROWN_PAST:
-        DisplayLearnMoveMessageAndClose(taskId, sText_AscGrownPast);
-        break;
     case TALENT_TEACH_NO_ROOM:
-        DisplayLearnMoveMessageAndClose(taskId, sText_AscNoRoom);
+        if (IsMoveHM(move))
+        {
+            // D080: an HM is learned for the field even when its list has no place for it.
+            Ascension_MarkHmKnown(mon, move);
+            sAscLearnedText = sText_AscHmFieldOnly;
+            gTasks[taskId].func = Task_LearnedMove;
+        }
+        else
+        {
+            DisplayLearnMoveMessageAndClose(taskId, result == TALENT_TEACH_GROWN_PAST ? sText_AscGrownPast : sText_AscNoRoom);
+        }
         break;
     case TALENT_TEACH_NEEDS_SLOT:
         StringExpandPlaceholders(gStringVar4, sText_AscListFull);

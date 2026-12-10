@@ -59,6 +59,7 @@ void Ascension_RQ_PrepareShrineBattle(void);
 void Ascension_RQ_PrepareBossBattle(void);
 void Ascension_RQ_StartBattle(void);
 void Ascension_RQ_EndShrineBattle(void);
+void Ascension_RQ_KeepObjectsBlack(void);
 void Ascension_RQ_EndBossBattle(void);
 void Ascension_RQ_CountRelics(void);
 void Ascension_RQ_JirachiPreflight(void);

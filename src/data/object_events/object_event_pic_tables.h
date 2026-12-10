@@ -290,6 +290,22 @@ static const struct SpriteFrameImage sPicTable_Man4[] = {
     overworld_ascending_frames(gObjectEventPic_Man4, 2, 4),
 };
 
+static const struct SpriteFrameImage sPicTable_ConvergenceElder[] = {   // Pokémon Ascension A17: 9 frames of 16x32
+    overworld_ascending_frames(gObjectEventPic_ConvergenceElder, 2, 4),
+};
+
+static const struct SpriteFrameImage sPicTable_ConvergenceAgent[] = {   // Pokémon Ascension A18: 9 frames of 16x32
+    overworld_ascending_frames(gObjectEventPic_ConvergenceAgent, 2, 4),
+};
+
+static const struct SpriteFrameImage sPicTable_AscensionAltarMagma[] = {   // Pokémon Ascension A20: 3 frames of 32x32 (dim, lit, dim)
+    overworld_ascending_frames(gObjectEventPic_AscensionAltarMagma, 4, 4),
+};
+
+static const struct SpriteFrameImage sPicTable_AscensionAltarAqua[] = {   // Pokémon Ascension A20: 3 frames of 32x32 (dim, lit, dim)
+    overworld_ascending_frames(gObjectEventPic_AscensionAltarAqua, 4, 4),
+};
+
 static const struct SpriteFrameImage sPicTable_IronValiantSmall[] = {   // Pokémon Ascension: 6 frames of 32x32
     overworld_ascending_frames(gObjectEventPic_IronValiantSmall, 4, 4),
 };

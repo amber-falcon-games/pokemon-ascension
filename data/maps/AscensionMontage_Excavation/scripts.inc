@@ -1,4 +1,5 @@
-@ M04 (Adventure Design): Hoenn, now. Team Magma uncovers markings and a reading; a glow.
+@ M04 (Adventure Design, D082): Hoenn, now. At an inland dig, Team Magma uncovers an ancient altar:
+@ an Omega symbol, mountain carvings, two empty round recesses. It glows: the next piece of their trail.
 AscensionMontage_Excavation_MapScripts::
 	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, AscensionMontage_OnWarpTable
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, AscensionMontage_Excavation_OnFrame
@@ -21,16 +22,17 @@ AscensionMontage_Excavation_Scene::
 	delay 30
 	playse SE_M_ROCK_THROW
 	waitse
-	message AscensionMontage_Excavation_Text_Markings
+	message AscensionMontage_Excavation_Text_Sockets
 	waitmessage
 	delay 60
 	closemessage
 	playse SE_ORB
+	applymovement LOCALID_MONTAGE_MAGMA_ALTAR, AscensionMontage_Movement_AltarGlow
 	fadescreenspeed FADE_TO_WHITE, 3
 	fadescreenspeed FADE_FROM_WHITE, 3
 	applymovement LOCALID_MONTAGE_MAGMA_2, AscensionMontage_Movement_Exclaim
 	waitmovement 0
-	message AscensionMontage_Excavation_Text_GetTheBoss
+	message AscensionMontage_Excavation_Text_NextPiece
 	waitmessage
 	delay 60
 	closemessage
@@ -43,9 +45,10 @@ AscensionMontage_Excavation_Scene::
 AscensionMontage_Excavation_Text_Caption:
 	.string "Hoenn.$"
 
-AscensionMontage_Excavation_Text_Markings:
-	.string "GRUNT: These markings… and the reading\n"
-	.string "is off the scale!$"
+AscensionMontage_Excavation_Text_Sockets:
+	.string "GRUNT: Like the carving at the last\n"
+	.string "site… but with two empty sockets.$"
 
-AscensionMontage_Excavation_Text_GetTheBoss:
-	.string "GRUNT: Get the boss. Now!$"
+AscensionMontage_Excavation_Text_NextPiece:
+	.string "GRUNT: It's reacting! It's the next\n"
+	.string "piece! Get the boss. Now!$"

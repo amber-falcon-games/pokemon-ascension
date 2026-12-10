@@ -44,6 +44,12 @@
 // battles. FALSE: one HP bar and each trainer's own AI flags, as before F040.
 #define ASCENSION_BATTLE_TIERS  TRUE
 
+// Experience (owner playtest, 2026-12-09): battles last longer since F040, so experience is raised.
+// Wild Pokémon give 2x; trainers' Pokémon give 2x times Gen 3's 1.5x trainer bonus = 3x. Percent
+// of the normal amount; applied where the combat overhaul is on (not in the upstream test build).
+#define ASCENSION_EXP_WILD_PERCENT    200
+#define ASCENSION_EXP_TRAINER_PERCENT 300
+
 // Retreat cost (F024, 0.5.0 playtest): a chosen switch costs the outgoing Pokémon this share of its
 // max energy.
 #define ASCENSION_RETREAT_COST_PERCENT 15

@@ -1301,8 +1301,8 @@
 #define FLAG_ASC_BIRCH_TALKED                                       0x4DF // Pokémon Ascension F035 (D077): Echoes of the Forgotten (was unused)
 #define FLAG_ASC_SANCTUM_ENTERED                                    0x4E0 // Pokémon Ascension F035 (D077): Echoes of the Forgotten (was unused)
 #define FLAG_ASC_HIDE_SANCTUM_ACTORS                                0x4E1 // Pokémon Ascension F035 (D077): Echoes of the Forgotten (was unused)
-#define FLAG_UNUSED_0x4E2                                           0x4E2 // Unused Flag
-#define FLAG_UNUSED_0x4E3                                           0x4E3 // Unused Flag
+#define FLAG_ASC_FOOTPRINTS_TOLD                                    0x4E2 // Pokémon Ascension (owner playtest 2026-12-09): the footprints man told the player in Oldale; Route 101 west gap open (was unused)
+#define FLAG_ASC_FOOTPRINTS_MET                                     0x4E3 // Pokémon Ascension (D079-2): the player spoke to the footprints man on Route 101, or he stopped them at the gap (was unused)
 #define FLAG_UNUSED_0x4E4                                           0x4E4 // Unused Flag
 #define FLAG_UNUSED_0x4E5                                           0x4E5 // Unused Flag
 #define FLAG_UNUSED_0x4E6                                           0x4E6 // Unused Flag

@@ -92,6 +92,7 @@ Restore `ASCENSION_DAMAGE_SCALE` and set all tiers to ×1 (config), or revert th
   - The AI steps up with each tier: trainer, then gym, then boss.
   - The Elite Four get strong AI and strong teams.
   - Super bosses will be the strongest.
+  - Experience (D081): a layered Pokémon gives its layer count times the trainer experience; super bosses must give the most of any battle.
 
 **Build order:**
 - **F040a:** the damage dial as a percent, at 67%.

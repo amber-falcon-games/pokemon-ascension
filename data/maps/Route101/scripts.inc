@@ -5,7 +5,85 @@ Route101_MapScripts::
 
 Route101_OnTransition:
 	call ProfBirch_EventScript_UpdateLocation
+	call Ascension_Route101_EventScript_FootprintsManState
 	end
+
+@ Pokémon Ascension (owner playtest 2026-12-09): the Oldale footprints man stands in Route 101's
+@ west gap, sketching tracks, once the player has a starter. He keeps the woodland (Hollow Grove)
+@ closed until he has run after the player into Oldale and told them what he saw there
+@ (FLAG_ASC_FOOTPRINTS_TOLD). FLAG_TEMP_1 hides him; VAR_TEMP_1 = 1 turns the gap triggers off.
+Ascension_Route101_EventScript_FootprintsManState::
+	goto_if_set FLAG_ASC_FOOTPRINTS_TOLD, Ascension_Route101_EventScript_NoFootprintsMan
+	goto_if_set FLAG_ASC_HOLLOW_RESOLVED, Ascension_Route101_EventScript_NoFootprintsMan
+	goto_if_lt VAR_ROUTE101_STATE, 3, Ascension_Route101_EventScript_NoFootprintsMan
+	return
+
+Ascension_Route101_EventScript_NoFootprintsMan::
+	setflag FLAG_TEMP_1
+	setvar VAR_TEMP_1, 1
+	return
+
+Ascension_Route101_EventScript_FootprintsMan::
+	lock
+	faceplayer
+	setflag FLAG_ASC_FOOTPRINTS_MET   @ D079: only then does he run after the player into Oldale
+	msgbox Ascension_Route101_Text_FootprintsMan, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_ROUTE101_FOOTPRINTS_MAN, Common_Movement_FaceOriginalDirection
+	waitmovement 0
+	release
+	end
+
+@ The tile beside him, the gap's other half.
+Ascension_Route101_EventScript_GapBeside::
+	lockall
+	setflag FLAG_ASC_FOOTPRINTS_MET
+	applymovement LOCALID_ROUTE101_FOOTPRINTS_MAN, Common_Movement_WalkInPlaceFasterDown
+	waitmovement 0
+	msgbox Ascension_Route101_Text_DontStepOnThem, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PLAYER, Ascension_Route101_Movement_StepBackRight
+	waitmovement 0
+	applymovement LOCALID_ROUTE101_FOOTPRINTS_MAN, Common_Movement_FaceOriginalDirection
+	waitmovement 0
+	releaseall
+	end
+
+@ The northern gap: he is out of sight further south, and shouts.
+Ascension_Route101_EventScript_GapNorth::
+	lockall
+	setflag FLAG_ASC_FOOTPRINTS_MET
+	msgbox Ascension_Route101_Text_ShoutFromSouth, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PLAYER, Ascension_Route101_Movement_StepBackRight
+	waitmovement 0
+	releaseall
+	end
+
+Ascension_Route101_Movement_StepBackRight:
+	walk_right
+	step_end
+
+Ascension_Route101_Text_FootprintsMan:
+	.string "Shh! Don't come any closer!\p"
+	.string "I've found footprints of a rare\n"
+	.string "POKéMON! Big ones, deep ones.\p"
+	.string "They don't match anything that\n"
+	.string "lives around here.\p"
+	.string "They lead into those trees. Wait\n"
+	.string "until I finish sketching them, okay?$"
+
+Ascension_Route101_Text_DontStepOnThem:
+	.string "Aaah! Careful! Don't step on\n"
+	.string "the tracks!\p"
+	.string "Please wait until I've finished\n"
+	.string "sketching them, okay?$"
+
+Ascension_Route101_Text_ShoutFromSouth:
+	.string "Someone shouts from further down\n"
+	.string "the road: “Hey! Not that way!”\p"
+	.string "“There are tracks all over the\n"
+	.string "ground! Let me finish sketching!”$"
 
 Route101_OnFrame:
 	map_script_2 VAR_ROUTE101_STATE, 0, Route101_EventScript_HideMapNamePopup

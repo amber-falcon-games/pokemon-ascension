@@ -245,6 +245,7 @@ Ascension_Checkpoint_PokeBallsToGym1::
 	setvar VAR_OLDALE_RIVAL_STATE, 2
 	setflag FLAG_HIDE_OLDALE_TOWN_RIVAL
 	setflag FLAG_RECEIVED_POTION_OLDALE
+	setflag FLAG_ASC_FOOTPRINTS_TOLD   @ the footprints man has told the player in Oldale (owner playtest 2026-12-09)
 	setflag FLAG_VISITED_PETALBURG_CITY
 	setflag FLAG_HIDE_PETALBURG_CITY_WALLYS_MOM
 	setflag FLAG_HIDE_PETALBURG_CITY_WALLY
@@ -730,6 +731,7 @@ Ascension_CPTeam_Gym8::
 Ascension_Checkpoint_RQ_HollowGrove::
 	lockall
 	call Ascension_CPState_PokeBalls
+	setflag FLAG_ASC_FOOTPRINTS_TOLD   @ the woodland gap is open (the footprints man is in Oldale)
 	warp MAP_ROUTE101, 3, 14
 	waitstate
 	end

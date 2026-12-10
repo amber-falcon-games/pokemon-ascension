@@ -2,7 +2,7 @@
 """Render a map's layout to a PNG from its tilesets, with its objects, warps and signs marked
 (Pokémon Ascension: checking new maps without walking them in the emulator).
 
-Usage: python3 -I tools/ascension/maps/render_map.py MAP OUT.png [--scale N]   (from the repo root)
+Usage: python3 -I tools/ascension/maps/render_map.py MAP|LAYOUT_ID OUT.png [--scale N]   (from the repo root)
 
 Draws both metatile layers (bottom, then top) like the game, but not the "covered" layering
 against sprites, animations or time-of-day tint. Marks: objects as red boxes with their index,
@@ -54,7 +54,8 @@ def load_tileset(name):
 
 
 def render(map_name, out, scale=2, collision=False):
-    m = json.load(open(f"data/maps/{map_name}/map.json"))
+    # A layout id (LAYOUT_...) renders that layout alone, with no events.
+    m = {"layout": map_name} if map_name.startswith("LAYOUT_") else json.load(open(f"data/maps/{map_name}/map.json"))
     lay = next(l for l in json.load(open("data/layouts/layouts.json"))["layouts"] if l.get("id") == m["layout"])
     w, h = lay["width"], lay["height"]
     raw = open(lay["blockdata_filepath"], "rb").read()

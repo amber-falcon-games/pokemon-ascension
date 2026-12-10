@@ -1,4 +1,5 @@
-@ M04 (Adventure Design): the other expedition. Team Aqua sees something react in a sea cave.
+@ M04 (Adventure Design, D082): the other expedition. In a half-flooded sea cave Team Aqua finds the
+@ twin altar: an Alpha symbol, wave carvings, the same two recesses. Neither Team knows of the other's.
 AscensionMontage_SeaCave_MapScripts::
 	map_script MAP_SCRIPT_ON_WARP_INTO_MAP_TABLE, AscensionMontage_OnWarpTable
 	map_script MAP_SCRIPT_ON_FRAME_TABLE, AscensionMontage_SeaCave_OnFrame
@@ -15,12 +16,17 @@ AscensionMontage_SeaCave_Scene::
 	delay 20
 	playse SE_M_WATERFALL
 	delay 30
+	message AscensionMontage_SeaCave_Text_Hollows
+	waitmessage
+	delay 60
+	closemessage
 	playse SE_ORB
+	applymovement LOCALID_MONTAGE_AQUA_ALTAR, AscensionMontage_Movement_AltarGlow
 	fadescreenspeed FADE_TO_WHITE, 3
 	fadescreenspeed FADE_FROM_WHITE, 3
 	applymovement LOCALID_MONTAGE_AQUA, AscensionMontage_Movement_Exclaim
 	waitmovement 0
-	message AscensionMontage_SeaCave_Text_Reacting
+	message AscensionMontage_SeaCave_Text_NextPiece
 	waitmessage
 	delay 60
 	closemessage
@@ -31,6 +37,10 @@ AscensionMontage_SeaCave_Scene::
 	waitstate
 	end
 
-AscensionMontage_SeaCave_Text_Reacting:
-	.string "GRUNT: It's reacting to something…\n"
-	.string "Tell the boss!$"
+AscensionMontage_SeaCave_Text_Hollows:
+	.string "GRUNT: Same mark as the old sea\n"
+	.string "charts… and two empty hollows.$"
+
+AscensionMontage_SeaCave_Text_NextPiece:
+	.string "GRUNT: It's reacting… It's the next\n"
+	.string "piece! Tell the boss!$"

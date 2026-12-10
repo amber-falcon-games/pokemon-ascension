@@ -71,6 +71,7 @@ TEST("Checkpoint Poké Balls: Mudkip, Pokédex, 5 Poké Balls")
     EXPECT(FlagGet(FLAG_SYS_POKEDEX_GET));
     EXPECT(CheckBagHasItem(ITEM_POKE_BALL, 5));
     EXPECT(!FlagGet(FLAG_SYS_B_DASH)); // Mom's Running Shoes scene still to come
+    EXPECT(!FlagGet(FLAG_ASC_FOOTPRINTS_TOLD)); // the footprints man still guards Route 101's west gap
 }
 
 TEST("Checkpoint Gym 1: before Roxanne")
@@ -81,6 +82,7 @@ TEST("Checkpoint Gym 1: before Roxanne")
     EXPECT_EQ(CountBadges(), 0);
     EXPECT(FlagGet(FLAG_SYS_B_DASH));
     EXPECT_EQ(VarGet(VAR_PETALBURG_GYM_STATE), 2);
+    EXPECT(FlagGet(FLAG_ASC_FOOTPRINTS_TOLD)); // past Oldale: the man has told the player, the gap is open
 }
 
 TEST("Checkpoint Gym 2: before Brawly")

@@ -36,8 +36,8 @@ static const struct MontageScene sMontageScenes[] =
     { MAP_ASCENSION_MONTAGE_SUMMIT,     13, 11 },   // M01 long ago: a ruined summit
     { MAP_ASCENSION_MONTAGE_LAB,        26,  9 },   // M02 Kanto: a lab, Mewtwo in a tank (owner: a real lab)
     { MAP_ASCENSION_MONTAGE_OBSERVERS,   4,  4 },   // M03 now: two observers
-    { MAP_ASCENSION_MONTAGE_EXCAVATION,  7,  7 },   // M04 Hoenn: Team Magma's dig
-    { MAP_ASCENSION_MONTAGE_SEA_CAVE,    5,  8 },   // M04 Hoenn: Team Aqua's find
+    { MAP_ASCENSION_MONTAGE_EXCAVATION,  8,  4 },   // M04 Hoenn: Team Magma's dig, the Omega altar (D082)
+    { MAP_ASCENSION_MONTAGE_SEA_CAVE,    8,  5 },   // M04 Hoenn: Team Aqua's sea cave, the Alpha altar (D082)
 };
 
 static EWRAM_DATA bool8 sMontageWarping = FALSE;

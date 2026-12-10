@@ -502,6 +502,10 @@ static const struct SpritePalette sObjectEventSpritePalettes[] = {
     {gObjectEventPal_Npc4,                  OBJ_EVENT_PAL_TAG_NPC_4},
     {gObjectEventPal_Volo,                  OBJ_EVENT_PAL_TAG_VOLO},   // Pokémon Ascension A02
     {gObjectEventPal_IronValiantSmall,      OBJ_EVENT_PAL_TAG_IRON_VALIANT_SMALL},
+    {gObjectEventPal_ConvergenceElder,      OBJ_EVENT_PAL_TAG_CONVERGENCE_ELDER},   // Pokémon Ascension A17
+    {gObjectEventPal_ConvergenceAgent,      OBJ_EVENT_PAL_TAG_CONVERGENCE_AGENT},   // Pokémon Ascension A18
+    {gObjectEventPal_AscensionAltarMagma,   OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_MAGMA},   // Pokémon Ascension A20
+    {gObjectEventPal_AscensionAltarAqua,    OBJ_EVENT_PAL_TAG_ASCENSION_ALTAR_AQUA},    // Pokémon Ascension A20
     {gObjectEventPal_Npc1Reflection,        OBJ_EVENT_PAL_TAG_NPC_1_REFLECTION},
     {gObjectEventPal_Npc2Reflection,        OBJ_EVENT_PAL_TAG_NPC_2_REFLECTION},
     {gObjectEventPal_Npc3Reflection,        OBJ_EVENT_PAL_TAG_NPC_3_REFLECTION},

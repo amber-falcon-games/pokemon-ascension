@@ -66,6 +66,10 @@ extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Man4;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Man5;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Volo;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_IronValiantSmall;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_ConvergenceElder;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_ConvergenceAgent;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_AscensionAltarMagma;
+extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_AscensionAltarAqua;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_ReporterM;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_ReporterF;
 extern const struct ObjectEventGraphicsInfo gObjectEventGraphicsInfo_Bard;
@@ -473,6 +477,10 @@ const struct ObjectEventGraphicsInfo *const gObjectEventGraphicsInfoPointers[NUM
     [OBJ_EVENT_GFX_MAN_5] =                    &gObjectEventGraphicsInfo_Man5,
     [OBJ_EVENT_GFX_VOLO] =                     &gObjectEventGraphicsInfo_Volo,   // Pokémon Ascension A02
     [OBJ_EVENT_GFX_IRON_VALIANT_SMALL] =       &gObjectEventGraphicsInfo_IronValiantSmall,
+    [OBJ_EVENT_GFX_CONVERGENCE_ELDER] =        &gObjectEventGraphicsInfo_ConvergenceElder,   // Pokémon Ascension A17
+    [OBJ_EVENT_GFX_CONVERGENCE_AGENT] =        &gObjectEventGraphicsInfo_ConvergenceAgent,   // Pokémon Ascension A18
+    [OBJ_EVENT_GFX_ASCENSION_ALTAR_MAGMA] =    &gObjectEventGraphicsInfo_AscensionAltarMagma,   // Pokémon Ascension A20
+    [OBJ_EVENT_GFX_ASCENSION_ALTAR_AQUA] =     &gObjectEventGraphicsInfo_AscensionAltarAqua,    // Pokémon Ascension A20
     [OBJ_EVENT_GFX_REPORTER_M] =               &gObjectEventGraphicsInfo_ReporterM,
     [OBJ_EVENT_GFX_REPORTER_F] =               &gObjectEventGraphicsInfo_ReporterF,
     [OBJ_EVENT_GFX_BARD] =                     &gObjectEventGraphicsInfo_Bard,

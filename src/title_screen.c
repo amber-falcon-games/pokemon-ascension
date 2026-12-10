@@ -31,11 +31,12 @@ enum {
     TAG_VERSION = 1000,
     TAG_PRESS_START_COPYRIGHT,
     TAG_LOGO_SHINE,
+    TAG_CLOUDS,
 };
 
 #define VERSION_BANNER_RIGHT_TILEOFFSET 64
-#define VERSION_BANNER_LEFT_X 98
-#define VERSION_BANNER_RIGHT_X 162
+#define VERSION_BANNER_LEFT_X 85  // Ascension: 13 px left of Emerald, centring "ASCENSION" under the logo (D083)
+#define VERSION_BANNER_RIGHT_X 149
 #define VERSION_BANNER_Y 2
 #define VERSION_BANNER_Y_GOAL 66
 #define START_BANNER_X 128
@@ -54,7 +55,8 @@ static void CB2_GoToClearSaveDataScreen(void);
 static void CB2_GoToResetRtcScreen(void);
 static void CB2_GoToBerryFixScreen(void);
 static void CB2_GoToCopyrightScreen(void);
-static void UpdateLegendaryMarkingColor(u8);
+static void UpdateDragonGlow(u8);
+static void CreateCloudSprites(void);
 
 static void SpriteCB_VersionBannerLeft(struct Sprite *sprite);
 static void SpriteCB_VersionBannerRight(struct Sprite *sprite);
@@ -64,10 +66,32 @@ static void SpriteCB_PokemonLogoShine(struct Sprite *sprite);
 // const rom data
 static const u16 sUnusedUnknownPal[] = INCGFX_U16("graphics/title_screen/unused.pal", ".gbapal");
 
-static const u32 sTitleScreenRayquazaGfx[] = INCGFX_U32("graphics/title_screen/rayquaza.png", ".4bpp.smol");
-static const u32 sTitleScreenRayquazaTilemap[] = INCGFX_U32("graphics/title_screen/rayquaza.bin", ".smolTM");
 static const u32 sTitleScreenLogoShineGfx[] = INCGFX_U32("graphics/title_screen/logo_shine.png", ".4bpp.smol");
-static const u32 sTitleScreenCloudsGfx[] = INCGFX_U32("graphics/title_screen/clouds.png", ".4bpp.smol");
+
+// Pokémon Ascension title (A19, D083), built by tools/ascension/assets/title_screen.py:
+// BG0 = the rift over the sea, BG1 = Mega Rayquaza's silhouette, clouds = sprites
+// between them. BG0 and BG1 share one tile sheet at char base 1; the logo's palette
+// was compacted to rows 0-9 so the scene can use rows 10-13 and 15, the dragon row 14.
+static const u32 sAscensionTitleBgGfx[] = INCGFX_U32("graphics/title_screen/ascension_bg.png", ".4bpp.smol");
+static const u32 sAscensionTitleSceneTilemap[] = INCGFX_U32("graphics/title_screen/ascension_scene.bin", ".smolTM");
+static const u32 sAscensionTitleDragonTilemap[] = INCGFX_U32("graphics/title_screen/ascension_dragon.bin", ".smolTM");
+static const u16 sAscensionTitleBgPal[] = INCGFX_U16("graphics/title_screen/ascension_bg.pal", ".gbapal");
+static const u32 sAscensionTitleCloudsGfx[] = INCGFX_U32("graphics/title_screen/ascension_clouds.png", ".4bpp.smol", "-mwidth 8 -mheight 4");
+static const u16 sAscensionTitleCloudsPal[] = INCGFX_U16("graphics/title_screen/ascension_clouds.png", ".gbapal");
+
+#define TITLE_BG_PAL_FIRST_ROW 10
+#define TITLE_BG_PAL_ROWS      6
+#define TITLE_LOGO_PAL_ROWS    10
+#define TITLE_DRAGON_PAL_ROW   14
+#define TITLE_SCENE_SCREEN     28
+#define TITLE_DRAGON_SCREEN    29
+#define TITLE_LOGO_SCREEN      31
+#define DRAGON_BOB_PIXELS      3
+#define DRAGON_FADE_STEP_FRAMES 3
+#define CLOUD_Y                56
+#define CLOUD_SHEET_COLUMNS    4
+#define CLOUD_ROWS             3
+#define CLOUD_SPRITE_COLUMNS   5
 
 
 
@@ -356,6 +380,65 @@ static const struct CompressedSpriteSheet sPokemonLogoShineSpriteSheet[] =
     {},
 };
 
+static const struct OamData sOamData_Cloud =
+{
+    .affineMode = ST_OAM_AFFINE_OFF,
+    .objMode = ST_OAM_OBJ_NORMAL,
+    .bpp = ST_OAM_4BPP,
+    .shape = SPRITE_SHAPE(64x32),
+    .size = SPRITE_SIZE(64x32),
+    .priority = 3, // in front of the scene (BG0), behind the dragon (BG1)
+};
+
+#define CLOUD_FRAME(n) static const union AnimCmd sAnim_Cloud_##n[] = { ANIMCMD_FRAME((n) * 32, 1), ANIMCMD_END }
+CLOUD_FRAME(0); CLOUD_FRAME(1); CLOUD_FRAME(2); CLOUD_FRAME(3);
+CLOUD_FRAME(4); CLOUD_FRAME(5); CLOUD_FRAME(6); CLOUD_FRAME(7);
+CLOUD_FRAME(8); CLOUD_FRAME(9); CLOUD_FRAME(10); CLOUD_FRAME(11);
+#undef CLOUD_FRAME
+
+static const union AnimCmd *const sAnims_Cloud[CLOUD_SHEET_COLUMNS * CLOUD_ROWS] =
+{
+    sAnim_Cloud_0, sAnim_Cloud_1, sAnim_Cloud_2, sAnim_Cloud_3,
+    sAnim_Cloud_4, sAnim_Cloud_5, sAnim_Cloud_6, sAnim_Cloud_7,
+    sAnim_Cloud_8, sAnim_Cloud_9, sAnim_Cloud_10, sAnim_Cloud_11,
+};
+
+static void SpriteCB_Cloud(struct Sprite *sprite);
+
+static const struct SpriteTemplate sCloudSpriteTemplate =
+{
+    .tileTag = TAG_CLOUDS,
+    .paletteTag = TAG_CLOUDS,
+    .oam = &sOamData_Cloud,
+    .anims = sAnims_Cloud,
+    .images = NULL,
+    .affineAnims = gDummySpriteAffineAnimTable,
+    .callback = SpriteCB_Cloud,
+};
+
+static const struct CompressedSpriteSheet sCloudSpriteSheet[] =
+{
+    {
+        .data = sAscensionTitleCloudsGfx,
+        .size = CLOUD_SHEET_COLUMNS * CLOUD_ROWS * 0x400,
+        .tag = TAG_CLOUDS
+    },
+    {},
+};
+
+static const struct SpritePalette sCloudSpritePalette[] =
+{
+    {
+        .data = sAscensionTitleCloudsPal,
+        .tag = TAG_CLOUDS
+    },
+    {},
+};
+
+// Horizontal scroll of the cloud strip, in pixels; advanced by Task_TitleScreenPhase3.
+static EWRAM_DATA u16 sCloudScroll = 0;
+
+
 // Task data for the main title screen tasks (Task_TitleScreenPhase#)
 #define tCounter    data[0]
 #define tSkipToNext data[1]
@@ -598,14 +681,13 @@ void CB2_InitTitleScreen(void)
     case 1:
         // bg2
         DecompressDataWithHeaderVram(gTitleScreenPokemonLogoGfx, (void *)(BG_CHAR_ADDR(0)));
-        DecompressDataWithHeaderVram(gTitleScreenPokemonLogoTilemap, (void *)(BG_SCREEN_ADDR(9)));
-        LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), 15 * PLTT_SIZE_4BPP);
-        // bg3
-        DecompressDataWithHeaderVram(sTitleScreenRayquazaGfx, (void *)(BG_CHAR_ADDR(2)));
-        DecompressDataWithHeaderVram(sTitleScreenRayquazaTilemap, (void *)(BG_SCREEN_ADDR(26)));
-        // bg1
-        DecompressDataWithHeaderVram(sTitleScreenCloudsGfx, (void *)(BG_CHAR_ADDR(3)));
-        DecompressDataWithHeaderVram(gTitleScreenCloudsTilemap, (void *)(BG_SCREEN_ADDR(27)));
+        DecompressDataWithHeaderVram(gTitleScreenPokemonLogoTilemap, (void *)(BG_SCREEN_ADDR(TITLE_LOGO_SCREEN)));
+        LoadPalette(gTitleScreenBgPalettes, BG_PLTT_ID(0), TITLE_LOGO_PAL_ROWS * PLTT_SIZE_4BPP);
+        // bg0 (scene) and bg1 (dragon) share one tile sheet
+        DecompressDataWithHeaderVram(sAscensionTitleBgGfx, (void *)(BG_CHAR_ADDR(1)));
+        DecompressDataWithHeaderVram(sAscensionTitleSceneTilemap, (void *)(BG_SCREEN_ADDR(TITLE_SCENE_SCREEN)));
+        DecompressDataWithHeaderVram(sAscensionTitleDragonTilemap, (void *)(BG_SCREEN_ADDR(TITLE_DRAGON_SCREEN)));
+        LoadPalette(sAscensionTitleBgPal, BG_PLTT_ID(TITLE_BG_PAL_FIRST_ROW), TITLE_BG_PAL_ROWS * PLTT_SIZE_4BPP);
         ScanlineEffect_Stop();
         ResetTasks();
         ResetSpriteData();
@@ -614,8 +696,12 @@ void CB2_InitTitleScreen(void)
         LoadCompressedSpriteSheet(&sSpriteSheet_EmeraldVersion[0]);
         LoadCompressedSpriteSheet(&sSpriteSheet_PressStart[0]);
         LoadCompressedSpriteSheet(&sPokemonLogoShineSpriteSheet[0]);
+        LoadCompressedSpriteSheet(&sCloudSpriteSheet[0]);
         LoadPalette(gTitleScreenEmeraldVersionPal, OBJ_PLTT_ID(0), PLTT_SIZE_4BPP);
         LoadSpritePalette(&sSpritePalette_PressStart[0]);
+        LoadSpritePalette(&sCloudSpritePalette[0]);
+        sCloudScroll = 0;
+        gBattle_BG1_Y = 0;
         gMain.state = 2;
         break;
     case 2:
@@ -649,9 +735,9 @@ void CB2_InitTitleScreen(void)
         SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG2 | BLDCNT_EFFECT_LIGHTEN);
         SetGpuReg(REG_OFFSET_BLDALPHA, 0);
         SetGpuReg(REG_OFFSET_BLDY, 12);
-        SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(2) | BGCNT_SCREENBASE(26) | BGCNT_16COLOR | BGCNT_TXT256x256);
-        SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(3) | BGCNT_SCREENBASE(27) | BGCNT_16COLOR | BGCNT_TXT256x256);
-        SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(9) | BGCNT_256COLOR | BGCNT_AFF256x256);
+        SetGpuReg(REG_OFFSET_BG0CNT, BGCNT_PRIORITY(3) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(TITLE_SCENE_SCREEN) | BGCNT_16COLOR | BGCNT_TXT256x256);
+        SetGpuReg(REG_OFFSET_BG1CNT, BGCNT_PRIORITY(2) | BGCNT_CHARBASE(1) | BGCNT_SCREENBASE(TITLE_DRAGON_SCREEN) | BGCNT_16COLOR | BGCNT_TXT256x256);
+        SetGpuReg(REG_OFFSET_BG2CNT, BGCNT_PRIORITY(1) | BGCNT_CHARBASE(0) | BGCNT_SCREENBASE(TITLE_LOGO_SCREEN) | BGCNT_256COLOR | BGCNT_AFF256x256);
         EnableInterrupts(INTR_FLAG_VBLANK);
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_1
                                     | DISPCNT_OBJ_1D_MAP
@@ -666,7 +752,6 @@ void CB2_InitTitleScreen(void)
         if (!UpdatePaletteFade())
         {
             StartPokemonLogoShine(SHINE_MODE_SINGLE_NO_BG_COLOR);
-            ScanlineEffect_InitWave(0, DISPLAY_HEIGHT, 4, 4, 0, SCANLINE_EFFECT_REG_BG1HOFS, TRUE);
             SetMainCallback2(MainCB2);
         }
         break;
@@ -748,9 +833,11 @@ static void Task_TitleScreenPhase2(u8 taskId)
     else
     {
         gTasks[taskId].tSkipToNext = TRUE;
-        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_BD);
-        SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(6, 15));
+        // The scene and clouds appear; the dragon then fades in out of the rift's light.
+        SetGpuReg(REG_OFFSET_BLDCNT, BLDCNT_TGT1_BG1 | BLDCNT_EFFECT_BLEND | BLDCNT_TGT2_BG0 | BLDCNT_TGT2_OBJ | BLDCNT_TGT2_BD);
+        SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(0, 16));
         SetGpuReg(REG_OFFSET_BLDY, 0);
+        CreateCloudSprites();
         SetGpuReg(REG_OFFSET_DISPCNT, DISPCNT_MODE_1
                                     | DISPCNT_OBJ_1D_MAP
                                     | DISPCNT_BG0_ON
@@ -761,7 +848,8 @@ static void Task_TitleScreenPhase2(u8 taskId)
         CreateCopyrightBanner(START_BANNER_X, 148);
         if (QUICKSTART && QUICKSTART_HUD)
             CreateQuickstartHud();
-        gTasks[taskId].tBg1Y = 0;
+        gTasks[taskId].tBg1Y = 0; // dragon fade level, 0-16
+        gTasks[taskId].tCounter = 0;
         gTasks[taskId].func = Task_TitleScreenPhase3;
     }
 
@@ -820,13 +908,23 @@ static void Task_TitleScreenPhase3(u8 taskId)
     {
         SetGpuReg(REG_OFFSET_BG2Y_L, 0);
         SetGpuReg(REG_OFFSET_BG2Y_H, 0);
-        if (++gTasks[taskId].tCounter & 1)
+        u8 frame = ++gTasks[taskId].tCounter;
+
+        // Fade the dragon in, then drop the blend.
+        if (gTasks[taskId].tBg1Y < 16 && (frame % DRAGON_FADE_STEP_FRAMES) == 0)
         {
-            gTasks[taskId].tBg1Y++;
-            gBattle_BG1_Y = gTasks[taskId].tBg1Y / 2;
-            gBattle_BG1_X = 0;
+            u32 level = ++gTasks[taskId].tBg1Y;
+            if (level >= 16)
+                SetGpuReg(REG_OFFSET_BLDCNT, 0);
+            else
+                SetGpuReg(REG_OFFSET_BLDALPHA, BLDALPHA_BLEND(level, 16 - level));
         }
-        UpdateLegendaryMarkingColor(gTasks[taskId].tCounter);
+        // Gentle bob (BG1VOFS is set in VBlankCB) and a slow cloud drift.
+        gBattle_BG1_Y = -(Sin(frame, DRAGON_BOB_PIXELS * 256) / 256);
+        gBattle_BG1_X = 0;
+        if (frame & 1)
+            sCloudScroll++;
+        UpdateDragonGlow(frame);
         if ((gMPlayInfo_BGM.status & 0xFFFF) == 0)
         {
             BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_WHITEALPHA);
@@ -868,16 +966,60 @@ static void CB2_GoToBerryFixScreen(void)
     }
 }
 
-static void UpdateLegendaryMarkingColor(u8 frameNum)
+// The rift light pulses along the dragon's rim and halo (palette row 14, colours 4-7).
+static void UpdateDragonGlow(u8 frameNum)
 {
-    if ((frameNum % 4) == 0) // Change color every 4th frame
+    if ((frameNum % 4) == 0)
     {
-        s32 intensity = Cos(frameNum, Q_8_8(0.5)) + Q_8_8(0.5);
-        u32 r = 31 - Q_8_8_TO_INT(intensity * 31);
-        u32 g = 31 - Q_8_8_TO_INT(intensity * 22);
-        u32 b = 12;
+        const u16 *base = &sAscensionTitleBgPal[(TITLE_DRAGON_PAL_ROW - TITLE_BG_PAL_FIRST_ROW) * 16];
+        s32 scale = 256 + Sin((u8)(frameNum * 2), 90); // 0.65x to 1.35x
+        u16 colors[4];
+        u32 i;
 
-        u16 color = RGB(r, g, b);
-        LoadPalette(&color, BG_PLTT_ID(14) + 15, sizeof(color));
-   }
+        for (i = 0; i < ARRAY_COUNT(colors); i++)
+        {
+            u16 c = base[4 + i];
+            s32 r = min(31, ((c & 0x1F) * scale) >> 8);
+            s32 g = min(31, (((c >> 5) & 0x1F) * scale) >> 8);
+            s32 b = min(31, (((c >> 10) & 0x1F) * scale) >> 8);
+            colors[i] = RGB(r, g, b);
+        }
+        LoadPalette(colors, BG_PLTT_ID(TITLE_DRAGON_PAL_ROW) + 4, sizeof(colors));
+    }
 }
+
+// Five columns of 64x32 cloud sprites in three rows; each column shows one of the
+// sheet's four columns, so the 256-pixel strip wraps seamlessly as it scrolls.
+#define sColumn data[0]
+#define sRow    data[1]
+
+static void SpriteCB_Cloud(struct Sprite *sprite)
+{
+    u32 sheetColumn = (sprite->sColumn + sCloudScroll / 64) % CLOUD_SHEET_COLUMNS;
+    u32 frame = sprite->sRow * CLOUD_SHEET_COLUMNS + sheetColumn;
+
+    sprite->x = sprite->sColumn * 64 - (sCloudScroll % 64) + 32;
+    if (sprite->animNum != frame)
+        StartSpriteAnim(sprite, frame);
+}
+
+static void CreateCloudSprites(void)
+{
+    u32 row, column;
+
+    for (row = 0; row < CLOUD_ROWS; row++)
+    {
+        for (column = 0; column < CLOUD_SPRITE_COLUMNS; column++)
+        {
+            u8 spriteId = CreateSprite(&sCloudSpriteTemplate, column * 64 + 32, CLOUD_Y + row * 32 + 16, 0);
+            if (spriteId == MAX_SPRITES)
+                continue;
+            gSprites[spriteId].sColumn = column;
+            gSprites[spriteId].sRow = row;
+            StartSpriteAnim(&gSprites[spriteId], row * CLOUD_SHEET_COLUMNS + column % CLOUD_SHEET_COLUMNS);
+        }
+    }
+}
+
+#undef sColumn
+#undef sRow
