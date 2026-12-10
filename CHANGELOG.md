@@ -2,15 +2,10 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## Next (unreleased) — Omniyena
-**For players:**
-- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Inner Focus or Moxie (Mightyena with Quick Feet gets Inner Focus).
-
-**Under the hood:** new evolution condition `IF_KNOWS_MOVE_LINE`; the talent tree check accepts a line changing on evolution (`evolves_from`); the Battle Lab scenario block is 8 KB (29 scenarios); Lab LAB-020/021.
-
 ## 0.10.0 (unreleased) — A title of its own
 **For players:**
 - **A new title screen (D083):** the rift over a night sea, with Mega Rayquaza's silhouette fading in out of its light, bobbing and glowing, clouds drifting behind it, and "ASCENSION" under the POKéMON logo.
+- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Inner Focus or Moxie (Mightyena with Quick Feet gets Inner Focus).
 - **The opening montage (D082, A17, A18):**
   - Team Magma and Team Aqua each uncover one of two matching ancient altars, Magma's marked Omega at the back of a dig, Aqua's marked Alpha at the back of a flooded sea cave, and each believes it has found the next piece.
   - The two Convergence observers have their own sprites; the field agent is also the observer you glimpse after Stillwater Hollow.
@@ -23,7 +18,7 @@
 - **Battle menu:** the list of commands (Attack, Guard, Trap, Counter, Support) is only as tall as its five rows; the move list keeps its full height.
 - **Fixed:** a Pokémon that knows more field moves than its party menu can show no longer corrupts the menu: moves you can only use from the menu (Fly, Flash, Teleport, Dig, Softboiled…) are listed first, and Cut, Rock Smash, Strength, Surf, Dive, Waterfall and Rock Climb still work by facing the obstacle.
 
-**Dev:** the nightly build's "release excludes the Battle Lab" check looks only for the Lab's own code and the dev checkpoints (it had matched the energy-combat helpers every build needs, and failed every night since 29 November). `tools/ascension/assets/` gains `title_screen.py`, `title_banner.py` and `altar_sprites.py`, and `convert_sprite_sheet.py` takes arguments; `tools/ascension/maps/montage_sites.py` builds the montage caves and `render_map.py` renders a bare layout.
+**Dev:** the nightly build's "release excludes the Battle Lab" check looks only for the Lab's own code and the dev checkpoints (it had matched the energy-combat helpers every build needs, and failed every night since 29 November). `tools/ascension/assets/` gains `title_screen.py`, `title_banner.py` and `altar_sprites.py`, and `convert_sprite_sheet.py` takes arguments; `tools/ascension/maps/montage_sites.py` builds the montage caves and `render_map.py` renders a bare layout. Omniyena (F042): new evolution condition `IF_KNOWS_MOVE_LINE`; the talent tree check accepts a line changing on evolution (`evolves_from`); the Battle Lab scenario block is 8 KB (29 scenarios); Lab LAB-020/021.
 
 ## 0.9.0
 **For players:**
