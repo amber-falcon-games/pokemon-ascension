@@ -17,6 +17,7 @@
   - The footprints man now stands in Route 101's west gap, sketching tracks, and won't let you into the trees yet. When you reach Oldale he runs after you, panicked: he's seen what made them. After that he's back in Oldale and the way west is open.
   - After a shrine encounter, the two Poké Balls no longer show on the black screen before you wake up.
   - The footprints man only runs after you in Oldale if you've already met him on Route 101 (talked to him or tried to get past).
+- **A new title screen (D083):** the rift over a night sea, with Mega Rayquaza's silhouette fading in out of its light, bobbing and glowing, clouds drifting behind it, and "ASCENSION" under the POKéMON logo.
 - **The montage's Team Magma and Team Aqua scenes (D082):** each Team uncovers one of two matching ancient altars, Magma's marked Omega at a dig, Aqua's marked Alpha in a flooded sea cave, and each believes it has found the next piece.
 - **The two Convergence observers in the opening montage have their own sprites (A17, A18)**; the field agent is also the observer you glimpse after Stillwater Hollow.
 - **More experience from gym leaders and bosses (D081):** on top of the 3x for trainers, they give that much again for each layer of their health bar, up to 6x more from the Champion.

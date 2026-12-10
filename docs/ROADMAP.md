@@ -55,6 +55,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F035f | Forgotten Shrine / Blank Seal (Gym 3–4; D077 approved). BUILT, awaiting playtest | F035b,F035c |
 | F035g | Resonance Stone, Sleeping Vault, layered-HP Iron Valiant boss, Stillwater Hollow, mandatory Jirachi gift and Convergence cave-in epilogue (Gym 3–4; D077; BUILT, awaiting playtest; [spec](features/F035c-g-relic-questline.md)) | F035b,F035c,F035d,F035e,F035f,F040 |
 | F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 |
+| F041 | Ascension title screen: rift scene, Mega Rayquaza silhouette, clouds, "ASCENSION" banner (D083, A19; BUILT, awaiting playtest; [spec](features/F041-ascension-title-screen.md)) | — |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: later-generation stones | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
