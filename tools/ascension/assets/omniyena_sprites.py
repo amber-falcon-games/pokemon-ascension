@@ -2,10 +2,12 @@
 
 The sheet (flat magenta background) has two large poses on top (front, back) and four overworld
 idle poses below (down, up, left, right). This writes, in graphics/pokemon/omniyena/:
-  anim_front.png  64x128, two 64x64 frames (the second is the same pose a pixel lower, a breath)
+  anim_front.png  64x128, two 64x64 frames: idle and attack (sheet 2); with one sheet, the idle pose
+                  twice, the second a pixel lower
   back.png        64x64
   icon.png        32x64, two frames, in the shared icon palette 2 (iconPalIndex 2)
-  overworld.png   192x32: down, down step, up, up step, left, left step (east mirrors west)
+  overworld.png   192x32: down, down step, up, up step, left, left step (east mirrors west); the step
+                  frames are sheet 2's walk frames (with one sheet, the idle pose a pixel higher)
   normal.pal / shiny.pal and overworld_normal.pal / overworld_shiny.pal (the same colours)
 
 Each target pixel takes the most common palette colour of its source cell (the outline colour
@@ -13,7 +15,8 @@ counts double so thin outlines survive), then the silhouette edge is outlined, a
 Palette: k-means over the front and back poses, GBA 5-bit, the reds kept as their own entries;
 index 0 is transparent. The shiny palette recolours the mane gold and the body navy (D085-6).
 
-Usage: python3 -I tools/ascension/assets/omniyena_sprites.py SHEET [--out DIR] [--preview FILE]
+Usage: python3 -I tools/ascension/assets/omniyena_sprites.py SHEET [--sheet2 SHEET2] [--out DIR] [--preview FILE]
+The game's files: source/sheet.png (back pose) with --sheet2 source/sheet2.png (front poses, overworld).
 """
 import argparse
 import colorsys
@@ -23,12 +26,19 @@ import numpy as np
 
 ap = argparse.ArgumentParser()
 ap.add_argument('sheet')
+ap.add_argument('--sheet2', help='the owner\'s second sheet: idle and attack front poses, then 8 overworld '
+                'walk frames (down A/B, up A/B, left A/B, right A/B); its poses replace the first sheet\'s')
 ap.add_argument('--out', default='graphics/pokemon/omniyena')
 ap.add_argument('--preview', help='also write a 4x preview of every output here')
 args = ap.parse_args()
 
 rng = np.random.default_rng(1)
 A = np.array(Image.open(args.sheet).convert('RGB')).astype(float)
+if args.sheet2:                                    # stack the sheets: one canvas, poses in reading order
+    A2 = np.array(Image.open(args.sheet2).convert('RGB')).astype(float)
+    W = max(A.shape[1], A2.shape[1])
+    pad = lambda a: np.concatenate([a, np.tile([255.0, 0, 255], (a.shape[0], W - a.shape[1], 1))], 1)
+    A = np.concatenate([pad(A), np.tile([255.0, 0, 255], (16, W, 1)), pad(A2)], 0)
 R, G, B = A[:, :, 0], A[:, :, 1], A[:, :, 2]
 BG = ((R - G) > 50) & ((B - G) > 50)          # magenta and its anti-aliased fringe
 
@@ -54,12 +64,19 @@ def find_poses():
                 continue
             ys = runs((~BG[y0:y1, x0:x1]).sum(1) > 0)
             poses.append((x0, y0 + ys[0][0], x1, y0 + ys[-1][1]))
-    assert len(poses) == 6, poses
+    assert len(poses) == (16 if args.sheet2 else 6), poses
     return poses
 
 
 POSES = find_poses()
-FRONT, BACK, OW_DOWN, OW_UP, OW_LEFT, OW_RIGHT = POSES
+if args.sheet2:
+    BACK = POSES[1]
+    FRONT, FRONT2 = POSES[6], POSES[7]
+    OW = [(POSES[8], POSES[9]), (POSES[10], POSES[11]), (POSES[12], POSES[13])]   # down, up, left
+else:
+    FRONT, BACK = POSES[0], POSES[1]
+    FRONT2 = None
+    OW = [(p, None) for p in POSES[2:5]]
 
 
 def gba(c):
@@ -125,9 +142,14 @@ def outline(img):
     return o
 
 
-def fit(box, pal, maxw, maxh):
+def scale_for(boxes, maxw, maxh):
+    return min(min(maxw / (b[2] - b[0]), maxh / (b[3] - b[1])) for b in boxes)
+
+
+def fit(box, pal, maxw, maxh, s=None):
     x0, y0, x1, y1 = box
-    s = min(maxw / (x1 - x0), maxh / (y1 - y0))
+    if s is None:
+        s = scale_for([box], maxw, maxh)
     w, h = max(1, round((x1 - x0) * s)), max(1, round((y1 - y0) * s))
     return outline(downscale(labels(box, pal), w, h))
 
@@ -170,23 +192,33 @@ def shiny(pal16):
     return out
 
 
-pal = build_palette([FRONT, BACK])
+pal = build_palette([FRONT, BACK] + ([FRONT2] if FRONT2 else []))
 pal16 = np.vstack([[152, 208, 160], pal])           # index 0: Mightyena's transparent green
 assert len(pal16) == 16
 
-front = fit(FRONT, pal, 62, 58)
 frames = np.zeros((128, 64), int)
-place(frames[:64], front, 32, 62)
-place(frames[64:], front, 32, 63)                    # second frame: a pixel lower
+if FRONT2:
+    # Both poses at one scale, feet on row 62 and the hindquarters on the same column.
+    s = scale_for([FRONT, FRONT2], 62, 58)
+    front, front2 = fit(FRONT, pal, 0, 0, s), fit(FRONT2, pal, 0, 0, s)
+    place(frames[:64], front, 63 - front.shape[1] + front.shape[1] // 2, 62)
+    place(frames[64:], front2, 63 - front2.shape[1] + front2.shape[1] // 2, 62)
+else:
+    front = fit(FRONT, pal, 62, 58)
+    place(frames[:64], front, 32, 62)
+    place(frames[64:], front, 32, 63)                # second frame: a pixel lower
 back = fit(BACK, pal, 64, 62)
 backimg = np.zeros((64, 64), int)
 place(backimg, back, 32, 63)
 
 ow = np.zeros((32, 192), int)
-for i, (box, maxw) in enumerate(((OW_DOWN, 24), (OW_UP, 24), (OW_LEFT, 30))):
-    img = fit(box, pal, maxw, 28)
-    place(ow[:, 64 * i:64 * i + 32], img, 16, 31)
-    place(ow[:, 64 * i + 32:64 * i + 64], img, 16, 30)  # the step frame: a pixel higher
+for i, ((box, box2), maxw) in enumerate(zip(OW, (24, 24, 30))):
+    s = scale_for([box] + ([box2] if box2 else []), maxw, 28)
+    place(ow[:, 64 * i:64 * i + 32], fit(box, pal, 0, 0, s), 16, 31)
+    if box2:
+        place(ow[:, 64 * i + 32:64 * i + 64], fit(box2, pal, 0, 0, s), 16, 31)
+    else:
+        place(ow[:, 64 * i + 32:64 * i + 64], fit(box, pal, 0, 0, s), 16, 30)   # a pixel higher
 
 # Icon: the front pose in the shared icon palette 2.
 iconpal = []
