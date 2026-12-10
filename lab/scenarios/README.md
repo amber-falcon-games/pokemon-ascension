@@ -5,7 +5,7 @@ a separate Lab ROM (`build/pokemon-ascension-lab.gba`, with its own save file) a
 Battle Lab; `./scripts/play.sh --scenario LAB-009` does the same and opens with that scenario.
 In the Lab, **Scenario** lists the built-in LAB-001 and every file here. Nothing is stored in a
 save. Check files with `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`.
-Up to 14 files fit.
+Up to 29 files fit (the block was 4 KB and 14 files until F042).
 
 ```json
 {

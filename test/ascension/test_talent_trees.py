@@ -39,6 +39,36 @@ class TalentTrees(unittest.TestCase):
         dragon = [b for b in data["species"]["SPECIES_CHARIZARD"]["branches"] if b["name"] == "Dragon Physical"][0]
         self.assertEqual(dragon["nodes"][0]["level"], 36)   # Dragon Claw comes with evolving at 36
 
+    def test_omniyena_slots_follow_mightyena(self):
+        # F042: Counter sits in Mightyena's Defense Path; Omniyena keeps the slots, and slots 6-7
+        # take over Fire/Ice Physical only through "evolves_from" (the checker rejects a rename).
+        data = json.load(open(tt.JSON_OUT))
+        mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
+        omni = data["species"]["SPECIES_OMNIYENA"]["branches"]
+        self.assertIn({"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}, mighty[5]["nodes"])
+        self.assertEqual(omni[6]["evolves_from"], mighty[6]["name"])
+        self.assertEqual(omni[6]["nodes"][0], {"level": 1, "moves": ["MOVE_BRICK_BREAK"]})
+        del omni[6]["evolves_from"]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(data, f)
+        try:
+            self.assertFalse(tt.check(f.name))
+        finally:
+            os.unlink(f.name)
+
+    def test_counter_has_its_own_gate(self):
+        # F042 (D085-1): Counter's node needs Defense 60 and no pips; the header lists it.
+        header = open(tt.H_OUT).read()
+        self.assertIn("{SPECIES_MIGHTYENA, 5, 1, 60},", header)
+        self.assertIn("{SPECIES_OMNIYENA, 5, 1, 60},", header)
+        data = json.load(open(tt.JSON_OUT))
+        data["species"]["SPECIES_MIGHTYENA"]["branches"][5]["nodes"][1]["affinity"] = 300
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(data, f)
+        try:
+            self.assertFalse(tt.check(f.name))
+        finally:
+            os.unlink(f.name)
 
 
 

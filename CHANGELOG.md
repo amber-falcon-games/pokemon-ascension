@@ -2,7 +2,13 @@
 
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
-## 0.10.0 (unreleased) — A title of its own
+## Next (unreleased) — Omniyena
+**For players:**
+- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Inner Focus or Moxie (Mightyena with Quick Feet gets Inner Focus).
+
+**Under the hood:** new evolution condition `IF_KNOWS_MOVE_LINE`; the talent tree check accepts a line changing on evolution (`evolves_from`); the Battle Lab scenario block is 8 KB (29 scenarios); Lab LAB-020/021.
+
+## 0.10.0 — A title of its own
 **For players:**
 - **A new title screen (D083):** the rift over a night sea, with Mega Rayquaza's silhouette fading in out of its light, bobbing and glowing, clouds drifting behind it, and "ASCENSION" under the POKéMON logo.
 - **The opening montage (D082, A17, A18):**

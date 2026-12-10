@@ -1,0 +1,25 @@
+{
+  "id": "LAB-020",
+  "name": "Omniyena: talent tree",
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "random",
+    "seed": 2000,
+    "moves": "tree",
+    "growth": "level"
+  },
+  "player": [
+    {"species": "MIGHTYENA", "level": 50},
+    {"species": "MIGHTYENA", "level": 35},
+    {"species": "POOCHYENA", "level": 17}
+  ],
+  "opponent": [
+    {"species": "BLISSEY", "level": 100, "hp": 1},
+    {"species": "BLISSEY", "level": 100, "hp": 1},
+    {"species": "BLISSEY", "level": 100, "hp": 1}
+  ]
+}

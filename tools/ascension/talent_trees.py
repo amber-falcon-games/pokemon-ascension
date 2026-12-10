@@ -371,6 +371,8 @@ def check(path=JSON_OUT):
                 if not 1 <= n["level"] <= 100 or n["level"] < last:
                     errors.append(f"{sp} {b['name']}: level {n['level']} out of order")
                 last = n["level"]
+                if "affinity" in n and not (isinstance(n["affinity"], int) and 0 <= n["affinity"] <= 255):
+                    errors.append(f"{sp} {b['name']}: a node's own affinity gate must be 0-255")
                 if not 1 <= len(n["moves"]) <= MAX_CHOICES:
                     errors.append(f"{sp} {b['name']}: a node needs 1-{MAX_CHOICES} moves")
                 for mv in n["moves"]:
@@ -379,12 +381,14 @@ def check(path=JSON_OUT):
         for a in tree.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
                 errors.append(f"{sp}: bad ability node {a}")
-    # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches.
+    # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches
+    # (or, with "evolves_from", a new line that takes over that slot on evolving, F042).
     for sp, info in parse_species().items():
         for evo, _ in info["evolves_to"]:
             if sp in data["species"] and evo in data["species"]:
                 a = [b["name"] for b in data["species"][sp]["branches"]]
-                b = [x["name"] for x in data["species"][evo]["branches"]]
+                # F042: an evolution's branch may take over a slot from another line ("evolves_from").
+                b = [x.get("evolves_from", x["name"]) for x in data["species"][evo]["branches"]]
                 if b[:len(a)] != a:
                     errors.append(f"{evo}: branches must start with {sp}'s, in order ({a})")
     for key, chain in data["global"].items():
@@ -425,6 +429,12 @@ def compile_header(path=JSON_OUT, out=H_OUT):
                 "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
         tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
+    # F042 (D085-1): nodes with their own gate ("affinity": role affinity needed, no mastery pips).
+    overrides = ["    {%s, %d, %d, %d}," % (sp, bi, ni, n["affinity"])
+                 for sp, tree in data["species"].items() for bi, b in enumerate(tree["branches"])
+                 for ni, n in enumerate(b["nodes"]) if "affinity" in n]
+    lines += ["const struct TalentGateOverride gTalentGateOverrides[] =", "{"] + overrides + ["    {SPECIES_NONE, 0, 0, 0},", "};",
+              "const u8 gTalentGateOverrideCount = %d;" % len(overrides), ""]
     for key, chain in data["global"].items():
         lines.append("static const struct TalentGlobalMove sTalentGlobal_%s[] = {%s, {MOVE_NONE, 0}};" % (key, ", ".join("{%s, %d}" % (m, l) for m, l in chain)))
     lines += ["", "const struct TalentGlobalMove *const gTalentGlobalChains[] =", "{"]

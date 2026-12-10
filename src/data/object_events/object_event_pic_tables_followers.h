@@ -2215,6 +2215,9 @@ static const struct SpriteFrameImage sPicTable_Poochyena[] = {
 static const struct SpriteFrameImage sPicTable_Mightyena[] = {
     overworld_ascending_frames(gObjectEventPic_Mightyena, 4, 4),
 };
+static const struct SpriteFrameImage sPicTable_Omniyena[] = {   // Pokémon Ascension F042
+    overworld_ascending_frames(gObjectEventPic_Omniyena, 4, 4),
+};
 #endif //P_FAMILY_POOCHYENA
 
 #if P_FAMILY_ZIGZAGOON

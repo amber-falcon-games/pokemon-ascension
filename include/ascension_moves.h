@@ -24,6 +24,13 @@ struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abil
 extern const struct TalentTree gTalentTrees[];
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];
+// F042 (D085-1): a node with its own gate (JSON "affinity"): it needs this role affinity instead of
+// its level's tier, and no mastery pips. Mightyena's and Omniyena's Counter.
+struct TalentGateOverride { u16 species; u8 branch; u8 node; u8 affinity; };
+extern const struct TalentGateOverride gTalentGateOverrides[];
+extern const u8 gTalentGateOverrideCount;
+u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node);   // the affinity a tree node needs
+u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node);       // the branch pips it needs
 
 // Teaching a move (TM, tutor, egg) per D027.
 enum TalentTeachResult
@@ -47,6 +54,10 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
 void Ascension_RefreshMoveCache(struct Pokemon *mon);
 // D080: an HM learned once stays usable in the field (with its badge) even after the list grows past it.
 void Ascension_MarkHmKnown(struct Pokemon *mon, u16 move);
+// F042: evolution condition IF_KNOWS_MOVE_LINE. With a talent tree: a line it is using holds `move`
+// and is at that node or later (an upgrade), or a joined chain grew through it. Classic: one of its
+// four moves is `move`.
+bool32 Ascension_KnowsMoveOrLineUpgrade(struct Pokemon *mon, u16 move);
 // Field use: in its 4 saved moves, its 8-move list, or an HM it has learned.
 bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move);
 // TRUE when this Pokémon's moves come from its talent tree (move library on, has a tree, not a Lab battle).
