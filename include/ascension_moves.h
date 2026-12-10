@@ -24,6 +24,13 @@ struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abil
 extern const struct TalentTree gTalentTrees[];
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];
+// F042 (D085-1): a node with its own gate (JSON "affinity"): it needs this role affinity instead of
+// its level's tier, and no mastery pips. Mightyena's and Omniyena's Counter.
+struct TalentGateOverride { u16 species; u8 branch; u8 node; u8 affinity; };
+extern const struct TalentGateOverride gTalentGateOverrides[];
+extern const u8 gTalentGateOverrideCount;
+u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node);   // the affinity a tree node needs
+u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node);       // the branch pips it needs
 
 // Teaching a move (TM, tutor, egg) per D027.
 enum TalentTeachResult

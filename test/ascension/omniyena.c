@@ -77,6 +77,34 @@ TEST("Omniyena (F042): Mightyena learns Counter at Lv 33 in its Defense Path")
     gAscensionMoveListTestOverride = FALSE;
 }
 
+TEST("Omniyena (F042): Counter's own gate is Lv 33 and Defense 60, with no mastery pips (D085-1)")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, DEFENSE_PATH, 1), 60);
+    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, DEFENSE_PATH, 1), 0);
+    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_OMNIYENA, DEFENSE_PATH, 1), 60);
+    // Other nodes keep the usual gates: Iron Tail (Lv 48) needs 180 and 3 pips.
+    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, DEFENSE_PATH, 2), 180);
+    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, DEFENSE_PATH, 2), 3);
+    // Both conditions: Lv 32 with plenty of Defense has no Counter; Lv 33 with 59 has none; 60 has it.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 32, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(0, 200, 0), 0);
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(150, 59, 0), 0);
+    EXPECT(!ListHas(&mon, MOVE_COUNTER));
+    SetGate(&mon, PACK(150, 60, 0), 0);
+    EXPECT(ListHas(&mon, MOVE_COUNTER));
+    // An ordinary Mightyena (affinity by base stats, as trainers' are seasoned) has it at Lv 33.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
+    Ascension_SeasonMon(&mon, FALSE);
+    EXPECT(ListHas(&mon, MOVE_COUNTER));
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
 TEST("Omniyena (F042): the Lv 35 / 36 boundary with Counter")
 {
     struct Pokemon mon;
@@ -116,8 +144,8 @@ TEST("Omniyena (F042): no qualifying move, no evolution")
     SetGate(&mon, PACK(150, 0, 60), 0);
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    // Reached Protect/Endure but not Counter (no mastery pip on the Defense Path).
-    SetGate(&mon, PACK(0, 100, 0), 0);
+    // Reached Protect/Endure but not Counter (Defense 59, one short of Counter's own gate).
+    SetGate(&mon, PACK(0, 59, 0), PIPS(DEFENSE_PATH, 7));
     EXPECT(ListHas(&mon, MOVE_PROTECT));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
     gAscensionTalentGatesTestOverride = FALSE;
@@ -154,9 +182,9 @@ TEST("Omniyena (F042): a Mightyena that reaches Counter after Lv 36 evolves at i
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_MIGHTYENA, 41, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(0, 99, 0), PIPS(DEFENSE_PATH, 1));   // one short of Counter's tier
+    SetGate(&mon, PACK(0, 59, 0), 0);   // one short of Counter's Defense gate
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    SetGate(&mon, PACK(0, 100, 0), PIPS(DEFENSE_PATH, 1));  // the Defense Path grows into Counter
+    SetGate(&mon, PACK(0, 60, 0), 0);   // enough defensive play: the Defense Path grows into Counter
     EXPECT(ListHas(&mon, MOVE_COUNTER));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
     gAscensionTalentGatesTestOverride = FALSE;

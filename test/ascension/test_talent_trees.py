@@ -45,7 +45,7 @@ class TalentTrees(unittest.TestCase):
         data = json.load(open(tt.JSON_OUT))
         mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
         omni = data["species"]["SPECIES_OMNIYENA"]["branches"]
-        self.assertIn({"level": 33, "moves": ["MOVE_COUNTER"]}, mighty[5]["nodes"])
+        self.assertIn({"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}, mighty[5]["nodes"])
         self.assertEqual(omni[6]["evolves_from"], mighty[6]["name"])
         self.assertEqual(omni[6]["nodes"][0], {"level": 1, "moves": ["MOVE_BRICK_BREAK"]})
         del omni[6]["evolves_from"]
@@ -56,6 +56,19 @@ class TalentTrees(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
+    def test_counter_has_its_own_gate(self):
+        # F042 (D085-1): Counter's node needs Defense 60 and no pips; the header lists it.
+        header = open(tt.H_OUT).read()
+        self.assertIn("{SPECIES_MIGHTYENA, 5, 1, 60},", header)
+        self.assertIn("{SPECIES_OMNIYENA, 5, 1, 60},", header)
+        data = json.load(open(tt.JSON_OUT))
+        data["species"]["SPECIES_MIGHTYENA"]["branches"][5]["nodes"][1]["affinity"] = 300
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(data, f)
+        try:
+            self.assertFalse(tt.check(f.name))
+        finally:
+            os.unlink(f.name)
 
 
 

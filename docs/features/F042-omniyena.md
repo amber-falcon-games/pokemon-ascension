@@ -1,5 +1,5 @@
 # F042 — Omniyena, Mightyena's evolution
-Status: BUILT, awaiting the owner's playtest (placeholder art until the owner's sprite sheet is supplied)
+Status: BUILT, awaiting the owner's playtest (art from the owner's sprite sheet, 2026-12-10)
 Dependencies: F015/F027 (talent trees and gates), F029 (mid-battle evolution), F011 (Lab scenario files)
 Owner decision IDs: D084 (design), D085 (implementation choices, this spec)
 Branch / commit: `claude/blissful-brown-ofyosp` (from `main` 8b4ce43c, with PR #80's design commits)
@@ -34,12 +34,12 @@ A new species, **Omniyena** (Dark/Fighting, physical counterattacker), evolves f
   - The generator's check now accepts an `"evolves_from"` name on a branch, so a slot can change line on evolving (slots 6 and 7) and the check still proves slots line up.
 - **Classic learnset** (move library off): Mightyena's Gen 9 list with Counter 33, plus Brick Break as the evolution move (level 0, offered on evolving at any level), Endure 40, Taunt 42, Crunch 47, Jaw Lock 52, Close Combat 56, Reversal 60.
 - **Pokédex:** category "Standoff", 1.2 m, 52.0 kg, the D084 text (line breaks fitted to the Pokédex page).
-- **Graphics:** front (2 frames), back, normal and shiny palettes, icon, footprint and the 32×32 overworld frames, in `graphics/pokemon/omniyena/`. Until the owner's sprite sheet arrives these are a **placeholder**: Mightyena's art with a silver mane and charcoal body (palette only). The sheet replaces the PNGs and palettes without code changes.
+- **Graphics:** front (2 frames), back, normal and shiny palettes, icon, footprint and the 32×32 overworld frames, in `graphics/pokemon/omniyena/`. Converted from the owner's sheet (`source/sheet.png`) by `tools/ascension/assets/omniyena_sprites.py` (re-run it if the sheet changes): front 62×52 and back 64×60 game pixels, one 16-colour palette shared by battle and overworld sprites (GBA 5-bit, red markings kept as their own entries), silhouette outlined; icon in the shared icon palette 2 (greys and red only). The sheet has one front pose and idle overworld poses, so the second front frame and the overworld step frames are the same pose shifted a pixel. Shiny (not in the sheet): gold mane, navy body. Footprint: Mightyena's.
 - **Teachable moves:** Mightyena's, plus Brick Break, Bulk Up, Close Combat, Drain Punch, Jaw Lock, Low Kick, Low Sweep, Reversal and Superpower.
 - **Battle Lab:** the scenario block grows from 4 KB to 8 KB (14 → 29 scenarios; all 14 were used). Two scenarios: LAB-020 (talent trees: a late evolution with Brick Break, a Lv 35 Mightyena whose Counter gate is still closed, Poochyena → Mightyena) and LAB-021 (classic moves: the 35 → 36 boundary with and without Counter, and Omniyena's three ability slots).
 
 ## Explicit exclusions
-- Final art: waits for the owner's sheet (ASSET REQUIRED a052).
+- Hand-drawn second front frame and walking frames (optional; see the handoff's ChatGPT prompt).
 - A new cry (Omniyena uses Mightyena's).
 - Wild or trainer Omniyena placements.
 - Changing `IF_KNOWS_MOVE` for other species.
@@ -51,13 +51,13 @@ A new species, **Omniyena** (Dark/Fighting, physical counterattacker), evolves f
 - [x] After evolving, Brick Break is in the battle list at 36 and on a late evolution; Counter and the other moves are kept; the unlocks appear at 40/47/52/56/60.
 - [x] All three ability slots resolve after evolution (classic and talent).
 - [ ] Owner playtest: LAB-020/021 and the field evolution (cancel and retry).
-- [ ] Final art from the owner's sheet, checked in game.
+- [x] Art from the owner's sheet, checked in game (battle front and back, party icon, summary).
 
 ## Technical approach and risks
 - `IF_KNOWS_MOVE_LINE` (appended to upstream's evolution-condition enum after `IF_NOT_REGION`) checked in `GetEvolutionTargetSpecies` through `Ascension_KnowsMoveOrLineUpgrade` (`src/ascension_moves.c`).
 - Talent JSON hand-edited for Mightyena and Omniyena; `talent_trees.py check` accepts `evolves_from`.
 - Risk: inserting Counter shifts Mightyena's Defense Path node indices (see save compatibility).
-- Risk: gates. In talent mode Counter needs Defense affinity 100 and 1 mastery pip on the Defense Path (Protect/Endure used 5 times) at Lv 33+, as every Lv 31–45 upgrade does. A Mightyena that never used its Defense Path won't evolve until it does (by design: "learn to stand their ground"). Seasoned Pokémon (trainers, the Lab's "growth: level") reach Defense affinity 100 only at Lv 50, and never Iron Tail's 180 (seasoning caps a role at 170); D085-1 offers the owner an exemption for Counter's node.
+- Gates (owner follow-up, D085-1): Counter's node has its own gate, Lv 33 and Defense affinity 60, no mastery pips (other Lv 31–45 upgrades need 100 and pips). An ordinary Mightyena (66 Defense at Lv 33 by its stats) learns it at 33. A Mightyena played almost only on the attack gets Counter later, once it has 60 Defense; Iron Tail keeps its usual gate (180), which seasoning (capped at 170 a role) never reaches.
 
 ## Automated tests and regression
 - `test/ascension/omniyena.c`: species data; abilities (classic slots and talent nodes); evolution boundary 35/36; Counter; Iron Tail upgrade; no qualifying move (gate closed, line replaced, classic); later qualification; Brick Break on a late evolution; the unlock levels; Poochyena → Mightyena; a mid-battle evolution (F029) at 36.
@@ -86,4 +86,5 @@ Branch `claude/blissful-brown-ofyosp`, 2026-12-10 (container, Linux).
   - LAB-021: Mightyena Lv35 with Counter KOs a Blissey, grows to 36, "What? Mightyena is evolving!", "Mightyena evolved into Omniyena!"; back sprite and party icon read cleanly; Intimidate shown on switch-in; its list then has Counter, Crunch, Assurance.
   - LAB-020: Mightyena Lv50 grows to 59 and evolves; Omniyena's ATTACK list: Sucker Punch, Take Down, Play Rough, Counter, **Brick Break**, Ice Fang. An earlier run with a tree Mightyena at 35 reached 39 without evolving (Counter's gate still closed).
   - A one-off Lab battle Omniyena vs Omniyena (front sprite, back sprite, names, HP box, move info): no clipping or palette errors seen on the placeholder.
+- Follow-up (owner, 2026-12-10): the sheet converted; Counter's own gate. `./scripts/build.sh` ok (456717b546, no warnings); `./scripts/test.sh test/ascension/omniyena.c` 15/15 (new: Counter's gate, Lv 32 / Defense 59 / 60, a seasoned Lv 33 Mightyena); `test_talent_trees.py` 7 OK. Headless Lab Omniyena vs Omniyena: new front and back sprites on the battle platforms, party icon, summary (front sprite; the summary shows No. 000 before the National Pokédex, as for any Pokémon outside the Hoenn Pokédex). The overworld sprites are not shown anywhere in game yet (followers are off; no NPC uses them).
 - Not checked headless: the Pokédex page (text and layout), the summary screen, the field evolution with B (cancel) and the retry on the next level-up (upstream's flow, unchanged), Inner Focus/Moxie triggering in battle (covered by upstream's ability tests, not for Omniyena specifically). Left for the owner's playtest (a053).

@@ -745,7 +745,8 @@ static void DrawInfo(void)
             // Line 2: level and role affinity; line 3: mastery (an upgrade along a line).
             u32 level = GetMonData(mon, MON_DATA_LEVEL);
             u32 affinity = Ascension_AffinityOf(GetMonData(mon, MON_DATA_ASC_AFFINITY), node->role);
-            u32 needAffinity = Ascension_AffinityForLevel(node->level);
+            u32 needAffinity = node->isAbility ? Ascension_AffinityForLevel(node->level)
+                             : Ascension_NodeNeedAffinity(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
             s = StringCopy(gStringVar4, COMPOUND_STRING("Level "));
             s = ConvertIntToDecimalStringN(s, node->level, STR_CONV_MODE_LEFT_ALIGN, 3);
             s = StringAppend(s, COMPOUND_STRING(" (now "));
@@ -760,10 +761,10 @@ static void DrawInfo(void)
             s = ConvertIntToDecimalStringN(s, affinity, STR_CONV_MODE_LEFT_ALIGN, 3);
             StringAppend(s, COMPOUND_STRING(")"));
             InfoPrint(x, INFO_Y(1), affinity >= needAffinity ? sColorMet : sColorUnmet, gStringVar4);
-            if (!node->isAbility && node->node > 0)
+            if (!node->isAbility && Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node) > 0)
             {
                 u32 pips = Ascension_BranchPips(GetMonData(mon, MON_DATA_ASC_MASTERY), node->branch);
-                u32 needPips = Ascension_PipsForNode(node->node);
+                u32 needPips = Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
                 s = StringCopy(gStringVar4, COMPOUND_STRING("Mastery "));
                 s = ConvertIntToDecimalStringN(s, pips, STR_CONV_MODE_LEFT_ALIGN, 1);
                 s = StringAppend(s, COMPOUND_STRING("/"));
@@ -1094,6 +1095,7 @@ void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
     u8 count = 0, rows, roleRow[ASC_ROLE_COUNT];
     u32 i, level = GetMonData(mon, MON_DATA_LEVEL), affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
     u32 mastery = GetMonData(mon, MON_DATA_ASC_MASTERY), lineCounted = 0;
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
     u8 lineReached[32] = {0};
 
     memset(pacing, 0, sizeof(*pacing));
@@ -1125,14 +1127,15 @@ void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
         if (node->level > level)
             continue;
         pacing->due++;
-        if (Ascension_AffinityOf(affinity, node->role) < Ascension_AffinityForLevel(node->level))
+        if (Ascension_AffinityOf(affinity, node->role) < (node->isAbility ? Ascension_AffinityForLevel(node->level)
+                                                              : Ascension_NodeNeedAffinity(species, node->branch, node->node)))
         {
             pacing->heldByRole++;
             if (node->role == Ascension_LeadingRole(affinity))
                 pacing->heldInMainRole++;
         }
         if (!node->isAbility && node->node > 0
-         && Ascension_BranchPips(mastery, node->branch) < Ascension_PipsForNode(node->node))
+         && Ascension_BranchPips(mastery, node->branch) < Ascension_NodeNeedPips(species, node->branch, node->node))
             pacing->heldByMastery++;
     }
     Free(nodes);

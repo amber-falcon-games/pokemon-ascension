@@ -371,6 +371,8 @@ def check(path=JSON_OUT):
                 if not 1 <= n["level"] <= 100 or n["level"] < last:
                     errors.append(f"{sp} {b['name']}: level {n['level']} out of order")
                 last = n["level"]
+                if "affinity" in n and not (isinstance(n["affinity"], int) and 0 <= n["affinity"] <= 255):
+                    errors.append(f"{sp} {b['name']}: a node's own affinity gate must be 0-255")
                 if not 1 <= len(n["moves"]) <= MAX_CHOICES:
                     errors.append(f"{sp} {b['name']}: a node needs 1-{MAX_CHOICES} moves")
                 for mv in n["moves"]:
@@ -427,6 +429,12 @@ def compile_header(path=JSON_OUT, out=H_OUT):
                 "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
         tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
+    # F042 (D085-1): nodes with their own gate ("affinity": role affinity needed, no mastery pips).
+    overrides = ["    {%s, %d, %d, %d}," % (sp, bi, ni, n["affinity"])
+                 for sp, tree in data["species"].items() for bi, b in enumerate(tree["branches"])
+                 for ni, n in enumerate(b["nodes"]) if "affinity" in n]
+    lines += ["const struct TalentGateOverride gTalentGateOverrides[] =", "{"] + overrides + ["    {SPECIES_NONE, 0, 0, 0},", "};",
+              "const u8 gTalentGateOverrideCount = %d;" % len(overrides), ""]
     for key, chain in data["global"].items():
         lines.append("static const struct TalentGlobalMove sTalentGlobal_%s[] = {%s, {MOVE_NONE, 0}};" % (key, ", ".join("{%s, %d}" % (m, l) for m, l in chain)))
     lines += ["", "const struct TalentGlobalMove *const gTalentGlobalChains[] =", "{"]

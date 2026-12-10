@@ -40,14 +40,40 @@ u32 Ascension_TalentBranchCount(u32 species)
 // F027 (D039): a node unlocks once the level reaches it, the branch role's affinity reaches the
 // node's tier, and (for an upgrade, node 1+) the branch has enough mastery pips. Affinity and pips
 // only ever grow (no respec), so a node, once reached, stays reached.
-static bool32 TalentNodeOpen(const struct TalentBranch *b, u32 branch, s32 node, const struct AscGate *gate)
+static const struct TalentGateOverride *TalentGateOverride(u32 species, u32 branch, u32 node)
+{
+    u32 i;
+    for (i = 0; i < gTalentGateOverrideCount; i++)
+        if (gTalentGateOverrides[i].species == species && gTalentGateOverrides[i].branch == branch
+         && gTalentGateOverrides[i].node == node)
+            return &gTalentGateOverrides[i];
+    return NULL;
+}
+
+// F042 (D085-1): a node's own gate, else its level's tier and its index's pips.
+u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node)
+{
+    const struct TalentGateOverride *o = TalentGateOverride(species, branch, node);
+    if (o != NULL)
+        return o->affinity;
+    if (species >= NUM_SPECIES || branch >= gTalentTrees[species].branchCount || node >= gTalentTrees[species].branches[branch].nodeCount)
+        return 0;
+    return Ascension_AffinityForLevel(gTalentTrees[species].branches[branch].nodes[node].level);
+}
+
+u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node)
+{
+    return TalentGateOverride(species, branch, node) != NULL ? 0 : Ascension_PipsForNode(node);
+}
+
+static bool32 TalentNodeOpen(u32 species, const struct TalentBranch *b, u32 branch, s32 node, const struct AscGate *gate)
 {
     if (b->nodes[node].level > gate->level)
         return FALSE;
     if (!ASCENSION_TALENT_GATES)
         return TRUE;
-    return Ascension_AffinityOf(gate->affinity, b->role) >= Ascension_AffinityForLevel(b->nodes[node].level)
-        && Ascension_BranchPips(gate->mastery, branch) >= Ascension_PipsForNode(node);
+    return Ascension_AffinityOf(gate->affinity, b->role) >= Ascension_NodeNeedAffinity(species, branch, node)
+        && Ascension_BranchPips(gate->mastery, branch) >= Ascension_NodeNeedPips(species, branch, node);
 }
 
 // The node a branch is on under a gate, never before minNode (a TM jump); -1 before its first node.
@@ -55,7 +81,7 @@ static s32 TalentBranchNodeG(u32 species, u32 branch, const struct AscGate *gate
 {
     const struct TalentBranch *b = &gTalentTrees[species].branches[branch];
     s32 i;
-    for (i = 0; i < b->nodeCount && TalentNodeOpen(b, branch, i, gate); i++)
+    for (i = 0; i < b->nodeCount && TalentNodeOpen(species, b, branch, i, gate); i++)
         ;
     i--;
     if (minNode > i)

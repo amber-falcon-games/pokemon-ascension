@@ -1,6 +1,6 @@
 # Omniyena
 
-Decision [D084](../DECISIONS.md) records the approved design. Implemented in [F042](../features/F042-omniyena.md) (choices in D085); the art is a placeholder until the sprite sheet is in the repo.
+Decision [D084](../DECISIONS.md) records the approved design. Implemented in [F042](../features/F042-omniyena.md) (choices in D085), with the art converted from the sprite sheet below.
 
 ## Evolution
 
@@ -84,6 +84,6 @@ Omniyena's classic list is Mightyena's (with Counter at 33) plus these. In the t
 
 ## Art and Pokédex
 
-Use `Omniyena GBA Sprite Sheet.png` as the visual reference. Omniyena has heavier shoulders and forelegs, a swept-back silver mane, and red cheek markings. The sheet includes front and back battle poses and four directional overworld idle sprites. Validate the sheet before direct GBA import. The sheet was not available to the implementing session: the game uses a placeholder (Mightyena's art recoloured: silver mane, charcoal body, red markings) until the sheet is added to the repo (F042, ASSET REQUIRED a052).
+Use `Omniyena GBA Sprite Sheet.png` as the visual reference. Omniyena has heavier shoulders and forelegs, a swept-back silver mane, and red cheek markings. The sheet includes front and back battle poses and four directional overworld idle sprites. Validate the sheet before direct GBA import. The sheet is in the repo as `graphics/pokemon/omniyena/source/sheet.png` and converted by `tools/ascension/assets/omniyena_sprites.py` (F042).
 
 > Mightyena that learn to stand their ground against stronger foes sometimes evolve. They wait for the first blow, then strike while their opponent is off balance.
