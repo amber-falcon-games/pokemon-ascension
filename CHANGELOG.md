@@ -3,7 +3,12 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
-**For players (0.10.0 playtest, D084):**
+**For players (Omniyena, D084, F042):**
+- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Inner Focus or Moxie (Mightyena with Quick Feet gets Inner Focus).
+
+**Under the hood:** new evolution condition `IF_KNOWS_MOVE_LINE`; the talent tree check accepts a line changing on evolution (`evolves_from`); the Battle Lab scenario block is 8 KB (29 scenarios); Lab LAB-020/021.
+
+**For players (0.10.0 playtest, D086):**
 - **Energy matters more:** moves cost more energy (a damaging move costs its power ÷ 4 as a percentage of max energy, up from ÷ 6: Tackle 10%, Flamethrower 22%; status moves 8%, up from 5%), and energy regenerates more slowly in battle (2% per action, down from 3%).
 - **Wild Pokémon** no longer waste turns on a move that can't do anything: Wurmple stops using String Shot once your Speed can't fall any further (the same for any move that only raises or lowers stats already at their limit).
 - **Your rival in Oldale** now waits in the town square, where you see her as you come up from Route 101, and walks over to challenge you; she used to pop up out of nowhere on the road. Afterwards she heads on west, ahead of you.
@@ -13,7 +18,7 @@
   - Team Magma and Team Aqua sound like themselves: the Magma grunt talks of mountain carvings, the records and the Leader; the Aqua grunt of waves, what's missing and getting the Boss before the tide comes in.
 
 
-**For players (0.10.0 playtest, round 2, D085):**
+**For players (0.10.0 playtest, round 2, D087):**
 - **Energy matters even more:** a damaging move costs its power ÷ 3 as a percentage of max energy (Tackle 13%), a status move 10%.
 - **Boosts are expensive:** Spd+ or Pow+ costs twice the move's energy, All+ three times (were 1.5× and 2×), so All+ is a big play, not a habit.
 - **One move list:** FIGHT goes straight to a scrollable list of all your Pokémon's moves, grouped under ATTACK, GUARD, TRAP, COUNTER and SUPPORT headers like the summary page. A move that fits more than one (Iron Tail: attack or guard) is under each; pick the row for how to use it. B goes back to FIGHT / BAG / POKéMON / RUN.

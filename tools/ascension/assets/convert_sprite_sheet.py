@@ -4,7 +4,7 @@ of its cell from one shared palette (k-means, GBA 5-bit, near duplicates merged;
 transparent), centred on the head in frames of --frame-width x 32, feet on row --bottom.
 Frames are found automatically as runs of non-magenta columns (or given with --segs).
 
-Assets (D084, at the proportions of Emerald's adult NPCs, 14-16 x 20-21): A17/A18 the Convergence
+Assets (D086, at the proportions of Emerald's adult NPCs, 14-16 x 20-21): A17/A18 the Convergence
 observers (--frame-width 16 --height 21 --bottom 30 --xscale 1.45); A02 Volo (--frame-width 32
 --height 21 --bottom 31 --xscale 1.35 --colours 14, from his previous sheet drawn x8 on magenta, as
 the original render was not kept). Check the result on screen.

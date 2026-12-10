@@ -54,16 +54,16 @@
 // max energy.
 #define ASCENSION_RETREAT_COST_PERCENT 15
 
-// Energy (owner playtest 0.10.0, D084: "too minor, it feels irrelevant"). A damaging move costs
+// Energy (owner playtest 0.10.0, D086: "too minor, it feels irrelevant"). A damaging move costs
 // its power / ASCENSION_MOVE_COST_DIVISOR percent of max energy (was 6: Tackle 6%, now 10%), a
 // status move ASCENSION_STATUS_COST_PERCENT (was 5); in battle, energy regenerates
 // ASCENSION_REGEN_PERCENT of max per action time at Speed 100 (was 3). Lab and campaign alike.
-// 0.10.0 playtest round 2 (D085: "still too low"): divisor 3 (Tackle 13%), status 10%, regen kept.
+// 0.10.0 playtest round 2 (D087: "still too low"): divisor 3 (Tackle 13%), status 10%, regen kept.
 #define ASCENSION_MOVE_COST_DIVISOR    3
 #define ASCENSION_STATUS_COST_PERCENT  10
 #define ASCENSION_REGEN_PERCENT        2
 
-// Boosts (D085: "All+ could be used constantly"). Spd+ or Pow+ costs this percent of the move's cost
+// Boosts (D087: "All+ could be used constantly"). Spd+ or Pow+ costs this percent of the move's cost
 // (was 150), All+ this percent (was 200). A heavy move cannot be All+ boosted at all.
 #define ASCENSION_BOOST_ONE_PERCENT    200
 #define ASCENSION_BOOST_BOTH_PERCENT   300

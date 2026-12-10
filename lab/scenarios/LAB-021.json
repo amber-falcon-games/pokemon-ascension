@@ -1,0 +1,27 @@
+{
+  "id": "LAB-021",
+  "name": "Omniyena: 35-36, slots",
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "random",
+    "seed": 2100,
+    "moves": "set"
+  },
+  "player": [
+    {"species": "MIGHTYENA", "level": 35, "moves": ["COUNTER", "CRUNCH", "TAUNT", "PROTECT"]},
+    {"species": "MIGHTYENA", "level": 35, "moves": ["CRUNCH", "TAUNT", "PROTECT", "FIRE_FANG"]},
+    {"species": "OMNIYENA", "level": 50, "ability": 1, "moves": ["BRICK_BREAK", "COUNTER", "CRUNCH", "ENDURE"]},
+    {"species": "OMNIYENA", "level": 50, "ability": 2, "moves": ["BRICK_BREAK", "COUNTER", "CRUNCH", "ENDURE"]},
+    {"species": "OMNIYENA", "level": 50, "ability": "hidden", "moves": ["CLOSE_COMBAT", "COUNTER", "JAW_LOCK", "REVERSAL"]}
+  ],
+  "opponent": [
+    {"species": "BLISSEY", "level": 20, "hp": 1},
+    {"species": "BLISSEY", "level": 20, "hp": 1},
+    {"species": "BLISSEY", "level": 20, "hp": 1},
+    {"species": "MIGHTYENA", "level": 50, "ability": 1}
+  ]
+}

@@ -1,7 +1,7 @@
-# F042 — One move list, grouped by action
+# F043 — One move list, grouped by action
 Status: BUILT, awaiting owner playtest
 Dependencies: D036 (battle command menu), F034c (row type icons), a049 (Mega in the list title)
-Owner decision IDs: D085 (3)
+Owner decision IDs: D087 (3)
 Branch / commit: `claude/gifted-gauss-5q4lla`
 
 ## Objective and scope
@@ -41,7 +41,7 @@ For a scrolling list: a Pokémon with Iron Tail, Counter, Protect and Spikes (li
 EWRAM: +2×25 bytes for the rows. No save data changes.
 
 ## Rollback
-Revert the F042 commit; the command panel returns.
+Revert the F043 commit; the command panel returns.
 
 ## Evidence and acceptance
 - `./scripts/build.sh`: OK.

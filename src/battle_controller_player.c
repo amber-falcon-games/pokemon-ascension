@@ -1968,7 +1968,7 @@ static void AscDexOpen(enum BattlerId battler)
 // move; Guard / Trap / Counter: the hand-crafted lists; Support: other status moves). UP/DOWN pick
 // a move, LEFT/RIGHT set its Boost (Attack) or a trap's trigger (Trap), A uses it, B goes back. The
 // R-button cycle and the move menu's page arrow are gone (0.5.0 playtest).
-// F042 (owner playtest, D085): FIGHT opens one scrollable list of every move, grouped under a
+// F043 (owner playtest, D087): FIGHT opens one scrollable list of every move, grouped under a
 // header per action (ATTACK, GUARD, TRAP, COUNTER, SUPPORT; only those with a move), as on the
 // summary page. A move that fits several actions is listed under each. The cursor skips headers.
 enum { ASC_MENU_OFF, ASC_MENU_OPEN_PENDING, ASC_MENU_MOVES, ASC_MENU_CONFIRMED };

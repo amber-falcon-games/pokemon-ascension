@@ -9,11 +9,11 @@
 
 // Pokémon Ascension F029 (D041-1): a level-up evolution happens on the spot while the battle goes on
 // (BattleScript_AscEvolveInBattle). Not covered here: the test runner gives no experience in trainer
-// battles, and a wild single battle is over once its Pokémon faints (D085, below).
+// battles, and a wild single battle is over once its Pokémon faints (D087, below).
 
-// D085 (owner playtest): when that knockout ends the battle, there is no evolution in battle; the
+// D087 (owner playtest): when that knockout ends the battle, there is no evolution in battle; the
 // Pokémon evolves afterwards, as in Gen 3 (it is marked as levelled up for that).
-WILD_BATTLE_TEST("Battle evolution (D085): no evolution in battle once the battle is over")
+WILD_BATTLE_TEST("Battle evolution (D087): no evolution in battle once the battle is over")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MUDKIP].growthRate][16] - 1;
@@ -88,11 +88,11 @@ WILD_BATTLE_TEST("Battle evolution (F030): a knockout on 1 HP no longer evolves 
     }
 }
 
-// F031 (D042) + D085: holding its Mega Stone at a level-up Mega Evolves it on the spot while the battle
+// F031 (D042) + D087: holding its Mega Stone at a level-up Mega Evolves it on the spot while the battle
 // goes on. When that knockout ends the battle it does not: the stone is kept, and the Pokémon is
 // flagged for the usual after-battle evolution, which uses the stone up and names the Mega in full
 // (pokemon.c EVO_MODE_NORMAL, evolution_scene.c Ascension_EvolvedFormName; F034c).
-WILD_BATTLE_TEST("Battle evolution (F031/D085): a Mega level-up that ends the battle waits for after the battle")
+WILD_BATTLE_TEST("Battle evolution (F031/D087): a Mega level-up that ends the battle waits for after the battle")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][41] - 1;

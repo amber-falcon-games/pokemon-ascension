@@ -28,10 +28,10 @@ WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and 
     }
 }
 
-// D085 (owner playtest: "Poochyena's Lv13 move is a branch, both with the same requirements"): at
+// D087 (owner playtest: "Poochyena's Lv13 move is a branch, both with the same requirements"): at
 // a branch point the player picks, in battle too; the prompt starts on the move that suits the
 // Pokémon's play style (F027). Tests answer YES to the first question.
-WILD_BATTLE_TEST("Talent growth (D085): a branch point in battle asks the player which move to grow into")
+WILD_BATTLE_TEST("Talent growth (D087): a branch point in battle asks the player which move to grow into")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_POOCHYENA].growthRate][13] - 1;

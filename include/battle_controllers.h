@@ -537,7 +537,7 @@ void OakOldManHandleInputChooseMove(enum BattlerId battler);
 void BtlCtrl_DrawVoiceoverMessageFrame(void);
 void BtlCtrl_RemoveVoiceoverMessageFrame(void);
 
-// Pokémon Ascension (D084): a wild Pokémon's random pick skips stat moves that can change nothing.
+// Pokémon Ascension (D086): a wild Pokémon's random pick skips stat moves that can change nothing.
 bool32 Ascension_WildMoveChangesNoStat(enum BattlerId battler, enum Move move);
 
 #endif // GUARD_BATTLE_CONTROLLERS_H

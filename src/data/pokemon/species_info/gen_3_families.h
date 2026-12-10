@@ -1076,6 +1076,80 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         )
         .levelUpLearnset = sMightyenaLevelUpLearnset,
         .teachableLearnset = sMightyenaTeachableLearnset,
+        // Pokémon Ascension F042 (D084): Lv 36+ knowing Counter or an upgrade in Counter's talent line.
+        .evolutions = EVOLUTION({EVO_LEVEL, 36, SPECIES_OMNIYENA, CONDITIONS({IF_KNOWS_MOVE_LINE, MOVE_COUNTER})}),
+    },
+
+    // Pokémon Ascension F042 (D084): a new species. Unspecified data follows Mightyena (F042 spec).
+    [SPECIES_OMNIYENA] =
+    {
+        .baseHP        = 85,
+        .baseAttack    = 120,
+        .baseDefense   = 100,
+        .baseSpeed     = 70,
+        .baseSpAttack  = 60,
+        .baseSpDefense = 65,
+        .types = MON_TYPES(TYPE_DARK, TYPE_FIGHTING),
+        .catchRate = 45,
+        .expYield = 175,
+        .evYield_Attack = 2,
+        .evYield_Defense = 1,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 15,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        // Slot for slot with Mightyena: Quick Feet's slot becomes Inner Focus.
+        .abilities = { ABILITY_INTIMIDATE, ABILITY_INNER_FOCUS, ABILITY_MOXIE },
+        .bodyColor = BODY_COLOR_GRAY,
+        .speciesName = _("Omniyena"),
+        .cryId = CRY_MIGHTYENA,
+        .natDexNum = NATIONAL_DEX_OMNIYENA,
+        .categoryName = _("Standoff"),
+        .height = 12,
+        .weight = 520,
+        .description = COMPOUND_STRING(
+            "Mightyena that learn to stand their\n"
+            "ground against stronger foes sometimes\n"
+            "evolve. They wait for the first blow, then\n"
+            "strike while their opponent is off balance."),
+        .pokemonScale = 282,
+        .pokemonOffset = 4,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Omniyena,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 3,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 27),
+            ANIMCMD_FRAME(1, 6),
+            ANIMCMD_FRAME(0, 6),
+            ANIMCMD_FRAME(1, 6),
+            ANIMCMD_FRAME(0, 6),
+        ),
+        .frontAnimId = ANIM_V_SHAKE,
+        .backPic = gMonBackPic_Omniyena,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 3,
+        .backAnimId = BACK_ANIM_H_SHAKE,
+        .palette = gMonPalette_Omniyena,
+        .shinyPalette = gMonShinyPalette_Omniyena,
+        .iconSprite = gMonIcon_Omniyena,
+        .iconPalIndex = 2,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-2, 6, SHADOW_SIZE_L)
+        FOOTPRINT(Omniyena)
+        OVERWORLD(
+            sPicTable_Omniyena,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Omniyena,
+            gShinyOverworldPalette_Omniyena
+        )
+        .levelUpLearnset = sOmniyenaLevelUpLearnset,
+        .teachableLearnset = sOmniyenaTeachableLearnset,
     },
 #endif //P_FAMILY_POOCHYENA
 

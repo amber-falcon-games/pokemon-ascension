@@ -433,7 +433,7 @@ static void OpponentHandleChooseAction(enum BattlerId battler)
     BtlController_Complete(battler);
 }
 
-// Pokémon Ascension (owner playtest 0.10.0, D084): a wild Pokémon still picks its move at random
+// Pokémon Ascension (owner playtest 0.10.0, D086): a wild Pokémon still picks its move at random
 // (Gen 3), but not a status move that only changes stats when none of them can change (Wurmple's
 // String Shot with the player's Speed already at -6). If every move it knows is like that, any.
 bool32 Ascension_WildMoveChangesNoStat(enum BattlerId battler, enum Move move)

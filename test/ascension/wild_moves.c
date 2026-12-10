@@ -3,9 +3,9 @@
 #include "battle_controllers.h"
 #include "battle_lab.h"
 
-// Pokémon Ascension (owner playtest 0.10.0, D084): wild Pokémon pick moves at random, but skip a
+// Pokémon Ascension (owner playtest 0.10.0, D086): wild Pokémon pick moves at random, but skip a
 // stat move that can't change anything (Wurmple kept using String Shot at -6 Speed).
-WILD_BATTLE_TEST("Wild moves (D084): String Shot is skipped once the foe's Speed can't drop further")
+WILD_BATTLE_TEST("Wild moves (D086): String Shot is skipped once the foe's Speed can't drop further")
 {
     GIVEN {
         gAscensionCombatTestOverride = TRUE;
@@ -25,7 +25,7 @@ WILD_BATTLE_TEST("Wild moves (D084): String Shot is skipped once the foe's Speed
     }
 }
 
-WILD_BATTLE_TEST("Wild moves (D084): with Contrary, String Shot is skipped at +6 Speed, not -6")
+WILD_BATTLE_TEST("Wild moves (D086): with Contrary, String Shot is skipped at +6 Speed, not -6")
 {
     GIVEN {
         gAscensionCombatTestOverride = TRUE;

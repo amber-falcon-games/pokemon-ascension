@@ -3879,7 +3879,7 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
     if (ASCENSION_TALENT_GATES && sAscGrowth.count > 1)
     {
-        // F027 (D039-7): play style suggests the path. D085 (owner playtest): the player still picks
+        // F027 (D039-7): play style suggests the path. D087 (owner playtest): the player still picks
         // (most branch points offer moves of one role, so play style alone couldn't tell them apart);
         // the prompt starts on the suggested move.
         sAscGrowOption = Ascension_RoleGrowthOption(mon, &sAscGrowth);
@@ -4166,7 +4166,7 @@ static void Cmd_yesnoboxstoplearningmove(void)
             gBattleCommunication[CURSOR_POSITION] = 1;
             BattleCreateYesNoCursorAt(1);
         }
-        if (JOY_NEW(A_BUTTON) || TESTING)   // Pokémon Ascension D085: tests take the first answer (YES)
+        if (JOY_NEW(A_BUTTON) || TESTING)   // Pokémon Ascension D087: tests take the first answer (YES)
         {
             PlaySE(SE_SELECT);
 
@@ -12659,7 +12659,7 @@ bool32 Ascension_TryQueueBattleEvolution(u32 monId)
     if (battler == MAX_BATTLERS_COUNT || gBattleMons[battler].hp == 0 || gBattleMons[battler].volatiles.transformed
      || GetActiveGimmick(battler) != GIMMICK_NONE)
         return FALSE;
-    // Owner playtest (D085): only while the battle goes on. Once a side has no one left, the
+    // Owner playtest (D087): only while the battle goes on. Once a side has no one left, the
     // Pokémon evolves after the battle in the usual way (gLeveledUpInBattle).
     if (NoAliveMonsForEitherParty())
         return FALSE;
