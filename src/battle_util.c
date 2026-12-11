@@ -8599,8 +8599,9 @@ bool32 CanMegaEvolve(enum BattlerId battler)
     // Pokémon Ascension F039 (D059-1): your Pokémon Mega Evolve in battle as in the original games
     // (the Mega Bracelet below, once per battle). A permanent Mega is already Mega: no form to reach.
 
-    // Check if Player has a Mega Ring.
-    if (!TESTING
+    // Check if Player has a Mega Ring. Pokémon Ascension F044: not in the Battle Lab, whose ROM boots
+    // with its own empty bag (as Lab Pokémon always obey); a Lab Mega still never attunes (D059-2).
+    if (!TESTING && !BattleLab_IsLabBattle()
         && (position == B_POSITION_PLAYER_LEFT || (!(gBattleTypeFlags & BATTLE_TYPE_MULTI) && position == B_POSITION_PLAYER_RIGHT))
         && !CheckBagHasItem(ITEM_MEGA_RING, 1))
         return FALSE;

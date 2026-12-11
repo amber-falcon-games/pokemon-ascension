@@ -5,6 +5,7 @@
 #include "ascension_moves.h"
 #include "ascension_solarush.h"
 #include "battle_lab.h"
+#include "config/ascension.h"
 #include "daycare.h"
 #include "egg_hatch.h"
 #include "event_data.h"
@@ -368,4 +369,27 @@ TEST("Mega Rapidash (F044): a Lab battle never attunes (D059-2)")
     SetMonData(&mon, MON_DATA_HELD_ITEM, &item);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MEGA_ATTUNED), 0);
     EXPECT_EQ(Ascension_MegaStabiliseTarget(&mon, ITEM_RAPIDASHITE, FALSE), SPECIES_NONE);
+}
+
+TEST("Solarush (F044): the Battle Lab's Spark Kindler setting builds the inherited bit")
+{
+    ASSUME(ASCENSION_BATTLE_LAB);
+    BattleLab_ResetTeams();
+    // Offered after the species' own slots on the four carriers only; Solarush and others never.
+    EXPECT_EQ(BattleLab_StepAbilitySlot(SPECIES_RAPIDASH, 2, +1), LAB_ABILITY_SPARK_KINDLER);
+    EXPECT_EQ(BattleLab_StepAbilitySlot(SPECIES_RAPIDASH, LAB_ABILITY_SPARK_KINDLER, +1), 0);
+    EXPECT_EQ(BattleLab_StepAbilitySlot(SPECIES_RAPIDASH, 0, -1), LAB_ABILITY_SPARK_KINDLER);
+    EXPECT(!BattleLab_IsAbilitySlotValid(SPECIES_SOLARUSH, LAB_ABILITY_SPARK_KINDLER));
+    EXPECT(!BattleLab_IsAbilitySlotValid(SPECIES_SWAMPERT, LAB_ABILITY_SPARK_KINDLER));
+    EXPECT(!BattleLab_IsAbilitySlotValid(SPECIES_RAPIDASH_GALAR, LAB_ABILITY_SPARK_KINDLER));
+    EXPECT_EQ(BattleLab_SlotAbility(SPECIES_ZEBSTRIKA, LAB_ABILITY_SPARK_KINDLER), ABILITY_SPARK_KINDLER);
+
+    BattleLab_SetSlotSpecies(LAB_SIDE_PLAYER, 1, SPECIES_ZEBSTRIKA);
+    BattleLab_SetSlotAbility(LAB_SIDE_PLAYER, 1, LAB_ABILITY_SPARK_KINDLER);
+    BattleLab_SetSlotSpecies(LAB_SIDE_PLAYER, 2, SPECIES_ZEBSTRIKA);
+    BattleLab_SetupScenarioParties();
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_ASC_SPARK_KINDLER), 1);
+    EXPECT_EQ(GetMonAbility(&gParties[B_TRAINER_PLAYER][1]), ABILITY_SPARK_KINDLER);
+    EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][2], MON_DATA_ASC_SPARK_KINDLER), 0);
+    EXPECT_NE(GetMonAbility(&gParties[B_TRAINER_PLAYER][2]), ABILITY_SPARK_KINDLER);
 }

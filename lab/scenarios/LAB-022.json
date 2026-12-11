@@ -1,0 +1,24 @@
+{
+  "id": "LAB-022",
+  "name": "Solarush: Spark Kindler",
+  "rules": {
+    "format": "trainer_single",
+    "ai": "random",
+    "seed": 2200,
+    "moves": "set"
+  },
+  "player": [
+    {"species": "SOLARUSH", "level": 50, "moves": ["FLAMETHROWER", "THUNDERBOLT", "TAIL_WHIP", "WEATHER_BALL"]},
+    {"species": "ZEBSTRIKA", "level": 50, "ability": "spark_kindler", "moves": ["THUNDERBOLT", "FLAMETHROWER", "TAIL_WHIP"]},
+    {"species": "RAPIDASH", "level": 49, "ability": "spark_kindler", "moves": ["FLAME_CHARGE", "SPARK", "STOMP"]},
+    {"species": "ZEBSTRIKA", "level": 49, "ability": "spark_kindler", "moves": ["SPARK", "FLAME_CHARGE", "STOMP"]},
+    {"species": "RAPIDASH", "level": 49, "ability": 1, "moves": ["FLAME_CHARGE", "STOMP"]},
+    {"species": "PONYTA", "level": 20, "ability": "spark_kindler", "moves": ["EMBER", "SPARK"]}
+  ],
+  "opponent": [
+    {"species": "SNORLAX", "level": 70, "moves": ["CELEBRATE"]},
+    {"species": "BLISSEY", "level": 80, "hp": 1, "moves": ["CELEBRATE"]},
+    {"species": "BLISSEY", "level": 80, "hp": 1, "moves": ["CELEBRATE"]},
+    {"species": "BLISSEY", "level": 80, "hp": 1, "moves": ["CELEBRATE"]}
+  ]
+}

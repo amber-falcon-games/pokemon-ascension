@@ -4,9 +4,12 @@
 // - Mega kit: a list of Mega Stones; picking one gives the Pokémon that uses it (or the first
 //   stage of its line), Lv 50 and grown as if played (its talents and moves), holding the stone,
 //   plus a spare stone in the bag.
+// - Solarush kit (F044): the Day Care parents for the Rapidash x Zebstrika cross, or an eligible
+//   (Spark Kindler) Rapidash and Zebstrika at Lv 49 with Rare Candies.
 #include "global.h"
 #include "ascension_debug_give.h"
 #include "ascension_moves.h"
+#include "ascension_solarush.h"
 #include "debug.h"
 #include "event_data.h"
 #include "item.h"
@@ -200,4 +203,46 @@ void Ascension_DebugMegaGive(struct ScriptContext *ctx)
     StringCopy(gStringVar1, GetSpeciesName(give));
     StringCopy(gStringVar2, GetItemName(stone));
     gSpecialVar_Result = TRUE;
+}
+
+// Pokémon Ascension F044: the Solarush kit. VAR_0x8004 FALSE: a female and a male Rapidash and
+// Zebstrika at Lv 50 (deposit female Rapidash + male Zebstrika for Ponyta eggs, female Zebstrika +
+// male Rapidash for Blitzle eggs). TRUE: a Spark Kindler Rapidash and Zebstrika at Lv 49, plus Rare
+// Candies, to see the Lv 50 evolution into Solarush.
+static void GiveKitMon(u32 species, u32 level, u32 gender, bool32 kindler)
+{
+    struct Pokemon *mon = &sKitMon;
+    u32 personality, guard;
+    for (guard = 0; guard < 1000; guard++)
+    {
+        personality = Random32();
+        if (GetGenderFromSpeciesAndPersonality(species, personality) == gender)
+            break;
+    }
+    ZeroMonData(mon);
+    CreateMon(mon, species, level, personality, OTID_STRUCT_PLAYER_ID);
+    if (ASCENSION_MOVE_LIST)
+        Ascension_SeasonMon(mon, FALSE);
+    if (kindler)
+        Ascension_GiveSparkKindler(mon);
+    GiveCapturedMonToPlayer(mon);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_SEEN);
+    GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
+}
+
+void Ascension_DebugSolarushKit(struct ScriptContext *ctx)
+{
+    if (gSpecialVar_0x8004)
+    {
+        GiveKitMon(SPECIES_RAPIDASH, 49, MON_FEMALE, TRUE);
+        GiveKitMon(SPECIES_ZEBSTRIKA, 49, MON_MALE, TRUE);
+        AddBagItem(ITEM_RARE_CANDY, 5);
+    }
+    else
+    {
+        GiveKitMon(SPECIES_RAPIDASH, 50, MON_FEMALE, FALSE);
+        GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_MALE, FALSE);
+        GiveKitMon(SPECIES_RAPIDASH, 50, MON_MALE, FALSE);
+        GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_FEMALE, FALSE);
+    }
 }

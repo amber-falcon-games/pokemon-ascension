@@ -872,6 +872,29 @@ Debug_EventScript_AscMegaKit_List::
 	releaseall
 	end
 
+@ Pokémon Ascension F044: the Solarush kit (src/ascension_debug_give.c).
+Debug_EventScript_AscSolarushKit::
+	lockall
+	setvar VAR_0x8004, FALSE
+	callnative Ascension_DebugSolarushKit
+	msgbox Debug_EventScript_AscSolarushKit_Text_Parents, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscSolarushKitEligible::
+	lockall
+	setvar VAR_0x8004, TRUE
+	callnative Ascension_DebugSolarushKit
+	msgbox Debug_EventScript_AscSolarushKit_Text_Eligible, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscSolarushKit_Text_Parents:
+	.string "Got Rapidash and Zebstrika, one of\neach gender (Lv 50), for the Day Care.$"
+
+Debug_EventScript_AscSolarushKit_Text_Eligible:
+	.string "Got Spark Kindler Rapidash and\nZebstrika (Lv 49) and 5 Rare Candies.$"
+
 Debug_EventScript_AscFindItem_Text_Got:
 	.string "Got {STR_VAR_1} x{STR_VAR_2}.$"
 
