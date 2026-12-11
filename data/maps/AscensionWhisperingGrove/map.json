@@ -3,7 +3,6 @@
   "name": "AscensionWhisperingGrove",
   "layout": "LAYOUT_ASCENSION_WHISPERING_GROVE",
   "music": "MUS_DEWFORD",
-  "region": "REGION_HOENN",
   "region_map_section": "MAPSEC_DEWFORD_TOWN",
   "requires_flash": false,
   "weather": "WEATHER_SUNNY",
@@ -136,5 +135,6 @@
   ],
   "warp_events": [],
   "coord_events": [],
-  "bg_events": []
+  "bg_events": [],
+  "region": "REGION_HOENN"
 }

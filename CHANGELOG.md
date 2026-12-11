@@ -3,6 +3,10 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**For players (Dewford and the Whispering Grove):**
+- **Whispering Grove:** redrawn as a sandy clearing in Dewford's style, reached through a gap in the trees at the south-west of Dewford that you open with Cut (two trees). The trees grow back when you next come to Dewford another way, like other cut trees.
+- **Dewford Town:** the Gym and its sign sit one row further north.
+
 **For players (TM moves on evolving, D095, F046):**
 - **A TM move steps aside when evolving fills the move list.** A move taught from a TM takes a free place after a Pokémon's talent branches. If evolving adds branches that need that place, the Pokémon now sets the TM move aside, says so, and the TM goes back to your Bag (HMs are never used up). Before, the TM move quietly hid the new branch (Gorochu's Fire Punch) or a second TM move fell off the list. Teach the TM again to put it over a move you choose. A TM move you already put over a move stays where it is.
 - **Gorochu** has its full tree again: Raichu's Tail Whip line stays, and Fire Punch is its own 8th branch.
