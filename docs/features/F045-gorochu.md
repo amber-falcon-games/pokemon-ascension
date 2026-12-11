@@ -138,7 +138,7 @@ What the engine actually needs (checked): followers are off (`OW_FOLLOWERS_ENABL
 - `test/battle/hold_effect/eviolite.c`: its "fully evolved" example was Raichu, which now evolves; it uses Gorochu instead (marked Pokémon Ascension F045).
 
 ## Manual playtest (a058)
-PLAYTEST REQUIRED. Branch `claude/charming-knuth-tp8mh4` (PR in PROJECT_STATUS). On the Mac: `./scripts/build.sh`, then `./scripts/play.sh --scenario LAB-024` (or LAB-025) for the Lab, `./scripts/play.sh` for the campaign. Art is a placeholder; judge numbers and feel.
+PLAYTEST REQUIRED. Branch `claude/charming-knuth-tp8mh4`, PR #86. On the Mac: `./scripts/build.sh`, then `./scripts/play.sh --scenario LAB-024` (or LAB-025) for the Lab, `./scripts/play.sh` for the campaign. Art is a placeholder; judge numbers and feel.
 
 **A. Matchups (LAB-024).**
 1. Gorochu (Static) vs Snorlax: Fire Punch and Thunder Punch both usable; Volt Tackle and Flare Blitz cost recoil.
