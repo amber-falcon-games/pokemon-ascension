@@ -7365,7 +7365,7 @@
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}, {"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}, {"level": 60, "moves": ["MOVE_REVERSAL"]}]},
    {"name": "Fighting Physical", "evolves_from": "Fire Physical", "nodes": [{"level": 1, "moves": ["MOVE_BRICK_BREAK"]}, {"level": 56, "moves": ["MOVE_CLOSE_COMBAT"]}], "role": "Assault"},
    {"name": "Guard Path", "evolves_from": "Ice Physical", "nodes": [{"level": 18, "moves": ["MOVE_ICE_FANG"]}, {"level": 40, "moves": ["MOVE_ENDURE"]}], "role": "Defense"}
-  ], "abilities": [{"level": 25, "role": "Tactics", "ability": "ABILITY_INNER_FOCUS"}, {"level": 40, "role": "Assault", "ability": "ABILITY_MOXIE"}]},
+  ], "abilities": [{"level": 25, "role": "Tactics", "ability": "ABILITY_STRONG_JAW"}, {"level": 40, "role": "Assault", "ability": "ABILITY_MOXIE"}]},
   "SPECIES_ONIX": {"branches": [
    {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_BIND", "MOVE_TACKLE"]}, {"level": 36, "moves": ["MOVE_SLAM"]}, {"level": 56, "moves": ["MOVE_DOUBLE_EDGE"]}], "role": "Assault"},
    {"name": "Rock Physical", "nodes": [{"level": 1, "moves": ["MOVE_ROCK_THROW", "MOVE_SMACK_DOWN"]}, {"level": 20, "moves": ["MOVE_ROCK_SLIDE"]}, {"level": 52, "moves": ["MOVE_STONE_EDGE"]}], "role": "Assault"},

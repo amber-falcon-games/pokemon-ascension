@@ -4,7 +4,7 @@
 
 ## 0.11.0 (unreleased)
 **For players (Omniyena, D084, F042):**
-- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Inner Focus or Moxie (Mightyena with Quick Feet gets Inner Focus).
+- **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Strong Jaw (biting moves hit harder) or Moxie (Mightyena with Quick Feet gets Strong Jaw). Base stats 85/120/100/60/65/75.
 
 - **Omniyena's back sprite:** new over-the-shoulder art, sized like the other back sprites.
 - **Evolving mid-battle:** a Pokémon that evolves before its turn comes (the foe fainted first) no longer goes on to use a move on an empty field, or a different move from the one you chose.
