@@ -229,4 +229,5 @@
             - [Omniyena design sheet](./design/OMNIYENA.md)
         - [F043 One move list, grouped by action](./features/F043-single-move-list.md)
         - [F044 Mega Rapidash and Solarush](./features/F044-mega-rapidash-solarush.md)
+        - [F045 Gorochu](./features/F045-gorochu.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
