@@ -10,7 +10,7 @@ Give Mightyena Counter naturally at Lv. 33. This gives players three levels to t
 
 ## Base stats
 
-The first two forms use Ascension’s [existing species data](../../src/data/pokemon/species_info/gen_3_families.h). Omniyena’s spread keeps Mightyena’s Speed on the initiative timeline and puts most of the gain into Attack and physical bulk. Its lower Special Defense gives opponents a way to pressure it.
+The first two forms use Ascension’s [existing species data](../../src/data/pokemon/species_info/gen_3_families.h). Omniyena’s spread puts most of the gain into Attack and physical bulk, with a small step up in Speed (+5, owner, D088). Its lower Special Defense gives opponents a way to pressure it.
 
 | Stat | Poochyena | Mightyena | Omniyena | Change from Mightyena |
 | --- | ---: | ---: | ---: | ---: |
@@ -19,12 +19,12 @@ The first two forms use Ascension’s [existing species data](../../src/data/pok
 | Defense | 35 | 70 | 100 | +30 |
 | Sp. Atk | 30 | 60 | 60 | 0 |
 | Sp. Def | 30 | 60 | 65 | +5 |
-| Speed | 35 | 70 | 70 | 0 |
-| **Total** | **220** | **420** | **500** | **+80** |
+| Speed | 35 | 70 | 75 | +5 |
+| **Total** | **220** | **420** | **505** | **+85** |
 
 ## Abilities
 
-Omniyena keeps Mightyena's ability slots: Intimidate / Inner Focus / Moxie (hidden). Mightyena's second slot (Quick Feet) becomes Inner Focus, so a Pokémon keeps the slot it had when it evolves.
+Omniyena keeps Mightyena's ability slots: Intimidate / Strong Jaw / Moxie (hidden). Mightyena's second slot (Quick Feet) becomes Strong Jaw (owner, D088; was Inner Focus): biting moves such as Crunch, Jaw Lock and Ice Fang hit 1.5× as hard, so a Pokémon keeps the slot it had when it evolves.
 
 ## Level-up moves
 

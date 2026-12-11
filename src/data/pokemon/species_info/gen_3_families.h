@@ -1086,7 +1086,7 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .baseHP        = 85,
         .baseAttack    = 120,
         .baseDefense   = 100,
-        .baseSpeed     = 70,
+        .baseSpeed     = 75,
         .baseSpAttack  = 60,
         .baseSpDefense = 65,
         .types = MON_TYPES(TYPE_DARK, TYPE_FIGHTING),
@@ -1100,7 +1100,7 @@ const struct SpeciesInfo gSpeciesInfoGen3[] =
         .growthRate = GROWTH_MEDIUM_FAST,
         .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
         // Slot for slot with Mightyena: Quick Feet's slot becomes Inner Focus.
-        .abilities = { ABILITY_INTIMIDATE, ABILITY_INNER_FOCUS, ABILITY_MOXIE },
+        .abilities = { ABILITY_INTIMIDATE, ABILITY_STRONG_JAW, ABILITY_MOXIE },
         .bodyColor = BODY_COLOR_GRAY,
         .speciesName = _("Omniyena"),
         .cryId = CRY_MIGHTYENA,

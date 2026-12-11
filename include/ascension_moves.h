@@ -64,6 +64,7 @@ bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move);
 bool32 Ascension_UsesTalentTree(struct Pokemon *mon);
 // Call right after an evolution sets the new species: carries TM jumps and choices over by move.
 void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies);
+void Ascension_FixActionAfterEvolve(u32 battler, u32 chosenMove);   // F042: its pending action after a mid-battle evolution
 // F016: "Talent branch 2.\nGrows into X at Lv. 39." (or a branch point / TM path / "Fully grown.").
 // FALSE (empty text) when the move is not from this Pokémon's talent tree.
 bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest);

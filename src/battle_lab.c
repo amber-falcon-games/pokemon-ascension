@@ -1424,11 +1424,16 @@ static void LabEnsureEnergyBars(void)
     }
 }
 
+static void LabForgetMoveSlots(u32 battler);
+
 // F029: an evolution mid-battle changes max HP; the energy bar scales with it (keeping its share).
 void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp)
 {
     u32 side, idx;
-    if (!BattleLab_StaminaMode() || oldMaxHp == 0 || battler >= gBattlersCount)
+    if (battler >= gBattlersCount)
+        return;
+    LabForgetMoveSlots(battler);   // F042 playtest: they name slots of the old move list
+    if (!BattleLab_StaminaMode() || oldMaxHp == 0)
         return;
     side = IsOnPlayerSide(battler) ? 0 : 1;
     idx = gBattlerPartyIndexes[battler];
@@ -1972,6 +1977,13 @@ static EWRAM_DATA u8 sLabCountering = 0;   // battlers countering this round ("X
 static bool32 LabTakeCounter(u32 battler, u32 *slot, u32 *target);
 static const u8 sText_LabCounters[] = _("{B_ATK_NAME_WITH_PREFIX} counters\nwith {B_BUFF3}!");
 static const u8 sText_LabFollowUp[] = _("{B_ATK_NAME_WITH_PREFIX} follows up\nwith {B_BUFF3}!");
+
+// A queued follow-up and a waiting counter are kept by move slot: an evolution rebuilds the list.
+static void LabForgetMoveSlots(u32 battler)
+{
+    BattleLab_ClearQueue(battler);
+    sLabCounter[battler].pending = FALSE;
+}
 
 static bool32 LabQueueAllowed(u32 battler)
 {

@@ -56,11 +56,11 @@ TEST("Omniyena (F042): species data, Pokédex number and ability slots")
     EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_DEF), 100);
     EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPATK), 60);
     EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPDEF), 65);
-    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPEED), 70);
+    EXPECT_EQ(GetSpeciesBaseStat(SPECIES_OMNIYENA, STAT_SPEED), 75);   // owner, D088: 70 + 5
     EXPECT_EQ(SpeciesToNationalPokedexNum(SPECIES_OMNIYENA), NATIONAL_DEX_OMNIYENA);
     EXPECT_EQ(NATIONAL_DEX_OMNIYENA, NATIONAL_DEX_PECHARUNT + 1);
     EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 0), ABILITY_INTIMIDATE);
-    EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 1), ABILITY_INNER_FOCUS);
+    EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 1), ABILITY_STRONG_JAW);
     EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 2), ABILITY_MOXIE);
 }
 
@@ -244,7 +244,7 @@ TEST("Omniyena (F042): ability slots carry over on evolving (classic slots)")
 {
     struct Pokemon mon;
     u32 slot;
-    static const u16 sExpected[] = {ABILITY_INTIMIDATE, ABILITY_INNER_FOCUS, ABILITY_MOXIE};
+    static const u16 sExpected[] = {ABILITY_INTIMIDATE, ABILITY_STRONG_JAW, ABILITY_MOXIE};
     gAscensionMoveListTestOverride = FALSE;
     for (slot = 0; slot < 3; slot++)
     {
@@ -255,7 +255,7 @@ TEST("Omniyena (F042): ability slots carry over on evolving (classic slots)")
     }
 }
 
-TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick Feet -> Inner Focus)")
+TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick Feet -> Strong Jaw)")
 {
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
@@ -266,12 +266,12 @@ TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
-    // The Lv 25 Tactics node: Quick Feet becomes Inner Focus.
+    // The Lv 25 Tactics node: Quick Feet becomes Strong Jaw.
     CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
     SetGate(&mon, PACK(0, 100, 40), PIPS(DEFENSE_PATH, 1));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_QUICK_FEET);
     Evolve(&mon);
-    EXPECT_EQ(GetMonAbility(&mon), ABILITY_INNER_FOCUS);
+    EXPECT_EQ(GetMonAbility(&mon), ABILITY_STRONG_JAW);
     // The Lv 40 Assault node: Moxie stays Moxie.
     CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
     SetGate(&mon, PACK(100, 100, 40), PIPS(DEFENSE_PATH, 1));
@@ -334,5 +334,42 @@ WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching only Lv 35 in battle does 
     } THEN {
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL), 35);
         EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MIGHTYENA);
+    }
+}
+
+// F042 playtest: the foe fainted before the Pokémon acted (the owner's Lab battle: Blissey on 1 HP
+// fainted from its own Double-Edge recoil), it evolved on the experience and its move list was
+// rebuilt, so the chosen slot held another move (Fire Fang's slot became Brick Break), used on an
+// empty field. Now: no foe left, no action; a foe left, the move it chose, wherever it now is.
+SINGLE_BATTLE_TEST("Omniyena (F042): after a mid-turn evolution its pending action keeps its move, or is dropped with no foe left")
+{
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET);
+        OPPONENT(SPECIES_WOBBUFFET);
+    } WHEN {
+        TURN { }
+    } THEN {
+        u32 player = 0, foe = 1, foeHp = gBattleMons[1].hp;
+        gCurrentTurnActionNumber = 0;
+        gBattlerByTurnOrder[0] = foe;
+        gBattlerByTurnOrder[1] = player;
+        // A foe left: the chosen Fire Fang moved from slot 1 to slot 3.
+        gActionsByTurnOrder[1] = B_ACTION_USE_MOVE;
+        gBattleStruct->chosenMovePositions[player] = 1;
+        gBattleMons[player].moves[1] = MOVE_BRICK_BREAK;
+        gBattleMons[player].moves[3] = MOVE_FIRE_FANG;
+        Ascension_FixActionAfterEvolve(player, MOVE_FIRE_FANG);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_USE_MOVE);
+        EXPECT_EQ(gBattleStruct->chosenMovePositions[player], 3);
+        EXPECT_EQ(gChosenMoveByBattler[player], MOVE_FIRE_FANG);
+        // No foe left on the field: it does not act.
+        gBattleMons[foe].hp = 0;
+        Ascension_FixActionAfterEvolve(player, MOVE_FIRE_FANG);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_NOTHING_FAINTED);
+        // The chosen move gone from the new list: it does not act either.
+        gBattleMons[foe].hp = foeHp;
+        gActionsByTurnOrder[1] = B_ACTION_USE_MOVE;
+        Ascension_FixActionAfterEvolve(player, MOVE_EMBER);
+        EXPECT_EQ(gActionsByTurnOrder[1], B_ACTION_NOTHING_FAINTED);
     }
 }

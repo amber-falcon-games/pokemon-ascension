@@ -15,8 +15,9 @@ counts double so thin outlines survive), then the silhouette edge is outlined, a
 Palette: k-means over the front and back poses, GBA 5-bit, the reds kept as their own entries;
 index 0 is transparent. The shiny palette recolours the mane gold and the body navy (D085-6).
 
-Usage: python3 -I tools/ascension/assets/omniyena_sprites.py SHEET [--sheet2 SHEET2] [--out DIR] [--preview FILE]
-The game's files: source/sheet.png (back pose) with --sheet2 source/sheet2.png (front poses, overworld).
+Usage: python3 -I tools/ascension/assets/omniyena_sprites.py SHEET [--sheet2 SHEET2] [--back BACK] [--out DIR] [--preview FILE]
+The game's files: source/sheet.png with --sheet2 source/sheet2.png (front poses, overworld) and
+--back source/back.png (the over-the-shoulder back sprite, owner playtest 2).
 """
 import argparse
 import colorsys
@@ -28,6 +29,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument('sheet')
 ap.add_argument('--sheet2', help='the owner\'s second sheet: idle and attack front poses, then 8 overworld '
                 'walk frames (down A/B, up A/B, left A/B, right A/B); its poses replace the first sheet\'s')
+ap.add_argument('--back', help='the owner\'s back sprite: one over-the-shoulder pose on a square canvas drawn '
+                'on a 64x64 grid (magenta background); it replaces the sheet\'s back pose, which is cropped')
 ap.add_argument('--out', default='graphics/pokemon/omniyena')
 ap.add_argument('--preview', help='also write a 4x preview of every output here')
 args = ap.parse_args()
@@ -39,6 +42,15 @@ if args.sheet2:                                    # stack the sheets: one canva
     W = max(A.shape[1], A2.shape[1])
     pad = lambda a: np.concatenate([a, np.tile([255.0, 0, 255], (a.shape[0], W - a.shape[1], 1))], 1)
     A = np.concatenate([pad(A), np.tile([255.0, 0, 255], (16, W, 1)), pad(A2)], 0)
+BACK_RECT = None
+if args.back:                                      # below the sheets; the whole canvas maps to the 64x64 frame
+    A3 = np.array(Image.open(args.back).convert('RGB')).astype(float)
+    assert A3.shape[0] == A3.shape[1], 'the back sprite canvas must be square'
+    W = max(A.shape[1], A3.shape[1])
+    pad = lambda a: np.concatenate([a, np.tile([255.0, 0, 255], (a.shape[0], W - a.shape[1], 1))], 1)
+    top = A.shape[0] + 16
+    A = np.concatenate([pad(A), np.tile([255.0, 0, 255], (16, W, 1)), pad(A3)], 0)
+    BACK_RECT = (0, top, A3.shape[1], top + A3.shape[0])
 R, G, B = A[:, :, 0], A[:, :, 1], A[:, :, 2]
 BG = ((R - G) > 50) & ((B - G) > 50)          # magenta and its anti-aliased fringe
 
@@ -64,7 +76,7 @@ def find_poses():
                 continue
             ys = runs((~BG[y0:y1, x0:x1]).sum(1) > 0)
             poses.append((x0, y0 + ys[0][0], x1, y0 + ys[-1][1]))
-    assert len(poses) == (16 if args.sheet2 else 6), poses
+    assert len(poses) == (16 if args.sheet2 else 6) + (1 if args.back else 0), poses
     return poses
 
 
@@ -77,6 +89,8 @@ else:
     FRONT, BACK = POSES[0], POSES[1]
     FRONT2 = None
     OW = [(p, None) for p in POSES[2:5]]
+if args.back:
+    BACK = POSES[-1]
 
 
 def gba(c):
@@ -127,8 +141,9 @@ def downscale(lab, w, h):
     return out
 
 
-def outline(img):
-    """Every opaque pixel on the silhouette edge becomes the outline colour (index 1)."""
+def outline(img, cut=False):
+    """Every opaque pixel on the silhouette edge becomes the outline colour (index 1). cut: the art
+    runs off the frame's bottom and left (a back sprite's crop), so those edges get no outline."""
     o = img.copy()
     h, w = img.shape
     for y in range(h):
@@ -137,7 +152,10 @@ def outline(img):
                 continue
             for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                 yy, xx = y + dy, x + dx
-                if not (0 <= yy < h and 0 <= xx < w) or img[yy, xx] < 0:
+                if not (0 <= yy < h and 0 <= xx < w):
+                    if not cut or yy < 0 or xx >= w:
+                        o[y, x] = 0
+                elif img[yy, xx] < 0:
                     o[y, x] = 0
     return o
 
@@ -207,9 +225,26 @@ else:
     front = fit(FRONT, pal, 62, 58)
     place(frames[:64], front, 32, 62)
     place(frames[64:], front, 32, 63)                # second frame: a pixel lower
-back = fit(BACK, pal, 64, 62)
-backimg = np.zeros((64, 64), int)
-place(backimg, back, 32, 63)
+# Back: over the shoulder, as the game's back sprites are: the sheet's rear pose cropped to its head,
+# mane and shoulders (BACK_CROP: left, bottom as fractions of the pose), filling the frame's width
+# with the head at the right, running off the bottom and left edges.
+if BACK_RECT:
+    # The owner's back sprite is drawn for the frame: its whole canvas becomes the 64x64 frame, one grid
+    # cell to a pixel. Its fur may run off the bottom and the bottom-left, so those edges stay open.
+    backimg = np.zeros((64, 64), int)
+    back = outline(downscale(labels(BACK_RECT, pal), 64, 64), cut=True)
+    backimg[back >= 0] = back[back >= 0] + 1
+else:
+    BACK_CROP = (0.38, 0.58)
+    x0, y0, x1, y1 = BACK
+    crop = (x0 + round((x1 - x0) * BACK_CROP[0]), y0, x1, y0 + round((y1 - y0) * BACK_CROP[1]))
+    bs = 66 / (crop[2] - crop[0])
+    bw, bh = round((crop[2] - crop[0]) * bs), round((crop[3] - crop[1]) * bs)
+    back = outline(downscale(labels(crop, pal), bw, bh), cut=True)
+    backimg = np.zeros((64, 64), int)
+    sub = back[max(0, bh - 62):, max(0, bw - 63):]            # the top 2 rows and right column stay clear
+    region = backimg[64 - sub.shape[0]:, 63 - sub.shape[1]:63]
+    region[sub >= 0] = sub[sub >= 0] + 1
 
 ow = np.zeros((32, 192), int)
 for i, ((box, box2), maxw) in enumerate(zip(OW, (24, 24, 30))):
