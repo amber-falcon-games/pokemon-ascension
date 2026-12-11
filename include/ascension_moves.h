@@ -64,6 +64,11 @@ bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move);
 bool32 Ascension_UsesTalentTree(struct Pokemon *mon);
 // Call right after an evolution sets the new species: carries TM jumps and choices over by move.
 void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies);
+// F046 (D095): giveBack FALSE (Shedinja's copy) clears a TM move that no longer fits without
+// handing its TM back or queueing a message.
+void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack);
+// F046: the next "X set Y aside to make room." message after an evolution; FALSE when none is left.
+bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest);
 void Ascension_FixActionAfterEvolve(u32 battler, u32 chosenMove);   // F042: its pending action after a mid-battle evolution
 // F016: "Talent branch 2.\nGrows into X at Lv. 39." (or a branch point / TM path / "Fully grown.").
 // FALSE (empty text) when the move is not from this Pokémon's talent tree.

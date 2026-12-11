@@ -739,6 +739,7 @@ enum StringID
     STRINGID_ASCEVOLVESTOPPED,
     STRINGID_ASCSHRINEOVERWHELMED,    // F035c: the end of a shrine encounter
     STRINGID_ASCBOSSLOST,             // F035g: lost to the Iron Valiant boss
+    STRINGID_ASCSETASIDE,             // F046: a TM move stepped aside on a mid-battle evolution
     STRINGID_COUNT
 };
 

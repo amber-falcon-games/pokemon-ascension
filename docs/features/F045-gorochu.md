@@ -93,22 +93,23 @@ All provisional; the owner may change copy, category, size or cry.
 Teachables (`all_learnables.json`): Raichu's 118 plus Bite, Crunch, Fire Fang, Fire Punch, Fire Blast, Flamethrower, Flame Charge, Flare Blitz, Heat Wave, Overheat, Will-O-Wisp, Sunny Day and Temper Flare (131). Nothing of Raichu's removed (Surf stays, as Raichu's does). Egg moves: none (Gorochu is not a baby; eggs hatch Pichu as before).
 
 ### Talent tree (live mode, provisional)
-`data/ascension/talent_trees.json`. Raichu's seven branch slots carry over by position (`evolves_from`), so a Raichu's choices, mastery pips and Talent-TM jumps keep their place. Gorochu keeps seven branches, like Raichu, so the spare 8th list place still holds a move taught from a TM (a global chain) after evolving:
+`data/ascension/talent_trees.json`. Raichu's seven branch slots carry over by position (`evolves_from`), so a Raichu's choices, mastery pips and Talent-TM jumps keep their place. **Since F046 (D095)** Gorochu has eight branches: Raichu's seven, Normal Status kept, plus Fire Punch as the 8th. A TM move Raichu had in its spare 8th place steps aside on evolving and its TM goes back to the Bag. (Merged in PR #86 with seven branches, Fire Punch in slot 2; the table shows the current tree.)
 
 | Slot | Gorochu branch (role) | From Raichu's | Nodes |
 |---|---|---|---|
 | 0 | Special Path (Assault) | Electric Special | L1 {Electro Ball, Thunder Shock, Discharge, Thunder} → L5 Thunderbolt → L44 Flamethrower |
 | 1 | Electric Physical (Assault) | Electric Physical | L1 Thunder Punch |
-| 2 | Fire Punch (Assault) | Normal Status | L1 Fire Punch (the evolution move) |
+| 2 | Normal Status (Tactics) | Normal Status | L1 {Tail Whip, Play Nice, Growl, Double Team} |
 | 3 | Status Path (Tactics) | Dark Status | L1 Thunder Wave → L32 Will-O-Wisp |
 | 4 | Defense Path (Defense) | Defense Path | L12 Defense Curl → L17 {Protect, Endure} |
 | 5 | Rush Path (Assault) | Normal Physical | L1 {Feint, Quick Attack} → 16 Spark → 40 Wild Charge → 54 Volt Tackle |
 | 6 | Fire Physical (Assault) | Steel Physical | 12 Fire Fang → 24 Flame Charge → 48 Flare Blitz |
+| 7 | Fire Punch (Assault) | (new) | L1 Fire Punch (the evolution move) |
 
 Ability nodes: Flash Fire at Defense affinity 40 (where Raichu has Lightning Rod), Reckless at Assault 45; otherwise Static (slot by ability number).
 
 Access differences the Talent system forces (all recorded for playtest):
-- Raichu's Normal Status line (Tail Whip, Play Nice, Growl, Double Team) becomes Fire Punch. A first pass gave Fire Punch an 8th branch, but the PR #86 review found that a TM move a Raichu had joined sits in that 8th place and hid Fire Punch after evolving (test added); Tail Whip stays in the classic learnset.
+- Fire Punch is the 8th branch. The PR #86 review found that a TM move a Raichu had joined sat in that 8th place and hid Fire Punch after evolving; PR #86 worked around it by putting Fire Punch in Normal Status's slot. F046 fixed the cause (the TM move steps aside) and restored Normal Status.
 - Raichu's Nasty Plot node becomes Thunder Wave; Iron Tail's line becomes the Fire line; Raichu's Nuzzle/Spark pick becomes Thunder Punch (choices 0–2 all map to it, tested).
 - Thunderbolt stays, then upgrades to Flamethrower at 44.
 - Bite and Crunch are classic-learnset and teachable only (teaching them joins the global chain); Discharge is an L1 option only; Fire Fang and Flame Charge are superseded by Flare Blitz at 48.
@@ -134,7 +135,7 @@ What the engine actually needs (checked): followers are off (`OW_FOLLOWERS_ENABL
 - Earliest Gorochu: once the Safari Zone (Route 121) is reachable and a Thunder Stone is in hand, about the fifth badge; the Fire Stone is already available by then. Read from map and script data, not played through.
 
 ### Testing aids
-- Dev menu R+START → Give X… → **Gorochu kit**: Raichu Lv 30 and 60, Alolan Raichu Lv 30, Mega Raichu X Lv 50, Pikachu Lv 25, 3 Fire Stones, a Thunder Stone and Raichunite X.
+- Dev menu R+START → Give X… → **Gorochu kit**: Raichu Lv 30 and 60, Alolan Raichu Lv 30, Mega Raichu X Lv 50, Pikachu Lv 25, 3 Fire Stones, a Thunder Stone, Raichunite X and (since F046) TM Rain Dance.
 - LAB-024 "Gorochu: matchups": three Gorochu (Static; Flash Fire; Reckless) and a Raichu against Snorlax, Camerupt (Flamethrower, Earthquake), Garchomp (Earthquake), Skarmory.
 - LAB-025 "Gorochu: talent tree": Gorochu Lv 26, 45, 60 and Raichu Lv 45 with Talent moves against 1-HP Blissey (look at each list).
 

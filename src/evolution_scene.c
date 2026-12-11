@@ -571,7 +571,7 @@ static void CreateShedinja(enum Species preEvoSpecies, enum Species postEvoSpeci
 
             CopyMon(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], mon, sizeof(struct Pokemon));
             SetMonData(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], MON_DATA_SPECIES, &evolutions[i].targetSpecies);
-            Ascension_OnEvolve(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], postEvoSpecies);
+            Ascension_OnEvolveEx(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], postEvoSpecies, FALSE);   // F046: no second TM
             SetMonData(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], MON_DATA_NICKNAME, GetSpeciesName(evolutions[i].targetSpecies));
             SetMonData(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], MON_DATA_HELD_ITEM, &data);
             SetMonData(&gParties[B_TRAINER_PLAYER][gPartiesCount[B_TRAINER_PLAYER]], MON_DATA_MARKINGS, &data);
@@ -800,6 +800,12 @@ static void Task_EvolutionScene(u8 taskId)
     case EVOSTATE_TRY_LEARN_MOVE:
         if (!IsTextPrinterActiveOnWindow(0))
         {
+            // F046 (D095): a TM move that no longer fits stepped aside; say so (and that its TM is back).
+            if (!gTasks[taskId].tEvoWasStopped && Ascension_NextSetAsideText(mon, gStringVar4))
+            {
+                BattlePutTextOnWindow(gStringVar4, B_WIN_MSG);
+                break;
+            }
             var = MonTryLearningNewMoveEvolution(mon, gTasks[taskId].tLearnsFirstMove);
             if (var != MOVE_NONE && !gTasks[taskId].tEvoWasStopped)
             {
@@ -1228,6 +1234,11 @@ static void Task_TradeEvolutionScene(u8 taskId)
     case T_EVOSTATE_TRY_LEARN_MOVE:
         if (!IsTextPrinterActiveOnWindow(0) && IsFanfareTaskInactive() == TRUE)
         {
+            if (!gTasks[taskId].tEvoWasStopped && Ascension_NextSetAsideText(mon, gStringVar4))   // F046
+            {
+                DrawTextOnTradeWindow(0, gStringVar4, 1);
+                break;
+            }
             var = MonTryLearningNewMoveEvolution(mon, gTasks[taskId].tLearnsFirstMove);
             if (var != MOVE_NONE && !gTasks[taskId].tEvoWasStopped)
             {

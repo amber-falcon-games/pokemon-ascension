@@ -270,4 +270,5 @@ void Ascension_DebugGorochuKit(struct ScriptContext *ctx)
     AddBagItem(ITEM_FIRE_STONE, 3);
     AddBagItem(ITEM_THUNDER_STONE, 1);
     AddBagItem(ITEM_RAICHUNITE_X, 1);
+    AddBagItem(ITEM_TM_RAIN_DANCE, 1);   // F046: teach Raichu, then evolve: the TM move steps aside
 }
