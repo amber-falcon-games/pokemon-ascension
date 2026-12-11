@@ -30,9 +30,9 @@
 
 **Consolidated playtest (2026-12-02 18:45 UTC):** `claude/funny-mccarthy-r6rcqw` @ 47f2e0d = main 68edc348 (opening v1, F035a, F040 #71, F039 #74) + the relic quest F035b–g (not on main). Full suite there: 5,587 passed, 0 failed, 19 known-failing; dev and release builds ok; headless smoke ok. Dashboard: a049 (one playtest replacing a037/a045/a046/a047), a050 (release plan: recommended one 0.9.0 release from the quest PR's merge commit on main), a051 (owner deletes four stale remote branches; this session's proxy refuses branch deletion). Quest details and evidence: [F035c–g spec](docs/features/F035c-g-relic-questline.md#as-built-2026-12-02-branch-claudefunny-mccarthy-r6rcqw); quest decisions D076/D077; checkpoints R+START > Relic quest…; Lab LAB-018/019; tests `test/ascension/relic_quest.c`. Exact next action: act on the owner's a049 feedback, then open the quest PR (merge when green and accepted) and post the release hash on a050.
 
-Last updated: 2026-12-11 (Claude: F044 Mega Rapidash and Solarush built on `claude/busy-fermat-3myo2e`, PR open for owner playtest.)
+Last updated: 2026-12-11 (Claude: F044 Mega Rapidash and Solarush built on `claude/busy-fermat-3myo2e`, PR #84 open for owner playtest.)
 Current phase: Combat track (after the 0.2.0 Battle Lab foundation). D003 gate passed: the Lab is accepted.
-Current feature: F044 Mega Rapidash and Solarush (D089/D090), PR open, awaiting owner playtest a055; 0.11.0 (F042 + D086/D087) is on main, unreleased.
+Current feature: F044 Mega Rapidash and Solarush (D089/D090), PR #84 open, awaiting owner playtest a055; 0.11.0 (F042 + D086/D087) is on main, unreleased.
 Done: F000–F013, F007b, F017 (spike), F018–F029, F031 (0.6.0), F028b, F028c, F032, F033a/b/c readout, F034, F036, F037, F038a/b/c/c-2/d, F035a (E01–E03), F035b–g, F039, F040, F041, assets A02, A17–A20. Releases: v0.1.0 (c204b79399), v0.2.0 (3faa92d298), v0.6.0, v0.7.0, v0.8.0 (bed16386b1), v0.9.0 (3521e1c6) (owner).
 Next eligible step: owner releases 0.11.0 and playtests it; then F039e (45 Legends: Z-A stones, D074-3), D064 Elite Four teams (F040d proposal), a super-boss tier (most XP, D081), then the next F035 lore slice in geographic order.
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
