@@ -3157,6 +3157,13 @@ BattleScript_AscEvolveInBattle::
 	fanfare MUS_EVOLVED
 	printstring STRINGID_ASCEVOLVED
 	waitmessage B_WAIT_TIME_LONG
+BattleScript_AscEvolveSetAsideLoop:
+	callnative BS_AscEvolveSetAside   @ F046: a TM move that no longer fits stepped aside
+	.4byte BattleScript_AscEvolveSetAsideDone
+	printstring STRINGID_ASCSETASIDE
+	waitmessage B_WAIT_TIME_LONG
+	goto BattleScript_AscEvolveSetAsideLoop
+BattleScript_AscEvolveSetAsideDone:
 	switchinabilities BS_SCRIPTING
 	return
 BattleScript_AscEvolveStopped::

@@ -1,5 +1,7 @@
 #include "global.h"
+#include "item.h"
 #include "ascension_relic_quest.h"
+#include "ascension_solarush.h"
 #include "ascension_moves.h"
 #include "battle.h"
 #include "battle_setup.h"
@@ -397,14 +399,84 @@ static s32 NodeWithMove(const struct TalentBranch *br, u16 move)
     return -1;
 }
 
+// F046 (D095): a TM move that took a free place in the battle list keeps it only while the list has
+// room. An evolution that adds branches can fill those places; the TM move then steps aside (its
+// join is cleared) and, for a TM that is used up, the TM goes back to the Bag. A TM move the player
+// put over a branch (a full list) keeps covering that branch. The earlier-taught join keeps a place.
+static EWRAM_DATA u16 sSetAsideMoves[TALENT_MAX_JOINS] = {0};
+static EWRAM_DATA u8 sSetAsideRefunded = 0;   // bit k: sSetAsideMoves[k]'s TM went back to the Bag
+static const u8 sText_SetAside[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\p");
+static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM went back\nto the Bag.\p");
+
+static bool32 TreeHasMove(u32 species, u16 move)
+{
+    u32 b;
+    for (b = 0; b < Ascension_TalentBranchCount(species); b++)
+        if (NodeWithMove(&gTalentTrees[species].branches[b], move) >= 0)
+            return TRUE;
+    return FALSE;
+}
+
+// Spark Kindler's hatch move (F044, D090-5) is the ability's own move, not a TM: it never steps
+// aside. If the evolved tree has it, the join is no longer needed; otherwise it keeps a free place
+// or, with none left, covers the last branch as before F046.
+static bool32 IsHatchMoveJoin(struct Pokemon *mon, u32 join)
+{
+    u16 move = gTalentGlobalChains[JOIN_CHAIN(join)][JOIN_POS(join)].move;
+    return (move == MOVE_SPARK || move == MOVE_EMBER) && Ascension_MonHasSparkKindler(mon);
+}
+
+static void SetAsideJoins(struct Pokemon *mon, u32 nOld, u32 nNew, bool32 giveBack)
+{
+    u32 k, free = nNew < MAX_BATTLE_MOVES ? MAX_BATTLE_MOVES - nNew : 0;
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    for (k = 0; k < TALENT_MAX_JOINS; k++)
+    {
+        u32 join = GetJoin(mon, k);
+        if (JOIN_CHAIN(join) < 0 || JOIN_SLOT(join) < nOld || !IsHatchMoveJoin(mon, join))
+            continue;
+        if (TreeHasMove(species, gTalentGlobalChains[JOIN_CHAIN(join)][JOIN_POS(join)].move))
+            SetJoin(mon, k, 0);
+        else if (free > 0)
+            free--;
+    }
+    for (k = 0; k < TALENT_MAX_JOINS; k++)
+    {
+        u32 join = GetJoin(mon, k);
+        u16 move;
+        enum Item item;
+        if (JOIN_CHAIN(join) < 0 || JOIN_SLOT(join) < nOld || IsHatchMoveJoin(mon, join))
+            continue;   // no join, one the player put over a branch, or a hatch move (above)
+        if (free > 0)
+        {
+            free--;
+            continue;
+        }
+        move = gTalentGlobalChains[JOIN_CHAIN(join)][JOIN_POS(join)].move;   // the TM it was taught
+        SetJoin(mon, k, 0);
+        if (!giveBack)
+            continue;
+        sSetAsideMoves[k] = move;
+        item = GetTMHMItemIdFromMoveId(move);
+        if (item != ITEM_NONE && !GetItemImportance(item) && AddBagItem(item, 1))
+            sSetAsideRefunded |= 1u << k;
+    }
+}
+
 // Evolving keeps branch slots (the generator puts a pre-evolution's branches first), but a slot's
 // nodes can differ between stages: carry each TM jump and branch choice over by move.
-void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
+void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
 {
     u32 newSpecies = GetMonData(mon, MON_DATA_SPECIES);
     u32 nOld = Ascension_TalentBranchCount(oldSpecies), nNew = Ascension_TalentBranchCount(newSpecies);
     u32 jumps = GetJumps(mon), newJumps = 0, b;
 
+    if (giveBack)
+    {
+        for (b = 0; b < TALENT_MAX_JOINS; b++)
+            sSetAsideMoves[b] = MOVE_NONE;
+        sSetAsideRefunded = 0;
+    }
     if (nNew == 0 || newSpecies == oldSpecies)
         return;
     for (b = 0; b < nNew && b < MAX_BATTLE_MOVES; b++)
@@ -452,7 +524,29 @@ void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
     for (; b < MAX_BATTLE_MOVES; b++)
         Ascension_SetTalentChoice(mon, b, 0);
     SetJumps(mon, newJumps);
+    SetAsideJoins(mon, nOld, nNew, giveBack);
     Ascension_RefreshMoveCache(mon);
+}
+
+void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
+{
+    Ascension_OnEvolveEx(mon, oldSpecies, TRUE);
+}
+
+bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest)
+{
+    u32 k;
+    for (k = 0; k < TALENT_MAX_JOINS; k++)
+    {
+        if (sSetAsideMoves[k] == MOVE_NONE)
+            continue;
+        GetMonNickname(mon, gStringVar1);
+        StringCopy(gStringVar2, GetMoveName(sSetAsideMoves[k]));
+        StringExpandPlaceholders(dest, (sSetAsideRefunded & (1u << k)) ? sText_SetAsideTm : sText_SetAside);
+        sSetAsideMoves[k] = MOVE_NONE;
+        return TRUE;
+    }
+    return FALSE;
 }
 
 // D080: HMs a Pokémon has learned stay usable in the field after its list grows past them.

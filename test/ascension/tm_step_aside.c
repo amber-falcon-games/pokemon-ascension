@@ -1,0 +1,179 @@
+#include "global.h"
+#include "test/test.h"
+#include "ascension_moves.h"
+#include "item.h"
+#include "pokemon.h"
+#include "constants/items.h"
+#include "constants/moves.h"
+#include "constants/species.h"
+
+// Pokémon Ascension F046 (D095): a TM move that took a free place in the battle list steps aside when
+// an evolution's new branches fill those places. A used-up TM goes back to the Bag, and the
+// evolution says so. A TM move the player put over a branch keeps covering it.
+
+static bool32 ListHas(struct Pokemon *mon, u16 move)
+{
+    u16 list[MAX_BATTLE_MOVES];
+    u32 i, count = Ascension_BuildTalentList(mon, list, NULL);
+    for (i = 0; i < count; i++)
+        if (list[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
+static void Evolve(struct Pokemon *mon, u32 from, u32 to)
+{
+    SetMonData(mon, MON_DATA_SPECIES, &to);
+    Ascension_OnEvolve(mon, from);
+}
+
+static void Setup(struct Pokemon *mon, u32 species, u32 level)
+{
+    u8 text[128];
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = FALSE;
+    ClearBag();
+    CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
+    while (Ascension_NextSetAsideText(mon, text)) {}   // nothing left from an earlier test
+}
+
+TEST("TM step aside (F046): Gorochu's 8th branch, Fire Punch, takes the place of Raichu's TM move; the TM is back")
+{
+    struct Pokemon mon;
+    u8 text[128];
+    Setup(&mon, SPECIES_RAICHU, 30);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RAICHU), 7);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_GOROCHU), 8);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
+    Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
+    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    EXPECT(ListHas(&mon, MOVE_TAIL_WHIP) || ListHas(&mon, MOVE_PLAY_NICE) || ListHas(&mon, MOVE_GROWL) || ListHas(&mon, MOVE_DOUBLE_TEAM));
+    EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 1);
+    EXPECT(Ascension_NextSetAsideText(&mon, text));
+    EXPECT(!Ascension_NextSetAsideText(&mon, text));   // one message per move
+    // The TM can be taught again; with a full list the player picks what it replaces.
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_NEEDS_SLOT);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, 2), TALENT_TEACH_JOINED);
+    EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): an HM move steps aside without a second HM")
+{
+    struct Pokemon mon;
+    Setup(&mon, SPECIES_RAICHU, 30);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
+    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    EXPECT(!ListHas(&mon, MOVE_SURF));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_HM_SURF), 0);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): a TM move the player put over a branch still covers it after evolving")
+{
+    struct Pokemon mon;
+    Setup(&mon, SPECIES_RAICHU, 30);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);   // free place
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK), TALENT_TEACH_NEEDS_SLOT);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, 3), TALENT_TEACH_JOINED);                     // over Nasty Plot
+    EXPECT(!ListHas(&mon, MOVE_NASTY_PLOT));
+    Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
+    EXPECT(ListHas(&mon, MOVE_TOXIC));
+    EXPECT(!ListHas(&mon, MOVE_THUNDER_WAVE));   // Gorochu's slot 3 stays covered
+    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 1);
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_TOXIC), 0);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): with room left, an evolution keeps the TM move (Pikachu to Raichu)")
+{
+    struct Pokemon mon;
+    u8 text[128];
+    Setup(&mon, SPECIES_PIKACHU, 30);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_PIKACHU), 7);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RAICHU), 7);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    Evolve(&mon, SPECIES_PIKACHU, SPECIES_RAICHU);
+    EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 0);
+    EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): with room for one of two TM moves, the earlier-taught one stays (Rufflet to Braviary)")
+{
+    struct Pokemon mon;
+    u8 text[128];
+    Setup(&mon, SPECIES_RUFFLET, 30);   // below 36, so the Toxic chain has not grown past Toxic
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RUFFLET), 6);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_BRAVIARY), 7);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT(ListHas(&mon, MOVE_TOXIC));
+    Evolve(&mon, SPECIES_RUFFLET, SPECIES_BRAVIARY);
+    EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT(!ListHas(&mon, MOVE_TOXIC));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_TOXIC), 1);
+    EXPECT(Ascension_NextSetAsideText(&mon, text));
+    EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): Shedinja's copy hands back no TM and queues no message")
+{
+    struct Pokemon mon;
+    u8 text[128];
+    Setup(&mon, SPECIES_RAICHU, 30);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    {
+        u32 to = SPECIES_GOROCHU;
+        SetMonData(&mon, MON_DATA_SPECIES, &to);
+        Ascension_OnEvolveEx(&mon, SPECIES_RAICHU, FALSE);
+    }
+    EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 0);
+    EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("TM step aside (F046): after evolving, no branch of any species is hidden by a TM move in a free place")
+{
+    // Every species with a tree whose pre-evolution has one too: the pre-evolution takes two TM moves
+    // into free places where it has room, evolves, and every branch move must still be in the list.
+    u32 species;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = FALSE;
+    for (species = 1; species < NUM_SPECIES; species++)
+    {
+        u32 pre = GetSpeciesPreEvolution(species), b, i, count;
+        struct Pokemon mon;
+        u16 list[MAX_BATTLE_MOVES];
+        if (pre == SPECIES_NONE || Ascension_TalentBranchCount(pre) == 0 || Ascension_TalentBranchCount(species) == 0)
+            continue;
+        CreateMon(&mon, pre, 50, 0, OTID_STRUCT_PRESET(0));
+        // A move in the Pokémon's own tree moves its branch ahead instead (not a join): skip those.
+        if (Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK) == TALENT_TEACH_JUMPED
+         || Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK) == TALENT_TEACH_JUMPED)
+            continue;
+        SetMonData(&mon, MON_DATA_SPECIES, &species);
+        Ascension_OnEvolveEx(&mon, pre, FALSE);
+        count = Ascension_BuildTalentList(&mon, list, NULL);
+        for (b = 0; b < Ascension_TalentBranchCount(species); b++)
+        {
+            u16 mv = Ascension_TalentBranchMove(species, b, 50, Ascension_GetTalentChoice(&mon, b));
+            bool32 found = (mv == MOVE_NONE);
+            for (i = 0; i < count && !found; i++)
+                found = (list[i] == mv);
+            if (!found)
+                EXPECT_EQ(species, SPECIES_NONE);   // the failure names the species whose branch was hidden
+        }
+    }
+    gAscensionMoveListTestOverride = FALSE;
+}

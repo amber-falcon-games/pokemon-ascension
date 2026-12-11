@@ -12712,6 +12712,16 @@ void BS_AscMegaNameShown(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// F046 (D095): after a mid-battle evolution, one message per TM move that stepped aside; then on.
+void BS_AscEvolveSetAside(void)
+{
+    NATIVE_ARGS(const u8 *doneInstr);
+    if (Ascension_NextSetAsideText(&gParties[B_TRAINER_PLAYER][sAscEvolveMon], gStringVar4))
+        gBattlescriptCurrInstr = cmd->nextInstr;
+    else
+        gBattlescriptCurrInstr = cmd->doneInstr;
+}
+
 // The evolution itself: the party Pokémon and the battler, keeping HP and energy percentages.
 void BS_AscEvolveApply(void)
 {
