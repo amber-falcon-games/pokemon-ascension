@@ -36,6 +36,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 D = 'graphics/pokemon/gorochu'
+BACK_ART_HEIGHT = 84   # the rear pose's height in the back sprite: 62 of 84 rows show
 ICON_PAL = None   # --icon-pal: force one of the six shared icon palettes
 
 
@@ -131,10 +132,16 @@ def from_sheet(path):
     f = ns['fit'](sheet, front, pal, s)
     ns['place'](frames[:64], f, 32, 62)
     ns['place'](frames[64:], f, 32, 62)
-    # Back: the whole rear pose fitted inside 63x62 on the bottom edge (F044's back_frame crops an
-    # over-the-shoulder close-up; Gorochu's rear pose is a full body, so nothing is cut off).
+    # Back: like the other back sprites, an over-the-shoulder view: the rear pose scaled up so its top
+    # three quarters fill the frame (BACK_ART_HEIGHT px for the whole pose), its left edge whole, the
+    # bottom and the tail on the right running off the frame. Two clear rows at the top.
+    x0, y0, x1, y1 = rear
+    s_back = BACK_ART_HEIGHT / (y1 - y0)
+    full = ns['outline'](ns['drop_specks'](ns['downscale'](ns['labels'](sheet, rear, pal), round((x1 - x0) * s_back), BACK_ART_HEIGHT)))
     back = np.zeros((64, 64), int)
-    ns['place'](back, ns['fit'](sheet, rear, pal, ns['scale_for']([rear], 63, 62)), 32, 63)
+    cut = full[:62, :64]
+    region = back[2:2 + cut.shape[0], :cut.shape[1]]
+    region[cut >= 0] = cut[cut >= 0] + 1
     # Overworld: down idle/step, up idle/step, left idle/step; every frame on one baseline.
     pairs = [(idle['down'], walk['down'][0]), (idle['up'], walk['up'][0]), (idle['left'], walk['left'][0])]
     # The sheet draws the walk frames smaller than the idle ones: fit every frame to the same height
