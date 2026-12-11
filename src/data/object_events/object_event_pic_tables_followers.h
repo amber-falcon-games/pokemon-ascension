@@ -272,6 +272,9 @@ static const struct SpriteFrameImage sPicTable_RaichuAlola[] = {
     overworld_ascending_frames(gObjectEventPic_RaichuAlola, 4, 4),
 };
 #endif //P_ALOLAN_FORMS
+static const struct SpriteFrameImage sPicTable_Gorochu[] = {   // Pokémon Ascension F045
+    overworld_ascending_frames(gObjectEventPic_Gorochu, 4, 4),
+};
 #endif //P_FAMILY_PIKACHU
 
 #if P_FAMILY_SANDSHREW

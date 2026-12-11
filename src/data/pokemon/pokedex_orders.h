@@ -358,6 +358,7 @@ const u16 gPokedexOrder_Alphabetical[] =
     NATIONAL_DEX_GOODRA,
     NATIONAL_DEX_GOOMY,
     NATIONAL_DEX_GOREBYSS,
+    NATIONAL_DEX_GOROCHU,   // Pokémon Ascension F045
     NATIONAL_DEX_GOSSIFLEUR,
     NATIONAL_DEX_GOTHITA,
     NATIONAL_DEX_GOTHITELLE,
@@ -2123,6 +2124,7 @@ const u16 gPokedexOrder_Weight[] =
     //NATIONAL_DEX_GRIMER_ALOLA,
     NATIONAL_DEX_LUXRAY,
     NATIONAL_DEX_FROSMOTH,
+    NATIONAL_DEX_GOROCHU,   // Pokémon Ascension F045 (42.0 kg)
     // 92.8 lbs / 42.1 kg
     NATIONAL_DEX_BAGON,
     // 93.5 lbs / 42.4 kg
@@ -3612,6 +3614,7 @@ const u16 gPokedexOrder_Height[] =
     NATIONAL_DEX_LOKIX,
     NATIONAL_DEX_VAROOM,
     NATIONAL_DEX_MUNKIDORI,
+    NATIONAL_DEX_GOROCHU,   // Pokémon Ascension F045 (1.0 m)
     // 3'07" / 1.1m
     NATIONAL_DEX_CHARMELEON,
     NATIONAL_DEX_BUTTERFREE,

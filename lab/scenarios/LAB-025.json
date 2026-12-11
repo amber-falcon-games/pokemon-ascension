@@ -1,0 +1,27 @@
+{
+  "id": "LAB-025",
+  "name": "Gorochu: talent tree",
+  "rules": {
+    "format": "trainer_single",
+    "combat": "dual",
+    "energy": 1,
+    "damage": 25,
+    "cost": 100,
+    "ai": "random",
+    "seed": 2500,
+    "moves": "tree",
+    "growth": "level"
+  },
+  "player": [
+    {"species": "GOROCHU", "level": 26},
+    {"species": "GOROCHU", "level": 45},
+    {"species": "GOROCHU", "level": 60},
+    {"species": "RAICHU", "level": 45}
+  ],
+  "opponent": [
+    {"species": "BLISSEY", "level": 100, "hp": 1},
+    {"species": "BLISSEY", "level": 100, "hp": 1},
+    {"species": "BLISSEY", "level": 100, "hp": 1},
+    {"species": "BLISSEY", "level": 100, "hp": 1}
+  ]
+}

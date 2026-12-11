@@ -432,6 +432,7 @@ extern const u8 Debug_EventScript_AscMegaKit[];
 extern const u8 Debug_EventScript_AscMegaKitUnevolved[];
 extern const u8 Debug_EventScript_AscSolarushKit[];
 extern const u8 Debug_EventScript_AscSolarushKitEligible[];
+extern const u8 Debug_EventScript_AscGorochuKit[];   // Pokémon Ascension F045
 extern const u8 Debug_EventScript_AscDifficulty[];   // F034d
 extern const u8 Debug_Follower_NPC_Event_Script[];
 extern const u8 Debug_Follower_NPC_Not_Enabled[];
@@ -692,6 +693,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_Give[] =
     { COMPOUND_STRING("Mega kit, unevolved…"), DebugAction_ExecuteScript, Debug_EventScript_AscMegaKitUnevolved },
     { COMPOUND_STRING("Solarush parents"),  DebugAction_ExecuteScript, Debug_EventScript_AscSolarushKit },   // Pokémon Ascension F044
     { COMPOUND_STRING("Solarush Lv49 pair"), DebugAction_ExecuteScript, Debug_EventScript_AscSolarushKitEligible },
+    { COMPOUND_STRING("Gorochu kit"),       DebugAction_ExecuteScript, Debug_EventScript_AscGorochuKit },   // Pokémon Ascension F045
     { COMPOUND_STRING("Give item XYZ…"),    DebugAction_Selection_Init, &sGiveItemSelection },
     { COMPOUND_STRING("Pokémon (Basic)"),   DebugAction_Selection_Init, &sSimplePokemonSelection },
     { COMPOUND_STRING("Pokémon (Complex)"), DebugAction_Selection_Init, &sComplexPokemonSelection },

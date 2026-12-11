@@ -6,6 +6,7 @@
 //   plus a spare stone in the bag.
 // - Solarush kit (F044): the Day Care parents for the Rapidash x Zebstrika cross, or an eligible
 //   (Spark Kindler) Rapidash and Zebstrika at Lv 49 with Rare Candies.
+// - Gorochu kit (F045): Raichu at Lv 30 and 60, Alolan Raichu, Mega Raichu X, Pikachu, Fire Stones.
 #include "global.h"
 #include "ascension_debug_give.h"
 #include "ascension_moves.h"
@@ -250,4 +251,23 @@ void Ascension_DebugSolarushKit(struct ScriptContext *ctx)
         ok &= GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_FEMALE, FALSE);
     }
     gSpecialVar_Result = ok;
+}
+
+// Pokémon Ascension F045 (D092): the Gorochu kit, for a disposable campaign-save playtest of the
+// Bag's Fire Stone evolution. Eligible: a Kantonian Raichu at Lv 30 and one at Lv 60 (grown as if
+// played, so their talent lines are where a played Raichu's would be). Ineligible: an Alolan Raichu,
+// a Mega Raichu X (as a stabilised Mega would be, D059) and a Pikachu. Bag: 3 Fire Stones, a Thunder
+// Stone (Pikachu's route) and Raichunite X (the Raichu Mega path). A full party sends the rest to the PC.
+void Ascension_DebugGorochuKit(struct ScriptContext *ctx)
+{
+    static const u16 sKit[][2] = {
+        {SPECIES_RAICHU, 30}, {SPECIES_RAICHU, 60}, {SPECIES_RAICHU_ALOLA, 30},
+        {SPECIES_RAICHU_MEGA_X, 50}, {SPECIES_PIKACHU, 25},
+    };
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sKit); i++)
+        GiveKitMon(sKit[i][0], sKit[i][1], Random() & 1 ? MON_MALE : MON_FEMALE, FALSE);
+    AddBagItem(ITEM_FIRE_STONE, 3);
+    AddBagItem(ITEM_THUNDER_STONE, 1);
+    AddBagItem(ITEM_RAICHUNITE_X, 1);
 }

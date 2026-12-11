@@ -1221,6 +1221,24 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS && OW_BATTLE_ONLY_FORMS
 #endif //P_GEN_9_MEGA_EVOLUTIONS
+
+    // Pokémon Ascension F045 (D092): Gorochu. PROVISIONAL art (Raichu recoloured,
+    // tools/ascension/assets/gorochu_sprites.py --placeholder) until the owner's sheet.
+    const u32 gMonFrontPic_Gorochu[] = INCGFX_U32("graphics/pokemon/gorochu/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Gorochu[] = INCGFX_U16("graphics/pokemon/gorochu/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Gorochu[] = INCGFX_U32("graphics/pokemon/gorochu/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Gorochu[] = INCGFX_U16("graphics/pokemon/gorochu/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Gorochu[] = INCGFX_U8("graphics/pokemon/gorochu/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Gorochu[] = INCGFX_U8("graphics/pokemon/gorochu/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+#if OW_POKEMON_OBJECT_EVENTS
+    const u32 gObjectEventPic_Gorochu[] = INCGFX_COMP("graphics/pokemon/gorochu/overworld.png", ".4bpp", "-mwidth 4 -mheight 4");
+#if OW_PKMN_OBJECTS_SHARE_PALETTES == FALSE
+    const u16 gOverworldPalette_Gorochu[] = INCGFX_U16("graphics/pokemon/gorochu/overworld_normal.pal", ".gbapal");
+    const u16 gShinyOverworldPalette_Gorochu[] = INCGFX_U16("graphics/pokemon/gorochu/overworld_shiny.pal", ".gbapal");
+#endif //OW_PKMN_OBJECTS_SHARE_PALETTES
+#endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_FAMILY_PIKACHU
 
 #if P_FAMILY_SANDSHREW
