@@ -162,6 +162,19 @@ static const struct FormChange sVictreebelFormChangeTable[] =
 };
 #endif //P_FAMILY_BELLSPROUT
 
+#if P_FAMILY_PONYTA
+// Pokémon Ascension F044 (D089): Kantonian Rapidash only.
+static const struct FormChange sRapidashFormChangeTable[] =
+{
+#if P_MEGA_EVOLUTIONS
+    {FORM_CHANGE_BATTLE_MEGA_EVOLUTION_ITEM,    SPECIES_RAPIDASH_MEGA, ITEM_RAPIDASHITE},
+#endif
+    {FORM_CHANGE_FAINT,                         SPECIES_RAPIDASH},
+    {FORM_CHANGE_END_BATTLE,                    SPECIES_RAPIDASH},
+    {FORM_CHANGE_TERMINATOR},
+};
+#endif //P_FAMILY_PONYTA
+
 #if P_FAMILY_SLOWPOKE
 static const struct FormChange sSlowbroFormChangeTable[] =
 {

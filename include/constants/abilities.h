@@ -341,6 +341,7 @@ enum __attribute__((packed)) Ability
     ABILITY_317 = 317,
     ABILITY_SPICY_SPRAY = 318,
     ABILITY_AURA_GUARD = 319,
+    ABILITY_SPARK_KINDLER = 320,   // Pokémon Ascension F044 (D089): inherited from the Rapidash x Zebstrika cross
     ABILITIES_COUNT_GEN9,
     ABILITIES_COUNT = ABILITIES_COUNT_GEN9,
 };

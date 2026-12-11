@@ -3,6 +3,7 @@
 #include "ascension_hp_layers.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
+#include "ascension_solarush.h"
 #include "ascension_tips.h"
 void Ascension_StartSameLevelGrowth(void);   // F027, below
 void Ascension_NoteLevelUp(u32 monId);   // F029, below
@@ -3274,7 +3275,7 @@ static void Cmd_switchindataupdate(void)
     gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
     gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
     gBattleMons[battler].types[2] = TYPE_MYSTERY;
-    gBattleMons[battler].ability = ASCENSION_MOVE_LIST ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability
+    gBattleMons[battler].ability = (ASCENSION_MOVE_LIST || Ascension_MonHasSparkKindler(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])) ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability; F044 Spark Kindler
                                        : GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
     #if TESTING
     if (gTestRunnerEnabled)

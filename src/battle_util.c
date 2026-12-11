@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_solarush.h"
 #include "ascension_relic_quest.h"
 #include "ascension_moves.h"
 #include "battle.h"
@@ -7690,6 +7691,8 @@ static inline uq4_12_t GetOtherModifiers(struct DamageContext *ctx)
     DAMAGE_MULTIPLY_MODIFIER(GetAirborneModifier(ctx->move, ctx->battlerDef));
     DAMAGE_MULTIPLY_MODIFIER(GetScreensModifier(ctx));
     DAMAGE_MULTIPLY_MODIFIER(GetCollisionCourseElectroDriftModifier(ctx->move, ctx->typeEffectivenessModifier));
+    // Pokémon Ascension F044: Spark Kindler, the primed type's move (its effective type) does 30% more.
+    DAMAGE_MULTIPLY_MODIFIER(Ascension_SparkKindlerModifier(ctx->battlerAtk, ctx->moveType, ctx->abilities[ctx->battlerAtk]));
 
     if (unmodifiedAttackerSpeed >= unmodifiedDefenderSpeed)
     {

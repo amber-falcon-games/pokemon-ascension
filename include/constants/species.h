@@ -1693,6 +1693,8 @@ enum __attribute__((packed)) Species
     SPECIES_CUSTOM_START = SPECIES_GLIMMORA_MEGA,
     // Add any custom species between here and SPECIES_CUSTOM_END
     SPECIES_OMNIYENA = 1573,   // Pokémon Ascension F042 (D084): Mightyena's evolution
+    SPECIES_RAPIDASH_MEGA = 1574,   // Pokémon Ascension F044 (D089): Kantonian Rapidash's Mega form
+    SPECIES_SOLARUSH = 1575,   // Pokémon Ascension F044 (D089): Rapidash or Zebstrika with Spark Kindler
     SPECIES_CUSTOM_END,
 
     SPECIES_EGG = SPECIES_CUSTOM_END,

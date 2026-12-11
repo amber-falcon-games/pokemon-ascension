@@ -2295,6 +2295,8 @@ const struct SpeciesInfo gSpeciesInfoGen5[] =
         )
         .levelUpLearnset = sZebstrikaLevelUpLearnset,
         .teachableLearnset = sZebstrikaTeachableLearnset,
+        // Pokémon Ascension F044 (D089): Solarush, only with inherited Spark Kindler.
+        .evolutions = EVOLUTION({EVO_LEVEL, 50, SPECIES_SOLARUSH, CONDITIONS({IF_ASC_SPARK_KINDLER})}),
     },
 #endif //P_FAMILY_BLITZLE
 

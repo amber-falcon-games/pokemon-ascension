@@ -388,7 +388,13 @@ def check(path=JSON_OUT):
             if sp in data["species"] and evo in data["species"]:
                 a = [b["name"] for b in data["species"][sp]["branches"]]
                 # F042: an evolution's branch may take over a slot from another line ("evolves_from").
-                b = [x.get("evolves_from", x["name"]) for x in data["species"][evo]["branches"]]
+                # F044: with several pre-evolutions (Solarush), a map from pre-evolution to that line.
+                def slot_name(x, pre=sp):
+                    ef = x.get("evolves_from")
+                    if isinstance(ef, dict):
+                        return ef.get(pre, x["name"])
+                    return ef if ef is not None else x["name"]
+                b = [slot_name(x) for x in data["species"][evo]["branches"]]
                 if b[:len(a)] != a:
                     errors.append(f"{evo}: branches must start with {sp}'s, in order ({a})")
     for key, chain in data["global"].items():

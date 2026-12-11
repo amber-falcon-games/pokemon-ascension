@@ -2057,6 +2057,24 @@ static const struct LevelUpMove sRapidashGalarLevelUpLearnset[] = {
     LEVEL_UP_END
 };
 #endif //P_GALARIAN_FORMS
+
+// Pokémon Ascension F044 (D089, D090): PROVISIONAL (owner review). Classic moves (move library off).
+static const struct LevelUpMove sSolarushLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 0, MOVE_WILD_CHARGE),
+    LEVEL_UP_MOVE( 1, MOVE_WILD_CHARGE),
+    LEVEL_UP_MOVE( 1, MOVE_EMBER),
+    LEVEL_UP_MOVE( 1, MOVE_SPARK),
+    LEVEL_UP_MOVE( 1, MOVE_QUICK_ATTACK),
+    LEVEL_UP_MOVE( 1, MOVE_TAIL_WHIP),
+    LEVEL_UP_MOVE( 1, MOVE_CHARGE),
+    LEVEL_UP_MOVE( 1, MOVE_FLAME_CHARGE),
+    LEVEL_UP_MOVE(52, MOVE_THUNDERBOLT),
+    LEVEL_UP_MOVE(55, MOVE_FLARE_BLITZ),
+    LEVEL_UP_MOVE(58, MOVE_SUPERCELL_SLAM),
+    LEVEL_UP_MOVE(62, MOVE_FIRE_BLAST),
+    LEVEL_UP_MOVE(66, MOVE_THUNDER),
+    LEVEL_UP_END
+};
 #endif //P_FAMILY_PONYTA
 
 #if P_FAMILY_SLOWPOKE

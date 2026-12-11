@@ -642,6 +642,14 @@ static const struct SpriteFrameImage sPicTable_RapidashGalar[] = {
     overworld_ascending_frames(gObjectEventPic_RapidashGalar, 4, 4),
 };
 #endif //P_GALARIAN_FORMS
+#if P_MEGA_EVOLUTIONS && OW_BATTLE_ONLY_FORMS
+static const struct SpriteFrameImage sPicTable_RapidashMega[] = {   // Pokémon Ascension F044
+    overworld_ascending_frames(gObjectEventPic_RapidashMega, 4, 4),
+};
+#endif //P_MEGA_EVOLUTIONS && OW_BATTLE_ONLY_FORMS
+static const struct SpriteFrameImage sPicTable_Solarush[] = {   // Pokémon Ascension F044
+    overworld_ascending_frames(gObjectEventPic_Solarush, 4, 4),
+};
 #endif //P_FAMILY_PONYTA
 
 #if P_FAMILY_SLOWPOKE
