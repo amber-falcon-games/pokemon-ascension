@@ -33,7 +33,9 @@ bool32 Ascension_IsSparkKindlerSpecies(u32 species)
 
 bool32 Ascension_BoxMonHasSparkKindler(struct BoxPokemon *boxMon)
 {
-    return GetBoxMonData(boxMon, MON_DATA_ASC_SPARK_KINDLER)
+    // The bit is in the unencrypted header: read it directly, so the common case (no bit) costs no
+    // substruct decryption (GetMonAbility runs for every AI estimate: ai_thinking_time.c).
+    return boxMon->ascSparkKindler
         && Ascension_IsSparkKindlerSpecies(GetBoxMonData(boxMon, MON_DATA_SPECIES));
 }
 

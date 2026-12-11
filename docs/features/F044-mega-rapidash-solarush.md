@@ -124,11 +124,12 @@ Baseline (main 32139500, before any change): `./scripts/build.sh` ok, SHA-1 3bfc
 On the branch (2026-12-11):
 - `./scripts/build.sh`: ok, ROM 81.40%, EWRAM 83.07%, IWRAM 86.56%, no warnings.
 - `./scripts/test.sh test/ascension/solarush.c`: 15 passed, 0 failed.
-- `./scripts/test.sh test/ascension/solarush_battle.c`: 11 passed, 0 failed.
+- `./scripts/test.sh test/ascension/solarush_battle.c`: 11 passed, 0 failed. `test/ascension/megas.c`: 6 passed.
 - `./scripts/test.sh test/ascension/battle_lab.c`: 22 passed, 0 failed.
 - `python3 tools/ascension/talent_trees.py check`: ok (1336 species). `python3 -m unittest test/ascension/test_talent_trees.py`: 8 OK. `python3 test/ascension/test_lab_scenario.py`: 7 OK. `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`: ok, 18 scenarios.
-- FULL_SUITE_PLACEHOLDER
-- RELEASE_PLACEHOLDER
+- Full `./scripts/test.sh` (final head): 5,640 passed, 0 failed, 19 known-failing, 9 expect-failing, 419 to-do (6,087 total, 470 s). An earlier full run had one failure, `test/battle/ai/ai_thinking_time.c` (doubles, smart) at 31 frames against a ceiling of 30. Main measures exactly 30 there, so any extra work in the damage calculation crosses the limit. The Spark Kindler damage step now sits in the existing attacker-ability switch, and `Ascension_BoxMonHasSparkKindler` reads the unencrypted header bit first. Both measure 30 again.
+- `./scripts/build.sh --release`: ok, SHA-1 deb4b55aae, ROM 81.66%, EWRAM 82.77%, IWRAM 86.34%. Dev `./scripts/build.sh`: ok, SHA-1 642ef68cbc, ROM 81.40% (+0.04% over main), EWRAM 83.07% (unchanged), IWRAM 86.56% (unchanged).
+- Headless (gbashot, local only): LAB-023 opens and Rapidash Mega Evolves ("Rapidash's Rapidashite is reacting…") after the D090-8 change; before it, the Lab offered no Mega. LAB-022 opens with Solarush (placeholder sprite) against Snorlax. Screenshots not committed.
 
 Fixed during testing: the first "miss" test used Ember, which has 100% accuracy and cannot be forced to miss, so it now uses Fire Blast; the save-bit test's Pokémon happened to be shiny (personality 0 with OT ID 0), so it compares with the value from before.
 
