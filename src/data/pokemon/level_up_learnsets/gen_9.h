@@ -570,6 +570,29 @@ static const struct LevelUpMove sRaichuAlolaLevelUpLearnset[] = {
     LEVEL_UP_END
 };
 #endif //P_ALOLAN_FORMS
+
+// Pokémon Ascension F045 (D092): Gorochu, PROVISIONAL (owner playtest). Classic moves (move library
+// off); with talent trees its moves come from data/ascension/talent_trees.json (F045 spec).
+static const struct LevelUpMove sGorochuLevelUpLearnset[] = {
+    LEVEL_UP_MOVE( 0, MOVE_FIRE_PUNCH),
+    LEVEL_UP_MOVE( 1, MOVE_FIRE_PUNCH),
+    LEVEL_UP_MOVE( 1, MOVE_THUNDER_PUNCH),
+    LEVEL_UP_MOVE( 1, MOVE_THUNDER_WAVE),
+    LEVEL_UP_MOVE( 1, MOVE_QUICK_ATTACK),
+    LEVEL_UP_MOVE( 1, MOVE_TAIL_WHIP),
+    LEVEL_UP_MOVE(12, MOVE_FIRE_FANG),
+    LEVEL_UP_MOVE(16, MOVE_SPARK),
+    LEVEL_UP_MOVE(20, MOVE_BITE),
+    LEVEL_UP_MOVE(24, MOVE_FLAME_CHARGE),
+    LEVEL_UP_MOVE(28, MOVE_DISCHARGE),
+    LEVEL_UP_MOVE(32, MOVE_WILL_O_WISP),
+    LEVEL_UP_MOVE(36, MOVE_CRUNCH),
+    LEVEL_UP_MOVE(40, MOVE_WILD_CHARGE),
+    LEVEL_UP_MOVE(44, MOVE_FLAMETHROWER),
+    LEVEL_UP_MOVE(48, MOVE_FLARE_BLITZ),
+    LEVEL_UP_MOVE(54, MOVE_VOLT_TACKLE),
+    LEVEL_UP_END
+};
 #endif //P_FAMILY_PIKACHU
 
 #if P_FAMILY_SANDSHREW

@@ -1,0 +1,22 @@
+{
+  "id": "LAB-024",
+  "name": "Gorochu: matchups",
+  "rules": {
+    "format": "trainer_single",
+    "ai": "scenario",
+    "seed": 2400,
+    "moves": "set"
+  },
+  "player": [
+    {"species": "GOROCHU", "level": 50, "ability": 1, "moves": ["FIRE_PUNCH", "THUNDER_PUNCH", "FLARE_BLITZ", "VOLT_TACKLE"]},
+    {"species": "GOROCHU", "level": 50, "ability": 2, "moves": ["FIRE_PUNCH", "THUNDER_PUNCH", "WILL_O_WISP", "QUICK_ATTACK"]},
+    {"species": "GOROCHU", "level": 50, "ability": "hidden", "moves": ["FLARE_BLITZ", "VOLT_TACKLE", "WILD_CHARGE", "FIRE_PUNCH"]},
+    {"species": "RAICHU", "level": 50, "moves": ["THUNDER_PUNCH", "THUNDERBOLT", "QUICK_ATTACK", "IRON_TAIL"]}
+  ],
+  "opponent": [
+    {"species": "SNORLAX", "level": 50, "moves": ["BODY_SLAM"]},
+    {"species": "CAMERUPT", "level": 50, "moves": ["FLAMETHROWER", "EARTHQUAKE"]},
+    {"species": "GARCHOMP", "level": 50, "moves": ["EARTHQUAKE"]},
+    {"species": "SKARMORY", "level": 50, "moves": ["STEEL_WING"]}
+  ]
+}
