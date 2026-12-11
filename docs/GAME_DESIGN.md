@@ -10,6 +10,22 @@
 - Trainer is player, not a separate resource/skill tree. Authentic GBA look, balance spectacle and clarity. No excessive clutter.
 - Longer trainer/boss fights, faster wild fights, reduced grinding. Avoid routine OHKO and sweeps unless rare special actions or deliberate setups eliminate counterplay.
 
+## Battle gear
+
+Approved design for a future gameplay change. Gear replaces the single held-item slot. Each gear type defines which species can wear it and how many item slots it has. A Pokémon keeps its equipped gear on evolution if the new species can wear it. Upgrading the equipped gear adds slots. All slots follow the same item rules.
+
+For example, Ponyta, Rapidash, Blitzle, Zebstrika and Mudsdale can wear a saddle. A basic saddle has one slot for a battle item such as a Sitrus Berry or Rapidashite. An upgraded saddle has two slots, so Rapidash can carry both. Rapidashite in either slot satisfies the item requirement for temporary Mega Evolution and subsequent permanent stabilisation under the existing Mega progression rules.
+
+Players choose the slot order. Disarming effects scan in that order and affect the first occupied slot with an eligible item. Existing item protections still apply.
+
+| Effect | Gear interaction |
+| --- | --- |
+| Knock Off | Dislodges one eligible item for the rest of the battle. |
+| Thief | Steals one eligible item if the user has an empty gear slot. |
+| Pickpocket | Uses the same theft rule when its existing contact trigger fires. |
+
+At battle end, surviving dislodged or stolen items return to their original slots. Items consumed during battle stay consumed. Gear itself stays equipped during disarming effects.
+
 ## Open design questions (do not treat as approved formulas)
 - Timeline pause/advance while selecting; reaction timing and whether preselected reactions auto-resolve; queue length, cancellation and interruption.
 - Exact energy model, cooldowns, recovery, speed scaling, resource regeneration, defense costs and anti-loop rules.
