@@ -1,5 +1,5 @@
 # F044 — Mega Rapidash and Solarush
-Status: BUILT, awaiting owner playtest (a055), review of the provisional numbers (D090, a057) and art (a056). Spec written before implementation, 2026-12-11.
+Status: BUILT with the owner's art (a056); owner playtest (a055) and the provisional numbers (D090, a057) open. Spec written before implementation, 2026-12-11.
 Dependencies: F039 (temporary Mega, attunement, stabilisation, D059), F015/F027 (talent trees, abilities), F029 (mid-battle evolution), F037 (dev give tools), F011 (Lab scenario files), F042 (custom species pattern, `evolves_from`)
 Owner decision IDs: D089 (design), D059 (Megas), D090 (implementation choices and provisional tuning, this spec)
 Branch / commit: `claude/busy-fermat-3myo2e` (from `main` 32139500)
@@ -33,14 +33,13 @@ Two additions to the Rapidash family (D089).
   - Energy: the cost comes from the move's own power, so the bonus costs nothing (tested).
   - The AI's damage estimates use the same calculation, so it sees the bonus.
 
-### 3. Graphics (placeholders until the owner's sheets)
-- Mega Rapidash: front, back and palettes are Rapidash's recoloured (ivory, blue flame tips); icon Rapidash's. **PLACEHOLDER.**
-- Solarush: front, back, palettes recoloured from Zebstrika (ivory, charcoal stripes, gold), icon and overworld Zebstrika's, footprint Zebstrika's. **PLACEHOLDER.**
-- Rapidashite: Charizardite X's icon with a recoloured palette. **PLACEHOLDER.**
-- ASSET REQUIRED, a056: the owner's ChatGPT sheets, then converted with `tools/ascension/assets/convert_sprite_sheet.py` as for Omniyena (D085-6). Prompts:
-  - **Mega Rapidash:** "Pixel-art sprite sheet for a Game Boy Advance Pokémon game, Gen 3 style, flat transparent background, max 16 colours including transparency, crisp 1-pixel dark outlines, no anti-aliasing. Subject: Mega Rapidash, a pegasus: ivory-white horse body, large feathered wings made of red-orange fire with blue tips, flowing mane and tail of red-orange flame fading to blue, a single ivory horn, golden hooves. Poses: (1) front battle sprite facing left, 64×64 px, full body; (2) a second front frame with the wings raised; (3) back battle sprite seen over the shoulder, 64×64 px; (4) a 32×32 two-frame party icon. Label each pose."
-  - **Solarush:** "Pixel-art sprite sheet for a Game Boy Advance Pokémon game, Gen 3 style, flat transparent background, max 16 colours including transparency, crisp 1-pixel dark outlines, no anti-aliasing. Subject: Solarush, a wingless Fire/Electric zorse: ivory body with charcoal zebra stripes, a prominent golden lightning-bolt horn, a tail ending in a glowing star, orange-gold flames with sharp angular tips on mane, legs and tail, a few sparse glowing blue electric wisps. Poses: (1) front battle sprite facing left, 64×64 px; (2) a second front frame mid-gallop; (3) back battle sprite over the shoulder, 64×64 px; (4) a 32×32 two-frame party icon; (5) overworld follower frames, 32×32 px, facing down, up, left (two walk frames each). Label each pose."
-  - **Rapidashite:** "24×24 pixel-art item icon for a Game Boy Advance Pokémon game, max 16 colours, transparent background, 1-pixel dark outline: a round Mega Stone, swirling red-orange and blue flame pattern inside a glassy sphere, with the Mega Evolution DNA-helix symbol faintly visible."
+### 3. Graphics (the owner's art, a056, 2026-12-11)
+- Sources: `graphics/pokemon/rapidash/mega/source/{sheet,overworld}.png`, `graphics/pokemon/solarush/source/{sheet,back}.png` (the owner's separate right-facing back sprite replaces the sheet's), `graphics/items/source/rapidashite.png`. Converted by `python3 -I tools/ascension/assets/f044_sprites.py` (re-run after changing a source).
+- Mega Rapidash: front idle and rearing frames, over-the-shoulder back, icon from the sheet's two small poses, overworld from its own sheet (down, up, left, two frames each).
+- Solarush: front idle and gallop frames, the separate back sprite, overworld from the sheet. The icon is made from the side walk frames, since the sheet has none. The light cyan electric arcs are left out because at GBA size they became stray outlined squiggles; the fire, horn and star stay.
+- Icons: both use shared icon palette 1 (the closest of the six); `iconPalIndex` 1. Solarush's back offset is now 0 (the back sprite fills the frame).
+- Shiny palettes (provisional, D090): the fire turns blue-violet; body, stripes, horn and outline stay.
+- Rapidashite: the owner's icon at 24×24 with its own palette.
 
 ### 4. Testing aids
 - Lab battles allow Mega Evolution (they allowed no gimmicks before; Z-Moves, Dynamax and Tera stay off) and need no Mega Ring (the Lab ROM boots with its own empty bag), D090-8. Lab Megas still never attune; opponents holding a Mega Stone in the Lab can Mega Evolve too. Found by a headless run of LAB-023.
@@ -129,7 +128,7 @@ On the branch (2026-12-11):
 - `python3 tools/ascension/talent_trees.py check`: ok (1336 species). `python3 -m unittest test/ascension/test_talent_trees.py`: 8 OK. `python3 test/ascension/test_lab_scenario.py`: 7 OK. `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`: ok, 18 scenarios.
 - Full `./scripts/test.sh` (final head): 5,640 passed, 0 failed, 19 known-failing, 9 expect-failing, 419 to-do (6,087 total, 470 s). An earlier full run had one failure, `test/battle/ai/ai_thinking_time.c` (doubles, smart) at 31 frames against a ceiling of 30. Main measures exactly 30 there, so any extra work in the damage calculation crosses the limit. The Spark Kindler damage step now sits in the existing attacker-ability switch, and `Ascension_BoxMonHasSparkKindler` reads the unencrypted header bit first. Both measure 30 again.
 - `./scripts/build.sh --release`: ok, SHA-1 deb4b55aae, ROM 81.66%, EWRAM 82.77%, IWRAM 86.34%. Dev `./scripts/build.sh`: ok, SHA-1 642ef68cbc, ROM 81.40% (+0.04% over main), EWRAM 83.07% (unchanged), IWRAM 86.56% (unchanged).
-- Headless (gbashot, local only): LAB-023 opens and Rapidash Mega Evolves ("Rapidash's Rapidashite is reacting…") after the D090-8 change; before it, the Lab offered no Mega. LAB-022 opens with Solarush (placeholder sprite) against Snorlax. Screenshots not committed.
+- Headless (gbashot, local only): LAB-023 opens and Rapidash Mega Evolves ("Rapidash's Rapidashite is reacting…") after the D090-8 change; before it, the Lab offered no Mega. LAB-022 opens with Solarush against Snorlax. With the owner's art (dev build aa91f6df73): Solarush front and back and Mega Rapidash's back after Mega Evolving checked in battle. Screenshots not committed.
 
 Fixed during testing: the first "miss" test used Ember, which has 100% accuracy and cannot be forced to miss, so it now uses Fire Blast; the save-bit test's Pokémon happened to be shiny (personality 0 with OT ID 0), so it compares with the value from before.
 
