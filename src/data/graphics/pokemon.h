@@ -1222,8 +1222,8 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_POKEMON_OBJECT_EVENTS && OW_BATTLE_ONLY_FORMS
 #endif //P_GEN_9_MEGA_EVOLUTIONS
 
-    // Pokémon Ascension F045 (D092): Gorochu. PROVISIONAL art (Raichu recoloured,
-    // tools/ascension/assets/gorochu_sprites.py --placeholder) until the owner's sheet.
+    // Pokémon Ascension F045 (D092): Gorochu. The owner's sprite sheet (2026-12-11,
+    // graphics/pokemon/gorochu/source/sheet.png), converted by tools/ascension/assets/gorochu_sprites.py.
     const u32 gMonFrontPic_Gorochu[] = INCGFX_U32("graphics/pokemon/gorochu/anim_front.png", ".4bpp.smol");
     const u16 gMonPalette_Gorochu[] = INCGFX_U16("graphics/pokemon/gorochu/normal.pal", ".gbapal");
     const u32 gMonBackPic_Gorochu[] = INCGFX_U32("graphics/pokemon/gorochu/back.png", ".4bpp.smol");

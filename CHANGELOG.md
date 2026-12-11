@@ -3,7 +3,7 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
-**For players (Gorochu, D092, F045; provisional numbers and placeholder art):**
+**For players (Gorochu, D092, F045; provisional numbers):**
 - **Gorochu:** use a Fire Stone on a Raichu (not Alolan Raichu or a Mega) at any level and it evolves into Gorochu, a Fire/Electric brawler (Static, Flash Fire or hidden Reckless). It knows Fire Punch and Thunder Punch straight away. Pikachu still evolves with a Thunder Stone and Raichu can still Mega Evolve. Raichu itself is no longer fully evolved, so Eviolite now works on it.
 - Under the hood: Lab LAB-024/025; dev menu Give X… → Gorochu kit; `tools/ascension/assets/gorochu_sprites.py` converts the owner's sheet when it arrives.
 

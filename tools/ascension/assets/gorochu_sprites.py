@@ -36,6 +36,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 D = 'graphics/pokemon/gorochu'
+ICON_PAL = None   # --icon-pal: force one of the six shared icon palettes
 
 
 def write_pal(path, pal16):
@@ -136,14 +137,19 @@ def from_sheet(path):
     ns['place'](back, ns['fit'](sheet, rear, pal, ns['scale_for']([rear], 63, 62)), 32, 63)
     # Overworld: down idle/step, up idle/step, left idle/step; every frame on one baseline.
     pairs = [(idle['down'], walk['down'][0]), (idle['up'], walk['up'][0]), (idle['left'], walk['left'][0])]
-    ow = ns['overworld'](sheet, pairs, pal)
+    # The sheet draws the walk frames smaller than the idle ones: fit every frame to the same height
+    # on its own (32x32 cells, one baseline) rather than one scale per pair, as F044's helper does.
+    ow = np.zeros((32, 192), int)
+    for i, (a, b) in enumerate(pairs):
+        for j, pose in enumerate((a, b)):
+            ns['place'](ow[:, 64 * i + 32 * j:64 * i + 32 * j + 32], ns['fit'](sheet, pose, pal, ns['scale_for']([pose], 31, 29)), 16, 31)
     img = np.zeros((64, 32), int)
-    si = ns['scale_for']([icon], 31, 28)
+    si = ns['scale_for']([icon], 31, 24)   # top row >= 5: the party slot covers higher rows
     fi = ns['fit'](sheet, icon, pal, si)
     ns['place'](img[:32], fi, 16, 30)
     ns['place'](img[32:], fi, 16, 29)
     used = pal[img[img > 0] - 1]
-    best = min(range(6), key=lambda n: np.min(((used[:, None] - ns['icon_palette'](n)[None, 1:]) ** 2).sum(-1), 1).sum())
+    best = ICON_PAL if ICON_PAL is not None else min(range(6), key=lambda n: np.min(((used[:, None] - ns['icon_palette'](n)[None, 1:]) ** 2).sum(-1), 1).sum())
     ipal = ns['icon_palette'](best)
     iconimg = ns['to_icon'](img, pal, ipal)
     spal = shiny_from(pal16)
@@ -177,8 +183,10 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--sheet', default=os.path.join(D, 'source', 'sheet.png'))
     ap.add_argument('--placeholder', action='store_true', help='provisional art from Raichu (no sheet yet)')
+    ap.add_argument('--icon-pal', type=int, choices=range(6), help='use this shared icon palette (default: the closest)')
     ap.add_argument('--preview', help='write a 4x preview of every output in this folder')
     a = ap.parse_args()
+    ICON_PAL = a.icon_pal
     if a.placeholder:
         placeholder()
     elif os.path.exists(a.sheet):

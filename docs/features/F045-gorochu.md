@@ -1,5 +1,5 @@
 # F045 — Gorochu
-Status: BUILT, awaiting owner playtest (a058); provisional numbers, Talent paths, placement and art (D093, a059). All numbers, Talent paths and art are provisional (D093).
+Status: BUILT with the owner's art, awaiting owner playtest (a058); provisional numbers, Talent paths and placement (D093, a059).
 Dependencies: F011 (Battle Lab), F015/F027 (Talents and progression), F037 (dev tools), F042 (custom species registration).
 Owner direction: Develop Gorochu for Ascension, with Fire/Electric typing and a Fire Stone evolution from Raichu.
 Branch: `claude/charming-knuth-tp8mh4` (design merged from `docs/gorochu-design`).
@@ -57,7 +57,7 @@ Source: the Gorochu sprite-sheet draft generated in the design chat. Top row: fr
 
 - [x] The normal Bag flow previews and evolves an eligible Raichu, consuming one Fire Stone only on successful evolution. Cancellation and ineligible species preserve the stone.
 - [x] Evolution preserves relevant Pokémon data and Talent progress, offers Fire Punch and enables Thunder Punch through the available reminder flow.
-- [ ] (Art: placeholder until the owner's sheet arrives; the rest is done) Stats, typing, slots and learnset match this spec. Assets render in battle, party and supported overworld views. Existing Pikachu and Raichu routes still work.
+- [x] Stats, typing, slots and learnset match this spec. Assets render in battle, party and supported overworld views. Existing Pikachu and Raichu routes still work.
 - [x] A reproducible Battle Lab scenario tests offensive and defensive matchups, including Ground and the ability slots. The normal Bag path is verified separately in a disposable campaign save.
 - [x] Report build, targeted tests, baseline regression, budget checks, exact playtest commands and any skips.
 
@@ -114,10 +114,16 @@ Access differences the Talent system forces (all recorded for playtest):
 - Bite and Crunch are classic-learnset and teachable only (teaching them joins the global chain); Discharge is an L1 option only; Fire Fang and Flame Charge are superseded by Flare Blitz at 48.
 - Fire Punch and Thunder Punch are both Learned the moment Raichu evolves, at any level (live mode has no reminder, D045; both are on the tree instead). Checked low (Lv 26, minimum gates) and late (Lv 60, all gates) evolutions in tests, and Lv 30 / Lv 60 in the campaign.
 
-### Graphics (provisional placeholder art)
-The owner's sprite sheet did not reach this session (no upload, no chat asset handoff, no dashboard asset). The art in `graphics/pokemon/gorochu/` is **provisional**: Raichu's own front, back, icon, overworld and footprint, recoloured (orange-red body, charcoal ears and tail, yellow cheeks; shiny: dusky rose body). Made with `python3 -I tools/ascension/assets/gorochu_sprites.py --placeholder`.
+### Graphics (the owner's sheet, 2026-12-11)
+The owner's GPT-made sheet (15 poses on magenta, from the prompts in chat) is `graphics/pokemon/gorochu/source/sheet.png`; the original Gorochu design was attached as reference only (not committed). Converted with:
 
-When the sheet arrives: save it as `graphics/pokemon/gorochu/source/sheet.png` and run `python3 -I tools/ascension/assets/gorochu_sprites.py --preview <dir>`. It finds the 15 poses by their art (not grid cells, so the ears touching the top of the front cell are kept), warns if any battle pose or the icon touches the sheet edge, fits the front inside 63×60 (both frames one scale and baseline), the full rear pose inside 63×62, the icon in two frames and the six overworld frames on one baseline, and prints the `iconPalIndex` to set. Tried on a synthetic 15-pose sheet built from Raichu's art: ok (the first layout put poses too close, and the script stopped with "expected 15 poses", as intended).
+`python3 -I tools/ascension/assets/gorochu_sprites.py --icon-pal 2 --preview <dir>`
+
+The script finds the 15 poses by their art (not grid cells; none touches the sheet edge, so nothing was cropped in the source), fits the front pose inside 63×60 (both frames one scale and baseline), the whole rear pose inside 63×62, the icon inside 31×24 (two frames, the second a pixel higher; kept below row 5 like other icons) and each overworld frame inside 31×29 on one baseline. The sheet draws the walk frames smaller than the idle ones, so each overworld frame is fitted on its own. Palette: 15 colours fitted to the front and rear poses. Species data: front 64×64 with Y offset 1, back 64×64 with Y offset 0 (one and zero empty rows under the art), `iconPalIndex` 2 (of the six shared icon palettes, the one that keeps red, yellow and brown; the automatic pick, 3, has no brown).
+
+Checked in game (headless, dev build): the opposing Gorochu's front sprite against Garchomp and the player's back sprite in LAB-024 (both whole, on the platform), summary picture, party icons. Not seen on screen: the overworld frames (followers are off; only the 4× preview) and the shiny palette.
+
+Still provisional: the shiny palette (the sheet has none; the body's red turns dusky rose); the icon's face is hard to read at 32 px (the sheet's icon pose is a busy bust); the front sprite loses some face detail at 64 px.
 
 What the engine actually needs (checked): followers are off (`OW_FOLLOWERS_ENABLED FALSE`) but `OW_POKEMON_OBJECT_EVENTS` is on, so each species needs one 6-frame overworld sheet (down, down step, up, up step, left, left step; right mirrors left) and overworld palettes; no separate follower set. The party icon has two frames (the sheet's single icon is used for both, the second a pixel higher). Every species needs a shiny palette (the sheet has none, so it stays provisional). Front sprites have two frames.
 
@@ -138,7 +144,7 @@ What the engine actually needs (checked): followers are off (`OW_FOLLOWERS_ENABL
 - `test/battle/hold_effect/eviolite.c`: its "fully evolved" example was Raichu, which now evolves; it uses Gorochu instead (marked Pokémon Ascension F045).
 
 ## Manual playtest (a058)
-PLAYTEST REQUIRED. Branch `claude/charming-knuth-tp8mh4`, PR #86. On the Mac: `./scripts/build.sh`, then `./scripts/play.sh --scenario LAB-024` (or LAB-025) for the Lab, `./scripts/play.sh` for the campaign. Art is a placeholder; judge numbers and feel.
+PLAYTEST REQUIRED. Branch `claude/charming-knuth-tp8mh4`, PR #86. On the Mac: `./scripts/build.sh`, then `./scripts/play.sh --scenario LAB-024` (or LAB-025) for the Lab, `./scripts/play.sh` for the campaign. Art is the owner's sheet converted; judge numbers, feel and how the sprites read.
 
 **A. Matchups (LAB-024).**
 1. Gorochu (Static) vs Snorlax: Fire Punch and Thunder Punch both usable; Volt Tackle and Flare Blitz cost recoil.
@@ -188,8 +194,9 @@ Headless (gbashot on the dev ROM; screenshots kept local, not committed):
 - Scratch variants (not committed): Garchomp's Earthquake against an opposing Gorochu: front sprite drawn without clipping, distinct from Raichu, "It's extremely effective!", one-hit KO. Camerupt's Flamethrower into a Flash Fire Gorochu: Flash Fire message, HP unchanged (150/150).
 - LAB-025 lists for Lv 26, 45 and 60 as in playtest B (re-checked for Lv 26 and 60 after the review fix, dev build 9dc48d85cb).
 - Campaign (dev ROM, new game → Checkpoints → Poké Balls → Give X → Gorochu kit): Bag preview "No use." on the starter, Alolan Raichu, Mega Raichu X and Pikachu; B at the party prompt and Alolan Raichu's "It won't have any effect." both leave Fire Stone ×3; Raichu Lv 30 evolves ("Congratulations! Your Raichu evolved into Gorochu!"), ×2; Raichu Lv 60 evolves, ×1; Gorochu then shows "No use.". Summary: Fire/Electric, Static, stats as expected; TALENTS: Fire Punch and Thunder Punch Learned. Deposited the Lv 30 Gorochu in Box 1 (debug Access PC), saved, soft reset, CONTINUE: Lv 60 Gorochu in the party and the Lv 30 one in Box 1. Thunder Stone afterwards: the preview shows "No use." on every Pokémon but Pikachu, which evolves into Raichu, and the stone is used up. The party icon, overworld frames and shiny colours were not checked on screen.
-- Sheet conversion: tried on a synthetic 15-pose sheet (see Graphics); the outputs were then put back to the placeholder.
+- With the owner's art: `./scripts/build.sh` ok, SHA-1 82781156f82a8a7597c68dfe0c43a89006a04c94, ROM 81.43%; `./scripts/test.sh "Gorochu"` 15/15.
+- Sheet conversion: first tried on a synthetic 15-pose sheet, then on the owner's sheet (see Graphics).
 
 Fixed during testing: battle-test PARAMETRIZE needs the battle header's `i`, so the tests are split in two files; a macro clashed with `PACK` in global.h (renamed); the Defense Path test needed a mastery pip on slot 4; the Reckless test knocked Blissey out (now 999-HP Wobbuffet); the engine says "It's extremely effective!" for 4×; the sheet tool's back sprite used F044's over-the-shoulder crop and now fits the whole rear pose.
 
-Not done here: a run on the owner's Mac; the owner's art (sheet not received); Raichu Mega Evolving with Raichunite X in a campaign battle (covered by the test of the Mega table only); a played-through check of the availability audit.
+Not done here: a run on the owner's Mac; the overworld frames and shiny palette on screen; Raichu Mega Evolving with Raichunite X in a campaign battle (covered by the test of the Mega table only); a played-through check of the availability audit.
