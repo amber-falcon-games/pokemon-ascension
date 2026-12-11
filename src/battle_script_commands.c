@@ -12691,6 +12691,27 @@ void BS_AscEvolveWaitForCancel(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 
+// Owner request (Mega names): the Mega Evolution message names the form in full, "Mega Charizard
+// X" (the species name is the base's, and the letter was lost). A raw string prints as is.
+void BS_AscMegaFormName(void)
+{
+    NATIVE_ARGS();
+    u8 name[ASC_DISPLAY_NAME_SIZE];
+    enum BattlerId battler = gBattleScripting.battler;
+    Ascension_EvolvedFormName(name, gBattleMons[battler].species);
+    if (StringLength(name) < sizeof(gBattleTextBuff1))
+        StringCopy(gBattleTextBuff1, name);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
+// From here the Mega goes by its form name ("Mega Charizard X used Flamethrower!").
+void BS_AscMegaNameShown(void)
+{
+    NATIVE_ARGS();
+    gBattleStruct->ascMegaOldName &= ~(1u << gBattleScripting.battler);
+    gBattlescriptCurrInstr = cmd->nextInstr;
+}
+
 // The evolution itself: the party Pokémon and the battler, keeping HP and energy percentages.
 void BS_AscEvolveApply(void)
 {

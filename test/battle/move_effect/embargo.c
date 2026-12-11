@@ -359,7 +359,7 @@ SINGLE_BATTLE_TEST("Embargo doesn't prevent Mega Evolution")
         // Turn 3
         MESSAGE("The opposing Charizard's Charizardite Y is reacting to 2's Mega Bracelet!");
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, opponent);
-        MESSAGE("The opposing Charizard has Mega Evolved into Mega Charizard!");
+        MESSAGE("The opposing Charizard has Mega Evolved into Mega Charizard Y!");
     }
 }
 

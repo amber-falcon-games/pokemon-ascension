@@ -8,6 +8,8 @@
 - **Solarush:** breed a Rapidash with a Zebstrika at the Day Care (either one can be the mother). Each egg has a 25% chance to carry **Spark Kindler**: its Ponyta hatches knowing Spark, its Blitzle knowing Ember. From Lv. 50 such a Rapidash or Zebstrika evolves into Solarush, a Fire/Electric zorse.
 - **Spark Kindler:** landing a Fire attack makes the next Electric attack deal 30% more, and the other way round, back and forth. Switching out resets it.
 
+- **Mega names (D091):** a Mega Evolved Pokémon you haven't nicknamed is called "Mega Charizard X" in battle ("Mega Charizard X used Flamethrower!"), on its HP bar, in the party and on its summary, and Mega Evolution names the X or Y form. Where the full name is too long for the HP bar or party menu it reads "M.Charizard X". Nicknamed Pokémon keep their nicknames.
+
 **For players (Omniyena, D084, F042):**
 - **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Strong Jaw (biting moves hit harder) or Moxie (Mightyena with Quick Feet gets Strong Jaw). Base stats 85/120/100/60/65/75.
 

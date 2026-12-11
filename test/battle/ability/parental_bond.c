@@ -289,7 +289,7 @@ SINGLE_BATTLE_TEST("Parental Bond Snore strikes twice while asleep")
     } WHEN {
         TURN { MOVE(player, MOVE_SNORE, gimmick: GIMMICK_MEGA); }
     } SCENE {
-        MESSAGE("Kangaskhan is fast asleep.");
+        MESSAGE("Mega Kangaskhan is fast asleep.");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_SNORE, player);
         HP_BAR(opponent, captureDamage: &damage[0]);
         HP_BAR(opponent, captureDamage: &damage[1]);

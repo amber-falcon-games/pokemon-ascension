@@ -121,7 +121,7 @@ SINGLE_BATTLE_TEST("Aerilate doesn't affect Natural Gift's type")
     } SCENE {
         ANIMATION(ANIM_TYPE_MOVE, move, opponent);
         NOT { ANIMATION(ANIM_TYPE_MOVE, MOVE_NATURAL_GIFT, player); }
-        MESSAGE("It doesn't affect the opposing Salamence…");
+        MESSAGE("It doesn't affect the opposing Mega Salamence…");
     }
 }
 

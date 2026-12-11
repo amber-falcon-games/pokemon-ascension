@@ -11,7 +11,7 @@ SINGLE_BATTLE_TEST("Eelevate activates when targeted by ground type moves")
         TURN { MOVE(player, MOVE_CELEBRATE, gimmick: GIMMICK_MEGA); MOVE(opponent, MOVE_MUD_SLAP); }
     } SCENE {
         ABILITY_POPUP(player, ABILITY_EELEVATE);
-        MESSAGE("It doesn't affect Eelektross…");
+        MESSAGE("It doesn't affect Mega Eelektross…");
     }
 }
 

@@ -10,6 +10,7 @@
 #include "ascension_moves.h"
 #include "party_menu.h"
 #include "string_util.h"
+#include "text.h"
 #include "constants/items.h"
 #include "constants/difficulty.h"
 #include "constants/trainers.h"
@@ -499,15 +500,61 @@ u32 Ascension_MonMaxEnergy(struct Pokemon *mon)
 // F034c / owner playtest: the name an evolution announces. A Mega form's species name is its
 // base's ("Swampert"), so a Mega is named in full ("Mega Swampert"), with the letter where a
 // Pokémon has more than one. Returns the end of the string.
-u8 *Ascension_EvolvedFormName(u8 *dest, u32 species)
+static u8 *FormName(u8 *dest, u32 species, const u8 *megaPrefix)
 {
     u8 *end = dest;
     if (gSpeciesInfo[species].isMegaEvolution)
-        end = StringCopy(end, COMPOUND_STRING("Mega "));
+        end = StringCopy(end, megaPrefix);
     end = StringCopy(end, GetSpeciesName(species));
     if (species == SPECIES_CHARIZARD_MEGA_X || species == SPECIES_MEWTWO_MEGA_X || species == SPECIES_RAICHU_MEGA_X)
         end = StringCopy(end, COMPOUND_STRING(" X"));
     else if (species == SPECIES_CHARIZARD_MEGA_Y || species == SPECIES_MEWTWO_MEGA_Y || species == SPECIES_RAICHU_MEGA_Y)
         end = StringCopy(end, COMPOUND_STRING(" Y"));
+    return end;
+}
+
+u8 *Ascension_EvolvedFormName(u8 *dest, u32 species)
+{
+    return FormName(dest, species, COMPOUND_STRING("Mega "));
+}
+
+// Owner request (Mega names): a Mega the player never renamed still carries its base's name
+// ("Charizard"), and a stored name holds only 12 letters, so "Mega Charizard X" is a rule of
+// display, not a rename. A nicknamed Mega keeps its nickname.
+bool32 Ascension_IsUnnamedMega(struct Pokemon *mon)
+{
+    u8 nickname[POKEMON_NAME_BUFFER_SIZE];
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    if (!gSpeciesInfo[species].isMegaEvolution || GetMonData(mon, MON_DATA_IS_EGG))
+        return FALSE;
+    GetMonData(mon, MON_DATA_NICKNAME, nickname);
+    StringGet_Nickname(nickname);
+    return StringCompare(nickname, GetSpeciesName(species)) == 0;
+}
+
+u8 *Ascension_MonDisplayName(u8 *dest, struct Pokemon *mon)
+{
+    if (Ascension_IsUnnamedMega(mon))
+        return Ascension_EvolvedFormName(dest, GetMonData(mon, MON_DATA_SPECIES));
+    GetMonData(mon, MON_DATA_NICKNAME, dest);
+    return StringGet_Nickname(dest);
+}
+
+static bool32 FitsInWidth(const u8 *str, u32 fontId, u32 widthPx)
+{
+    return GetStringWidth(GetFontIdToFit(str, fontId, 0, widthPx), str, 0) <= widthPx;
+}
+
+u8 *Ascension_MonDisplayNameToFit(u8 *dest, struct Pokemon *mon, const u8 *suffix, u32 fontId, u32 widthPx)
+{
+    u8 *end = Ascension_MonDisplayName(dest, mon);
+    if (suffix != NULL)
+        StringCopy(end, suffix);
+    if (Ascension_IsUnnamedMega(mon) && !FitsInWidth(dest, fontId, widthPx))
+    {
+        end = FormName(dest, GetMonData(mon, MON_DATA_SPECIES), COMPOUND_STRING("M."));
+        if (suffix != NULL)
+            StringCopy(end, suffix);
+    }
     return end;
 }

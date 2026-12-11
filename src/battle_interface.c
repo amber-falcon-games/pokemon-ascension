@@ -6,6 +6,7 @@
 #include "pokemon.h"
 #include "battle_controllers.h"
 #include "battle_interface.h"
+#include "ascension_progression.h"
 #include "battle_z_move.h"
 #include "graphics.h"
 #include "sprite.h"
@@ -1828,7 +1829,7 @@ void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
 {
     u32 healthboxSpriteId2 = gSprites[healthboxSpriteId].oam.affineParam;
     u8 nickname[POKEMON_NAME_LENGTH + 1];
-    void *ptr;
+    const u8 *genderText;
     enum Species species;
     u8 gender;
     struct Pokemon *illusionMon = GetIllusionMonPtr(gSprites[healthboxSpriteId].hMain_Battler);
@@ -1837,7 +1838,6 @@ void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
 
     GetMonData(mon, MON_DATA_NICKNAME, nickname);
     StringGet_Nickname(nickname);
-    ptr = StringCopy(gDisplayedStringBattle, nickname);
 
     gender = GetMonGender(mon);
     species = GetMonData(mon, MON_DATA_SPECIES);
@@ -1851,15 +1851,18 @@ void UpdateNickInHealthbox(u8 healthboxSpriteId, struct Pokemon *mon)
     switch (gender)
     {
     default:
-        StringCopy(ptr, gText_HealthboxGender_None);
+        genderText = gText_HealthboxGender_None;
         break;
     case MON_MALE:
-        StringCopy(ptr, gText_HealthboxGender_Male);
+        genderText = gText_HealthboxGender_Male;
         break;
     case MON_FEMALE:
-        StringCopy(ptr, gText_HealthboxGender_Female);
+        genderText = gText_HealthboxGender_Female;
         break;
     }
+    // Pokémon Ascension: an un-nicknamed Mega is "Mega Rapidash", or "M.Charizard X" where the
+    // full name does not fit.
+    Ascension_MonDisplayNameToFit(gDisplayedStringBattle, mon, genderText, FONT_SMALL, 55);
 
     //  Don't assume that healthbox sprites don't have data in the fields used for sprite printing
     //  and set up temporary values with what's needed

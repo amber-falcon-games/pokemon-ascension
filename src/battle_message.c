@@ -7,6 +7,7 @@
 #include "battle_ai_record.h"
 #include "battle_controllers.h"
 #include "battle_message.h"
+#include "ascension_progression.h"
 #include "battle_setup.h"
 #include "battle_special.h"
 #include "battle_z_move.h"
@@ -649,7 +650,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_TERRAINBECOMESPSYCHIC]                = COMPOUND_STRING("The battlefield got weird!"),
     [STRINGID_TARGETELECTRIFIED]                    = COMPOUND_STRING("{B_DEF_NAME_WITH_PREFIX}'s moves have been electrified!"),
     [STRINGID_MEGAEVOREACTING]                      = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX}'s {B_LAST_ITEM} is reacting to {B_ATK_TRAINER_NAME}'s Mega Bracelet!"),   // Pokémon Ascension F039: the Mega Bracelet, as in ORAS
-    [STRINGID_MEGAEVOEVOLVED]                       = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} has Mega Evolved into Mega {B_BUFF1}!"),
+    [STRINGID_MEGAEVOEVOLVED]                       = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} has Mega Evolved into {B_BUFF1}!"),   // Pokémon Ascension: B_BUFF1 is "Mega Charizard X"
     [STRINGID_DRASTICALLY]                          = gText_drastically,
     [STRINGID_SEVERELY]                             = gText_severely,
     [STRINGID_INFESTATION]                          = COMPOUND_STRING("{B_EFF_NAME_WITH_PREFIX} has been afflicted with an infestation by {B_SCR_NAME_WITH_PREFIX2}!"),
@@ -2938,8 +2939,15 @@ static void GetBattlerNick(enum BattlerId battler, u8 *dst)
 
     if (illusionMon != NULL)
         mon = illusionMon;
-    GetMonData(mon, MON_DATA_NICKNAME, dst);
-    StringGet_Nickname(dst);
+    // Pokémon Ascension: an un-nicknamed Mega is "Mega Charizard X", except in the messages that
+    // announce its Mega Evolution (ascMegaOldName).
+    if (illusionMon == NULL && (gBattleStruct->ascMegaOldName & (1u << battler)))
+    {
+        GetMonData(mon, MON_DATA_NICKNAME, dst);
+        StringGet_Nickname(dst);
+        return;
+    }
+    Ascension_MonDisplayName(dst, mon);
 }
 
 #define HANDLE_NICKNAME_STRING_CASE(battler)                            \
@@ -3456,8 +3464,7 @@ u32 BattleStringExpandPlaceholders(const u8 *src, u8 *dst, u32 dstSize)
                         toCpy++;
                     }
                 }
-                GetMonData(&GetBattlerParty(gBattleScripting.battler)[gBattleStruct->scriptPartyIdx], MON_DATA_NICKNAME, text);
-                StringGet_Nickname(text);
+                Ascension_MonDisplayName(text, &GetBattlerParty(gBattleScripting.battler)[gBattleStruct->scriptPartyIdx]);   // Pokémon Ascension: Mega names
                 toCpy = text;
                 break;
             case B_TXT_PC_CREATOR_NAME: // lanette pc
@@ -3786,7 +3793,7 @@ void ExpandBattleTextBuffPlaceholders(const u8 *src, u8 *dst)
 {
     u32 srcID = 1;
     u32 value = 0;
-    u8 nickname[POKEMON_NAME_LENGTH + 1];
+    u8 nickname[max(POKEMON_NAME_LENGTH + 1, ASC_DISPLAY_NAME_SIZE)];   // Pokémon Ascension: "Mega Charizard X"
     u16 hword;
 
     *dst = EOS;
@@ -3842,8 +3849,7 @@ void ExpandBattleTextBuffPlaceholders(const u8 *src, u8 *dst)
                         StringAppend(dst, sText_WildPkmnPrefix);
                 }
             }
-            GetMonData(&GetBattlerParty(src[srcID + 1])[src[srcID + 2]], MON_DATA_NICKNAME, nickname);
-            StringGet_Nickname(nickname);
+            Ascension_MonDisplayName(nickname, &GetBattlerParty(src[srcID + 1])[src[srcID + 2]]);   // Pokémon Ascension: Mega names
             StringAppend(dst, nickname);
             srcID += 3;
             break;
@@ -3868,8 +3874,7 @@ void ExpandBattleTextBuffPlaceholders(const u8 *src, u8 *dst)
             }
             else
             {
-                GetMonData(&GetBattlerParty(src[srcID + 1])[src[srcID + 2]], MON_DATA_NICKNAME, dst);
-                StringGet_Nickname(dst);
+                Ascension_MonDisplayName(dst, &GetBattlerParty(src[srcID + 1])[src[srcID + 2]]);   // Pokémon Ascension: Mega names
             }
             srcID += 3;
             break;
