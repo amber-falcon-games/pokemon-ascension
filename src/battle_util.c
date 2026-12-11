@@ -8675,6 +8675,7 @@ void ActivateMegaEvolution(enum BattlerId battler)
     gLastUsedItem = gBattleMons[battler].item;
     SetActiveGimmick(battler, GIMMICK_MEGA);
     SetGimmickAsActivated(battler, GIMMICK_MEGA);
+    gBattleStruct->ascMegaOldName |= 1u << battler;   // Pokémon Ascension: announced by its old name
 
     if (TryBattleFormChange(battler, FORM_CHANGE_BATTLE_MEGA_EVOLUTION_MOVE, ability))
     {

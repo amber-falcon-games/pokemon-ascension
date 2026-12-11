@@ -81,7 +81,7 @@ SINGLE_BATTLE_TEST("Mega Evolution doesn't affect turn order (Gen6)")
         TURN { MOVE(opponent, MOVE_CELEBRATE); MOVE(player, MOVE_CELEBRATE, gimmick: GIMMICK_MEGA); }
     } SCENE {
         MESSAGE("The opposing Wobbuffet used Celebrate!");
-        MESSAGE("Gardevoir used Celebrate!");
+        MESSAGE("Mega Gardevoir used Celebrate!");
     } THEN {
         EXPECT_EQ(player->speed, 205);
     }
@@ -96,7 +96,7 @@ SINGLE_BATTLE_TEST("Mega Evolution affects turn order (Gen7+)")
     } WHEN {
         TURN { MOVE(opponent, MOVE_CELEBRATE); MOVE(player, MOVE_CELEBRATE, gimmick: GIMMICK_MEGA); }
     } SCENE {
-        MESSAGE("Gardevoir used Celebrate!");
+        MESSAGE("Mega Gardevoir used Celebrate!");
         MESSAGE("The opposing Wobbuffet used Celebrate!");
     } THEN {
         EXPECT_EQ(player->speed, 205);
@@ -114,7 +114,7 @@ SINGLE_BATTLE_TEST("Abilities replaced by Mega Evolution do not affect turn orde
     } WHEN {
         TURN { MOVE(player, MOVE_CELEBRATE, gimmick: GIMMICK_MEGA); }
     } SCENE {
-        MESSAGE("Sableye used Celebrate!");
+        MESSAGE("Mega Sableye used Celebrate!");
         MESSAGE("The opposing Wobbuffet used Celebrate!");
     } THEN {
         EXPECT_EQ(player->speed, 105);
@@ -142,7 +142,7 @@ DOUBLE_BATTLE_TEST("Mega Evolution happens after switching, but before Focus Pun
         MESSAGE("Venusaur has Mega Evolved into Mega Venusaur!");
 
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FOCUS_PUNCH_SETUP, playerRight);
-        MESSAGE("Venusaur is tightening its focus!");
+        MESSAGE("Mega Venusaur is tightening its focus!");
 
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_FOCUS_PUNCH_SETUP, playerLeft);
         MESSAGE("Wobbuffet is tightening its focus!");
@@ -184,7 +184,7 @@ SINGLE_BATTLE_TEST("Mega Evolved Pokemon do not change abilities after fainting"
     } SCENE {
         ANIMATION(ANIM_TYPE_GENERAL, B_ANIM_MEGA_EVOLUTION, opponent);
         ANIMATION(ANIM_TYPE_MOVE, MOVE_CRUNCH, player);
-        MESSAGE("The opposing Garchomp fainted!");
+        MESSAGE("The opposing Mega Garchomp fainted!");
         NONE_OF {
             ABILITY_POPUP(opponent, ABILITY_ROUGH_SKIN);
             MESSAGE("Wobbuffet was hurt by the opposing Garchomp's Rough Skin!");

@@ -21,6 +21,14 @@ static inline u32 Ascension_AffinityOf(u32 packed, u32 role) { return (packed >>
 u32 Ascension_AffinityTotal(u32 packed);
 u32 Ascension_AffinityAdd(u32 packed, u32 role, u32 amount);   // respects the role and total caps
 u8 *Ascension_EvolvedFormName(u8 *dest, u32 species);    // "Mega Swampert" for a Mega form
+// The name a Pokémon goes by on screen: its nickname, or for an un-nicknamed Mega its form name
+// in full ("Mega Charizard X"). dest holds ASC_DISPLAY_NAME_SIZE.
+#define ASC_DISPLAY_NAME_SIZE 24
+bool32 Ascension_IsUnnamedMega(struct Pokemon *mon);
+u8 *Ascension_MonDisplayName(u8 *dest, struct Pokemon *mon);
+// As above, but where the full Mega name and suffix (may be NULL) are wider than widthPx even in
+// fontId's narrowest variant, the short form "M.Charizard X". Returns the end, before the suffix.
+u8 *Ascension_MonDisplayNameToFit(u8 *dest, struct Pokemon *mon, const u8 *suffix, u32 fontId, u32 widthPx);
 u32 Ascension_LeadingRole(u32 packed);                         // ASC_ROLE_COUNT when all are 0
 u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat);    // EV for the stat formula
 

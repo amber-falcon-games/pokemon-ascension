@@ -263,9 +263,9 @@ SINGLE_BATTLE_TEST("Roost prevents a Flying-type user from being protected by De
         TURN { MOVE(player, MOVE_ROOST); MOVE(opponent, MOVE_ICE_BEAM); }
     } SCENE {
         ABILITY_POPUP(player, ABILITY_DELTA_STREAM);
-        MESSAGE("Rayquaza used Roost!");
+        MESSAGE("Mega Rayquaza used Roost!");
         ANIMATION(ANIM_TYPE_MOVE, MOVE_ROOST, player);
-        MESSAGE("Rayquaza's HP was restored.");
+        MESSAGE("Mega Rayquaza's HP was restored.");
         MESSAGE("The opposing Wobbuffet used Ice Beam!");
         NOT MESSAGE("The mysterious strong winds weakened the attack!");
     }

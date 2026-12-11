@@ -4016,8 +4016,10 @@ BattleScript_MegaEvolutionAfterString:
 	playanimation BS_SCRIPTING, B_ANIM_MEGA_EVOLUTION
 	waitanimation
 	handleformchange BS_SCRIPTING, 1
+	callnative BS_AscMegaFormName
 	printstring STRINGID_MEGAEVOEVOLVED
 	waitmessage B_WAIT_TIME_LONG
+	callnative BS_AscMegaNameShown
 	switchinabilities BS_SCRIPTING
 	effectsafterformchange
 	end3
