@@ -45,7 +45,9 @@ SINGLE_BATTLE_TEST("Eviolite does not boost Defense or Sp. Def for evolved Pokem
     GIVEN {
         ASSUME(GetMoveCategory(MOVE_SCRATCH) == DAMAGE_CATEGORY_PHYSICAL);
         ASSUME(GetMoveCategory(MOVE_WATER_GUN) == DAMAGE_CATEGORY_SPECIAL);
-        PLAYER(SPECIES_RAICHU) { Item(item); }
+        // Pokémon Ascension (F045, D092): Raichu now evolves into Gorochu, so the fully evolved
+        // example is Gorochu.
+        PLAYER(SPECIES_GOROCHU) { Item(item); }
         OPPONENT(SPECIES_MAGIKARP) { Moves(MOVE_SCRATCH, MOVE_WATER_GUN); }
     } WHEN {
         TURN { MOVE(opponent, move); }

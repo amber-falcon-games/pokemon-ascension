@@ -7,6 +7,10 @@
 - **Whispering Grove:** redrawn as a sandy clearing in Dewford's style, reached through a gap in the trees at the south-west of Dewford that you open with Cut (two trees). The trees grow back when you next come to Dewford another way, like other cut trees.
 - **Dewford Town:** the Gym and its sign sit one row further north.
 
+**For players (Gorochu, D092, F045; provisional numbers):**
+- **Gorochu:** use a Fire Stone on a Raichu (not Alolan Raichu or a Mega) at any level and it evolves into Gorochu, a Fire/Electric brawler (Static, Flash Fire or hidden Reckless). It knows Fire Punch and Thunder Punch straight away. Pikachu still evolves with a Thunder Stone and Raichu can still Mega Evolve. Raichu itself is no longer fully evolved, so Eviolite now works on it.
+- Under the hood: Lab LAB-024/025; dev menu Give X… → Gorochu kit; `tools/ascension/assets/gorochu_sprites.py` converts the owner's sheet when it arrives.
+
 **For players (Mega Rapidash and Solarush, D089, F044; provisional numbers):**
 - **Mega Rapidash:** Rapidash holding the new Rapidashite Mega Evolves in battle into a Fire/Flying pegasus with Aerilate (its Normal moves become Flying and hit harder). It attunes and stabilises like every other Mega (D059). Rapidashite is not placed in the world yet.
 - **Solarush:** breed a Rapidash with a Zebstrika at the Day Care (either one can be the mother). Each egg has a 25% chance to carry **Spark Kindler**: its Ponyta hatches knowing Spark, its Blitzle knowing Ember. From Lv. 50 such a Rapidash or Zebstrika evolves into Solarush, a Fire/Electric zorse.

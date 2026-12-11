@@ -4148,6 +4148,9 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .teachableLearnset = sRaichuTeachableLearnset,
         .formSpeciesIdTable = sRaichuFormSpeciesIdTable,
         .formChangeTable = sRaichuFormChangeTable,
+        // Pokémon Ascension F045 (D092): a Fire Stone from the Bag, at any level. Only Kantonian
+        // Raichu: Alolan Raichu and the Megas have their own entries and no evolution.
+        .evolutions = EVOLUTION({EVO_ITEM, ITEM_FIRE_STONE, SPECIES_GOROCHU}),
     },
 
 #if P_ALOLAN_FORMS
@@ -4342,6 +4345,77 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .formChangeTable = sRaichuFormChangeTable,
     },
 #endif //P_GEN_9_MEGA_EVOLUTIONS
+
+    // Pokémon Ascension F045 (D092): Gorochu, Kantonian Raichu's Fire/Electric evolution (Fire
+    // Stone). Battle numbers from the F045 spec; metadata, Pokédex text and art PROVISIONAL.
+    [SPECIES_GOROCHU] =
+    {
+        .baseHP        = 75,
+        .baseAttack    = 130,
+        .baseDefense   = 80,
+        .baseSpeed     = 90,
+        .baseSpAttack  = 90,
+        .baseSpDefense = 75,
+        .types = MON_TYPES(TYPE_FIRE, TYPE_ELECTRIC),
+        .catchRate = 45,
+        .expYield = 250,
+        .evYield_Attack = 3,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 10,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD, EGG_GROUP_FAIRY),
+        .abilities = { ABILITY_STATIC, ABILITY_FLASH_FIRE, ABILITY_RECKLESS },
+        .bodyColor = BODY_COLOR_RED,
+        .speciesName = _("Gorochu"),
+        .cryId = CRY_RAICHU,
+        .natDexNum = NATIONAL_DEX_GOROCHU,
+        .categoryName = _("Blaze Mouse"),
+        .height = 10,
+        .weight = 420,
+        .description = COMPOUND_STRING(
+            "A Fire Stone sets the electricity in its\n"
+            "body ablaze. It charges headlong at foes,\n"
+            "fists sparking and smouldering, and cares\n"
+            "little for the burns it takes in return."),
+        .pokemonScale = 426,
+        .pokemonOffset = 13,
+        .trainerScale = 256,
+        .trainerOffset = 0,
+        .frontPic = gMonFrontPic_Gorochu,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 1,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 20),
+            ANIMCMD_FRAME(0, 15),
+            ANIMCMD_FRAME(1, 20),
+            ANIMCMD_FRAME(0, 15),
+        ),
+        .frontAnimId = ANIM_GROW_VIBRATE,
+        .backPic = gMonBackPic_Gorochu,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_SHAKE_FLASH_YELLOW,
+        .palette = gMonPalette_Gorochu,
+        .shinyPalette = gMonShinyPalette_Gorochu,
+        .iconSprite = gMonIcon_Gorochu,
+        .iconPalIndex = 2,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(2, 10, SHADOW_SIZE_M)
+        FOOTPRINT(Gorochu)
+        OVERWORLD(
+            sPicTable_Gorochu,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Gorochu,
+            gShinyOverworldPalette_Gorochu
+        )
+        .levelUpLearnset = sGorochuLevelUpLearnset,
+        .teachableLearnset = sGorochuTeachableLearnset,
+    },
 #endif //P_FAMILY_PIKACHU
 
 #if P_FAMILY_SANDSHREW

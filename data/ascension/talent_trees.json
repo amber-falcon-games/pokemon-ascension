@@ -8419,6 +8419,15 @@
    {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
    {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_TAIL_WHIP", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"}
   ]},
+  "SPECIES_GOROCHU": {"branches": [
+   {"name": "Special Path", "evolves_from": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_FLAMETHROWER"]}], "role": "Assault"},
+   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_PUNCH"]}], "role": "Assault"},
+   {"name": "Fire Punch", "evolves_from": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_FIRE_PUNCH"]}], "role": "Assault"},
+   {"name": "Status Path", "evolves_from": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 32, "moves": ["MOVE_WILL_O_WISP"]}], "role": "Tactics"},
+   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
+   {"name": "Rush Path", "evolves_from": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_SPARK"]}, {"level": 40, "moves": ["MOVE_WILD_CHARGE"]}, {"level": 54, "moves": ["MOVE_VOLT_TACKLE"]}], "role": "Assault"},
+   {"name": "Fire Physical", "evolves_from": "Steel Physical", "nodes": [{"level": 12, "moves": ["MOVE_FIRE_FANG"]}, {"level": 24, "moves": ["MOVE_FLAME_CHARGE"]}, {"level": 48, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"}
+  ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_FLASH_FIRE"}, {"level": 45, "role": "Assault", "ability": "ABILITY_RECKLESS"}]},
   "SPECIES_RAIKOU": {"branches": [
    {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 54, "moves": ["MOVE_DISCHARGE"]}, {"level": 72, "moves": ["MOVE_THUNDER"]}, {"level": 78, "moves": ["MOVE_ZAP_CANNON"]}], "role": "Assault"},
    {"name": "Electric Physical", "nodes": [{"level": 6, "moves": ["MOVE_SPARK"]}, {"level": 30, "moves": ["MOVE_THUNDER_FANG"]}], "role": "Assault"},

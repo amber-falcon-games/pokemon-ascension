@@ -905,6 +905,17 @@ Debug_EventScript_AscSolarushKit_Text_Parents:
 Debug_EventScript_AscSolarushKit_Text_Eligible:
 	.string "Got Spark Kindler Rapidash and\nZebstrika (Lv 49) and 5 Rare Candies.$"
 
+@ Pokémon Ascension F045: the Gorochu kit (src/ascension_debug_give.c).
+Debug_EventScript_AscGorochuKit::
+	lockall
+	callnative Ascension_DebugGorochuKit
+	msgbox Debug_EventScript_AscGorochuKit_Text, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscGorochuKit_Text:
+	.string "Got Raichu Lv 30 and 60, Alolan and\nMega Raichu, Pikachu, 3 Fire Stones,\pa Thunder Stone and Raichunite X.$"
+
 Debug_EventScript_AscFindItem_Text_Got:
 	.string "Got {STR_VAR_1} x{STR_VAR_2}.$"
 
