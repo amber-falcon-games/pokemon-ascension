@@ -3,6 +3,10 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**For players (Dewford and the Whispering Grove):**
+- **Whispering Grove:** redrawn as a sandy clearing in Dewford's style, reached through a gap in the trees at the south-west of Dewford that you open with Cut (two trees). The trees grow back when you next come to Dewford another way, like other cut trees.
+- **Dewford Town:** the Gym and its sign sit one row further north.
+
 **For players (Mega Rapidash and Solarush, D089, F044; provisional numbers):**
 - **Mega Rapidash:** Rapidash holding the new Rapidashite Mega Evolves in battle into a Fire/Flying pegasus with Aerilate (its Normal moves become Flying and hit harder). It attunes and stabilises like every other Mega (D059). Rapidashite is not placed in the world yet.
 - **Solarush:** breed a Rapidash with a Zebstrika at the Day Care (either one can be the mother). Each egg has a 25% chance to carry **Spark Kindler**: its Ponyta hatches knowing Spark, its Blitzle knowing Ember. From Lv. 50 such a Rapidash or Zebstrika evolves into Solarush, a Fire/Electric zorse.

@@ -4,7 +4,15 @@ DewfordTown_MapScripts::
 
 DewfordTown_OnTransition:
 	setflag FLAG_VISITED_DEWFORD_TOWN
+	@ Arriving from the Whispering Grove (bottom row): the cut trees in the gap stay cut.
+	getplayerxy VAR_TEMP_0, VAR_TEMP_1
+	call_if_ge VAR_TEMP_1, 19, DewfordTown_EventScript_KeepGroveTreesCut
 	end
+
+DewfordTown_EventScript_KeepGroveTreesCut::
+	setflag FLAG_TEMP_11
+	setflag FLAG_TEMP_12
+	return
 
 DewfordTown_EventScript_Briney::
 	lock

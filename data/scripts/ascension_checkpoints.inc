@@ -55,7 +55,7 @@ Ascension_CPState_Gym1::
 Ascension_Checkpoint_Gym2::
 	lockall
 	call Ascension_CPState_Gym2
-	warp MAP_DEWFORD_TOWN, 8, 18
+	warp MAP_DEWFORD_TOWN, 8, 17
 	waitstate
 	end
 
@@ -736,11 +736,13 @@ Ascension_Checkpoint_RQ_HollowGrove::
 	waitstate
 	end
 
-@ RQ2: one badge, Dewford Town's south beach (walk south).
+@ RQ2: one badge, Dewford Town; the Grove is through the cut trees at (3,18)-(3,19), south-west.
 Ascension_Checkpoint_RQ_WhisperingGrove::
 	lockall
 	call Ascension_CPState_Gym2
-	warp MAP_DEWFORD_TOWN, 8, 18
+	@ The Grove is reached through two cut trees at Dewford (3,18)-(3,19): the lead knows Cut.
+	setmonmove 0, 3, MOVE_CUT
+	warp MAP_DEWFORD_TOWN, 8, 17
 	waitstate
 	end
 
