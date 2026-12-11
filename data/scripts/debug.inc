@@ -877,6 +877,7 @@ Debug_EventScript_AscSolarushKit::
 	lockall
 	setvar VAR_0x8004, FALSE
 	callnative Ascension_DebugSolarushKit
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscSolarushKit_Full
 	msgbox Debug_EventScript_AscSolarushKit_Text_Parents, MSGBOX_DEFAULT
 	releaseall
 	end
@@ -885,9 +886,18 @@ Debug_EventScript_AscSolarushKitEligible::
 	lockall
 	setvar VAR_0x8004, TRUE
 	callnative Ascension_DebugSolarushKit
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscSolarushKit_Full
 	msgbox Debug_EventScript_AscSolarushKit_Text_Eligible, MSGBOX_DEFAULT
 	releaseall
 	end
+
+Debug_EventScript_AscSolarushKit_Full::
+	msgbox Debug_EventScript_AscSolarushKit_Text_Full, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscSolarushKit_Text_Full:
+	.string "No room in the party or the PC.$"
 
 Debug_EventScript_AscSolarushKit_Text_Parents:
 	.string "Got Rapidash and Zebstrika, one of\neach gender (Lv 50), for the Day Care.$"

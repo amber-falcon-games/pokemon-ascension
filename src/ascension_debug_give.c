@@ -209,7 +209,7 @@ void Ascension_DebugMegaGive(struct ScriptContext *ctx)
 // Zebstrika at Lv 50 (deposit female Rapidash + male Zebstrika for Ponyta eggs, female Zebstrika +
 // male Rapidash for Blitzle eggs). TRUE: a Spark Kindler Rapidash and Zebstrika at Lv 49, plus Rare
 // Candies, to see the Lv 50 evolution into Solarush.
-static void GiveKitMon(u32 species, u32 level, u32 gender, bool32 kindler)
+static bool32 GiveKitMon(u32 species, u32 level, u32 gender, bool32 kindler)
 {
     struct Pokemon *mon = &sKitMon;
     u32 personality, guard;
@@ -225,24 +225,29 @@ static void GiveKitMon(u32 species, u32 level, u32 gender, bool32 kindler)
         Ascension_SeasonMon(mon, FALSE);
     if (kindler)
         Ascension_GiveSparkKindler(mon);
-    GiveCapturedMonToPlayer(mon);
+    if (GiveCapturedMonToPlayer(mon) == MON_CANT_GIVE)
+        return FALSE;
     GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_SEEN);
     GetSetPokedexFlag(SpeciesToNationalPokedexNum(species), FLAG_SET_CAUGHT);
+    return TRUE;
 }
 
+// gSpecialVar_Result: FALSE if the party and PC were full (some or all not given).
 void Ascension_DebugSolarushKit(struct ScriptContext *ctx)
 {
+    bool32 ok = TRUE;
     if (gSpecialVar_0x8004)
     {
-        GiveKitMon(SPECIES_RAPIDASH, 49, MON_FEMALE, TRUE);
-        GiveKitMon(SPECIES_ZEBSTRIKA, 49, MON_MALE, TRUE);
+        ok &= GiveKitMon(SPECIES_RAPIDASH, 49, MON_FEMALE, TRUE);
+        ok &= GiveKitMon(SPECIES_ZEBSTRIKA, 49, MON_MALE, TRUE);
         AddBagItem(ITEM_RARE_CANDY, 5);
     }
     else
     {
-        GiveKitMon(SPECIES_RAPIDASH, 50, MON_FEMALE, FALSE);
-        GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_MALE, FALSE);
-        GiveKitMon(SPECIES_RAPIDASH, 50, MON_MALE, FALSE);
-        GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_FEMALE, FALSE);
+        ok &= GiveKitMon(SPECIES_RAPIDASH, 50, MON_FEMALE, FALSE);
+        ok &= GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_MALE, FALSE);
+        ok &= GiveKitMon(SPECIES_RAPIDASH, 50, MON_MALE, FALSE);
+        ok &= GiveKitMon(SPECIES_ZEBSTRIKA, 50, MON_FEMALE, FALSE);
     }
+    gSpecialVar_Result = ok;
 }
