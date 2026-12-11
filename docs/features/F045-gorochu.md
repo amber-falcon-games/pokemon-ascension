@@ -186,6 +186,7 @@ On the branch (2026-12-11, Linux container; not yet run on the owner's Mac):
 - `./scripts/test.sh "Gorochu"`: 15 passed, 0 failed (12 in `gorochu.c`, 3 in `gorochu_battle.c`); the TM-join test failed (line 276, Fire Punch missing) before the PR #86 review fix. `./scripts/test.sh "Eviolite"`: 4 passed.
 - Full `./scripts/test.sh` before the Eviolite fix: 5,660 passed, 1 failed (`eviolite.c:35`, Raichu no longer fully evolved: 5 not in [6..8]), 19 known-failing, 9 expect-failing, 419 to-do (6,108 total, 749 s).
 - Full `./scripts/test.sh` on the final tree: **5,661 passed, 0 failed**, 19 known-failing, 9 expect-failing, 419 to-do (6,108 total, 751 s).
+- CI on PR #86: `ai_thinking_time.c` (doubles, smart) measured 31 frames against its ceiling of 30 (main: 30; adding the species alone gives 31). Owner decision D094: ceiling 32, hard limit 60. `./scripts/test.sh test/battle/ai/ai_thinking_time.c`: 6 passed after the change.
 - `python3 tools/ascension/talent_trees.py check`: ok, 1337 species, 0 errors. `python3 -m unittest test/ascension/test_talent_trees.py`: OK (8). `python3 test/ascension/test_lab_scenario.py`: OK (7). `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`: ok, 20 scenarios.
 - Save sizes: `test/save.c` (in the full suite) passes with the same SaveBlock1/2 and storage sizes (14,160 / 2,544 / 24,504).
 
