@@ -58,6 +58,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F041 | Ascension title screen: rift scene, Mega Rayquaza silhouette, clouds, "ASCENSION" banner (D083, A19; BUILT, awaiting playtest; [spec](features/F041-ascension-title-screen.md)) | — |
 | F042 | Omniyena, Mightyena's Dark/Fighting evolution (Lv 36 knowing Counter or its line's upgrade); placeholder art until the owner's sheet (D084, D085; BUILT, awaiting playtest; [spec](features/F042-omniyena.md)) | F015, F027, F029 |
 | F044 | Mega Rapidash (Fire/Flying, Rapidashite) and Solarush (Fire/Electric, from Rapidash or Zebstrika bred from the Day Care cross; Spark Kindler); provisional numbers and placeholder art (D089, D090; BUILT, awaiting playtest; [spec](features/F044-mega-rapidash-solarush.md)) | F039, F015, F027, F029, F037, F011, F042 |
+| F045 | Gorochu (Fire/Electric evolution of Kantonian Raichu using a Fire Stone). TODO, [design spec](features/F045-gorochu.md) | F011, F015, F027, F037, F042 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: later-generation stones | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 
