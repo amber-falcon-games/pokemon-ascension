@@ -405,7 +405,9 @@ static s32 NodeWithMove(const struct TalentBranch *br, u16 move)
 // put over a branch (a full list) keeps covering that branch. The earlier-taught join keeps a place.
 static EWRAM_DATA u16 sSetAsideMoves[TALENT_MAX_JOINS] = {0};
 static EWRAM_DATA u8 sSetAsideRefunded = 0;   // bit k: sSetAsideMoves[k]'s TM went back to the Bag
+static EWRAM_DATA u8 sSetAsideToPc = 0;       // bit k: ... or to the PC (the Bag had no room for it)
 static const u8 sText_SetAside[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\p");
+static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM was sent\nto the PC.\p");
 static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM went back\nto the Bag.\p");
 
 static bool32 TreeHasMove(u32 species, u16 move)
@@ -458,8 +460,12 @@ static void SetAsideJoins(struct Pokemon *mon, u32 nOld, u32 nNew, bool32 giveBa
             continue;
         sSetAsideMoves[k] = move;
         item = GetTMHMItemIdFromMoveId(move);
-        if (item != ITEM_NONE && !GetItemImportance(item) && AddBagItem(item, 1))
+        if (item == ITEM_NONE || GetItemImportance(item))
+            continue;
+        if (AddBagItem(item, 1))
             sSetAsideRefunded |= 1u << k;
+        else if (AddPCItem(item, 1))   // PR #87 review: 999 of that TM already in the Bag
+            sSetAsideToPc |= 1u << k;
     }
 }
 
@@ -476,6 +482,7 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
         for (b = 0; b < TALENT_MAX_JOINS; b++)
             sSetAsideMoves[b] = MOVE_NONE;
         sSetAsideRefunded = 0;
+        sSetAsideToPc = 0;
     }
     if (nNew == 0 || newSpecies == oldSpecies)
         return;
@@ -542,7 +549,12 @@ bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest)
             continue;
         GetMonNickname(mon, gStringVar1);
         StringCopy(gStringVar2, GetMoveName(sSetAsideMoves[k]));
-        StringExpandPlaceholders(dest, (sSetAsideRefunded & (1u << k)) ? sText_SetAsideTm : sText_SetAside);
+        if (sSetAsideRefunded & (1u << k))
+            StringExpandPlaceholders(dest, sText_SetAsideTm);
+        else if (sSetAsideToPc & (1u << k))
+            StringExpandPlaceholders(dest, sText_SetAsideTmPc);
+        else
+            StringExpandPlaceholders(dest, sText_SetAside);
         sSetAsideMoves[k] = MOVE_NONE;
         return TRUE;
     }

@@ -37,10 +37,11 @@ Rule (owner choice, D095, "TM steps aside"):
 - Messages: `Ascension_NextSetAsideText` hands out one message per move set aside. The evolution and trade scenes print them in their "try to learn a move" state (no new states). Mid-battle: `BS_AscEvolveSetAside` loops in `BattleScript_AscEvolveInBattle` with the new `STRINGID_ASCSETASIDE` (text built at run time in `gStringVar4`).
 - The TM handed back is the TM the join was last taught (its chain position). A join that grew along its global chain gives back the TM it started from, not the grown move.
 - Risk: a move taught by a tutor (no item) steps aside with no item back (message without the TM line).
+- If the Bag already holds 999 of that TM, it goes to the PC instead ("Its TM was sent to the PC."; PR #87 review). The TM pocket itself cannot be full of other TMs: 58 TM/HM items, 64 slots.
 - Spark Kindler's hatch move (F044, D090-5) never steps aside: it is the ability's own move, not a TM. If the evolved tree has the move (Ember on Solarush), the join is cleared silently; otherwise it keeps a free place or, with none (Ponyta → Rapidash, 6 → 8), covers the last branch as before (found by the full suite: `solarush.c` failed without this).
 
 ## Automated tests and regression
-- `test/ascension/tm_step_aside.c` (7 tests), `test/ascension/gorochu.c` (updated: Surf steps aside).
+- `test/ascension/tm_step_aside.c` (8 tests), `test/ascension/gorochu.c` (updated: Surf steps aside).
 - Full suite, talent-tree check, Lab check, docs check (see Evidence).
 - Mid-battle evolution (F029) has no automated test: the battle test runner gives no experience in trainer battles, and a wild battle ends at the knockout (see `test/ascension/battle_evolution.c`). It shares `Ascension_OnEvolve` and the message text with the scenes; its script step is checked by the build only.
 - No Battle Lab scenario: Lab scenarios cannot hold TM joins (the scenario record has no field for them, F015). The reproducible route is the campaign one below; LAB-025's expected lists are updated for Gorochu's 8 branches.
@@ -61,7 +62,7 @@ Revert the branch's commits. Saved data needs no migration either way.
 
 ## Evidence and acceptance
 Commit: see the PR. Run 2026-12-11 (UTC) on this branch:
-- `./scripts/test.sh "TM step aside"`: 7 passed. The first run failed two tests, both test mistakes: the Rufflet test checked Toxic at Lv 40, where its joined chain had already grown past Toxic (moved to Lv 30); the game-wide test counted a TM move in the Pokémon's own tree (Naganadel: Toxic is in its tree, so the branch jumped) as hidden (those species are now skipped).
+- `./scripts/test.sh "TM step aside"`: 7 passed; 8 passed after the PC fallback was added (PR #87 review). The first run failed two tests, both test mistakes: the Rufflet test checked Toxic at Lv 40, where its joined chain had already grown past Toxic (moved to Lv 30); the game-wide test counted a TM move in the Pokémon's own tree (Naganadel: Toxic is in its tree, so the branch jumped) as hidden (those species are now skipped).
 - First full `./scripts/test.sh`: 3 failed. `solarush.c:174` (the hatch move stepped aside; fixed above) and two Badge boost tests, which passed alone (5/5) and failed only because the new tests left `gAscensionMoveListTestOverride` on (now reset at the end of each).
 - Full `./scripts/test.sh` after the fixes: 5,669 passed, 0 failed, 19 known-failing, 9 expect-failing, 419 to-do (6,116 total).
 - `./scripts/build.sh`: ok, SHA-1 d57a251eca58560a59eb14e1ade4caa59df9f263, ROM 81.43%, EWRAM 83.08%, IWRAM 86.56%, no warnings. `./scripts/build.sh --release`: ok, c760111af50588c8f5102241dee6394517394c7c, ROM 81.69%.

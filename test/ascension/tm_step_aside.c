@@ -61,6 +61,22 @@ TEST("TM step aside (F046): Gorochu's 8th branch, Fire Punch, takes the place of
     gAscensionMoveListTestOverride = FALSE;
 }
 
+TEST("TM step aside (F046): with 999 of that TM in the Bag, the TM goes to the PC")
+{
+    struct Pokemon mon;
+    u8 text[128];
+    Setup(&mon, SPECIES_RAICHU, 30);
+    memset(gSaveBlock1Ptr->pcItems, 0, sizeof(gSaveBlock1Ptr->pcItems));
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    AddBagItem(ITEM_TM_RAIN_DANCE, MAX_BAG_ITEM_CAPACITY);
+    Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
+    EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
+    EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), MAX_BAG_ITEM_CAPACITY);
+    EXPECT(CheckPCHasItem(ITEM_TM_RAIN_DANCE, 1));
+    EXPECT(Ascension_NextSetAsideText(&mon, text));
+    gAscensionMoveListTestOverride = FALSE;
+}
+
 TEST("TM step aside (F046): an HM move steps aside without a second HM")
 {
     struct Pokemon mon;
