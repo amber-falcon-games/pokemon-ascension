@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tools", "ascension"))
 import lab_scenario as ls  # noqa: E402
 
 FAKE = {"SPECIES_SWAMPERT": 260, "SPECIES_BLAZIKEN": 257, "MOVE_WATERFALL": 127, "MOVE_ICE_BEAM": 58,
-        "ITEM_LEFTOVERS": 472, "NATURE_ADAMANT": 3}
+        "ITEM_LEFTOVERS": 472, "NATURE_ADAMANT": 3, "SPECIES_RAPIDASH": 78}
 
 
 def fake_resolve(names, gcc):
@@ -70,6 +70,13 @@ class LabScenarioTool(unittest.TestCase):
             ls.build_block([scenario(), scenario()], 0, "gcc")       # duplicate ids
         with self.assertRaises(ls.ScenarioError):
             ls.build_block([scenario(id=f"L{i}") for i in range(ls.MAX_SCENARIOS + 1)], 0, "gcc")
+
+    def test_spark_kindler_ability_slot(self):
+        # F044: "spark_kindler" packs as LAB_ABILITY_SPARK_KINDLER (3), only on the cross's species
+        rec = ls.build_block([scenario(player=[{"species": "RAPIDASH", "ability": "spark_kindler"}])], 0, "gcc")[4:]
+        self.assertEqual(struct.unpack("<HBB4HHBBBBBB", rec[40:60])[8], 3)
+        with self.assertRaises(ls.ScenarioError):
+            ls.build_block([scenario(player=[{"species": "SWAMPERT", "ability": "spark_kindler"}])], 0, "gcc")
 
     def test_inject_into_marked_rom(self):
         with tempfile.TemporaryDirectory() as tmp:

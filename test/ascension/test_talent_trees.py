@@ -56,6 +56,26 @@ class TalentTrees(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
+    def test_solarush_slots_follow_both_pre_evolutions(self):
+        # F044: Solarush evolves from Rapidash and from Zebstrika; "evolves_from" maps each one's
+        # slot names. Without the map the checker rejects it.
+        data = json.load(open(tt.JSON_OUT))
+        rap = [b["name"] for b in data["species"]["SPECIES_RAPIDASH"]["branches"]]
+        zeb = [b["name"] for b in data["species"]["SPECIES_ZEBSTRIKA"]["branches"]]
+        sol = data["species"]["SPECIES_SOLARUSH"]["branches"]
+        for pre, names in (("SPECIES_RAPIDASH", rap), ("SPECIES_ZEBSTRIKA", zeb)):
+            mapped = [b.get("evolves_from", {}).get(pre, b["name"]) for b in sol]
+            self.assertEqual(mapped[:len(names)], names, pre)
+        self.assertTrue(tt.check(tt.JSON_OUT))
+        for b in sol:
+            b.pop("evolves_from", None)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(data, f)
+        try:
+            self.assertFalse(tt.check(f.name))
+        finally:
+            os.unlink(f.name)
+
     def test_counter_has_its_own_gate(self):
         # F042 (D085-1): Counter's node needs Defense 60 and no pips; the header lists it.
         header = open(tt.H_OUT).read()

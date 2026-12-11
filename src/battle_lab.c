@@ -9,6 +9,7 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "ascension_solarush.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
 #include "ascension_tips.h"
@@ -506,14 +507,35 @@ bool32 BattleLab_SpeciesCanLearn(u32 species, u32 move)
     return FALSE;
 }
 
-// Next ability slot (0, 1, hidden) that the species actually has.
+// Pokémon Ascension F044: slot LAB_ABILITY_SPARK_KINDLER is the inherited Spark Kindler bit, offered
+// on the species that can carry it but do not have it naturally (Ponyta, Rapidash, Blitzle, Zebstrika).
+static bool32 LabCanSparkKindle(u32 species)
+{
+    return Ascension_IsSparkKindlerSpecies(species) && gSpeciesInfo[species].abilities[0] != ABILITY_SPARK_KINDLER;
+}
+
+bool32 BattleLab_IsAbilitySlotValid(u32 species, u32 abilitySlot)
+{
+    if (abilitySlot == LAB_ABILITY_SPARK_KINDLER)
+        return LabCanSparkKindle(species);
+    return abilitySlot < NUM_ABILITY_SLOTS && gSpeciesInfo[species].abilities[abilitySlot] != ABILITY_NONE;
+}
+
+u32 BattleLab_SlotAbility(u32 species, u32 abilitySlot)
+{
+    if (abilitySlot == LAB_ABILITY_SPARK_KINDLER)
+        return ABILITY_SPARK_KINDLER;
+    return gSpeciesInfo[species].abilities[abilitySlot < NUM_ABILITY_SLOTS ? abilitySlot : 0];
+}
+
+// Next ability slot (0, 1, hidden, then Spark Kindler where eligible) that the species actually has.
 u32 BattleLab_StepAbilitySlot(u32 species, u32 abilitySlot, s32 dir)
 {
     u32 i;
-    for (i = 0; i < NUM_ABILITY_SLOTS; i++)
+    for (i = 0; i <= NUM_ABILITY_SLOTS; i++)
     {
-        abilitySlot = (abilitySlot + NUM_ABILITY_SLOTS + (dir > 0 ? 1 : -1)) % NUM_ABILITY_SLOTS;
-        if (gSpeciesInfo[species].abilities[abilitySlot] != ABILITY_NONE)
+        abilitySlot = (abilitySlot + NUM_ABILITY_SLOTS + 1 + (dir > 0 ? 1 : -1)) % (NUM_ABILITY_SLOTS + 1);
+        if (BattleLab_IsAbilitySlotValid(species, abilitySlot))
             return abilitySlot;
     }
     return 0;
@@ -566,8 +588,10 @@ static void LabBuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *s)
         SetMonMoveSlot(mon, s->moves[i], i);
     value = s->item;
     SetMonData(mon, MON_DATA_HELD_ITEM, &value);
-    value = s->abilitySlot;
+    value = (s->abilitySlot == LAB_ABILITY_SPARK_KINDLER) ? 0 : s->abilitySlot;
     SetMonData(mon, MON_DATA_ABILITY_NUM, &value);
+    value = (s->abilitySlot == LAB_ABILITY_SPARK_KINDLER);   // F044: the inherited bit
+    SetMonData(mon, MON_DATA_ASC_SPARK_KINDLER, &value);
     value = s->nature;
     SetMonData(mon, MON_DATA_HIDDEN_NATURE, &value);
     CalculateMonStats(mon);
@@ -3826,7 +3850,7 @@ static void LabSanitiseSlot(struct LabSlot *s)
             s->moves[i] = MOVE_NONE;
     if (s->item != ITEM_NONE && !BattleLab_IsItemSelectable(s->item))
         s->item = ITEM_NONE;
-    if (s->abilitySlot >= NUM_ABILITY_SLOTS || gSpeciesInfo[s->species].abilities[s->abilitySlot] == ABILITY_NONE)
+    if (!BattleLab_IsAbilitySlotValid(s->species, s->abilitySlot))
         s->abilitySlot = 0;
     if (s->nature >= NUM_NATURES) s->nature = 0;
     if (s->ivs > MAX_PER_STAT_IVS) s->ivs = MAX_PER_STAT_IVS;
@@ -4262,7 +4286,7 @@ static void LabEditRowValue(u8 *buf, u32 row, const struct LabSlot *s)
         break;
     }
     case EDIT_ROW_ABILITY:
-        StringAppend(buf, gAbilitiesInfo[gSpeciesInfo[s->species].abilities[s->abilitySlot]].name);
+        StringAppend(buf, gAbilitiesInfo[BattleLab_SlotAbility(s->species, s->abilitySlot)].name);
         break;
     case EDIT_ROW_ITEM:
         StringAppend(buf, s->item == ITEM_NONE ? sText_None : GetItemName(s->item));

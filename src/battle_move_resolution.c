@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_solarush.h"
 #include "ascension_battle_dex.h"
 #include "battle_lab.h"
 #include "battle.h"
@@ -5252,6 +5253,13 @@ static enum MoveEndResult MoveEndClearBits(struct BattleCalcValues *cv)
     }
 
     ValidateBattlers();
+
+    // Pokémon Ascension F044: Spark Kindler, once per move use (a multi-hit move has hit by now).
+    // Not if the attacker left during the move (Red Card, Eject Button, Volt Switch): the Pokémon
+    // now in its slot did not make this hit (PR #84 review).
+    if (!gBattleStruct->unableToUseMove
+     && gBattleStruct->battlerState[cv->battlerAtk].originalBattlerPartyId == PARTY_SIZE)
+        Ascension_SparkKindlerMoveEnd(cv->battlerAtk, cv->move);
 
     enum Move originallyUsedMove = GetOriginallyUsedMove(gChosenMove);
     enum Type moveType = GetBattleMoveType(cv->move);

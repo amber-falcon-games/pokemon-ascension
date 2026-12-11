@@ -2122,3 +2122,7 @@ const u32 gItemIcon_TwinRelic[] = INCGFX_U32("graphics/items/icons/twin_relic.pn
 const u16 gItemIconPalette_TwinRelic[] = INCGFX_U16("graphics/items/icon_palettes/twin_relic.pal", ".gbapal");
 const u32 gItemIcon_BlankSeal[] = INCGFX_U32("graphics/items/icons/blank_seal.png", ".4bpp.smol");
 const u16 gItemIconPalette_BlankSeal[] = INCGFX_U16("graphics/items/icon_palettes/blank_seal.pal", ".gbapal");
+
+// Pokémon Ascension F044 (D089): Rapidashite. PLACEHOLDER icon (Charizardite X recoloured) until the owner's art.
+const u32 gItemIcon_Rapidashite[] = INCGFX_U32("graphics/items/icons/rapidashite.png", ".4bpp.smol");
+const u16 gItemIconPalette_Rapidashite[] = INCGFX_U16("graphics/items/icon_palettes/rapidashite.pal", ".gbapal");

@@ -14,6 +14,7 @@
 #include "battle_main.h"
 #include "battle_lab.h"
 #include "ascension_moves.h"
+#include "ascension_solarush.h"
 #include "battle_message.h"
 #include "battle_pyramid.h"
 #include "battle_scripts.h"
@@ -2766,6 +2767,7 @@ static void BattleStartClearSetData(void)
 {
     Ascension_DexBattleStart();   // Pokémon Ascension F016
     Ascension_ProgressionBattleStart();   // Pokémon Ascension F027: growth snapshot, move-use counts
+    Ascension_SparkKindlerReset();   // Pokémon Ascension F044: no battler primed
     s32 i;
 
     TurnValuesCleanUp(FALSE);
@@ -2887,6 +2889,8 @@ static void BattleStartClearSetData(void)
 
 static void ClearSetDataOnLeave(enum BattlerId battler)
 {
+    Ascension_SparkKindlerOnLeave(battler);   // Pokémon Ascension F044: switching or fainting clears the prime
+
     // Clear Rage Fist stacks
     if (GetConfig(B_RAGE_FIST) >= GEN_CHAMPIONS)
         GetBattlerPartyState(battler)->timesGotHit = 0;
@@ -3149,7 +3153,7 @@ static void DoBattleIntro(void)
                 gBattleMons[battler].types[0] = GetSpeciesType(gBattleMons[battler].species, 0);
                 gBattleMons[battler].types[1] = GetSpeciesType(gBattleMons[battler].species, 1);
                 gBattleMons[battler].types[2] = TYPE_MYSTERY;
-                gBattleMons[battler].ability = ASCENSION_MOVE_LIST ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability
+                gBattleMons[battler].ability = (ASCENSION_MOVE_LIST || Ascension_MonHasSparkKindler(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])) ? GetMonAbility(&GetBattlerParty(battler)[gBattlerPartyIndexes[battler]])   // Ascension F027: talent ability; F044 Spark Kindler
                                        : GetAbilityBySpecies(gBattleMons[battler].species, gBattleMons[battler].abilityNum);
                 gBattleStruct->battlerState[battler].hpOnSwitchout = gBattleMons[battler].hp;
                 memset(&gBattleMons[battler].volatiles, 0, sizeof(struct Volatiles));

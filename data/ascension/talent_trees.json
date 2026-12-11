@@ -8456,6 +8456,26 @@
    {"name": "Bug Physical", "nodes": [{"level": 40, "moves": ["MOVE_MEGAHORN"]}], "role": "Assault"},
    {"name": "Poison Physical", "nodes": [{"level": 40, "moves": ["MOVE_POISON_JAB"]}], "role": "Assault"}
   ], "abilities": [{"level": 25, "role": "Defense", "ability": "ABILITY_FLASH_FIRE"}, {"level": 40, "role": "Tactics", "ability": "ABILITY_FLAME_BODY"}]},
+  "SPECIES_RAPIDASH_MEGA": {"branches": [
+   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 35, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 45, "moves": ["MOVE_INFERNO"]}, {"level": 50, "moves": ["MOVE_FIRE_BLAST"]}], "role": "Assault"},
+   {"name": "Fire Physical", "nodes": [{"level": 15, "moves": ["MOVE_FLAME_CHARGE"]}, {"level": 25, "moves": ["MOVE_FLAME_WHEEL"]}, {"level": 55, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
+   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_TACKLE"]}, {"level": 30, "moves": ["MOVE_STOMP"]}, {"level": 40, "moves": ["MOVE_QUICK_ATTACK", "MOVE_TAKE_DOWN"]}], "role": "Assault"},
+   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_TAIL_WHIP"]}], "role": "Tactics"},
+   {"name": "Psychic Status", "nodes": [{"level": 20, "moves": ["MOVE_AGILITY"]}], "role": "Tactics"},
+   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE", "MOVE_REFLECT"]}]},
+   {"name": "Bug Physical", "nodes": [{"level": 40, "moves": ["MOVE_MEGAHORN"]}], "role": "Assault"},
+   {"name": "Flying Physical", "nodes": [{"level": 1, "moves": ["MOVE_AERIAL_ACE"]}, {"level": 50, "moves": ["MOVE_BRAVE_BIRD"]}], "role": "Assault"}
+  ], "abilities": []},
+  "SPECIES_SOLARUSH": {"branches": [
+   {"name": "Fire Special", "evolves_from": {"SPECIES_ZEBSTRIKA": "Normal Physical"}, "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 35, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 45, "moves": ["MOVE_INFERNO"]}, {"level": 50, "moves": ["MOVE_FIRE_BLAST"]}], "role": "Assault"},
+   {"name": "Fire Physical", "evolves_from": {"SPECIES_ZEBSTRIKA": "Electric Physical"}, "nodes": [{"level": 15, "moves": ["MOVE_FLAME_CHARGE"]}, {"level": 25, "moves": ["MOVE_FLAME_WHEEL"]}, {"level": 55, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
+   {"name": "Electric Special", "evolves_from": {"SPECIES_RAPIDASH": "Normal Physical"}, "nodes": [{"level": 11, "moves": ["MOVE_SHOCK_WAVE"]}, {"level": 29, "moves": ["MOVE_DISCHARGE"]}, {"level": 52, "moves": ["MOVE_THUNDERBOLT"]}], "role": "Assault"},
+   {"name": "Electric Physical", "evolves_from": {"SPECIES_RAPIDASH": "Normal Status", "SPECIES_ZEBSTRIKA": "Fire Physical"}, "nodes": [{"level": 22, "moves": ["MOVE_SPARK"]}, {"level": 35, "moves": ["MOVE_WILD_CHARGE"]}, {"level": 58, "moves": ["MOVE_SUPERCELL_SLAM"]}], "role": "Assault"},
+   {"name": "Electric Status", "evolves_from": {"SPECIES_RAPIDASH": "Psychic Status"}, "nodes": [{"level": 1, "moves": ["MOVE_CHARGE", "MOVE_THUNDER_WAVE"]}], "role": "Tactics"},
+   {"name": "Defense Path", "evolves_from": {"SPECIES_ZEBSTRIKA": "Normal Status"}, "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}, {"level": 34, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"},
+   {"name": "Normal Physical", "evolves_from": {"SPECIES_RAPIDASH": "Bug Physical", "SPECIES_ZEBSTRIKA": "Defense Path"}, "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 25, "moves": ["MOVE_STOMP"]}, {"level": 40, "moves": ["MOVE_TAKE_DOWN"]}], "role": "Assault"},
+   {"name": "Psychic Status", "evolves_from": {"SPECIES_RAPIDASH": "Poison Physical"}, "nodes": [{"level": 20, "moves": ["MOVE_AGILITY"]}], "role": "Tactics"}
+  ], "abilities": []},
   "SPECIES_RAPIDASH_GALAR": {"branches": [
    {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_TACKLE"]}, {"level": 30, "moves": ["MOVE_STOMP"]}, {"level": 40, "moves": ["MOVE_QUICK_ATTACK", "MOVE_TAKE_DOWN"]}], "role": "Assault"},
    {"name": "Psychic Special", "nodes": [{"level": 1, "moves": ["MOVE_CONFUSION"]}, {"level": 25, "moves": ["MOVE_PSYBEAM"]}, {"level": 50, "moves": ["MOVE_PSYCHIC"]}], "role": "Assault"},

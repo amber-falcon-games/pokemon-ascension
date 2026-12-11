@@ -68,7 +68,9 @@ def pack_combat(rules, where):
             | pick_scale(rules.get("damage"), DAMAGE_SCALES, 100, f"{where} damage") << 4
             | pick_scale(rules.get("cost"), COST_SCALES, 100, f"{where} cost") << 6)
 STATUSES = ["none", "poison", "toxic", "burn", "paralysis", "sleep", "freeze"]
-ABILITY_SLOTS = {1: 0, 2: 1, "1": 0, "2": 1, "hidden": 2}
+ABILITY_SLOTS = {1: 0, 2: 1, "1": 0, "2": 1, "hidden": 2, "spark_kindler": 3}
+# F044: "spark_kindler" is the inherited Rapidash x Zebstrika bit (LAB_ABILITY_SPARK_KINDLER); only on these.
+SPARK_KINDLER_SPECIES = {"PONYTA", "RAPIDASH", "BLITZLE", "ZEBSTRIKA"}
 
 
 class ScenarioError(Exception):
@@ -188,7 +190,9 @@ def pack_slot(mon, consts, where):
     item = consts[constant("ITEM", mon["item"])] if mon.get("item") else 0
     ability = mon.get("ability", 1)
     if ability not in ABILITY_SLOTS:
-        raise ScenarioError(f"{where}: ability must be 1, 2 or \"hidden\"")
+        raise ScenarioError(f"{where}: ability must be 1, 2, \"hidden\" or \"spark_kindler\"")
+    if ability == "spark_kindler" and constant("SPECIES", mon["species"]) not in {"SPECIES_" + x for x in SPARK_KINDLER_SPECIES}:
+        raise ScenarioError(f"{where}: \"spark_kindler\" is only for Ponyta, Rapidash, Blitzle and Zebstrika")
     nature = consts[constant("NATURE", mon["nature"])] if mon.get("nature") else 0
     ivs = int(mon.get("ivs", 31))
     hp = int(mon.get("hp", 100))

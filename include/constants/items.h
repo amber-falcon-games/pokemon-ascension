@@ -1058,6 +1058,9 @@ enum __attribute__((packed)) Item
     ITEM_TWIN_RELIC = 876,
     ITEM_BLANK_SEAL = 877,
 
+    // Pokémon Ascension F044 (D089): Mega Rapidash's stone
+    ITEM_RAPIDASHITE = 878,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

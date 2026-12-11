@@ -34,7 +34,7 @@ Each Pokémon (only `species` is required):
 | `level` | 50 | 1–100 |
 | `moves` | level-up moves | up to 4, e.g. `["WATERFALL", "ICE_BEAM"]`. Ignored with `"moves": "tree"` in the rules, where each Pokémon uses its talent tree at its level (default branch choices) |
 | `item` | none | `"LEFTOVERS"` |
-| `ability` | 1 | `1`, `2` or `"hidden"` |
+| `ability` | 1 | `1`, `2`, `"hidden"`, or `"spark_kindler"` (F044: the inherited Rapidash × Zebstrika bit; Ponyta, Rapidash, Blitzle and Zebstrika only) |
 | `nature` | Hardy | `"ADAMANT"` |
 | `ivs` | 31 | 0–31 (all six stats) |
 | `hp` | 100 | starting HP %, 1–100 |

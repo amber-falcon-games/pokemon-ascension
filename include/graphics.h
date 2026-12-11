@@ -1775,6 +1775,8 @@ extern const u32 gItemIcon_RiftShard[];   // Pokémon Ascension F035
 extern const u32 gItemIcon_EchoStone[];
 extern const u32 gItemIcon_TwinRelic[];
 extern const u32 gItemIcon_BlankSeal[];
+extern const u32 gItemIcon_Rapidashite[];   // Pokémon Ascension F044
+extern const u16 gItemIconPalette_Rapidashite[];
 extern const u16 gItemIconPalette_RiftShard[];
 extern const u16 gItemIconPalette_EchoStone[];
 extern const u16 gItemIconPalette_TwinRelic[];

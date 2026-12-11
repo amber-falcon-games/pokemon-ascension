@@ -1,0 +1,19 @@
+{
+  "id": "LAB-023",
+  "name": "Mega Rapidash",
+  "rules": {
+    "format": "trainer_single",
+    "ai": "random",
+    "seed": 2300,
+    "moves": "set"
+  },
+  "player": [
+    {"species": "RAPIDASH", "level": 50, "item": "RAPIDASHITE", "moves": ["FLAMETHROWER", "QUICK_ATTACK", "AGILITY", "STOMP"]},
+    {"species": "RAPIDASH_GALAR", "level": 50, "item": "RAPIDASHITE", "moves": ["PSYCHO_CUT", "QUICK_ATTACK"]},
+    {"species": "PONYTA", "level": 30, "item": "RAPIDASHITE", "moves": ["EMBER", "QUICK_ATTACK"]}
+  ],
+  "opponent": [
+    {"species": "SNORLAX", "level": 60, "moves": ["CELEBRATE"]},
+    {"species": "SNORLAX", "level": 60, "moves": ["CELEBRATE"]}
+  ]
+}

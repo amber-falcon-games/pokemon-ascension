@@ -309,6 +309,9 @@ static const u16 sPonytaFormSpeciesIdTable[] = {
 
 static const u16 sRapidashFormSpeciesIdTable[] = {
     SPECIES_RAPIDASH,
+#if P_MEGA_EVOLUTIONS
+    SPECIES_RAPIDASH_MEGA,   // Pokémon Ascension F044 (D089)
+#endif
 #if P_GALARIAN_FORMS
     SPECIES_RAPIDASH_GALAR,
 #endif

@@ -10366,6 +10366,154 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .levelUpLearnset = sRapidashLevelUpLearnset,
         .teachableLearnset = sRapidashTeachableLearnset,
         .formSpeciesIdTable = sRapidashFormSpeciesIdTable,
+        .formChangeTable = sRapidashFormChangeTable,   // Pokémon Ascension F044: Mega Rapidash
+        // Pokémon Ascension F044 (D089): Solarush, only with inherited Spark Kindler.
+        .evolutions = EVOLUTION({EVO_LEVEL, 50, SPECIES_SOLARUSH, CONDITIONS({IF_ASC_SPARK_KINDLER})}),
+    },
+
+#if P_MEGA_EVOLUTIONS
+    // Pokémon Ascension F044 (D089, D090): Mega Rapidash. Stats and ability PROVISIONAL (owner review).
+    [SPECIES_RAPIDASH_MEGA] =
+    {
+        .baseHP        = 65,
+        .baseAttack    = 130,
+        .baseDefense   = 80,
+        .baseSpeed     = 135,
+        .baseSpAttack  = 100,
+        .baseSpDefense = 90,
+        .types = MON_TYPES(TYPE_FIRE, TYPE_FLYING),
+        .catchRate = 60,
+        .expYield = 207,
+        .evYield_Speed = 2,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        .abilities = { ABILITY_AERILATE, ABILITY_AERILATE, ABILITY_AERILATE },
+        .bodyColor = BODY_COLOR_WHITE,
+        .speciesName = _("Rapidash"),
+        .cryId = CRY_RAPIDASH,
+        .natDexNum = NATIONAL_DEX_RAPIDASH,
+        .categoryName = _("Fire Horse"),
+        .height = 21,
+        .weight = 1100,
+        .description = COMPOUND_STRING(
+            "Mega Evolution unfurls wings of flame from\n"
+            "its shoulders. Its mane burns red at the\n"
+            "root and blue at the tips, and it gallops\n"
+            "across the sky as easily as the plains."),
+        .pokemonScale = 256,
+        .pokemonOffset = 0,
+        .trainerScale = 289,
+        .trainerOffset = 1,
+        .frontPic = gMonFrontPic_RapidashMega,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 40),
+            ANIMCMD_FRAME(0, 10),
+        ),
+        .frontAnimId = ANIM_H_SHAKE,
+        .backPic = gMonBackPic_RapidashMega,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_JOLT_RIGHT,
+        .palette = gMonPalette_RapidashMega,
+        .shinyPalette = gMonShinyPalette_RapidashMega,
+        .iconSprite = gMonIcon_RapidashMega,
+        .iconPalIndex = 1,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-1, 12, SHADOW_SIZE_XL_BATTLE_ONLY)
+        FOOTPRINT(Rapidash)
+    #if OW_BATTLE_ONLY_FORMS
+        OVERWORLD(
+            sPicTable_RapidashMega,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_RapidashMega,
+            gShinyOverworldPalette_RapidashMega
+        )
+    #endif //OW_BATTLE_ONLY_FORMS
+        .isMegaEvolution = TRUE,
+        .levelUpLearnset = sRapidashLevelUpLearnset,
+        .teachableLearnset = sRapidashTeachableLearnset,
+        .formSpeciesIdTable = sRapidashFormSpeciesIdTable,
+        .formChangeTable = sRapidashFormChangeTable,
+    },
+#endif //P_MEGA_EVOLUTIONS
+
+    // Pokémon Ascension F044 (D089, D090): Solarush, the third stage of the Ponyta and Blitzle lines
+    // (Rapidash or Zebstrika at Lv 50+ with inherited Spark Kindler). Numbers PROVISIONAL (owner review).
+    [SPECIES_SOLARUSH] =
+    {
+        .baseHP        = 75,
+        .baseAttack    = 110,
+        .baseDefense   = 75,
+        .baseSpeed     = 115,
+        .baseSpAttack  = 100,
+        .baseSpDefense = 75,
+        .types = MON_TYPES(TYPE_FIRE, TYPE_ELECTRIC),
+        .catchRate = 45,
+        .expYield = 230,
+        .evYield_Attack = 1,
+        .evYield_Speed = 2,
+        .genderRatio = PERCENT_FEMALE(50),
+        .eggCycles = 20,
+        .friendship = STANDARD_FRIENDSHIP,
+        .growthRate = GROWTH_MEDIUM_FAST,
+        .eggGroups = MON_EGG_GROUPS(EGG_GROUP_FIELD),
+        .abilities = { ABILITY_SPARK_KINDLER, ABILITY_SPARK_KINDLER, ABILITY_SPARK_KINDLER },
+        .bodyColor = BODY_COLOR_WHITE,
+        .speciesName = _("Solarush"),
+        .cryId = CRY_ZEBSTRIKA,
+        .natDexNum = NATIONAL_DEX_SOLARUSH,
+        .categoryName = _("Sunbolt"),
+        .height = 19,
+        .weight = 1050,
+        .description = COMPOUND_STRING(
+            "Born only where fire and lightning meet.\n"
+            "Each blaze it lands charges its horn, and\n"
+            "each bolt fans its mane, so its gallop\n"
+            "grows hotter with every alternate strike."),
+        .pokemonScale = 259,
+        .pokemonOffset = 1,
+        .trainerScale = 296,
+        .trainerOffset = 1,
+        .frontPic = gMonFrontPic_Solarush,
+        .frontPicSize = MON_COORDS_SIZE(64, 64),
+        .frontPicYOffset = 0,
+        .frontAnimFrames = ANIM_FRAMES(
+            ANIMCMD_FRAME(0, 10),
+            ANIMCMD_FRAME(1, 25),
+            ANIMCMD_FRAME(0, 30),
+        ),
+        .frontAnimId = ANIM_BACK_AND_LUNGE,
+        .backPic = gMonBackPic_Solarush,
+        .backPicSize = MON_COORDS_SIZE(64, 64),
+        .backPicYOffset = 0,
+        .backAnimId = BACK_ANIM_SHAKE_FLASH_YELLOW,
+        .palette = gMonPalette_Solarush,
+        .shinyPalette = gMonShinyPalette_Solarush,
+        .iconSprite = gMonIcon_Solarush,
+        .iconPalIndex = 1,
+        .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
+        SHADOW(-2, 13, SHADOW_SIZE_M)
+        FOOTPRINT(Solarush)
+        OVERWORLD(
+            sPicTable_Solarush,
+            SIZE_32x32,
+            SHADOW_SIZE_M,
+            TRACKS_FOOT,
+            sAnimTable_Following,
+            gOverworldPalette_Solarush,
+            gShinyOverworldPalette_Solarush
+        )
+        .levelUpLearnset = sSolarushLevelUpLearnset,
+        .teachableLearnset = sSolarushTeachableLearnset,
     },
 
 #if P_GALARIAN_FORMS

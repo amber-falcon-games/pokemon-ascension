@@ -3,6 +3,11 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**For players (Mega Rapidash and Solarush, D089, F044; provisional numbers):**
+- **Mega Rapidash:** Rapidash holding the new Rapidashite Mega Evolves in battle into a Fire/Flying pegasus with Aerilate (its Normal moves become Flying and hit harder). It attunes and stabilises like every other Mega (D059). Rapidashite is not placed in the world yet.
+- **Solarush:** breed a Rapidash with a Zebstrika at the Day Care (either one can be the mother). Each egg has a 25% chance to carry **Spark Kindler**: its Ponyta hatches knowing Spark, its Blitzle knowing Ember. From Lv. 50 such a Rapidash or Zebstrika evolves into Solarush, a Fire/Electric zorse.
+- **Spark Kindler:** landing a Fire attack makes the next Electric attack deal 30% more, and the other way round, back and forth. Switching out resets it.
+
 **For players (Omniyena, D084, F042):**
 - **Omniyena (D084, F042):** Mightyena can evolve. From Lv. 36, a Mightyena that knows Counter (or the move that replaces it in the same talent line, such as Iron Tail) evolves into Omniyena, a Dark/Fighting counterattacker, on its next level-up. Mightyena learns Counter at Lv. 33 once it has done enough defending (most will have). Omniyena arrives knowing Brick Break and later learns Endure, Taunt, Crunch, Jaw Lock, Close Combat and Reversal. Abilities: Intimidate, Strong Jaw (biting moves hit harder) or Moxie (Mightyena with Quick Feet gets Strong Jaw). Base stats 85/120/100/60/65/75.
 

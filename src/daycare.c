@@ -2,6 +2,7 @@
 #include "pokemon.h"
 #include "battle.h"
 #include "daycare.h"
+#include "ascension_solarush.h"
 #include "string_util.h"
 #include "caps.h"
 #include "mail.h"
@@ -605,6 +606,7 @@ u32 GetChildNature(struct DayCare *daycare)
 static void _TriggerPendingDaycareEgg(struct DayCare *daycare)
 {
     FlagSet(FLAG_PENDING_DAYCARE_EGG);
+    Ascension_DaycareOnEggPending(daycare);   // Pokémon Ascension F044: the Spark Kindler roll for this egg
 }
 
 void TriggerPendingDaycareEgg(void)
@@ -886,6 +888,7 @@ static void BuildEggMoveset(struct Pokemon *egg, struct BoxPokemon *father, stru
 
 static void RemoveEggFromDayCare(struct DayCare *daycare)
 {
+    Ascension_DaycareClearRoll(daycare);   // Pokémon Ascension F044
     FlagClear(FLAG_PENDING_DAYCARE_EGG);
     daycare->stepCounter = 0;
 }
@@ -1009,6 +1012,7 @@ static void _GiveEggFromDaycare(struct DayCare *daycare)
     InheritPokeball(&egg, daycare);
     BuildEggMoveset(&egg, &daycare->mons[parentSlots[1]].mon, &daycare->mons[parentSlots[0]].mon);
     InheritAbility(&egg, daycare);
+    Ascension_DaycareApplyToEgg(daycare, &egg);   // Pokémon Ascension F044: Spark Kindler and its hatch move
 
     isEgg = TRUE;
     SetMonData(&egg, MON_DATA_IS_EGG, &isEgg);

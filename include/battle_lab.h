@@ -32,7 +32,7 @@ struct LabSlot
     u8 flags;
     u16 moves[MAX_MON_MOVES];
     u16 item;
-    u8 abilitySlot;     // 0, 1 or 2 (hidden)
+    u8 abilitySlot;     // 0, 1 or 2 (hidden); LAB_ABILITY_SPARK_KINDLER = inherited Spark Kindler (F044)
     u8 nature;
     u8 ivs;             // applied to all six stats
     u8 hpPercent;       // 1–100
@@ -107,7 +107,10 @@ bool32 BattleLab_IsItemSelectable(u32 item);
 u32 BattleLab_StepItem(u32 item, s32 steps);
 u32 BattleLab_FirstItemForLetter(u32 letter);
 bool32 BattleLab_SpeciesCanLearn(u32 species, u32 move);
+#define LAB_ABILITY_SPARK_KINDLER 3   // F044: the Rapidash x Zebstrika cross bit, on the species that can carry it
 u32 BattleLab_StepAbilitySlot(u32 species, u32 abilitySlot, s32 dir);
+bool32 BattleLab_IsAbilitySlotValid(u32 species, u32 abilitySlot);
+u32 BattleLab_SlotAbility(u32 species, u32 abilitySlot);
 void BattleLab_SetSlotMove(u32 side, u32 slot, u32 index, u32 move);
 void BattleLab_SetSlotItem(u32 side, u32 slot, u32 item);
 void BattleLab_SetSlotAbility(u32 side, u32 slot, u32 abilitySlot);

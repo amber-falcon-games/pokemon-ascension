@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_solarush.h"
 #include "ascension_progression.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
@@ -5077,7 +5078,8 @@ void Task_AbilityCapsule(u8 taskId)
         if (GetSpeciesAbility(tSpecies, 0) == GetSpeciesAbility(tSpecies, 1)
             || GetSpeciesAbility(tSpecies, 1) == 0
             || tAbilityNum > 1
-            || !tSpecies)
+            || !tSpecies
+            || Ascension_MonHasSparkKindler(&gParties[B_TRAINER_PLAYER][tMonId]))   // Pokémon Ascension F044
         {
             gPartyMenuUseExitCallback = FALSE;
             PlaySE(SE_SELECT);
@@ -5162,6 +5164,7 @@ void Task_AbilityPatch(u8 taskId)
         // Can't use.
         if (GetSpeciesAbility(tSpecies, tAbilityNum) == 0
             || !tSpecies
+            || Ascension_MonHasSparkKindler(&gParties[B_TRAINER_PLAYER][tMonId])   // Pokémon Ascension F044
             )
         {
             gPartyMenuUseExitCallback = FALSE;

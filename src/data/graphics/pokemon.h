@@ -3205,6 +3205,39 @@ const u32 gObjectEventPic_Substitute[] = INCGFX_COMP("graphics/pokemon/question_
 #endif //OW_PKMN_OBJECTS_SHARE_PALETTES
 #endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_GALARIAN_FORMS
+
+#if P_MEGA_EVOLUTIONS
+    // Pokémon Ascension F044 (D089): Mega Rapidash. PLACEHOLDER art (Rapidash recoloured) until the owner's sheet.
+    const u32 gMonFrontPic_RapidashMega[] = INCGFX_U32("graphics/pokemon/rapidash/mega/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_RapidashMega[] = INCGFX_U16("graphics/pokemon/rapidash/mega/normal.pal", ".gbapal");
+    const u32 gMonBackPic_RapidashMega[] = INCGFX_U32("graphics/pokemon/rapidash/mega/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_RapidashMega[] = INCGFX_U16("graphics/pokemon/rapidash/mega/shiny.pal", ".gbapal");
+    const u8 gMonIcon_RapidashMega[] = INCGFX_U8("graphics/pokemon/rapidash/mega/icon.png", ".4bpp");
+#if OW_POKEMON_OBJECT_EVENTS && OW_BATTLE_ONLY_FORMS
+    const u32 gObjectEventPic_RapidashMega[] = INCGFX_COMP("graphics/pokemon/rapidash/mega/overworld.png", ".4bpp", "-mwidth 4 -mheight 4");
+#if OW_PKMN_OBJECTS_SHARE_PALETTES == FALSE
+    const u16 gOverworldPalette_RapidashMega[] = INCGFX_U16("graphics/pokemon/rapidash/mega/overworld_normal.pal", ".gbapal");
+    const u16 gShinyOverworldPalette_RapidashMega[] = INCGFX_U16("graphics/pokemon/rapidash/mega/overworld_shiny.pal", ".gbapal");
+#endif //OW_PKMN_OBJECTS_SHARE_PALETTES
+#endif //OW_POKEMON_OBJECT_EVENTS && OW_BATTLE_ONLY_FORMS
+#endif //P_MEGA_EVOLUTIONS
+
+    // Pokémon Ascension F044 (D089): Solarush. PLACEHOLDER art (Zebstrika recoloured) until the owner's sheet.
+    const u32 gMonFrontPic_Solarush[] = INCGFX_U32("graphics/pokemon/solarush/anim_front.png", ".4bpp.smol");
+    const u16 gMonPalette_Solarush[] = INCGFX_U16("graphics/pokemon/solarush/normal.pal", ".gbapal");
+    const u32 gMonBackPic_Solarush[] = INCGFX_U32("graphics/pokemon/solarush/back.png", ".4bpp.smol");
+    const u16 gMonShinyPalette_Solarush[] = INCGFX_U16("graphics/pokemon/solarush/shiny.pal", ".gbapal");
+    const u8 gMonIcon_Solarush[] = INCGFX_U8("graphics/pokemon/solarush/icon.png", ".4bpp");
+#if P_FOOTPRINTS
+    const u8 gMonFootprint_Solarush[] = INCGFX_U8("graphics/pokemon/solarush/footprint.png", ".1bpp");
+#endif //P_FOOTPRINTS
+#if OW_POKEMON_OBJECT_EVENTS
+    const u32 gObjectEventPic_Solarush[] = INCGFX_COMP("graphics/pokemon/solarush/overworld.png", ".4bpp", "-mwidth 4 -mheight 4");
+#if OW_PKMN_OBJECTS_SHARE_PALETTES == FALSE
+    const u16 gOverworldPalette_Solarush[] = INCGFX_U16("graphics/pokemon/solarush/overworld_normal.pal", ".gbapal");
+    const u16 gShinyOverworldPalette_Solarush[] = INCGFX_U16("graphics/pokemon/solarush/overworld_shiny.pal", ".gbapal");
+#endif //OW_PKMN_OBJECTS_SHARE_PALETTES
+#endif //OW_POKEMON_OBJECT_EVENTS
 #endif //P_FAMILY_PONYTA
 
 #if P_FAMILY_SLOWPOKE

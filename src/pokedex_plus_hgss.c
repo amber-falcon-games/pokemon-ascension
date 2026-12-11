@@ -3818,6 +3818,9 @@ static void PrintEvolutionTargetSpeciesAndMethod(u8 taskId, enum Species species
                     StringAppend(gStringVar4, GetMoveName(evolutions[i].params[j].arg1));
                     StringAppend(gStringVar4, COMPOUND_STRING(" line"));
                     break;
+                case IF_ASC_SPARK_KINDLER:   // Pokémon Ascension F044
+                    StringAppend(gStringVar4, COMPOUND_STRING("Spark Kindler"));
+                    break;
                 case IF_REGION:
                 case IF_NOT_REGION:
                 {

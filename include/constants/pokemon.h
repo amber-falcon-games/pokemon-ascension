@@ -320,6 +320,7 @@ enum EvolutionConditions {
     IF_NOT_REGION,                      // The Player is NOT in the specific region.
     // Pokémon Ascension
     IF_KNOWS_MOVE_LINE,                 // F042: knows the move, or an upgrade in its talent line (classic: knows the move).
+    IF_ASC_SPARK_KINDLER,               // F044: carries inherited Spark Kindler (the Rapidash x Zebstrika cross).
     CONDITIONS_END
 };
 

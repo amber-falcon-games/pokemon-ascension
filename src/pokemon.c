@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
+#include "ascension_solarush.h"
 #include "battle_lab.h"
 #include "malloc.h"
 #include "apprentice.h"
@@ -2241,6 +2242,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
                    | (sub3->worldRibbon << 6) | (boxMon->ascHmKnownDive << 7);
             break;
         }
+        case MON_DATA_ASC_SPARK_KINDLER:   // F044: the spare header bit
+            retVal = boxMon->ascSparkKindler;
+            break;
         case MON_DATA_ASC_MEGA_ATTUNED:   // F039: two spare bits
             retVal = GetSubstruct1(boxMon)->ascMegaAttunedA | (GetSubstruct3(boxMon)->ascMegaAttunedB << 1);
             break;
@@ -2807,6 +2811,9 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             boxMon->ascHmKnownDive = (data[0] >> 7) & 1;
             break;
         }
+        case MON_DATA_ASC_SPARK_KINDLER:
+            boxMon->ascSparkKindler = data[0] & 1;
+            break;
         case MON_DATA_ASC_MEGA_ATTUNED:
             GetSubstruct1(boxMon)->ascMegaAttunedA = data[0] & 1;
             GetSubstruct3(boxMon)->ascMegaAttunedB = (data[0] >> 1) & 1;
@@ -3226,6 +3233,9 @@ enum Ability GetMonAbility(struct Pokemon *mon)
 {
     enum Species species = GetMonData(mon, MON_DATA_SPECIES);
     u8 abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
+    // Pokémon Ascension F044 (D089): inherited Spark Kindler comes before slots and talent nodes.
+    if (Ascension_MonHasSparkKindler(mon))
+        return ABILITY_SPARK_KINDLER;
     if (ASCENSION_MOVE_LIST)
     {
         u16 talent = Ascension_TalentAbility(mon);   // Pokémon Ascension F027: the latest ability node
@@ -3533,7 +3543,7 @@ void PokemonToBattleMon(struct Pokemon *src, struct BattlePokemon *dst)
     dst->types[2] = TYPE_MYSTERY;
     dst->isShiny = IsMonShiny(src);
     dst->affectionHearts = GetMonAffectionHearts(src);
-    dst->ability = ASCENSION_MOVE_LIST ? GetMonAbility(src) : GetAbilityBySpecies(dst->species, dst->abilityNum);   // Ascension F027
+    dst->ability = (ASCENSION_MOVE_LIST || Ascension_MonHasSparkKindler(src)) ? GetMonAbility(src) : GetAbilityBySpecies(dst->species, dst->abilityNum);   // Ascension F027, F044
     GetMonData(src, MON_DATA_NICKNAME, nickname);
     StringCopy_Nickname(dst->nickname, nickname);
     GetMonData(src, MON_DATA_OT_NAME, dst->otName);
@@ -4511,6 +4521,10 @@ bool32 DoesMonMeetAdditionalConditions(struct Pokemon *mon, const struct Evoluti
             break;
         case IF_KNOWS_MOVE_LINE:   // Pokémon Ascension F042: the move or an upgrade in its talent line
             if (Ascension_KnowsMoveOrLineUpgrade(mon, params[i].arg1))
+                currentCondition = TRUE;
+            break;
+        case IF_ASC_SPARK_KINDLER:   // Pokémon Ascension F044: inherited Spark Kindler (the Day Care cross)
+            if (GetMonData(mon, MON_DATA_ASC_SPARK_KINDLER))
                 currentCondition = TRUE;
             break;
         case CONDITIONS_END:

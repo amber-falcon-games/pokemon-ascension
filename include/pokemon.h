@@ -76,6 +76,7 @@ enum MonData {
     MON_DATA_ASC_FATIGUE,      // Pokémon Ascension (F019): energy spent, % of max (0 = full), kept between battles
     MON_DATA_ASC_ENERGY_UPS,
     MON_DATA_ASC_HM_KNOWN,       // Pokémon Ascension (D080): HMs this Pokémon has learned, 1 bit per HM (unused event ribbons + a spare bit)
+    MON_DATA_ASC_SPARK_KINDLER,  // Pokémon Ascension F044 (D089): hybrid eligibility, 1 bit (spare header bit)
     MON_DATA_ASC_MEGA_ATTUNED,   // Pokémon Ascension F039 (D059-2): bit 0 first Mega form, bit 1 second (spare bits)   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
     MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, in the EV bytes
@@ -282,7 +283,7 @@ struct BoxPokemon
     u16 checksum;
     u16 hpLost:14; // 16383 HP.
     u16 shinyModifier:1;
-    u16 unused_1E:1;
+    u16 ascSparkKindler:1;   // Pokémon Ascension F044 (D089): inherited Spark Kindler, from the Rapidash x Zebstrika cross (was unused_1E)
 
     union
     {

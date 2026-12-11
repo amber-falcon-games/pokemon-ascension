@@ -2556,4 +2556,16 @@ const struct AbilityInfo gAbilitiesInfo[ABILITIES_COUNT] =
         .name = _("Aura Guard"),
         .description = COMPOUND_STRING("Unimplemented."),
     },
+
+    // Pokémon Ascension F044 (D089): only from the Rapidash x Zebstrika cross. Not copyable, so a
+    // battle ability change never gives it to another Pokémon.
+    [ABILITY_SPARK_KINDLER] =
+    {
+        .name = _("Spark Kindler"),
+        .description = COMPOUND_STRING("Fire & Electric fuel each other."),
+        .aiRating = 6,
+        .cantBeCopied = TRUE,
+        .cantBeSwapped = TRUE,
+        .cantBeTraced = TRUE,
+    },
 };
