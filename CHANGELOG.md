@@ -7,6 +7,10 @@
 - **Whispering Grove:** redrawn as a sandy clearing in Dewford's style, reached through a gap in the trees at the south-west of Dewford that you open with Cut (two trees). The trees grow back when you next come to Dewford another way, like other cut trees.
 - **Dewford Town:** the Gym and its sign sit one row further north.
 
+**For players (TM moves on evolving, D095, F046):**
+- **A TM move steps aside when evolving fills the move list.** A move taught from a TM takes a free place after a Pokémon's talent branches. If evolving adds branches that need that place, the Pokémon now sets the TM move aside, says so, and the TM goes back to your Bag (HMs are never used up). Before, the TM move quietly hid the new branch (Gorochu's Fire Punch) or a second TM move fell off the list. Teach the TM again to put it over a move you choose. A TM move you already put over a move stays where it is.
+- **Gorochu** has its full tree again: Raichu's Tail Whip line stays, and Fire Punch is its own 8th branch.
+
 **For players (Gorochu, D092, F045; provisional numbers):**
 - **Gorochu:** use a Fire Stone on a Raichu (not Alolan Raichu or a Mega) at any level and it evolves into Gorochu, a Fire/Electric brawler (Static, Flash Fire or hidden Reckless). It knows Fire Punch and Thunder Punch straight away. Pikachu still evolves with a Thunder Stone and Raichu can still Mega Evolve. Raichu itself is no longer fully evolved, so Eviolite now works on it.
 - Under the hood: Lab LAB-024/025; dev menu Give X… → Gorochu kit; `tools/ascension/assets/gorochu_sprites.py` converts the owner's sheet when it arrives.

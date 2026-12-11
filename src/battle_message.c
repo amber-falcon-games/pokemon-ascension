@@ -624,6 +624,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_ASCBERRYRESTOREDENERGY]               = COMPOUND_STRING("{B_SCR_NAME_WITH_PREFIX}\nregained energy!"),   // the item pop-up names the berry
     [STRINGID_ASCTIP]                               = COMPOUND_STRING("TIP: Water moves make a Pokémon\nWet: Electric hits it harder.\p"),   // sample; text from Ascension_TipText
     [STRINGID_ASCEVOLVED]                           = COMPOUND_STRING("{B_BUFF1} evolved into\n{B_BUFF2}!{WAIT_SE}\p"),
+    [STRINGID_ASCSETASIDE]                          = COMPOUND_STRING("{B_BUFF1} set a move\naside to make room.\p"),   // sample; text from Ascension_NextSetAsideText
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),
     [STRINGID_ASCBOSSLOST]                          = COMPOUND_STRING("{B_PLAYER_NAME} has no more Pokémon\nthat can fight!\pEverything went dark…\p"),
     [STRINGID_ASCSHRINEOVERWHELMED]                 = COMPOUND_STRING("A surge of power tore through\nthe air…\pEverything went white…\p"),
@@ -2860,6 +2861,9 @@ void BufferStringBattle(enum StringID stringID, enum BattlerId battler)
         break;
     case STRINGID_TRAINERSLIDE:
         stringPtr = gBattleStruct->trainerSlideMsg;
+        break;
+    case STRINGID_ASCSETASIDE:   // Pokémon Ascension F046: built by BS_AscEvolveSetAside
+        stringPtr = gStringVar4;
         break;
 #if ASCENSION_BATTLE_LAB
     case STRINGID_LABMESSAGE:   // Pokémon Ascension (F017 spike): "X is exhausted!" etc.

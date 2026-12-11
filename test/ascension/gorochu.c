@@ -16,11 +16,11 @@
 
 // Pokémon Ascension F045 (D092): Gorochu, Kantonian Raichu's Fire/Electric evolution by Fire Stone
 // from the Bag, at any level. Talent slots (Raichu -> Gorochu): 0 Electric Special -> Special Path
-// (Thunderbolt 5, Flamethrower 44); 1 Electric Physical -> Thunder Punch only; 2 Normal Status ->
-// Fire Punch only (Gorochu keeps Raichu's 7 slots, so the spare 8th place for a TM move stays free);
+// (Thunderbolt 5, Flamethrower 44); 1 Electric Physical -> Thunder Punch only; 2 Normal Status, kept;
 // 3 Dark Status (Nasty Plot) -> Status Path (Thunder Wave, Will-O-Wisp 32); 4 Defense Path;
 // 5 Normal Physical -> Rush Path (Quick Attack, Spark 16, Wild Charge 40, Volt Tackle 54);
-// 6 Steel Physical (Iron Tail) -> Fire Physical (Fire Fang 12, Flame Charge 24, Flare Blitz 48).
+// 6 Steel Physical (Iron Tail) -> Fire Physical (Fire Fang 12, Flame Charge 24, Flare Blitz 48);
+// 7 Fire Punch, new. A TM move Raichu had in its spare 8th place steps aside for it (F046, D095).
 
 #define GATE(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
 #define PIPS(branch, n) ((n) << (3 * (branch)))
@@ -264,6 +264,7 @@ TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> F
 }
 
 // PR #86 review: with an 8th branch, the TM move Raichu joined in its spare 8th place hid Fire Punch.
+// F046 (D095): that TM move steps aside instead (an HM: no item back; see tm_step_aside.c).
 TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evolving")
 {
     struct Pokemon mon;
@@ -275,7 +276,7 @@ TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evo
     EXPECT(ListHas(&mon, MOVE_SURF));
     Evolve(&mon);
     EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
-    EXPECT(ListHas(&mon, MOVE_SURF));
+    EXPECT(!ListHas(&mon, MOVE_SURF));
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
