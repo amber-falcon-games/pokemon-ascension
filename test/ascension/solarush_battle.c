@@ -246,3 +246,38 @@ SINGLE_BATTLE_TEST("Mega Rapidash (F044): Lv 100 stabilises at the end of the ba
     }
 }
 
+
+// Codex review on PR #84: a replacement that comes in during the move (Red Card, Volt Switch) has
+// not attacked, so it must not be primed by the outgoing Pokémon's hit.
+SINGLE_BATTLE_TEST("Spark Kindler (F044): a Red Card replacement is not primed by the outgoing Pokémon's hit")
+{
+    GIVEN {
+        ASSUME(GetItemHoldEffect(ITEM_RED_CARD) == HOLD_EFFECT_RED_CARD);
+        PLAYER(SPECIES_SOLARUSH) { Moves(MOVE_EMBER); }
+        PLAYER(SPECIES_ZEBSTRIKA) { SPARK_KINDLER(); Moves(MOVE_SPARK); }
+        OPPONENT(SPECIES_WOBBUFFET) { Item(ITEM_RED_CARD); Moves(MOVE_CELEBRATE); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_EMBER); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_EMBER, player);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].species, SPECIES_ZEBSTRIKA);
+        EXPECT_EQ(Ascension_SparkKindlerPrimed(B_POSITION_PLAYER_LEFT), TYPE_NONE);
+    }
+}
+
+SINGLE_BATTLE_TEST("Spark Kindler (F044): Volt Switch does not prime the Pokémon it brings in")
+{
+    GIVEN {
+        PLAYER(SPECIES_SOLARUSH) { Moves(MOVE_VOLT_SWITCH); }
+        PLAYER(SPECIES_ZEBSTRIKA) { SPARK_KINDLER(); Moves(MOVE_EMBER); }
+        OPPONENT(SPECIES_WOBBUFFET) { Moves(MOVE_CELEBRATE); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_VOLT_SWITCH); SEND_OUT(player, 1); }
+    } SCENE {
+        ANIMATION(ANIM_TYPE_MOVE, MOVE_VOLT_SWITCH, player);
+    } THEN {
+        EXPECT_EQ(gBattleMons[B_POSITION_PLAYER_LEFT].species, SPECIES_ZEBSTRIKA);
+        EXPECT_EQ(Ascension_SparkKindlerPrimed(B_POSITION_PLAYER_LEFT), TYPE_NONE);
+    }
+}

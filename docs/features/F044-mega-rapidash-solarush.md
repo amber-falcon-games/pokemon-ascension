@@ -124,7 +124,7 @@ Baseline (main 32139500, before any change): `./scripts/build.sh` ok, SHA-1 3bfc
 On the branch (2026-12-11):
 - `./scripts/build.sh`: ok, ROM 81.40%, EWRAM 83.07%, IWRAM 86.56%, no warnings.
 - `./scripts/test.sh test/ascension/solarush.c`: 15 passed, 0 failed.
-- `./scripts/test.sh test/ascension/solarush_battle.c`: 11 passed, 0 failed. `test/ascension/megas.c`: 6 passed.
+- `./scripts/test.sh test/ascension/solarush_battle.c`: 13 passed, 0 failed (two added after the PR #84 Codex review: a Red Card or Volt Switch replacement is not primed by the outgoing hit; both failed before the fix). `test/ascension/megas.c`: 6 passed.
 - `./scripts/test.sh test/ascension/battle_lab.c`: 22 passed, 0 failed.
 - `python3 tools/ascension/talent_trees.py check`: ok (1336 species). `python3 -m unittest test/ascension/test_talent_trees.py`: 8 OK. `python3 test/ascension/test_lab_scenario.py`: 7 OK. `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`: ok, 18 scenarios.
 - Full `./scripts/test.sh` (final head): 5,640 passed, 0 failed, 19 known-failing, 9 expect-failing, 419 to-do (6,087 total, 470 s). An earlier full run had one failure, `test/battle/ai/ai_thinking_time.c` (doubles, smart) at 31 frames against a ceiling of 30. Main measures exactly 30 there, so any extra work in the damage calculation crosses the limit. The Spark Kindler damage step now sits in the existing attacker-ability switch, and `Ascension_BoxMonHasSparkKindler` reads the unencrypted header bit first. Both measure 30 again.
