@@ -16,11 +16,11 @@
 
 // Pokémon Ascension F045 (D092): Gorochu, Kantonian Raichu's Fire/Electric evolution by Fire Stone
 // from the Bag, at any level. Talent slots (Raichu -> Gorochu): 0 Electric Special -> Special Path
-// (Thunderbolt 5, Flamethrower 44); 1 Electric Physical -> Thunder Punch only; 2 Normal Status;
+// (Thunderbolt 5, Flamethrower 44); 1 Electric Physical -> Thunder Punch only; 2 Normal Status ->
+// Fire Punch only (Gorochu keeps Raichu's 7 slots, so the spare 8th place for a TM move stays free);
 // 3 Dark Status (Nasty Plot) -> Status Path (Thunder Wave, Will-O-Wisp 32); 4 Defense Path;
 // 5 Normal Physical -> Rush Path (Quick Attack, Spark 16, Wild Charge 40, Volt Tackle 54);
-// 6 Steel Physical (Iron Tail) -> Fire Physical (Fire Fang 12, Flame Charge 24, Flare Blitz 48);
-// 7 new: Fire Punch.
+// 6 Steel Physical (Iron Tail) -> Fire Physical (Fire Fang 12, Flame Charge 24, Flare Blitz 48).
 
 #define GATE(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
 #define PIPS(branch, n) ((n) << (3 * (branch)))
@@ -259,6 +259,23 @@ TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> F
     SetGate(&mon, GATE(100, 40, 40), 0);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_RECKLESS);
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+// PR #86 review: with an 8th branch, the TM move Raichu joined in its spare 8th place hid Fire Punch.
+TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evolving")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_RAICHU, 30, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, GATE(40, 40, 40), 0);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
+    EXPECT(ListHas(&mon, MOVE_SURF));
+    Evolve(&mon);
+    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    EXPECT(ListHas(&mon, MOVE_SURF));
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }

@@ -93,22 +93,22 @@ All provisional; the owner may change copy, category, size or cry.
 Teachables (`all_learnables.json`): Raichu's 118 plus Bite, Crunch, Fire Fang, Fire Punch, Fire Blast, Flamethrower, Flame Charge, Flare Blitz, Heat Wave, Overheat, Will-O-Wisp, Sunny Day and Temper Flare (131). Nothing of Raichu's removed (Surf stays, as Raichu's does). Egg moves: none (Gorochu is not a baby; eggs hatch Pichu as before).
 
 ### Talent tree (live mode, provisional)
-`data/ascension/talent_trees.json`. Raichu's eight branch slots carry over by position (`evolves_from`), so a Raichu's choices, mastery pips and Talent-TM jumps keep their place:
+`data/ascension/talent_trees.json`. Raichu's seven branch slots carry over by position (`evolves_from`), so a Raichu's choices, mastery pips and Talent-TM jumps keep their place. Gorochu keeps seven branches, like Raichu, so the spare 8th list place still holds a move taught from a TM (a global chain) after evolving:
 
 | Slot | Gorochu branch (role) | From Raichu's | Nodes |
 |---|---|---|---|
 | 0 | Special Path (Assault) | Electric Special | L1 {Electro Ball, Thunder Shock, Discharge, Thunder} → L5 Thunderbolt → L44 Flamethrower |
 | 1 | Electric Physical (Assault) | Electric Physical | L1 Thunder Punch |
-| 2 | Normal Status (Tactics) | Normal Status | L1 {Tail Whip, Play Nice, Growl, Double Team} |
+| 2 | Fire Punch (Assault) | Normal Status | L1 Fire Punch (the evolution move) |
 | 3 | Status Path (Tactics) | Dark Status | L1 Thunder Wave → L32 Will-O-Wisp |
 | 4 | Defense Path (Defense) | Defense Path | L12 Defense Curl → L17 {Protect, Endure} |
 | 5 | Rush Path (Assault) | Normal Physical | L1 {Feint, Quick Attack} → 16 Spark → 40 Wild Charge → 54 Volt Tackle |
 | 6 | Fire Physical (Assault) | Steel Physical | 12 Fire Fang → 24 Flame Charge → 48 Flare Blitz |
-| 7 | Fire Punch (Assault) | (new slot) | L1 Fire Punch (the evolution move) |
 
 Ability nodes: Flash Fire at Defense affinity 40 (where Raichu has Lightning Rod), Reckless at Assault 45; otherwise Static (slot by ability number).
 
 Access differences the Talent system forces (all recorded for playtest):
+- Raichu's Normal Status line (Tail Whip, Play Nice, Growl, Double Team) becomes Fire Punch. A first pass gave Fire Punch an 8th branch, but the PR #86 review found that a TM move a Raichu had joined sits in that 8th place and hid Fire Punch after evolving (test added); Tail Whip stays in the classic learnset.
 - Raichu's Nasty Plot node becomes Thunder Wave; Iron Tail's line becomes the Fire line; Raichu's Nuzzle/Spark pick becomes Thunder Punch (choices 0–2 all map to it, tested).
 - Thunderbolt stays, then upgrades to Flamethrower at 44.
 - Bite and Crunch are classic-learnset and teachable only (teaching them joins the global chain); Discharge is an L1 option only; Fire Fang and Flame Charge are superseded by Flare Blitz at 48.
@@ -133,7 +133,7 @@ What the engine actually needs (checked): followers are off (`OW_FOLLOWERS_ENABL
 - LAB-025 "Gorochu: talent tree": Gorochu Lv 26, 45, 60 and Raichu Lv 45 with Talent moves against 1-HP Blissey (look at each list).
 
 ## Automated tests
-- `test/ascension/gorochu.c` (11): species data, IDs, abilities, 540 total; Fire Stone evolves Raichu at Lv 1, 26, 60 and 100; rejects Alolan Raichu, Mega X, Mega Y, Pikachu and Gorochu (item kept); Thunder Stone Pikachu → Raichu and Raichunite X/Y still map; type chart (Ground ×4, Water ×2, Steel ×0.25, Flying ×0.5); classic Fire Punch on evolution and Thunder Punch in the reminder; Talent lists after low and late evolution; Raichu's Electric Physical choices; ability slots and nodes.
+- `test/ascension/gorochu.c` (12): species data, IDs, abilities, 540 total; Fire Stone evolves Raichu at Lv 1, 26, 60 and 100; rejects Alolan Raichu, Mega X, Mega Y, Pikachu and Gorochu (item kept); Thunder Stone Pikachu → Raichu and Raichunite X/Y still map; type chart (Ground ×4, Water ×2, Steel ×0.25, Flying ×0.5); classic Fire Punch on evolution and Thunder Punch in the reminder; Talent lists after low and late evolution; Raichu's Electric Physical choices; a TM move Raichu joined (Surf) and Fire Punch both stay after evolving (failed with the first 8-branch tree); ability slots and nodes.
 - `test/ascension/gorochu_battle.c` (3): Flash Fire absorbs Ember; Mud Shot is "extremely effective"; Reckless boosts Flare Blitz and Volt Tackle ×1.2.
 - `test/battle/hold_effect/eviolite.c`: its "fully evolved" example was Raichu, which now evolves; it uses Gorochu instead (marked Pokémon Ascension F045).
 
@@ -147,7 +147,7 @@ PLAYTEST REQUIRED. Branch `claude/charming-knuth-tp8mh4`, PR #86. On the Mac: `.
 4. Reckless Gorochu: Flare Blitz and Volt Tackle about 20% stronger than the Static one's (compare HP bars on Skarmory).
 5. Compare with the Raichu.
 
-**B. Talent lists (LAB-025).** Open each Gorochu's moves in battle (seen headless): Lv 26 has Thunderbolt, Thunder Punch, Spark, Flame Charge, Fire Punch, Protect, Thunder Wave, Tail Whip. Lv 45 and Lv 60 have Flamethrower (in place of Thunderbolt), Thunder Punch, Wild Charge (in place of Spark), Flame Charge, Fire Punch, Protect, Thunder Wave, Tail Whip. Flare Blitz, Volt Tackle and Will-O-Wisp also need mastery pips on the earlier node, which Lab Pokémon do not have; a campaign Gorochu earns them by use (the late-evolution test with every pip shows all three). Judge whether that pacing suits Gorochu.
+**B. Talent lists (LAB-025).** Open each Gorochu's moves in battle (seen headless): Lv 26 has Thunderbolt, Thunder Punch, Fire Punch, Spark, Flame Charge, Protect, Thunder Wave. Lv 45 and Lv 60 have Flamethrower (in place of Thunderbolt), Thunder Punch, Fire Punch, Wild Charge (in place of Spark), Flame Charge, Protect, Thunder Wave. The 8th place is free for a TM move. Flare Blitz, Volt Tackle and Will-O-Wisp also need mastery pips on the earlier node, which Lab Pokémon do not have; a campaign Gorochu earns them by use (the late-evolution test with every pip shows all three). Judge whether that pacing suits Gorochu.
 
 **C. Bag evolution (disposable campaign save; do not use a real save).**
 1. New game (or a throwaway save). R+START → Checkpoints… → Poké Balls (or any later one), then R+START → Give X… → Gorochu kit.
@@ -177,7 +177,7 @@ Baseline (branch after merging the design docs into main b2bab078, before any co
 On the branch (2026-12-11, Linux container; not yet run on the owner's Mac):
 - `./scripts/build.sh`: ok, SHA-1 d497ec97a29bdfa05311441d67ef218aaacd3307, ROM 81.43% (27,322,036 B; +0.02%), EWRAM 83.07%, IWRAM 86.56% (both unchanged), no warnings.
 - `./scripts/build.sh --release`: ok, SHA-1 51fff770334435c97e722d7da4713787b3cf2fcc, ROM 81.69%, EWRAM 82.77%, IWRAM 86.34%. `arm-none-eabi-nm pokeemerald-release.elf` with the nightly's Lab-only pattern: no match (the Lab is not in the release). The Gorochu kit's code is in the release image but unreachable (no debug menu), as with the earlier kits.
-- `./scripts/test.sh "Gorochu"`: 14 passed, 0 failed (11 in `gorochu.c`, 3 in `gorochu_battle.c`). `./scripts/test.sh "Eviolite"`: 4 passed.
+- `./scripts/test.sh "Gorochu"`: 15 passed, 0 failed (12 in `gorochu.c`, 3 in `gorochu_battle.c`); the TM-join test failed (line 276, Fire Punch missing) before the PR #86 review fix. `./scripts/test.sh "Eviolite"`: 4 passed.
 - Full `./scripts/test.sh` before the Eviolite fix: 5,660 passed, 1 failed (`eviolite.c:35`, Raichu no longer fully evolved: 5 not in [6..8]), 19 known-failing, 9 expect-failing, 419 to-do (6,108 total, 749 s).
 - Full `./scripts/test.sh` on the final tree: **5,661 passed, 0 failed**, 19 known-failing, 9 expect-failing, 419 to-do (6,108 total, 751 s).
 - `python3 tools/ascension/talent_trees.py check`: ok, 1337 species, 0 errors. `python3 -m unittest test/ascension/test_talent_trees.py`: OK (8). `python3 test/ascension/test_lab_scenario.py`: OK (7). `python3 tools/ascension/lab_scenario.py check lab/scenarios/*.json`: ok, 20 scenarios.
@@ -186,7 +186,7 @@ On the branch (2026-12-11, Linux container; not yet run on the owner's Mac):
 Headless (gbashot on the dev ROM; screenshots kept local, not committed):
 - LAB-024 (`python3 -I tools/ascension/lab_scenario.py inject --rom build/pokemon-ascension.gba --out <scratch>/lab24.gba --open LAB-024 lab/scenarios/*.json`): opens with Gorochu Lv 50 against Snorlax; back sprite and HP box drawn; FIGHT lists Fire Punch, Thunder Punch, Flare Blitz, Volt Tackle; "Gorochu used Fire Punch!".
 - Scratch variants (not committed): Garchomp's Earthquake against an opposing Gorochu: front sprite drawn without clipping, distinct from Raichu, "It's extremely effective!", one-hit KO. Camerupt's Flamethrower into a Flash Fire Gorochu: Flash Fire message, HP unchanged (150/150).
-- LAB-025 lists for Lv 26, 45 and 60 as in playtest B.
+- LAB-025 lists for Lv 26, 45 and 60 as in playtest B (re-checked for Lv 26 and 60 after the review fix, dev build 9dc48d85cb).
 - Campaign (dev ROM, new game → Checkpoints → Poké Balls → Give X → Gorochu kit): Bag preview "No use." on the starter, Alolan Raichu, Mega Raichu X and Pikachu; B at the party prompt and Alolan Raichu's "It won't have any effect." both leave Fire Stone ×3; Raichu Lv 30 evolves ("Congratulations! Your Raichu evolved into Gorochu!"), ×2; Raichu Lv 60 evolves, ×1; Gorochu then shows "No use.". Summary: Fire/Electric, Static, stats as expected; TALENTS: Fire Punch and Thunder Punch Learned. Deposited the Lv 30 Gorochu in Box 1 (debug Access PC), saved, soft reset, CONTINUE: Lv 60 Gorochu in the party and the Lv 30 one in Box 1. Thunder Stone afterwards: the preview shows "No use." on every Pokémon but Pikachu, which evolves into Raichu, and the stone is used up. The party icon, overworld frames and shiny colours were not checked on screen.
 - Sheet conversion: tried on a synthetic 15-pose sheet (see Graphics); the outputs were then put back to the placeholder.
 
