@@ -337,9 +337,9 @@ TEST("Battle Lab 'use last seed' needs a battle first, then fixes that seed")
 
 TEST("Battle Lab stamina energy costs (D023) and no timeline outside Lab battles")
 {
-    EXPECT_EQ(BattleLab_EnergyCost(MOVE_TACKLE, 600), 36);        // power 40 -> 6%
-    EXPECT_EQ(BattleLab_EnergyCost(MOVE_HYDRO_PUMP, 600), 108);   // power 110 -> 18%
-    EXPECT_EQ(BattleLab_EnergyCost(MOVE_GROWL, 600), 30);         // status -> 5%
+    EXPECT_EQ(BattleLab_EnergyCost(MOVE_TACKLE, 600), 78);        // power 40 -> 13% (D087)
+    EXPECT_EQ(BattleLab_EnergyCost(MOVE_HYDRO_PUMP, 600), 216);   // power 110 -> 36%
+    EXPECT_EQ(BattleLab_EnergyCost(MOVE_GROWL, 600), 60);         // status -> 10%
     EXPECT_EQ(BattleLab_EnergyCost(MOVE_PROTECT, 600), 0);        // Protect is free
     EXPECT_EQ(BattleLab_EnergyCost(MOVE_RECOVER, 600), 0);        // healing is free
     EXPECT_EQ(BattleLab_EnergyCost(MOVE_TACKLE, 5), 1);           // never below 1

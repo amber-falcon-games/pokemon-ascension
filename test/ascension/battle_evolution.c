@@ -7,8 +7,13 @@
 #include "battle_lab.h"
 #include "ascension_moves.h"
 
-// Pokémon Ascension F029 (D041-1): a level-up evolution happens on the spot, mid-battle.
-WILD_BATTLE_TEST("Battle evolution (F029): Mudkip levels up to 16 and evolves into Marshtomp on the spot")
+// Pokémon Ascension F029 (D041-1): a level-up evolution happens on the spot while the battle goes on
+// (BattleScript_AscEvolveInBattle). Not covered here: the test runner gives no experience in trainer
+// battles, and a wild single battle is over once its Pokémon faints (D087, below).
+
+// D087 (owner playtest): when that knockout ends the battle, there is no evolution in battle; the
+// Pokémon evolves afterwards, as in Gen 3 (it is marked as levelled up for that).
+WILD_BATTLE_TEST("Battle evolution (D087): no evolution in battle once the battle is over")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MUDKIP].growthRate][16] - 1;
@@ -20,16 +25,11 @@ WILD_BATTLE_TEST("Battle evolution (F029): Mudkip levels up to 16 and evolves in
         TURN { MOVE(player, MOVE_TACKLE); }
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("What? Mudkip is evolving!\n(B: stop)");
-        MESSAGE("Mudkip evolved into\nMarshtomp!{WAIT_SE}\p");
+        NOT MESSAGE("What? Mudkip is evolving!\n(B: stop)");
     } THEN {
-        u32 i;
-        bool32 mudShot = FALSE;
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MARSHTOMP);
-        EXPECT_EQ(gBattleMons[0].species, SPECIES_MARSHTOMP);
-        for (i = 0; i < MAX_BATTLE_MOVES; i++)   // Marshtomp's Mud Shot branch (Lv 16), usable at once
-            mudShot |= (gBattleMons[0].moves[i] == MOVE_MUD_SHOT);
-        EXPECT(mudShot);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL), 16);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MUDKIP);
+        EXPECT(gLeveledUpInBattle & 1);
     }
 }
 
@@ -88,8 +88,11 @@ WILD_BATTLE_TEST("Battle evolution (F030): a knockout on 1 HP no longer evolves 
     }
 }
 
-// F031 (D042): holding its Mega Stone at a level-up Mega Evolves it on the spot, using up the stone.
-WILD_BATTLE_TEST("Battle evolution (F031): Venusaur holding Venusaurite levels up and Mega Evolves, using it up")
+// F031 (D042) + D087: holding its Mega Stone at a level-up Mega Evolves it on the spot while the battle
+// goes on. When that knockout ends the battle it does not: the stone is kept, and the Pokémon is
+// flagged for the usual after-battle evolution, which uses the stone up and names the Mega in full
+// (pokemon.c EVO_MODE_NORMAL, evolution_scene.c Ascension_EvolvedFormName; F034c).
+WILD_BATTLE_TEST("Battle evolution (F031/D087): a Mega level-up that ends the battle waits for after the battle")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][41] - 1;
@@ -101,30 +104,11 @@ WILD_BATTLE_TEST("Battle evolution (F031): Venusaur holding Venusaurite levels u
         TURN { MOVE(player, MOVE_TACKLE); }
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("What? Venusaur is evolving!\n(B: stop)");
+        NOT MESSAGE("What? Venusaur is evolving!\n(B: stop)");
     } THEN {
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_VENUSAUR_MEGA);
-        EXPECT_EQ(gBattleMons[0].species, SPECIES_VENUSAUR_MEGA);
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_NONE);
-    }
-}
-
-// F034c (owner playtest): a Mega form's species name is its base's, so the message names it in full.
-WILD_BATTLE_TEST("Battle evolution (F034c): a Mega Evolution names the Mega in full")
-{
-    GIVEN {
-        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][33] - 1;
-        gAscensionMoveListTestOverride = TRUE;
-        PLAYER(SPECIES_VENUSAUR) { Level(32); Item(ITEM_VENUSAURITE); MEGA_ATTUNED(1); }
-        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
-        OPPONENT(SPECIES_CATERPIE) { Level(10); HP(1); }
-    } WHEN {
-        TURN { MOVE(player, MOVE_TACKLE); }
-    } SCENE {
-        MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("What? Venusaur is evolving!\n(B: stop)");
-        MESSAGE("Venusaur evolved into\nMega Venusaur!{WAIT_SE}\p");
-    } THEN {
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_VENUSAUR_MEGA);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL), 41);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_VENUSAUR);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_HELD_ITEM), ITEM_VENUSAURITE);
+        EXPECT(gLeveledUpInBattle & 1);
     }
 }

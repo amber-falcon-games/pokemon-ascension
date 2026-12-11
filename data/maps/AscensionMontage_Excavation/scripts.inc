@@ -46,9 +46,9 @@ AscensionMontage_Excavation_Text_Caption:
 	.string "Hoenn.$"
 
 AscensionMontage_Excavation_Text_Sockets:
-	.string "GRUNT: Like the carving at the last\n"
-	.string "site… but with two empty sockets.$"
+	.string "GRUNT: Mountain carvings… same as\n"
+	.string "the records. Two sockets, empty.$"
 
 AscensionMontage_Excavation_Text_NextPiece:
-	.string "GRUNT: It's reacting! It's the next\n"
-	.string "piece! Get the boss. Now!$"
+	.string "GRUNT: It's searing hot! The Leader\n"
+	.string "has to see this. Move it, move it!$"

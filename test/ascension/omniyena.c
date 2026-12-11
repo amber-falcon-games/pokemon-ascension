@@ -295,8 +295,9 @@ TEST("Omniyena (F042): Poochyena still evolves into Mightyena at Lv 18")
     gAscensionMoveListTestOverride = FALSE;
 }
 
-// F029: the field rule applies mid-battle too.
-WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in battle evolves on the spot with Brick Break")
+// F029 + D087: the field rule applies to a battle level-up too. When that knockout ends the battle
+// (as here: a wild single battle), the Pokémon evolves after the battle in the usual scene.
+WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in a battle it ends evolves after the battle")
 {
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MIGHTYENA].growthRate][36] - 1;
@@ -308,20 +309,12 @@ WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in battle evolves on
         TURN { MOVE(player, MOVE_TACKLE); }
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
-        MESSAGE("What? Mightyena is evolving!\n(B: stop)");
-        MESSAGE("Mightyena evolved into\nOmniyena!{WAIT_SE}\p");
+        NOT MESSAGE("What? Mightyena is evolving!\n(B: stop)");
     } THEN {
-        u32 i;
-        bool32 brickBreak = FALSE, counter = FALSE;
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_OMNIYENA);
-        EXPECT_EQ(gBattleMons[0].species, SPECIES_OMNIYENA);
-        for (i = 0; i < MAX_BATTLE_MOVES; i++)
-        {
-            brickBreak |= (gBattleMons[0].moves[i] == MOVE_BRICK_BREAK);
-            counter |= (gBattleMons[0].moves[i] == MOVE_COUNTER);
-        }
-        EXPECT(brickBreak);
-        EXPECT(counter);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_LEVEL), 36);
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MIGHTYENA);
+        EXPECT(gLeveledUpInBattle & 1);
+        EXPECT_EQ(EvoTarget(&gParties[B_TRAINER_PLAYER][0]), SPECIES_OMNIYENA);   // the after-battle scene's target
     }
 }
 

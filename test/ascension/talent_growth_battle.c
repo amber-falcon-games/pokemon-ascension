@@ -27,3 +27,32 @@ WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and 
         EXPECT(found);
     }
 }
+
+// D087 (owner playtest: "Poochyena's Lv13 move is a branch, both with the same requirements"): at
+// a branch point the player picks, in battle too; the prompt starts on the move that suits the
+// Pokémon's play style (F027). Tests answer YES to the first question.
+WILD_BATTLE_TEST("Talent growth (D087): a branch point in battle asks the player which move to grow into")
+{
+    GIVEN {
+        u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_POOCHYENA].growthRate][13] - 1;
+        u32 mastery = 0xFFFFFF;
+        gAscensionMoveListTestOverride = TRUE;
+        PLAYER(SPECIES_POOCHYENA) { Level(12); }
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_EXP, &exp);
+        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_MASTERY, &mastery);
+        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_TACKLE); }
+    } SCENE {
+        MESSAGE("The wild Caterpie fainted!");
+        MESSAGE("Poochyena's talent can grow in more than one way!\p");
+        MESSAGE("Grow into Leer?");
+        MESSAGE("Poochyena's Howl grew into Leer!{WAIT_SE}");
+    } THEN {
+        u32 i;
+        bool32 found = FALSE;
+        for (i = 0; i < MAX_MON_MOVES; i++)
+            found |= (GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_MOVE1 + i) == MOVE_LEER);
+        EXPECT(found);
+    }
+}

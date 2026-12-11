@@ -1765,15 +1765,12 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
 #define ASC_TYPE_ICON_PAL_TAG 0xA5E0   // three palettes (the type tiles' groups), tags +0..+2
 static EWRAM_DATA u8 sAscTypeIconSpritePlus1 = 0;   // sprite id + 1 (0: none; EWRAM starts zeroed)
 #define sAscTypeIconSprite (sAscTypeIconSpritePlus1 - 1)
-static void AscHandleInputCommands(enum BattlerId battler);
-
 static void SpriteCB_AscTypeIcon(struct Sprite *sprite)
 {
     enum BattlerId battler = sprite->data[0];
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
     u32 i;
     // HandleChooseMoveAfterDma3: the move menu opening (PR #54 review: the tile was removed as it was made).
-    // Owner playtest: not on the ATTACK / GUARD / ... list (it named the last move's type there).
     if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching)
         return;
     DestroySprite(sprite);
@@ -1971,24 +1968,29 @@ static void AscDexOpen(enum BattlerId battler)
 // move; Guard / Trap / Counter: the hand-crafted lists; Support: other status moves). UP/DOWN pick
 // a move, LEFT/RIGHT set its Boost (Attack) or a trap's trigger (Trap), A uses it, B goes back. The
 // R-button cycle and the move menu's page arrow are gone (0.5.0 playtest).
-enum { ASC_MENU_OFF, ASC_MENU_OPEN_PENDING, ASC_MENU_COMMANDS, ASC_MENU_MOVES, ASC_MENU_CONFIRMED };
+// F043 (owner playtest, D087): FIGHT opens one scrollable list of every move, grouped under a
+// header per action (ATTACK, GUARD, TRAP, COUNTER, SUPPORT; only those with a move), as on the
+// summary page. A move that fits several actions is listed under each. The cursor skips headers.
+enum { ASC_MENU_OFF, ASC_MENU_OPEN_PENDING, ASC_MENU_MOVES, ASC_MENU_CONFIRMED };
+#define ASC_ROWS_MAX     (ASC_ACTION_COUNT * (MAX_BATTLE_MOVES + 1))
+#define ASC_ROWS_VISIBLE 8
+#define ASC_ROW_HEADER   0xFF
 static EWRAM_DATA u8 sAscMenuState = 0;
-static EWRAM_DATA u8 sAscMenuAction = 0;
-static EWRAM_DATA u8 sAscMenuCommand = 0;
-static EWRAM_DATA u8 sAscMenuSlots[MAX_BATTLE_MOVES] = {0};
-static EWRAM_DATA u8 sAscMenuCount = 0;
+static EWRAM_DATA u8 sAscMenuAction = 0;   // the selected row's action
+static EWRAM_DATA u8 sAscRowAction[ASC_ROWS_MAX] = {0};
+static EWRAM_DATA u8 sAscRowSlot[ASC_ROWS_MAX] = {0};   // move slot, or ASC_ROW_HEADER
+static EWRAM_DATA u8 sAscRowCount = 0;
 static EWRAM_DATA u8 sAscMenuIndex = 0;
+static EWRAM_DATA u8 sAscMenuTop = 0;   // first row shown
 #define ASC_LIST_RECT_X 0     // the panel and its frame on bg0's tilemap
 #define ASC_LIST_RECT_Y 46
 #define ASC_LIST_RECT_W 20
 #define ASC_LIST_RECT_H 14
 #define ASC_LIST_ROW_H  10
 #define ASC_LIST_TEXT_X 22   // move rows: the type icon sits at x 12-19
-// Owner (0.10.0): the command list is only as tall as its title and five rows; the move list
-// keeps the full panel (its lower half shows the move info). Both share one bottom edge.
+// The list keeps the full panel (its lower half shows the move info on L).
 #define ASC_LIST_WIN_TOP        47   // bg0 row of B_WIN_ASC_LIST's full panel (battle_bg.c)
 #define ASC_LIST_FULL_H         12
-#define ASC_LIST_COMMANDS_H     8    // title at y 1, rows at 13 + 10 * row: 63 px for five
 static EWRAM_DATA u16 sAscListSavedTiles[ASC_LIST_RECT_H][ASC_LIST_RECT_W] = {0};
 static const u8 *const sAscActionNames[ASC_ACTION_COUNT] =
 {
@@ -2047,7 +2049,7 @@ static void SpriteCB_AscRowIcon(struct Sprite *sprite)
 {
     enum BattlerId battler = sprite->data[0];
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
-    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == AscHandleInputCommands || func == HandleMoveSwitching)
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching)
         return;
     AscDestroyRowIcons();
 }
@@ -2085,7 +2087,7 @@ static void AscListBegin(const u8 *title)
 }
 
 static EWRAM_DATA bool8 sAscListIconRoom = FALSE;   // move rows: text at ASC_LIST_TEXT_X, after the type icon
-static EWRAM_DATA u8 sAscMenuIndexDrawn = 0;   // action + 1 whose move list has icons (0: none)
+static EWRAM_DATA u8 sAscMenuTopDrawn = 0;   // sAscMenuTop + 1 whose rows have icons (0: none)
 static void AscListRow(u32 row, bool32 selected, bool32 grey, const u8 *text, const u8 *right)
 {
     u32 y = 13 + row * ASC_LIST_ROW_H;
@@ -2103,22 +2105,6 @@ static void AscListEnd(void)
     CopyWindowToVram(B_WIN_ASC_LIST, COPYWIN_FULL);
 }
 
-static void AscDrawCommands(enum BattlerId battler)
-{
-    u32 a;
-    AscDestroyRowIcons();
-    sAscMenuIndexDrawn = 0;
-    sAscListIconRoom = FALSE;
-    AscListSaveOrRestoreTiles(TRUE);   // clear a taller move list's frame before the short panel
-    AscListSetHeight(ASC_LIST_COMMANDS_H);
-    GetMonNickname(GetBattlerMon(battler), gStringVar1);
-    StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("What will {STR_VAR_1} do?"));
-    AscListBegin(gStringVar4);
-    for (a = 0; a < ASC_ACTION_COUNT; a++)
-        AscListRow(a, a == sAscMenuCommand, AscBuildMoveList(battler, a, NULL) == 0, sAscActionNames[a], NULL);
-    AscListEnd();
-}
-
 // Owner playtest (a049): Mega Evolution from Ascension's move list. The upstream trigger icon sits
 // outside this menu, so the list's title says it instead: "START: Mega", then "MEGA EVOLVE" once on.
 static bool32 AscMegaAvailable(enum BattlerId battler)
@@ -2130,7 +2116,7 @@ static bool32 AscMegaAvailable(enum BattlerId battler)
 static const u8 *AscListTitle(enum BattlerId battler)
 {
     static EWRAM_DATA u8 sTitle[40] = {0};
-    u8 *end = StringCopy(sTitle, sAscActionNames[sAscMenuAction]);
+    u8 *end = StringCopy(sTitle, COMPOUND_STRING("MOVES"));
     if (!AscMegaAvailable(battler))
         return sTitle;
     StringCopy(end, gBattleStruct->gimmick.playerSelect ? COMPOUND_STRING("  {COLOR RED}MEGA EVOLVE")
@@ -2138,43 +2124,98 @@ static const u8 *AscListTitle(enum BattlerId battler)
     return sTitle;
 }
 
+static void AscBuildRows(enum BattlerId battler)
+{
+    u32 a, i, n;
+    u8 slots[MAX_BATTLE_MOVES];
+    sAscRowCount = 0;
+    for (a = 0; a < ASC_ACTION_COUNT; a++)
+    {
+        n = AscBuildMoveList(battler, a, slots);
+        if (n == 0)
+            continue;
+        sAscRowAction[sAscRowCount] = a;
+        sAscRowSlot[sAscRowCount++] = ASC_ROW_HEADER;
+        for (i = 0; i < n; i++)
+        {
+            sAscRowAction[sAscRowCount] = a;
+            sAscRowSlot[sAscRowCount++] = slots[i];
+        }
+    }
+}
+
+// The cursor on row `index` (a move row): its action and move, scrolled into view with its header.
+static void AscSelectRow(enum BattlerId battler, u32 index)
+{
+    u32 top = sAscMenuTop;
+    sAscMenuIndex = index;
+    sAscMenuAction = sAscRowAction[index];
+    gMoveSelectionCursor[battler] = sAscRowSlot[index];
+    if (index > 0 && sAscRowSlot[index - 1] == ASC_ROW_HEADER && index - 1 < top)
+        top = index - 1;
+    else if (index < top)
+        top = index;
+    if (index >= top + ASC_ROWS_VISIBLE)
+        top = index - ASC_ROWS_VISIBLE + 1;
+    sAscMenuTop = top;
+}
+
+static u32 AscFirstMoveRowFrom(u32 index)
+{
+    u32 i;
+    for (i = 0; i < sAscRowCount; i++, index = (index + 1) % sAscRowCount)
+        if (index < sAscRowCount && sAscRowSlot[index] != ASC_ROW_HEADER)
+            return index;
+    return 0;
+}
+
 static void AscDrawMoves(enum BattlerId battler)
 {
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    u32 i;
-    if (sAscMenuIndexDrawn != sAscMenuAction + 1)   // a new list: new icons (the cursor alone keeps them)
+    u32 r;
+    static const u8 *const sTriggers[] = {COMPOUND_STRING("on switch-in"), COMPOUND_STRING("when hit"),
+                                          COMPOUND_STRING("on status"), COMPOUND_STRING("after 2 beats")};
+    if (sAscMenuTopDrawn != sAscMenuTop + 1)   // scrolled: new icons (the cursor alone keeps them)
     {
         AscDestroyRowIcons();
-        sAscMenuIndexDrawn = sAscMenuAction + 1;
+        sAscMenuTopDrawn = sAscMenuTop + 1;
     }
     sAscListIconRoom = TRUE;
     AscListSetHeight(ASC_LIST_FULL_H);
     AscListBegin(AscListTitle(battler));
-    for (i = 0; i < sAscMenuCount; i++)
+    if (sAscMenuTop > 0)
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 130, 1, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{UP_ARROW}"));
+    if (sAscMenuTop + ASC_ROWS_VISIBLE < sAscRowCount)
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 138, 1, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{DOWN_ARROW}"));
+    for (r = 0; r < ASC_ROWS_VISIBLE && sAscMenuTop + r < sAscRowCount; r++)
     {
-        u32 slot = sAscMenuSlots[i];
-        static const u8 *const sTriggers[] = {COMPOUND_STRING("on switch-in"), COMPOUND_STRING("when hit"),
-                                              COMPOUND_STRING("on status"), COMPOUND_STRING("after 2 beats")};
+        u32 i = sAscMenuTop + r, slot = sAscRowSlot[i];
         const u8 *tag = NULL;
         u32 boost = BattleLab_GetBoost(battler);
+        if (slot == ASC_ROW_HEADER)
+        {
+            AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 4, 13 + r * ASC_LIST_ROW_H, sAscListGreyColors,
+                                         TEXT_SKIP_DRAW, sAscActionNames[sAscRowAction[i]]);
+            continue;
+        }
         if (i == sAscMenuIndex && boost >= LAB_BOOST_TRAP_SWITCH && boost <= LAB_BOOST_TRAP_TIMED)
             tag = sTriggers[boost - LAB_BOOST_TRAP_SWITCH];
         else if (i == sAscMenuIndex && boost != LAB_BOOST_NONE)
             tag = BattleLab_BoostTag(boost);
-        AscListRow(i, i == sAscMenuIndex, FALSE, GetMoveName(moveInfo->moves[slot]), tag);
-        if (i < ASC_LIST_ICON_MAX && sAscRowIconPlus1[i] == 0)
+        AscListRow(r, i == sAscMenuIndex, FALSE, GetMoveName(moveInfo->moves[slot]), tag);
+        if (sAscRowIconPlus1[r] == 0)
         {
             // Window B_WIN_ASC_LIST: screen x 8, y 56; the row's text starts at 13 + 10 * row.
             u32 id = Ascension_CreateListTypeIcon(GetMoveType(moveInfo->moves[slot]), 8 + ASC_LIST_TEXT_X - 6,
-                                                  56 + 13 + i * ASC_LIST_ROW_H + 8, SpriteCB_AscRowIcon);
+                                                  56 + 13 + r * ASC_LIST_ROW_H + 8, SpriteCB_AscRowIcon);
             if (id < MAX_SPRITES)
             {
                 gSprites[id].data[0] = battler;
-                sAscRowIconPlus1[i] = id + 1;
+                sAscRowIconPlus1[r] = id + 1;
             }
         }
-        if (i < ASC_LIST_ICON_MAX && sAscRowIconPlus1[i] != 0)
-            gSprites[sAscRowIconPlus1[i] - 1].invisible = FALSE;   // shown again after the info panel
+        if (sAscRowIconPlus1[r] != 0)
+            gSprites[sAscRowIconPlus1[r] - 1].invisible = FALSE;   // shown again after the info panel
     }
     AscListEnd();
 }
@@ -2196,7 +2237,7 @@ static void AscApplyDefaultBoost(enum BattlerId battler)
 
 static void AscShowSelection(enum BattlerId battler)
 {
-    gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+    gMoveSelectionCursor[battler] = sAscRowSlot[sAscMenuIndex];
     AscDrawMoves(battler);
     if (B_SHOW_EFFECTIVENESS)
         MoveSelectionDisplayMoveEffectiveness(CheckTargetTypeEffectiveness(battler), battler);
@@ -2207,74 +2248,24 @@ static void AscShowSelection(enum BattlerId battler)
 static void AscCloseList(void)
 {
     AscDestroyRowIcons();
-    sAscMenuIndexDrawn = 0;
+    sAscMenuTopDrawn = 0;
     AscListSaveOrRestoreTiles(TRUE);
     AscListSetHeight(ASC_LIST_FULL_H);
     CopyBgTilemapBufferToVram(0);
 }
 
-static void AscHandleInputCommands(enum BattlerId battler);
-
-static void AscOpenCommands(enum BattlerId battler)
+static void AscOpenList(enum BattlerId battler, u32 index)
 {
     if (sAscMenuState == ASC_MENU_OPEN_PENDING || sAscMenuState == ASC_MENU_CONFIRMED)
         AscListSaveOrRestoreTiles(FALSE);
-    sAscMenuState = ASC_MENU_COMMANDS;
-    BattleLab_SetBoost(battler, LAB_BOOST_NONE);
     HideGimmickTriggerSprite();   // the list's title shows Mega instead (owner playtest a049)
-    AscDrawCommands(battler);
-    gBattlerControllerFuncs[battler] = AscHandleInputCommands;
-}
-
-static void AscOpenMoves(enum BattlerId battler, u32 action, u32 index)
-{
-    sAscMenuAction = action;
-    sAscMenuCount = AscBuildMoveList(battler, action, sAscMenuSlots);
-    sAscMenuIndex = index < sAscMenuCount ? index : 0;
+    AscBuildRows(battler);
     sAscMenuState = ASC_MENU_MOVES;
-    gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+    sAscMenuTopDrawn = 0;
+    AscSelectRow(battler, AscFirstMoveRowFrom(index));
     AscApplyDefaultBoost(battler);
     AscShowSelection(battler);
     gBattlerControllerFuncs[battler] = HandleInputChooseMove;
-}
-
-static void AscHandleInputCommands(enum BattlerId battler)
-{
-    if (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN))
-    {
-        u32 step = JOY_NEW(DPAD_UP) ? ASC_ACTION_COUNT - 1 : 1, tries;
-        // Skip the greyed actions (no move for them); ATTACK or SUPPORT always has one.
-        for (tries = 0; tries < ASC_ACTION_COUNT; tries++)
-        {
-            sAscMenuCommand = (sAscMenuCommand + step) % ASC_ACTION_COUNT;
-            if (AscBuildMoveList(battler, sAscMenuCommand, NULL) != 0)
-                break;
-        }
-        PlaySE(SE_SELECT);
-        AscDrawCommands(battler);
-    }
-    else if (JOY_NEW(A_BUTTON))
-    {
-        if (AscBuildMoveList(battler, sAscMenuCommand, NULL) == 0)
-        {
-            PlaySE(SE_FAILURE);
-            return;
-        }
-        PlaySE(SE_SELECT);
-        AscOpenMoves(battler, sAscMenuCommand, 0);
-    }
-    else if (JOY_NEW(B_BUTTON))
-    {
-        PlaySE(SE_SELECT);
-        AscCloseList();
-        sAscMenuState = ASC_MENU_OFF;
-        BattleLab_ClearBoost(battler);
-        BattleLab_EndMoveCostPreview(battler);
-        TryToHideMoveInfoWindow();
-        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
-        HideGimmickTriggerSprite();
-        BtlController_Complete(battler);
-    }
 }
 
 // Called at the top of HandleInputChooseMove. TRUE = the command menu handled this frame.
@@ -2285,23 +2276,31 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
         return FALSE;
     if (sAscMenuState == ASC_MENU_OPEN_PENDING)
     {
-        AscOpenCommands(battler);
+        sAscMenuTop = 0;
+        AscOpenList(battler, 0);
         return TRUE;
     }
-    if (sAscMenuState == ASC_MENU_CONFIRMED)   // back from choosing a target
+    if (sAscMenuState == ASC_MENU_CONFIRMED)   // back from choosing a target: the same row
     {
-        AscListSaveOrRestoreTiles(FALSE);
-        AscOpenMoves(battler, sAscMenuAction, sAscMenuIndex);
+        AscOpenList(battler, sAscMenuIndex);
         return TRUE;
     }
     if (sAscMenuState != ASC_MENU_MOVES || gBattleStruct->descriptionSubmenu)
         return FALSE;
     if (JOY_NEW(DPAD_UP) || JOY_NEW(DPAD_DOWN))
     {
-        if (sAscMenuCount > 1)
+        u32 step = JOY_NEW(DPAD_UP) ? sAscRowCount - 1 : 1, index = sAscMenuIndex, i;
+        for (i = 0; i < sAscRowCount; i++)   // the next move row, past headers, wrapping
         {
-            sAscMenuIndex = (sAscMenuIndex + (JOY_NEW(DPAD_UP) ? sAscMenuCount - 1 : 1)) % sAscMenuCount;
-            gMoveSelectionCursor[battler] = sAscMenuSlots[sAscMenuIndex];
+            index = (index + step) % sAscRowCount;
+            if (sAscRowSlot[index] != ASC_ROW_HEADER)
+                break;
+        }
+        if (index != sAscMenuIndex)
+        {
+            if (index < sAscMenuIndex && JOY_NEW(DPAD_DOWN))
+                sAscMenuTop = 0;   // wrapped to the top
+            AscSelectRow(battler, index);
             AscApplyDefaultBoost(battler);
             PlaySE(SE_SELECT);
             AscShowSelection(battler);
@@ -2323,15 +2322,17 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
         AscShowSelection(battler);
         return TRUE;
     }
-    if (JOY_NEW(B_BUTTON))
+    if (JOY_NEW(B_BUTTON))   // back to FIGHT / BAG / ...
     {
         PlaySE(SE_SELECT);
-        BattleLab_SetBoost(battler, LAB_BOOST_NONE);
+        AscCloseList();
+        sAscMenuState = ASC_MENU_OFF;
+        BattleLab_ClearBoost(battler);
         BattleLab_EndMoveCostPreview(battler);
-        sAscMenuState = ASC_MENU_COMMANDS;
-        sAscMenuCommand = sAscMenuAction;
-        AscDrawCommands(battler);
-        gBattlerControllerFuncs[battler] = AscHandleInputCommands;
+        TryToHideMoveInfoWindow();
+        BtlController_EmitTwoReturnValues(battler, B_COMM_TO_ENGINE, B_ACTION_EXEC_SCRIPT, 0xFFFF);
+        HideGimmickTriggerSprite();
+        BtlController_Complete(battler);
         return TRUE;
     }
     if (JOY_NEW(START_BUTTON))
@@ -2357,7 +2358,6 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
 static void AscMenuOnChooseMove(void)
 {
     sAscMenuState = AscCommandMenuAvailable() ? ASC_MENU_OPEN_PENDING : ASC_MENU_OFF;
-    sAscMenuCommand = ASC_ACTION_ATTACK;
 }
 
 // After the move info box (L) closes, the list is drawn again over it.

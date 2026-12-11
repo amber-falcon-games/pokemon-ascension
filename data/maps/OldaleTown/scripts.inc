@@ -462,17 +462,258 @@ OldaleTown_EventScript_ShowBrendanMessage::
 	goto OldaleTown_EventScript_RivalFinish
 	end
 
+@ Pokémon Ascension (owner playtest 0.10.0): the rival heads on ahead, west to Petalburg: up to
+@ row 11 and along it off the west edge (she stands above the player on row 15).
 OldaleTown_EventScript_RivalFinish::
 	closemessage
-	call_if_eq VAR_0x8009, 0, OldaleTown_EventScript_DoExitMovement1
-	call_if_eq VAR_0x8009, 1, OldaleTown_EventScript_DoExitMovement2
-	applymovement LOCALID_OLDALE_RIVAL, OldaleTown_Movement_RivalExit
-	waitmovement 0
+	getplayerxy VAR_0x8008, VAR_0x8009
+	call_if_eq VAR_0x8008, 4, Ascension_Oldale_EventScript_RivalExitFrom4
+	call_if_eq VAR_0x8008, 9, Ascension_Oldale_EventScript_RivalExitFrom9
+	call_if_eq VAR_0x8008, 10, Ascension_Oldale_EventScript_RivalExitFrom10
+	call_if_eq VAR_0x8008, 11, Ascension_Oldale_EventScript_RivalExitFrom11
+	call_if_eq VAR_0x8008, 12, Ascension_Oldale_EventScript_RivalExitFrom12
+	call_if_eq VAR_0x8008, 13, Ascension_Oldale_EventScript_RivalExitFrom13
 	removeobject LOCALID_OLDALE_RIVAL
 	setvar VAR_OLDALE_RIVAL_STATE, 2
 	setflag FLAG_HIDE_OLDALE_TOWN_RIVAL
+	@ The footprints man's chase shares this row: it follows straight on when it is due.
+	goto_if_eq VAR_TEMP_2, 1, Ascension_Oldale_EventScript_FootprintsChase
 	releaseall
 	end
+
+@ Pokémon Ascension (owner playtest 0.10.0): the rival waits in the square at (10,13), where the
+@ player sees her coming up from Route 101 (she used to appear on the border row as the player
+@ crossed it). On row 16 she spots the player and comes down to the tile above them.
+Ascension_Oldale_EventScript_RivalSpots::
+	lockall
+	getplayerxy VAR_0x8008, VAR_0x8009
+	playse SE_PIN
+	applymovement LOCALID_OLDALE_RIVAL, Common_Movement_ExclamationMark
+	waitmovement 0
+	applymovement LOCALID_OLDALE_RIVAL, Common_Movement_Delay48
+	waitmovement 0
+	call_if_eq VAR_0x8008, 4, Ascension_Oldale_EventScript_RivalTo4
+	call_if_eq VAR_0x8008, 9, Ascension_Oldale_EventScript_RivalTo9
+	call_if_eq VAR_0x8008, 10, Ascension_Oldale_EventScript_RivalTo10
+	call_if_eq VAR_0x8008, 11, Ascension_Oldale_EventScript_RivalTo11
+	call_if_eq VAR_0x8008, 12, Ascension_Oldale_EventScript_RivalTo12
+	call_if_eq VAR_0x8008, 13, Ascension_Oldale_EventScript_RivalTo13
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
+	waitmovement 0
+	goto OldaleTown_EventScript_ShowRivalMessage
+	end
+
+Ascension_Oldale_EventScript_RivalTo4::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo4
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom4::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom4
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo4:
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_down
+	walk_down
+	walk_down
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom4:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+Ascension_Oldale_EventScript_RivalTo9::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo9
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom9::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom9
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo9:
+	walk_down
+	walk_down
+	walk_left
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom9:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+Ascension_Oldale_EventScript_RivalTo10::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo10
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom10::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom10
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo10:
+	walk_down
+	walk_down
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom10:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+Ascension_Oldale_EventScript_RivalTo11::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo11
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom11::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom11
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo11:
+	walk_down
+	walk_down
+	walk_right
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom11:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+Ascension_Oldale_EventScript_RivalTo12::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo12
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom12::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom12
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo12:
+	walk_down
+	walk_down
+	walk_right
+	walk_right
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom12:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
+
+Ascension_Oldale_EventScript_RivalTo13::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalTo13
+	waitmovement 0
+	return
+
+Ascension_Oldale_EventScript_RivalExitFrom13::
+	applymovement LOCALID_OLDALE_RIVAL, Ascension_Oldale_Movement_RivalExitFrom13
+	waitmovement 0
+	return
+
+Ascension_Oldale_Movement_RivalTo13:
+	walk_down
+	walk_down
+	walk_right
+	walk_right
+	walk_right
+	face_down
+	step_end
+
+Ascension_Oldale_Movement_RivalExitFrom13:
+	walk_up
+	walk_up
+	walk_up
+	walk_up
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	walk_left
+	step_end
 
 OldaleTown_EventScript_DoExitMovement1::
 	goto_if_ne VAR_FACING, DIR_SOUTH, OldaleTown_EventScript_DoExitMovement2
