@@ -94,7 +94,7 @@ table.mons tr.r:hover td { background: #f8faff; }
 .ed-head { display: flex; align-items: center; gap: 10px 12px; position: relative; flex-wrap: wrap; }
 .ed-head .name { font-size: 40px; font-weight: 800; letter-spacing: -.03em; position: relative; }
 .ed-head .watermark { position: absolute; left: -6px; top: -26px; font-size: 92px; font-weight: 900; color: rgba(20,99,255,.05); pointer-events: none; white-space: nowrap; letter-spacing: -.04em; }
-.hero { width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #5aa0ff, #1463ff); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(20,99,255,.3); flex: none; }
+.hero { width: 74px; height: 74px; display: grid; place-items: center; flex: none; }
 .hero div { width: 64px; height: 64px; background-size: 64px 128px; image-rendering: pixelated; }
 .relatives { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
 .chip { border: 1px solid #d0d7e2; background: #fff; border-radius: 11px; padding: 5px 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -112,15 +112,17 @@ table.mons tr.r:hover td { background: #f8faff; }
 .scroller { position: relative; overflow: auto; height: calc(100vh - 330px); min-height: 420px; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
 .grid { position: relative; }
 .colhead { position: sticky; top: 0; z-index: 5; display: flex; background: rgba(255,255,255,.96); backdrop-filter: blur(4px); border-bottom: 1px solid var(--line); }
-.colhead .lvlhead { width: 64px; flex: none; }
+.colhead .lvlhead { width: 64px; flex: none; position: sticky; left: 0; z-index: 2; background: #fff; }
 .colhead .role { text-align: center; padding: 8px 4px 6px; border-right: 1px solid rgba(255,255,255,.8); }
 .colhead .role h3 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
-.colhead .lanes { display: flex; justify-content: space-around; gap: 4px; margin-top: 4px; }
+.colhead .role { position: relative; }
+.colhead .lanes { position: relative; min-height: 20px; margin-top: 4px; }
+.colhead .lanegrp { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .colhead .lane { font-size: 11px; font-weight: 700; color: var(--ink2); background: rgba(255,255,255,.75); border-radius: 7px; padding: 1px 7px; cursor: pointer; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .role.Assault { background: var(--assault-bg); } .role.Assault h3 { color: var(--assault); }
 .role.Defense { background: var(--defense-bg); } .role.Defense h3 { color: var(--defense); }
 .role.Tactics { background: var(--tactics-bg); } .role.Tactics h3 { color: var(--tactics); }
-.levels { position: absolute; left: 0; width: 64px; }
+.levels { position: sticky; left: 0; width: 64px; z-index: 4; background: #fff; box-shadow: 1px 0 0 var(--line); }
 .lvl { position: absolute; left: 0; width: 100%; font-weight: 700; color: #344054; font-size: 14px; display: flex; align-items: center; padding-left: 12px; border-top: 1px solid #eef1f6; }
 .band { position: absolute; top: 0; bottom: 0; }
 .band.Assault { background: linear-gradient(var(--assault-bg), #fff6f2); }
@@ -260,3 +262,13 @@ main.fit .learns .lhead { flex: none; }
 .conn-help { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .hdl-demo { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--blue); background: #fff; }
 .hdl-demo.pre { width: 16px; height: 16px; border-color: var(--prereq); color: var(--prereq); font-size: 10px; line-height: 12px; text-align: center; margin-left: 6px; }
+
+/* forks: one junction, "Choose 1 of N" and option letters */
+.forkpill { position: absolute; transform: translate(10px, -50%); z-index: 3; font-size: 10.5px; font-weight: 800; color: #fff; border-radius: 8px; padding: 1px 7px; white-space: nowrap; pointer-events: auto; cursor: help; box-shadow: 0 1px 3px rgba(16,24,40,.2); }
+.forkpill.muted { background: #98a2b3; }
+.forkpill.Assault { background: var(--assault); } .forkpill.Defense { background: var(--defense); } .forkpill.Tactics { background: var(--tactics); }
+.tile .opt { position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; background: var(--ink2); }
+.tile.Assault .opt { background: var(--assault); } .tile.Defense .opt { background: var(--defense); } .tile.Tactics .opt { background: var(--tactics); }
+.tile.option { border-style: double; border-width: 3px; }
+.grid.compact .tile .nm { font-size: 12px; }
+.grid.compact .tile .sub { font-size: 10px; }

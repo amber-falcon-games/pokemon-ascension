@@ -38,7 +38,10 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   drag to the grid (new branch) or onto a tile (child), drag tiles to change level or role column
   (a branch's first move moves the whole shared branch; a later move splits off with the moves after it);
   each tile has a top handle (drag up to a move: it becomes the next move) and a bottom star (drag down
-  to a move: this move requires it); tiles show
+  to a move: this move requires it);
+  level labels stay pinned when scrolling sideways; lines use right angles only; a fork shows one
+  junction, "Choose 1 of N" and option letters; branches in a role share columns when their levels do not
+  overlap, and tiles narrow (to a minimum) to fit the visible width; tiles show
   type, category, sources; the inspector shows power, accuracy, PP, priority, energy cost (as in
   battle) and side effects with their chance; faded ineligible tiles with a "+" override; Requirements inspector
   (minimum level, role points, moves learned with Match All/Any, "previously unlocked moves count",

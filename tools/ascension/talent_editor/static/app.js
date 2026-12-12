@@ -2,7 +2,7 @@
 "use strict";
 
 const ROLES = ["Assault", "Defense", "Tactics"];
-const TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD = 16;
+const TILE_MIN_W = 84, TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD = 16;
 const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
@@ -110,6 +110,8 @@ async function boot() {
   S.meta = await api("/api/meta");
   await loadState();
   window.addEventListener("hashchange", route);
+  let rz = null;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.sp && S.view && $("#scroller")) renderEditor(); }, 150); });
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
       e.preventDefault(); e.shiftKey ? redo() : undo();
@@ -278,7 +280,15 @@ function renderEditor() {
 }
 
 // ------------------------------------------------------------------------------------ grid
+// Lay the grid out, then narrow the tiles (down to a readable minimum) until it fits the visible width.
 function layout() {
+  const sc = $("#scroller");
+  const avail = (sc && sc.clientWidth) || Math.max(600, window.innerWidth - 270 - 360 - 140);
+  let L = layoutWith(null);
+  for (let tw = L.tw - 6; L.width > avail && tw >= TILE_MIN_W; tw -= 6) L = layoutWith(tw);
+  return L;
+}
+function layoutWith(twFit) {
   const v = S.view;
   const lanes = [];   // {role, rb, x, w, pos: {nodeId: col}}
   let maxL = 1;
@@ -302,22 +312,47 @@ function layout() {
         while (used.has(n.level + ":" + pos[n.id])) pos[n.id] += 1;
         used.add(n.level + ":" + pos[n.id]); leaf = Math.max(leaf, Math.ceil(pos[n.id] + 1));
       });
-      lanes.push({ role, rb, cols: Math.max(1, leaf), pos });
+      const lv = rb.nodes.map((n) => n.level);
+      lanes.push({ role, rb, cols: Math.max(1, leaf), pos, lo: Math.min(...lv, 100), hi: Math.max(...lv, 1) });
     }
   }
-  const rowH = Math.round(50 * S.zoom), tw = Math.round(TILE_W * Math.min(1, Math.max(.75, S.zoom)));
+  const rowH = Math.round(50 * S.zoom), tw = twFit || Math.round(TILE_W * Math.min(1, Math.max(.75, S.zoom)));
   const top = S.allLevels ? 100 : Math.min(100, Math.max(30, maxL + 6));
   // columns: each role at least wide enough for its lanes, plus room to drop new branches
+  // Branches share columns when their levels do not overlap, so the grid stays narrow:
+  // each branch takes the leftmost columns that are free over its level range (plus a row of margin).
   const roleX = {}; let x = LVL_W;
+  const colW = tw + 10;
   for (const role of ROLES) {
-    const ls = lanes.filter((l) => l.role === role);
+    const ls = lanes.filter((l) => l.role === role).sort((a, b) => b.cols - a.cols || a.lo - b.lo);
+    const placed = [];
+    let used = 0;
+    for (const l of ls) {
+      let c = 0;
+      const clash = (c) => placed.some((o) => c < o.c + o.cols && o.c < c + l.cols && l.lo - 1 <= o.hi && o.lo - 1 <= l.hi);
+      while (clash(c)) c++;
+      l.c = c; placed.push(l); used = Math.max(used, c + l.cols);
+    }
     roleX[role] = x;
-    let lx = x + PAD;
-    for (const l of ls) { l.x = lx; l.w = l.cols * (tw + 12); lx += l.w + LANE_GAP; }
-    const w = Math.max(250, lx - x + tw * .6);
+    for (const l of ls) { l.x = x + PAD + l.c * colW; l.w = l.cols * colW; }
+    const w = PAD + Math.max(1, used) * colW + Math.max(40, tw * .45);   // a little room to drop a new branch
     roleX[role + "W"] = w; x += w;
   }
-  return { lanes, rowH, tw, top, width: x + PAD, height: top * rowH + 20, roleX };
+  return { lanes, rowH, tw, top, width: x + 4, height: top * rowH + 20, roleX };
+}
+// Branch names over their columns; branches stacked in one column (at different levels) share a slot.
+function laneStack(L) {
+  const n = {}; L.lanes.forEach((l) => { const k = l.role + l.c; n[k] = (n[k] || 0) + 1; });
+  return Math.max(1, ...Object.values(n));
+}
+function laneHeads(L, role) {
+  const groups = {};
+  L.lanes.filter((l) => l.role === role).forEach((l) => (groups[l.c] ??= []).push(l));
+  return Object.values(groups).map((g) => {
+    const left = g[0].x - L.roleX[role], w = Math.max(...g.map((l) => l.w)) - 12;
+    return `<div class="lanegrp" style="left:${left}px;width:${w}px">${g.sort((a, b) => b.lo - a.lo).map((l) =>
+      `<span class="lane" data-branch="${l.rb.branch}" title="Shared branch ${esc(l.rb.name)} (${esc(l.rb.branch)}) · Lv ${l.lo}–${l.hi} · click to rename or change role">${esc(l.rb.name)}</span>`).join("")}</div>`;
+  }).join("");
 }
 function yOf(L, level) { return (L.top - level) * L.rowH + 10; }
 function levelAt(L, y) { return Math.max(1, Math.min(100, Math.round(L.top - (y - 10 - L.rowH / 2) / L.rowH))); }
@@ -327,53 +362,74 @@ function gridHTML() {
   const issuesBy = {};
   v.issues.forEach((i) => { if (i.node) issuesBy[i.branch + ":" + i.node] = issuesBy[i.branch + ":" + i.node] === "error" ? "error" : i.level; });
   let h = `<div class="colhead" style="width:${L.width}px"><div class="lvlhead"></div>${ROLES.map((r) =>
-    `<div class="role ${r}" style="width:${L.roleX[r + "W"]}px"><h3>${r}</h3><div class="lanes">${L.lanes.filter((l) => l.role === r).map((l) =>
-      `<span class="lane" data-branch="${l.rb.branch}" title="Shared branch ${esc(l.rb.name)} (${esc(l.rb.branch)})">${esc(l.rb.name)}</span>`).join("")}</div></div>`).join("")}</div>`;
-  h += `<div class="grid" id="grid" style="width:${L.width}px;height:${L.height}px">`;
-  for (const r of ROLES) h += `<div class="band ${r}" style="left:${L.roleX[r]}px;width:${L.roleX[r + "W"]}px"></div>`;
+    `<div class="role ${r}" style="width:${L.roleX[r + "W"]}px"><h3>${r}</h3><div class="lanes" style="height:${laneStack(L) * 19}px">${laneHeads(L, r)}</div></div>`).join("")}</div>`;
+  h += `<div class="grid ${L.tw < 112 ? "compact" : ""}" id="grid" style="width:${L.width}px;height:${L.height}px">`;
   h += `<div class="levels" style="height:${L.height}px">`;
   for (let lv = L.top; lv >= 1; lv--) h += `<div class="lvl" style="top:${yOf(L, lv)}px;height:${L.rowH}px">Lv ${lv}</div>`;
   h += `</div>`;
+  for (const r of ROLES) h += `<div class="band ${r}" style="left:${L.roleX[r]}px;width:${L.roleX[r + "W"]}px"></div>`;
   for (let lv = L.top; lv >= 1; lv--) h += `<div class="rowline" style="top:${yOf(L, lv)}px"></div>`;
   h += `<div class="dropmark" id="dropmark" style="height:${L.rowH}px"></div>`;
   // edges
   const tiles = {}, byMove = {};
   for (const l of L.lanes) for (const n of l.rb.nodes) {
-    const t = { x: l.x + l.pos[n.id] * (L.tw + 12), y: yOf(L, n.level) + (L.rowH - TILE_H) / 2, n, l };
+    const t = { x: l.x + l.pos[n.id] * (L.tw + 10), y: yOf(L, n.level) + (L.rowH - TILE_H) / 2, n, l };
     tiles[l.rb.branch + ":" + n.id] = t;
     if (n.state === "included") byMove[n.move] = t;
   }
   let svg = `<svg class="edges" width="${L.width}" height="${L.height}"><defs>
     ${ROLES.map((r) => `<marker id="ar-${r}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--${r.toLowerCase()}-line)" stroke="none"/></marker>`).join("")}
     <marker id="ar-pre" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><circle cx="5" cy="5" r="4" fill="var(--prereq)" stroke="none"/></marker></defs>`;
-  for (const t of Object.values(tiles)) {
-    const n = t.n;
-    if (n.parent) {
-      const p = tiles[t.l.rb.branch + ":" + n.parent];
-      if (p) {
-        const x1 = p.x + L.tw / 2, y1 = p.y, x2 = t.x + L.tw / 2, y2 = t.y + TILE_H, my = Math.max(y2 + 8, (y1 + y2) / 2);
-        const faded = n.state !== "included" || p.n.state !== "included";
-        svg += `<path d="M${x1} ${y1} V${my} H${x2} V${y2 + 2}" stroke="var(--${t.l.role.toLowerCase()}-line)" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""} marker-end="url(#ar-${t.l.role})"/>`;
-      }
+  // progression: parent top -> junction -> child bottom, right angles only; a fork shares one junction
+  const kidsOf = {};
+  for (const t of Object.values(tiles)) if (t.n.parent && tiles[t.l.rb.branch + ":" + t.n.parent]) (kidsOf[t.l.rb.branch + ":" + t.n.parent] ??= []).push(t);
+  const forkBadges = [], optionOf = {};
+  for (const [pk, kids] of Object.entries(kidsOf)) {
+    const p = tiles[pk], col = `var(--${p.l.role.toLowerCase()}-line)`;
+    const x1 = p.x + L.tw / 2, y1 = p.y, lowest = Math.max(...kids.map((k) => k.y + TILE_H));
+    const jy = Math.min(y1 - 6, lowest + 22);   // just under the options, where the choice is made
+    const fork = kids.length > 1;
+    const live = kids.filter((k) => k.n.state === "included" && p.n.state === "included");
+    if (fork) {
+      const xs = kids.map((k) => k.x + L.tw / 2).concat(x1);
+      svg += `<path d="M${x1} ${y1} V${jy}" stroke="${col}" stroke-width="3"/>`;
+      svg += `<path d="M${Math.min(...xs)} ${jy} H${Math.max(...xs)}" stroke="${col}" stroke-width="3"/>`;
+      svg += `<rect x="${x1 - 6}" y="${jy - 6}" width="12" height="12" transform="rotate(45 ${x1} ${jy})" fill="#fff" stroke="${col}" stroke-width="2.5"/>`;
+      kids.sort((a, b) => a.x - b.x).forEach((k, i) => optionOf[k.l.rb.branch + ":" + k.n.id] = { letter: "ABCD"[i], of: kids.length, parent: p.n });
+      const real = live.length > 1;
+      forkBadges.push(`<div class="forkpill ${real ? p.l.role : "muted"}" style="left:${x1}px;top:${jy}px" title="${real ? `Fork: the player picks one of ${esc(live.map((k) => mv(k.n.move)).join(", "))} to replace ${esc(mv(p.n.move))}` : `Fork in the shared branch; ${S.view.card.label} can take only ${esc(live.map((k) => mv(k.n.move)).join(", ") || "none of the options")}`}">${real ? `Choose 1 of ${live.length}` : `${live.length} of ${kids.length} for this Pokémon`}</div>`);
     }
-    for (const pm of n.prereqs || []) {
-      const p = byMove[pm];
-      if (!p || p.l.rb.branch === t.l.rb.branch) continue;
-      const x1 = p.x + L.tw, y1 = p.y + TILE_H / 2, x2 = t.x, y2 = t.y + TILE_H / 2, dx = Math.max(40, Math.abs(x2 - x1) / 2);
-      svg += `<path d="M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" stroke="var(--prereq)" stroke-width="2" stroke-dasharray="2 6" marker-end="url(#ar-pre)" marker-start="url(#ar-pre)"/>`;
+    for (const k of kids) {
+      const faded = k.n.state !== "included" || p.n.state !== "included";
+      const x2 = k.x + L.tw / 2, y2 = k.y + TILE_H;
+      const d = fork ? `M${x2} ${jy} V${y2 + 2}` : `M${x1} ${y1} V${jy} H${x2} V${y2 + 2}`;
+      svg += `<path d="${d}" stroke="${col}" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""} marker-end="url(#ar-${p.l.role})"/>`;
     }
   }
-  h += svg + `</svg>`;
+  // prerequisites: side to side, right angles only
+  for (const t of Object.values(tiles)) {
+    for (const pm of t.n.prereqs || []) {
+      const p = byMove[pm];
+      if (!p || p === t || (p.l.rb.branch === t.l.rb.branch && t.n.parent === p.n.id)) continue;
+      const py = p.y + TILE_H / 2 + 6, ty = t.y + TILE_H / 2 + 6;
+      let d;
+      if (p.x + L.tw + 8 <= t.x) { const mx = Math.round((p.x + L.tw + t.x) / 2); d = `M${p.x + L.tw} ${py} H${mx} V${ty} H${t.x}`; }
+      else if (t.x + L.tw + 8 <= p.x) { const mx = Math.round((t.x + L.tw + p.x) / 2); d = `M${p.x} ${py} H${mx} V${ty} H${t.x + L.tw}`; }
+      else { const xr = Math.max(p.x, t.x) + L.tw + 10; d = `M${p.x + L.tw} ${py} H${xr} V${ty} H${t.x + L.tw}`; }
+      svg += `<path d="${d}" stroke="var(--prereq)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ar-pre)" marker-start="url(#ar-pre)"/>`;
+    }
+  }
+  h += svg + `</svg>` + forkBadges.join("");
   for (const [key, t] of Object.entries(tiles)) {
     const n = t.n, info = S.meta.moves[n.move] || {};
     const sel = S.sel === key, iss = issuesBy[key];
-    const reqs = (n.prereqs || []).length + (n.points != null ? 1 : 0);
-    h += `<div class="tile ${t.l.role} ${n.state} ${n.override ? "override" : ""} ${sel ? "sel" : ""} ${iss === "error" ? "err" : iss ? "warn" : ""} ${n.id === t.l.rb.root && n.parent ? "root-mark" : ""}"
+    const reqs = (n.prereqs || []).length + (n.points != null ? 1 : 0), opt = optionOf[key];
+    h += `<div class="tile ${t.l.role} ${n.state} ${n.override ? "override" : ""} ${sel ? "sel" : ""} ${iss === "error" ? "err" : iss ? "warn" : ""} ${n.id === t.l.rb.root && n.parent ? "root-mark" : ""} ${opt ? "option" : ""}"
       data-key="${key}" draggable="true" style="left:${t.x}px;top:${t.y}px;width:${L.tw}px;height:${TILE_H}px" title="${esc(mv(n.move))} · Lv ${n.level} · ${esc(n.sources.join(", ") || "not learnable")}">
       <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
       ${n.state === "ineligible" ? `<button class="plus" data-plus="${key}" title="Allow ${esc(mv(n.move))} for this Pokémon (eligibility override)">+</button>` : ""}
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
-      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}</div>`;
+      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}: replaces ${esc(mv(opt.parent.move))} if the player picks it">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
