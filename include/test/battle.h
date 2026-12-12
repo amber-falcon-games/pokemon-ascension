@@ -716,7 +716,7 @@ struct ExpectedAIAction
     u16 sourceLine:13; // TODO: Avoid stealing these bits.
     enum Gimmick gimmick:3;
     u8 type:4; // which action
-    u8 moveSlots:4; // Expected move(s) to be chosen or not, marked as bits.
+    u32 moveSlots; // Expected move(s) to be chosen or not, marked as bits. (Pokémon Ascension F049: 32 battle moves)
     u8 target:4; // move target or id of mon which gets sent out
     u8 explicitTarget:1; // For double battles, if it's set it requires the move to hit a specific target, otherwise any target is fine.
     u8 pass:1; // No matter what AI does, it always passes.

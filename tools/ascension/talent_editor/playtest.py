@@ -114,9 +114,11 @@ def scenario_for(model, req, trees):
     sp = req["species"]
     tree = trees["species"].get(sp, {})
     n = len(tree.get("branches", []))
-    choices = [int(c) for c in (req.get("choices") or [])][:n]
+    # The Lab record holds branches 1-8 (F049): later branches take branch 8's pips and their first
+    # fork option in the game.
+    choices = [int(c) for c in (req.get("choices") or [])][:min(n, 8)]
     mastery = req.get("mastery", 7)
-    pips = [int(mastery)] * n if not isinstance(mastery, list) else [int(x) for x in mastery][:n]
+    pips = [int(mastery)] * min(n, 8) if not isinstance(mastery, list) else [int(x) for x in mastery][:min(n, 8)]
     aff = req.get("affinity") or {}
     me = {"species": sp[8:], "level": int(req.get("level", 50)), "ability": req.get("ability", 1),
           "talent": {"choices": choices, "mastery": pips,

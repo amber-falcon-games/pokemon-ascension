@@ -171,7 +171,7 @@ void AIDebugTimerEnd()
         gBattleStruct->aiDelayCycles += CycleCountEnd();
 }
 
-void BattleAI_SetupAIData(u8 defaultScoreMoves, enum BattlerId battler)
+void BattleAI_SetupAIData(u32 defaultScoreMoves, enum BattlerId battler)
 {
     u32 moveLimitations;
     u64 flags[MAX_BATTLERS_COUNT];
@@ -431,7 +431,7 @@ void ComputeAiBattlerDecisions(enum BattlerId battler)
     }
 
     // Setup battler data
-    BattleAI_SetupAIData(0xF, battler);
+    BattleAI_SetupAIData(ALL_MOVES_MASK, battler);
 
     // Determine whether AI will use predictions this turn
 
@@ -928,7 +928,7 @@ void SetAiLogicDataForTurn(struct AiLogicData *aiData)
         if (!IsOnPlayerSide(battler))
             continue;
 
-        BattleAI_SetupAIData(0xF, battler);
+        BattleAI_SetupAIData(ALL_MOVES_MASK, battler);
         SetupAIPredictionData(battler, SWITCH_MID_BATTLE_OPTIONAL);
     }
 
@@ -988,9 +988,9 @@ static void DoAIScoreProcessing(enum BattlerId battlerAtk, enum BattlerId battle
     gAiThinkingStruct->movesetIndex = 0;
 
     if (gBattleTypeFlags & BATTLE_TYPE_PALACE)
-        BattleAI_SetupAIData(gBattleStruct->palaceFlags >> 4, battlerAtk);
+        BattleAI_SetupAIData((u32)(gBattleStruct->palaceFlags >> MAX_BATTLERS_COUNT), battlerAtk);
     else
-        BattleAI_SetupAIData(0xF, battlerAtk);
+        BattleAI_SetupAIData(ALL_MOVES_MASK, battlerAtk);
 
     while (flags != 0)
     {

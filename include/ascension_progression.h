@@ -49,9 +49,15 @@ void Ascension_MarkSaveMigrated(void);
 // Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).
 #define ASC_USES_PER_PIP   5    // uses of a branch's moves for one mastery pip
 #define ASC_MAX_PIPS       7    // 3 bits per branch
+// F049: a branch's byte in the Pokémon's talent block (struct BoxPokemon ascTalent).
+#define ASC_TALENT_CHOICE(t)            ((t) & 3)
+#define ASC_TALENT_JUMP(t)              (((t) >> 2) & 7)   // node index + 1; 0: no TM jump
+#define ASC_TALENT_PIPS(t)              (((t) >> 5) & 7)
+#define ASC_TALENT_WITH_CHOICE(t, c)    (((t) & ~3) | ((c) & 3))
+#define ASC_TALENT_WITH_JUMP(t, j)      (((t) & ~(7 << 2)) | (((j) & 7) << 2))
+#define ASC_TALENT_WITH_PIPS(t, p)      (((t) & ~(7 << 5)) | (((p) & 7) << 5))
 u32 Ascension_AffinityForLevel(u32 nodeLevel);   // the role affinity a node at this level needs
 u32 Ascension_PipsForNode(u32 nodeIndex);        // the branch pips an upgrade needs (node 0: none)
-static inline u32 Ascension_BranchPips(u32 mastery, u32 branch) { return branch < 8 ? (mastery >> (3 * branch)) & 7 : 0; }
 extern const u8 *const gAscRoleNames[ASC_ROLE_COUNT];
 
 // F032c (D046-2): wild levels relative to the party's progression.

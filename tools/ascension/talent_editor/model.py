@@ -302,6 +302,8 @@ class Model:
             issues.append(Issue("error", "capacity", f"{len(resolved)} branches: the game holds {tt.MAX_BRANCHES}", species=sp))
         elif len(resolved) == tt.MAX_BRANCHES:
             issues.append(Issue("warning", "capacity", f"{tt.MAX_BRANCHES} branches fill the battle list: a taught (TM/tutor) move will have to replace a branch", species=sp))
+        elif len(resolved) > tt.DESIGN_BRANCHES:   # D096-1
+            issues.append(Issue("warning", "capacity", f"{len(resolved)} branches: trees aim for about {tt.DESIGN_BRANCHES}, so taught moves keep room in the battle list (D096)", species=sp))
         where = {}   # move -> (branch, node)
         for rb in resolved:
             if rb.get("missing"):

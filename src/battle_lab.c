@@ -593,6 +593,10 @@ static void LabBuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *s)
         SetMonData(mon, MON_DATA_ASC_AFFINITY, &value);
         value = (s->moves[2] >> 8) | ((u32)s->moves[3] << 8);
         SetMonData(mon, MON_DATA_ASC_MASTERY, &value);
+        // F049: the record holds branches 1-8; later branches take branch 8's pips (the editor
+        // sends one value for all) and the first option at their forks.
+        for (i = 8; i < ASC_MAX_BRANCHES; i++)
+            Ascension_SetBranchPips(mon, i, (value >> 21) & 7);
         Ascension_RefreshMoveCache(mon);
     }
     else

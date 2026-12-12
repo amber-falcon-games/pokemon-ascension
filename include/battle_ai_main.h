@@ -100,7 +100,7 @@ enum MoveComparisonResult
     return score;                   \
 }
 
-void BattleAI_SetupAIData(u8 defaultScoreMoves, enum BattlerId battler);
+void BattleAI_SetupAIData(u32 defaultScoreMoves, enum BattlerId battler);
 void BattleAI_SetupItems(void);
 void BattleAI_SetupFlags(void);
 void ComputeAiBattlerDecisions(enum BattlerId battler);

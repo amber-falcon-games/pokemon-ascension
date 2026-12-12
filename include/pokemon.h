@@ -72,14 +72,16 @@ enum MonData {
     MON_DATA_MET_LEVEL,
     MON_DATA_MET_GAME,
     MON_DATA_POKEBALL,
-    MON_DATA_TALENT_CHOICES,   // Pokémon Ascension (F015): 2 bits per talent-tree branch (8 branches)
+    MON_DATA_TALENT_CHOICES,   // Pokémon Ascension (F015): 2 bits per talent-tree branch, branches 1-8 (F049: a packed view of ascTalent)
     MON_DATA_ASC_FATIGUE,      // Pokémon Ascension (F019): energy spent, % of max (0 = full), kept between battles
     MON_DATA_ASC_ENERGY_UPS,
     MON_DATA_ASC_HM_KNOWN,       // Pokémon Ascension (D080): HMs this Pokémon has learned, 1 bit per HM (unused event ribbons + a spare bit)
     MON_DATA_ASC_SPARK_KINDLER,  // Pokémon Ascension F044 (D089): hybrid eligibility, 1 bit (spare header bit)
     MON_DATA_ASC_MEGA_ATTUNED,   // Pokémon Ascension F039 (D059-2): bit 0 first Mega form, bit 1 second (spare bits)   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
     MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
-    MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, in the EV bytes
+    MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, branches 1-8 (F049: a packed view of ascTalent)
+    MON_DATA_ASC_JOIN_HI,      // Pokémon Ascension F049: high bits of the two TM joins' slots (2 x 2 bits, spare bits that held choices)
+    MON_DATA_ASC_OLD_EVS,      // Pokémon Ascension F049: the raw Speed/Sp. Atk/Sp. Def EV bytes (save migration only)
     MON_DATA_HP_IV,
     MON_DATA_ATK_IV,
     MON_DATA_DEF_IV,
@@ -290,6 +292,10 @@ struct BoxPokemon
         u32 raw[(NUM_SUBSTRUCT_BYTES * 4) / 4]; // *4 because there are 4 substructs, /4 because it's u32, not u8
         union PokemonSubstruct substructs[4];
     } secure;
+    // Pokémon Ascension F049 (D096): one byte per talent branch (outside the encrypted data):
+    // bits 0-1 the choice at its branch points, 2-4 its TM jump (node index + 1, 0 none), 5-7 its
+    // mastery pips. See ASC_TALENT_* in ascension_progression.h.
+    u8 ascTalent[ASC_MAX_BRANCHES];
 };
 
 struct Pokemon

@@ -6,7 +6,7 @@
 #define CMD_LENGTH 8
 #define QUEUE_CAPACITY 50
 #define OVERWORLD_RECV_QUEUE_MAX 3
-#define BLOCK_BUFFER_SIZE 0x100
+#define BLOCK_BUFFER_SIZE 0x120   // Pokémon Ascension F049: was 0x100; two Pokémon (2 x 132 bytes) per block. 0x120 = 24 RFU pieces, the most link_rfu_2.c tracks
 
 #define LINK_SLAVE 0
 #define LINK_MASTER 8

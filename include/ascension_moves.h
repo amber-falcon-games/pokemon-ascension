@@ -35,6 +35,23 @@ struct TalentNodeRule { u8 branch; u8 node; u8 option; u8 flags; u8 role; u8 poi
 struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abilityCount; const struct TalentAbilityNode *abilities; u8 ruleCount; const struct TalentNodeRule *rules; };
 bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node);
 extern const struct TalentTree gTalentTrees[];
+// F049: a species' tree. Tests can swap up to two species' trees for test data.
+#if TESTING
+#define ASC_TREE_TEST_OVERRIDES 2
+extern const struct TalentTree *gTalentTreeTestOverride[ASC_TREE_TEST_OVERRIDES];
+extern u16 gTalentTreeTestSpecies[ASC_TREE_TEST_OVERRIDES];
+static inline const struct TalentTree *Ascension_TestTree(u32 species)
+{
+    u32 i;
+    for (i = 0; i < ASC_TREE_TEST_OVERRIDES; i++)
+        if (gTalentTreeTestOverride[i] != NULL && gTalentTreeTestSpecies[i] == species)
+            return gTalentTreeTestOverride[i];
+    return &gTalentTrees[species];
+}
+#define ASC_TREE(species) Ascension_TestTree(species)
+#else
+#define ASC_TREE(species) (&gTalentTrees[species])
+#endif
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];
 // F042 (D085-1): a node with its own gate (JSON "affinity"): it needs this role affinity instead of
@@ -94,7 +111,10 @@ bool32 Ascension_NextTalentGrowth(struct Pokemon *mon, u32 level, u32 *iter, str
 
 // F027 (D039): talent nodes unlock with the level, the branch role's affinity and the branch's
 // mastery pips. A gate is that state; growth compares a "before" gate with the Pokémon's own.
-struct AscGate { u8 level; u32 affinity; u32 mastery; };
+struct AscGate { u8 level; u32 affinity; u8 pips[ASC_MAX_BRANCHES]; };   // F049: pips per branch
+bool32 Ascension_GatesEqual(const struct AscGate *a, const struct AscGate *b);   // affinity and pips
+u32 Ascension_GetBranchPips(struct Pokemon *mon, u32 branch);   // F049: a branch's mastery pips (0-7)
+void Ascension_SetBranchPips(struct Pokemon *mon, u32 branch, u32 pips);
 void Ascension_MonGate(struct Pokemon *mon, struct AscGate *gate);
 bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate *before, u32 level, u32 *iter, struct TalentGrowth *out);
 // At a branch point, play style picks (D039-7): the option of the leading role, else of the

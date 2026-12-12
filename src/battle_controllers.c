@@ -37,6 +37,10 @@
 #include "test/battle.h"
 #include "test/test.h"
 
+// Pokémon Ascension F049 (32 battle moves): controller messages are built in the 256-byte transfer buffer.
+STATIC_ASSERT(sizeof(struct ChooseMoveStruct) + 4 <= sizeof(((struct BattleResources *)0)->transferBuffer), ChooseMoveTooBig);
+STATIC_ASSERT(sizeof(struct BattlePokemon) + 3 <= sizeof(((struct BattleResources *)0)->transferBuffer), BattlePokemonTooBig);
+
 static EWRAM_DATA u8 sLinkSendTaskId = 0;
 static EWRAM_DATA u8 sLinkReceiveTaskId = 0;
 

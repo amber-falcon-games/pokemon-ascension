@@ -3,6 +3,11 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Battle list of up to 32 moves (F049, D096-1/D096-2):**
+- A Pokémon's battle list can now hold up to 32 moves, one per talent branch (was 8), so hand-made trees in the talent editor can have more than 8 branches. The editor warns above 16 branches (trees aim for about 16, leaving room for taught moves) and refuses more than 32; auto-populate fills up to 16. Today's trees still have at most 8 branches, so a taught (TM) move always finds a free place.
+- The opponent's AI now weighs every move in its list; before, moves past the 4th were only picked when something else raised them.
+- **Old saves:** talent progress (branch choices, TM jumps, mastery pips) is stored in a new per-Pokémon block, so a save from an earlier build does not carry it over (D096-2: start a new game).
+
 **Talent tree editor (F048, D097 provisional; for the director):**
 - **Starts from the game's trees:** every Pokémon's current talent tree is loaded into the editor (1,264 Pokémon, shown as "Imported" until you save them), so the editor and the game agree from the start. Branches that start with a choice and moves that follow a choice whichever option was taken are drawn as such and can be toggled in the Inspector. No gameplay change: the game's trees are identical (text layout of `talent_trees.json` normalised once).
 - **`./scripts/talent_editor.sh`** opens a local web app to hand-make talent trees: shared move branches linked move to move, mapped onto each Pokémon with levels and requirements (moves learned first, role points), ability nodes, drafts with undo, auto-populate, save into the game data, and "Playtest in mGBA" (a separate ROM that boots into the Battle Lab with the Pokémon set up).

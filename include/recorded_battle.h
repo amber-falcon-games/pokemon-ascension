@@ -5,7 +5,7 @@
 #include "link.h"
 #include "random.h"
 
-#define BATTLER_RECORD_SIZE 388
+#define BATTLER_RECORD_SIZE 196   // Pokémon Ascension F049: was 388; Pokémon grew 32 bytes (Recorded Battle is cut, D011)
 
 struct RecordedBattleSave
 {

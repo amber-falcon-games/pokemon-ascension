@@ -164,14 +164,15 @@ void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon)
     u8 evs[NUM_STATS];
     if (GetBoxMonData(boxMon, MON_DATA_SPECIES) == SPECIES_NONE)
         return;
-    // The EV bytes, read raw: HP Atk Def in the "affinity" half, Spe SpA SpD in the "mastery" half.
+    // The EV bytes, read raw: HP Atk Def hold affinity; Spe SpA SpD held mastery before F049 (D096).
     raw = GetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY);
-    rawMastery = GetBoxMonData(boxMon, MON_DATA_ASC_MASTERY);
+    rawMastery = GetBoxMonData(boxMon, MON_DATA_ASC_OLD_EVS);
     evs[0] = raw; evs[1] = raw >> 8; evs[2] = raw >> 16;
     evs[3] = rawMastery; evs[4] = rawMastery >> 8; evs[5] = rawMastery >> 16;
     affinity = Ascension_AffinityFromOldEvs(evs);
     SetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY, &affinity);
     SetBoxMonData(boxMon, MON_DATA_ASC_MASTERY, &zero);
+    SetBoxMonData(boxMon, MON_DATA_ASC_OLD_EVS, &zero);
     for (i = 0; i < ARRAY_COUNT(sCleared); i++)
         SetBoxMonData(boxMon, sCleared[i], &zero);
 }

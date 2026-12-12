@@ -1627,7 +1627,7 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
     return limitations;
 }
 
-u32 CheckMoveLimitations(enum BattlerId battler, u8 unusableMoves, u32 check)
+u32 CheckMoveLimitations(enum BattlerId battler, u32 unusableMoves, u32 check)
 {
     enum Move move;
     enum BattleMoveEffects moveEffect;
@@ -1739,7 +1739,7 @@ u32 CheckMoveLimitations(enum BattlerId battler, u8 unusableMoves, u32 check)
 bool32 AreAllMovesUnusable(enum BattlerId battler)
 {
     u32 unusable = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
-    u32 allMovesMask = ((1 << MAX_BATTLE_MOVES) - 1);
+    u32 allMovesMask = ALL_MOVES_MASK;
 
     if (unusable == allMovesMask) // All moves are unusable.
     {

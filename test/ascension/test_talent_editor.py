@@ -83,11 +83,25 @@ class TalentEditor(unittest.TestCase):
         data = copy.deepcopy(DATA)
         data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"]["thunderbolt"] = {"level": 5}
         self.assertIn("level", codes("SPECIES_PIKACHU", data))
-        # The same branch twice and a ninth branch.
+        # The same branch twice.
         data = copy.deepcopy(DATA)
-        spec = data["species"]["SPECIES_ALOLAN_RAICHU" if "SPECIES_ALOLAN_RAICHU" in data["species"] else "SPECIES_RAICHU_ALOLA"]
+        spec = data["species"]["SPECIES_RAICHU_ALOLA"]
         spec["branches"].append(copy.deepcopy(spec["branches"][0]))
-        self.assertTrue({"duplicate", "capacity"} <= codes("SPECIES_RAICHU_ALOLA", data))
+        self.assertIn("duplicate", codes("SPECIES_RAICHU_ALOLA", data))
+
+    def test_capacity_is_32_branches_and_trees_aim_for_16(self):
+        # F049 (D096-1): the battle list holds 32 moves; above 16 branches is a warning, above 32 an error.
+        def capacity(count):
+            data = copy.deepcopy(DATA)
+            spec = data["species"]["SPECIES_RAICHU_ALOLA"]
+            ids = list(data["branches"])
+            spec["branches"] = [dict(copy.deepcopy(spec["branches"][0]), branch=ids[i]) for i in range(count)]
+            return [i["level"] for i in MODEL.validate_species(data, "SPECIES_RAICHU_ALOLA") if i["code"] == "capacity"]
+        self.assertEqual(M.tt.MAX_BRANCHES, 32)
+        self.assertEqual(capacity(16), [])
+        self.assertEqual(capacity(17), ["warning"])
+        self.assertEqual(capacity(32), ["warning"])
+        self.assertEqual(capacity(33), ["error"])
 
     def test_match_any_met_by_an_ancestor_needs_nothing_more(self):
         n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any", "points": None, "role": None}

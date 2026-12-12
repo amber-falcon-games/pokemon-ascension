@@ -13,6 +13,7 @@
 #include "constants/moves.h"
 #include "constants/pokedex.h"
 #include "constants/species.h"
+#include "wide_tree.h"
 
 // Pokémon Ascension F045 (D092): Gorochu, Kantonian Raichu's Fire/Electric evolution by Fire Stone
 // from the Bag, at any level. Talent slots (Raichu -> Gorochu): 0 Electric Special -> Special Path
@@ -286,11 +287,13 @@ TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evo
     gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_RAICHU, 30, 0, OTID_STRUCT_PRESET(0));
     SetGate(&mon, GATE(40, 40, 40), 0);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);   // F049: a full list after evolving (wide_tree.h)
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT(ListHas(&mon, MOVE_SURF));
     Evolve(&mon);
     EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
     EXPECT(!ListHas(&mon, MOVE_SURF));
+    StopWideTrees();
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
