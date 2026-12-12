@@ -77,6 +77,12 @@ class TalentEditor(unittest.TestCase):
         spec["branches"].append(copy.deepcopy(spec["branches"][0]))
         self.assertTrue({"duplicate", "capacity"} <= codes("SPECIES_RAICHU_ALOLA", data))
 
+    def test_match_any_met_by_an_ancestor_needs_nothing_more(self):
+        n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any", "points": None, "role": None}
+        self.assertEqual(MODEL.node_rules(n, {"MOVE_SCRATCH"}), [])
+        self.assertEqual(MODEL.node_rules(dict(n, match="all"), {"MOVE_SCRATCH"}), [{"moves": ["MOVE_PROTECT"]}])
+        self.assertEqual(MODEL.node_rules(n, set()), [{"moves": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}])
+
     def test_ineligible_move_needs_an_override(self):
         data = copy.deepcopy(DATA)
         m = [b for b in data["species"]["SPECIES_PIKACHU"]["branches"] if b["branch"] == "br_quick_attack"][0]

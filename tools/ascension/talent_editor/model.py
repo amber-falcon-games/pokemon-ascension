@@ -450,6 +450,8 @@ class Model:
     def node_rules(self, n, ancestors, option=None):
         rules = []
         prereqs = [p for p in n["prereqs"] if p not in ancestors]
+        if n.get("match") == "any" and len(prereqs) < len(n["prereqs"]):
+            prereqs = []   # an ancestor on its own path already meets "any one of these"
         r = {}
         if option is not None:
             r["option"] = option

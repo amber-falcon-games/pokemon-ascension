@@ -93,8 +93,8 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   families; Thunder Punch / Volt Tackle prerequisites; Alolan Raichu Rising Voltage + Electric
   Terrain; Charizard Dragon Claw after Air Slash, Mega X Outrage; Slash kept on evolving; a Lab
   talent-setup slot builds the playtest Pokémon; the talent page reads a fork continuation as the option taken.
-- `test/ascension/test_talent_editor.py` (9 tests): families compile and match the game data,
-  stable dump, shared branch once, conflicts (fork > 4, cycle, decreasing level, duplicate,
+- `test/ascension/test_talent_editor.py` (10 tests): families compile and match the game data,
+  stable dump, shared branch once, Match Any met by an ancestor, conflicts (fork > 4, cycle, decreasing level, duplicate,
   capacity), eligibility override, fork order across evolution, family gating, auto-populate keeps
   decisions, save (409 on a changed file, 422 writes nothing, 200 writes).
 - Updated for the new Pikachu-family trees (same mechanics, new moves): `gorochu.c` (tree tests),
