@@ -35,7 +35,10 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   today (Learns naturally by level-up and evolution, Compatible TMs, Compatible HMs, Move tutors), with a
   filter; Move pool tab (Unmapped decisions, Egg moves); click empty space or press Esc to deselect;
   the page fits the window under a slim top navigation bar;
-  drag to the grid (new branch) or onto a tile (child), drag tiles to change level; tiles show
+  drag to the grid (new branch) or onto a tile (child), drag tiles to change level or role column
+  (a branch's first move moves the whole shared branch; a later move splits off with the moves after it);
+  each tile has a top handle (drag up to a move: it becomes the next move) and a bottom star (drag down
+  to a move: this move requires it); tiles show
   type, category, sources; the inspector shows power, accuracy, PP, priority, energy cost (as in
   battle) and side effects with their chance; faded ineligible tiles with a "+" override; Requirements inspector
   (minimum level, role points, moves learned with Match All/Any, "previously unlocked moves count",

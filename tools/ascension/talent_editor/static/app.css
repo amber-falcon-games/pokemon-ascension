@@ -253,3 +253,10 @@ main.fit .pbody { flex: 1; min-height: 0; max-height: none; }
 .learns .pool-item .lv { font-size: 11px; white-space: nowrap; }
 .learns .none { font-size: 12px; color: var(--ink3); padding: 2px 4px 6px; }
 main.fit .learns .lhead { flex: none; }
+
+/* connection handles: top = next move (progression), bottom star = requires (prerequisite) */
+.tile .handle.pre { top: auto; bottom: -10px; width: 18px; height: 18px; margin-left: -9px; border-color: var(--prereq); color: var(--prereq); font-size: 11px; line-height: 14px; text-align: center; }
+.tile .handle:hover { transform: scale(1.25); }
+.conn-help { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hdl-demo { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--blue); background: #fff; }
+.hdl-demo.pre { width: 16px; height: 16px; border-color: var(--prereq); color: var(--prereq); font-size: 10px; line-height: 12px; text-align: center; margin-left: 6px; }

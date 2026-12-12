@@ -7,7 +7,7 @@ const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
   sp: null, view: null, sel: null, stage: null, tab: "req", poolTab: "unmapped", learnQ: "", learnClosed: {},
-  zoom: 1, connect: "progression", allLevels: false, hideCompleted: true, search: "", limit: 150,
+  zoom: 1, allLevels: false, hideCompleted: true, search: "", limit: 150,
 };
 
 // ------------------------------------------------------------------------------- utilities
@@ -255,14 +255,13 @@ function renderEditor() {
       <div class="canvas-col">
         <div class="card canvas-card">
           <div class="toolbar">
-            <span class="muted small">Connect tiles by dragging the ◦ handle:</span>
-            <div class="seg"><button data-conn="progression" class="${S.connect === "progression" ? "on" : ""}">Progression</button><button data-conn="prereq" class="${S.connect === "prereq" ? "on" : ""}">Prerequisite</button></div>
+            <span class="muted small conn-help"><span class="hdl-demo top"></span> Drag the top handle up to a move to make it the next move · <span class="hdl-demo pre">★</span> drag the bottom star down to a move to require it</span>
             <span class="grow"></span>
             <button class="btn sm" id="zOut">−</button><span class="small muted">${Math.round(S.zoom * 100)}%</span><button class="btn sm" id="zIn">+</button>
             <button class="btn sm" id="allLv">${S.allLevels ? "Fit levels" : "All levels"}</button>
           </div>
           <div class="scroller" id="scroller">${gridHTML()}</div>
-          <div class="scrollhint">⌄ Scroll and zoom (⌘ + wheel) through the levels · drag moves from the pool onto a row · drag a tile up or down to change its level</div>
+          <div class="scrollhint">⌄ Scroll and zoom (⌘ + wheel) through the levels · drag moves from the pool onto a row · drag a tile up or down to change its level, or sideways into another role column</div>
         </div>
         <div class="card abilities"><h3>Ability</h3><div class="chips" id="abil">${abilitiesHTML()}</div></div>
       </div>
@@ -373,7 +372,7 @@ function gridHTML() {
       data-key="${key}" draggable="true" style="left:${t.x}px;top:${t.y}px;width:${L.tw}px;height:${TILE_H}px" title="${esc(mv(n.move))} · Lv ${n.level} · ${esc(n.sources.join(", ") || "not learnable")}">
       <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
       ${n.state === "ineligible" ? `<button class="plus" data-plus="${key}" title="Allow ${esc(mv(n.move))} for this Pokémon (eligibility override)">+</button>` : ""}
-      ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" title="Drag to another tile to connect"></span>` : ""}
+      ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
       ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}</div>`;
   }
   return h + `</div>`;
@@ -505,7 +504,6 @@ function wireEditor() {
   $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
   $("#zOut").onclick = () => { S.zoom = Math.max(.5, S.zoom - .15); renderEditor(); };
   $("#allLv").onclick = () => { S.allLevels = !S.allLevels; renderEditor(); };
-  app.querySelectorAll("[data-conn]").forEach((el) => el.onclick = () => { S.connect = el.dataset.conn; renderEditor(); });
   app.querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => { S.tab = el.dataset.tab; renderEditor(); });
   $("#scroller").addEventListener("wheel", (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); S.zoom = Math.max(.5, Math.min(2, S.zoom - Math.sign(e.deltaY) * .1)); renderEditor(); } }, { passive: false });
   const grid = $("#grid");
@@ -519,7 +517,7 @@ function wireEditor() {
   // drag and drop
   grid.addEventListener("dragstart", (e) => {
     const h = e.target.closest("[data-handle]");
-    if (h) { e.dataTransfer.setData("text/asc-link", h.dataset.handle); e.dataTransfer.effectAllowed = "link"; e.stopPropagation(); return; }
+    if (h) { e.dataTransfer.setData("text/asc-link", h.dataset.mode + "|" + h.dataset.handle); e.dataTransfer.effectAllowed = "link"; e.stopPropagation(); return; }
     const t = e.target.closest(".tile");
     if (t) { e.dataTransfer.setData("text/asc-tile", t.dataset.key); e.dataTransfer.effectAllowed = "move"; }
   });
@@ -544,8 +542,12 @@ function wireEditor() {
     const role = ROLES.find((ro) => x >= LAYOUT.roleX[ro] && x < LAYOUT.roleX[ro] + LAYOUT.roleX[ro + "W"]) || "Assault";
     const target = e.target.closest(".tile");
     const link = e.dataTransfer.getData("text/asc-link"), tile = e.dataTransfer.getData("text/asc-tile"), move = e.dataTransfer.getData("text/asc-move");
-    if (link && target && target.dataset.key !== link) return connect(link, target.dataset.key);
-    if (tile && !target) return setLevel(tile, lv);
+    if (link) {
+      const [mode, src] = [link.slice(0, link.indexOf("|")), link.slice(link.indexOf("|") + 1)];
+      if (!target || target.dataset.key === src) return;
+      return mode === "prereq" ? connect(target.dataset.key, src, "prereq") : connect(src, target.dataset.key, "progression");
+    }
+    if (tile && !target) return moveTile(tile, role, lv);
     if (tile && target && tile !== target.dataset.key) return connect(target.dataset.key, tile, "progression");
     if (move) return placeMove(move, target ? target.dataset.key : null, role, lv);
   });
@@ -607,6 +609,39 @@ function allowNode(key) {
   edit((m) => { const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false; if (!mb.eligible.includes(id)) mb.eligible.push(id); mb.skip = mb.skip.filter((x) => x !== id); });
   toast(`Eligibility override added for ${S.view.card.label}.`);
 }
+// Split a move (and the moves after it) out of its shared branch into a new branch.
+function detachSubtree(m, bid, id, role) {
+  const br = editableBranch(bid), ids = subtreeIds(br, id);
+  let nb = "br_" + id; while (branchDef(nb)) nb += "_2";
+  const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
+  nodes[id].parent = null;
+  S.drafts.branches[nb] = { name: mv(nodes[id].move), role: role || br.role, nodes };
+  const mb = m.branches.find((b) => b.branch === bid);
+  const moved = { branch: nb, root: null, skip: mb.skip.filter((k) => ids.includes(k)), eligible: mb.eligible.filter((k) => ids.includes(k)), nodes: {} };
+  ids.forEach((k) => { if (mb.nodes[k]) { moved.nodes[k] = mb.nodes[k]; delete mb.nodes[k]; } });
+  mb.skip = mb.skip.filter((k) => !ids.includes(k)); mb.eligible = mb.eligible.filter((k) => !ids.includes(k));
+  if (ids.includes(mb.root)) mb.root = null;
+  m.branches.push(moved);
+  return nb;
+}
+// A tile dropped on empty grid space: a new level, and a new role if it landed in another column.
+function moveTile(key, role, lv) {
+  const [bid, id] = keyParts(key), br = branchDef(bid);
+  if (!br || br.role === role) return setLevel(key, lv);
+  const name = mv(br.nodes[id].move);
+  if (!br.nodes[id].parent) {   // the start of the branch: the whole branch changes role
+    edit((m) => { editableBranch(bid).role = role; const mb = m.branches.find((b) => b.branch === bid); (mb.nodes[id] ??= {}).level = lv; });
+    S.sel = key; S.stage = null;
+    return toast(`${br.name} (shared branch) is now ${role}.`);
+  }
+  let nb = null;
+  edit((m) => {
+    if (m.branches.length >= S.meta.limits.branches) { toast(`${S.view.card.label} already has ${S.meta.limits.branches} branches.`, "err"); return false; }
+    nb = detachSubtree(m, bid, id, role);
+    (m.branches.find((b) => b.branch === nb).nodes[id] ??= {}).level = lv;
+  });
+  if (nb) { S.sel = nb + ":" + id; S.stage = null; toast(`${name} and the moves after it now form a ${role} branch.`); }
+}
 function subtreeIds(br, id) { const out = [id]; for (let i = 0; i < out.length; i++) for (const [k, n] of Object.entries(br.nodes)) if (n.parent === out[i]) out.push(k); return out; }
 async function nodeAction(act) {
   const [bid, id] = keyParts(S.sel), rb = S.view.resolved.find((b) => b.branch === bid);
@@ -622,17 +657,7 @@ async function nodeAction(act) {
   if (act === "detach") {
     const ok = await modal(`<h2>Unlink ${esc(mv(n.move))}?</h2><p>It becomes the start of its own shared branch (with the moves after it). Every Pokémon using <b>${esc(rb.name)}</b> is affected; you will see the list before saving.</p>`, [{ label: "Cancel", value: false }, { label: "Unlink", value: true, cls: "primary" }]);
     if (!ok) return;
-    edit((m) => {
-      const br = editableBranch(bid), ids = subtreeIds(br, id);
-      let nb = "br_" + id; while (branchDef(nb)) nb += "_2";
-      const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
-      nodes[id].parent = null;
-      S.drafts.branches[nb] = { name: mv(n.move), role: br.role, nodes };
-      const mb = m.branches.find((b) => b.branch === bid);
-      const moved = { branch: nb, root: null, skip: mb.skip.filter((k) => ids.includes(k)), eligible: mb.eligible.filter((k) => ids.includes(k)), nodes: {} };
-      ids.forEach((k) => { if (mb.nodes[k]) { moved.nodes[k] = mb.nodes[k]; delete mb.nodes[k]; } });
-      m.branches.push(moved);
-    });
+    edit((m) => { detachSubtree(m, bid, id); });
     S.sel = null;
   }
   if (act === "delete") {
@@ -679,13 +704,14 @@ function placeMove(move, targetKey, role, lv) {
   });
   S.stage = null;
 }
-function connect(fromKey, toKey, mode = S.connect) {
+function connect(fromKey, toKey, mode = "progression") {
   const [fb, fid] = keyParts(fromKey), [tb, tid] = keyParts(toKey);
   const from = nodeByKey(fromKey).n, to = nodeByKey(toKey).n;
   if (mode === "prereq") {
     edit((m) => {
       const mb = m.branches.find((b) => b.branch === tb); const o = mb.nodes[tid] ??= {};
       o.prereqs = [...new Set([...(o.prereqs || to.prereqs || []), from.move])];
+      if (from.move === to.move) { toast("A move cannot require itself.", "err"); return false; }
       if (o.prereqs.length > S.meta.limits.prereqs) { toast(`At most ${S.meta.limits.prereqs} prerequisite moves.`, "err"); return false; }
       o.match ??= "all"; o.level ??= to.level;
     });
