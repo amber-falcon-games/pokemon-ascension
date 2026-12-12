@@ -60,7 +60,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F044 | Mega Rapidash (Fire/Flying, Rapidashite) and Solarush (Fire/Electric, from Rapidash or Zebstrika bred from the Day Care cross; Spark Kindler); provisional numbers and placeholder art (D089, D090; BUILT, awaiting playtest; [spec](features/F044-mega-rapidash-solarush.md)) | F039, F015, F027, F029, F037, F011, F042 |
 | F045 | Gorochu (Fire/Electric evolution of Kantonian Raichu using a Fire Stone); the owner's art, provisional numbers (D092, D093; BUILT, awaiting playtest; [spec](features/F045-gorochu.md)) | F011, F015, F027, F037, F042 |
 | F046 | A TM move steps aside when an evolution fills the battle list (its TM goes back to the Bag); Gorochu back to 8 branches (D095; BUILT, awaiting playtest; [spec](features/F046-tm-steps-aside.md)) | F014, F015, F029, F045 |
-| F047 | Talent-tree redesign: planning only, not scheduled (D095-3: move-to-move branching, several status moves, hand-made vs generated trees) | F046 |
+| F047 | Talent-tree redesign: planning (D095-3, D096): move-to-move branching, several status moves, battle list of up to 32 moves, teaching rules with requirements; owner designs sample lines in ChatGPT (`docs/design/talent-trees/chatgpt-prompt.md`), then rules are extracted and applied game-wide | F046 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: later-generation stones | F031, F038 |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
 

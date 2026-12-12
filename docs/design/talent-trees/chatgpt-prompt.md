@@ -1,26 +1,53 @@
-# Talent-tree redesign — sample lines for ChatGPT (F047 planning)
+# Talent-tree redesign — sample lines for ChatGPT (F047 planning, v2)
 
-> How to use: paste everything below the line into ChatGPT. Iterate with it until you're happy, then ask it for the final answer in the OUTPUT FORMAT (one YAML block per line, plus the rules list) and paste that back to Claude Code. Claude will check it, extract the rules, and build it.
+> How to use: paste everything below the line into ChatGPT. Iterate with it until you're happy, then ask it for the final answer in the OUTPUT FORMAT (the teachables catalogue, one YAML block per line, then the rules list) and paste that back to Claude Code. Claude will check it, extract the rules, and build it.
 
 ---
 
-You are helping me (the game director) hand-design **talent trees** for a Pokémon ROM hack called *Pokémon Ascension* (built on pokeemerald-expansion, so every move and ability from Gens 1–9 exists). I'll design a sample of lines with you. Afterwards a coding agent will study these samples, extract **deterministic rules** from them, and apply those rules to all ~800 evolution lines. So consistency and stated reasoning matter as much as the trees themselves.
+You are helping me (the game director) hand-design **talent trees** and **teaching rules** for a Pokémon ROM hack called *Pokémon Ascension* (built on pokeemerald-expansion, so every move and ability from Gens 1–9 exists). I'll design a sample of lines with you. Afterwards a coding agent will study these samples, extract **deterministic rules** from them, and apply those rules to all ~800 evolution lines and every TM, HM and tutor move. So consistency and stated reasoning matter as much as the trees themselves.
 
-## How the game works today
+## How the game works (with the changes we're making)
 
-- **No move learning by level-up or relearner.** A Pokémon's moves come from its talent tree.
-- **Branches.** A tree has up to **8 branches**. Each branch gives the Pokémon **exactly one active move at a time**: the furthest node it has reached on that branch. So the battle list holds at most 8 moves: one per branch.
-- **Nodes.** A node is a move. It unlocks when the Pokémon reaches the node's **level**, has enough **affinity** in the branch's role (deeper nodes need more), and, for an upgrade, enough **mastery** (uses) of the move before it. I'll derive the affinity and mastery gates from depth, so you only give levels.
+- **No move learning by level-up and no relearner.** A Pokémon's moves come from its talent tree, plus moves taught by TM, HM or tutor.
+- **Branches.** Each branch gives the Pokémon **exactly one active move at a time**: the furthest node it has reached on that branch. The battle list is simply one move per branch.
+- **Capacity: up to 32 branches (so 32 moves) per Pokémon.** We are lifting the old limit of 8 (and the original 4). But **design each species' own tree to about 16 branches at most** (most species around 8–12), to leave room for taught moves and keep battles readable. Big move-pool Pokémon (Mew-like) may go higher if it's worth it; say why.
+- **Nodes.** A node is a move. It unlocks when the Pokémon reaches the node's **level**, has enough **affinity** in the branch's role (deeper nodes need more), and, for an upgrade, enough **mastery** (uses) of the move before it. I'll derive the affinity and mastery gates from depth, so in the tree you only give levels.
 - **Upgrades replace.** Moving along a branch replaces the earlier move (Ember → Flamethrower: Ember is gone).
 - **Forks.** When a node has two or more children, the **player picks one** when it unlocks (at most 4 options). The other options are closed for good.
-- **Roles.** Every branch has one role: **Assault** (damage), **Defense** (protection, recovery, walls, counters) or **Tactics** (status, setup, hazards, field, disruption). Battles grow affinity in the role the Pokémon uses, which gates deeper nodes.
+- **Roles.** Every branch has one role: **Assault** (damage), **Defense** (protection, recovery, walls, counters) or **Tactics** (status, setup, hazards, field, disruption). Battles grow affinity in the role the Pokémon uses (its "leaning"), which gates deeper nodes. Affinity per role runs from 0 to about 255; tiers today are 0 / 40 / 100 / 180.
 - **Abilities** are nodes too: a Pokémon's ability is the last ability node it unlocked (it starts with its species ability). Each ability node has a role and a level.
-- **TMs.** A TM teaches a move outside the tree. It takes a free slot of the 8 (or replaces a branch's move if the list is full). Up to 2 TM moves at once. **Every branch below 8 is room for a TM**, so not every species should use all 8.
-- **Evolution keeps the tree.** An evolved form inherits every branch of the previous stage, in the same order, and may extend those branches with new nodes and add new branches after them, up to 8 total. Branches are never removed on evolution (the save stores progress by branch position).
+- **Evolution keeps the tree.** An evolved form inherits every branch of the previous stage (including branches added by teaching), in the same order, and may extend those branches with new nodes and add new branches after them. Branches are never removed on evolution.
 - **Level 0** in the data means "learned on evolving". Level 1 on an evolved form usually means "move reminder only" in the official games.
 - **Megas** have **no moves of their own** in the official games (they share the base form's moves). In this game a Mega happens in battle with its stone, and later can become permanent ("attunement"), so a Mega form gets its own tree. It must keep all of its base form's branches in the same order (so progress carries both ways); it may extend them and add branches. Mega Rapidash already has a custom tree, for example.
 - **Split evolutions** (Gloom → Vileplume or Bellossom; Kirlia → Gardevoir or Gallade; Eevee → 8 forms): each result keeps the shared branches; this is where the split should feel different.
 - **Gorochu** is our custom Fire/Electric evolution of Raichu (Fire Stone). It's provisional; you can shape its tree freely within the rules.
+
+## Teaching moves (TMs, HMs, tutors): the new rules
+
+Which species can be taught which move stays as in the data ("Teachable" lists). On top of that:
+
+1. **Teaching a move that is on the Pokémon's own tree unlocks that node**, and the Pokémon progresses along that branch from there (later nodes keep their normal gates).
+2. **Some taught moves can progress into others** through the talent tree (e.g. a taught Flamethrower can later grow into Fire Blast).
+3. **Teaching a move that isn't on the Pokémon's tree adds a new branch** to its tree, rooted at that move. That branch can have its own later nodes. It takes one of the 32 places, and evolutions keep it.
+4. **Moves can have requirements** before they can be taught, for example:
+   - a minimum level;
+   - a leaning: a minimum affinity in a role (e.g. Assault 40);
+   - another move already learned: the Pokémon holds it, or holds a later move on the same branch (e.g. no Flamethrower unless it has Ember, or Ember already grew into something).
+   A move with no requirements is fine too. Requirements should feel fair and readable, never arbitrary.
+
+Things for you to propose (as rules, and list anything you're unsure of under `questions`):
+- What happens when the move is on the tree but the branch has **already grown past it**, or the player **took the other option at a fork** (refuse? add it as a new branch instead?).
+- When rule 1 applies, whether the move's **requirements** still apply (the tree node may already imply them).
+- Whether a taught move that matches the prerequisite of another branch **replaces** that move (an upgrade on its branch) or sits **beside** it (a new branch). Example: Pikachu holds Thunder Shock; you teach Thunderbolt and it isn't on its tree.
+- **HMs** are needed to get around the world (Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive). Their requirements must never block story progress for a Pokémon that can learn them. Once learned, an HM stays usable in the field even after its branch grows past it (already built).
+- **Egg moves** today join the Pokémon's tree when it hatches. Say if they should follow these teaching rules too.
+- Whether the **same requirements apply to every species**, or a species may override them (e.g. a Fire-type gets Flamethrower with fewer requirements).
+
+The moves taught in this game:
+- **TMs (50):** Focus Punch, Dragon Claw, Water Pulse, Calm Mind, Roar, Toxic, Hail, Bulk Up, Bullet Seed, Hidden Power, Sunny Day, Taunt, Ice Beam, Blizzard, Hyper Beam, Light Screen, Protect, Rain Dance, Giga Drain, Safeguard, Frustration, Solar Beam, Iron Tail, Thunderbolt, Thunder, Earthquake, Return, Dig, Psychic, Shadow Ball, Brick Break, Double Team, Reflect, Shock Wave, Flamethrower, Sludge Bomb, Sandstorm, Fire Blast, Rock Tomb, Aerial Ace, Torment, Facade, Secret Power, Rest, Attract, Thief, Steel Wing, Skill Swap, Snatch, Overheat.
+- **HMs (8):** Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive.
+- **Tutors (Emerald, 10):** Swagger, Rollout, Fury Cutter, Mimic, Metronome, Sleep Talk, Substitute, Dynamic Punch, Double-Edge, Explosion.
+- **Tutors (Battle Frontier, 20):** Soft-Boiled, Seismic Toss, Dream Eater, Mega Punch, Mega Kick, Body Slam, Rock Slide, Counter, Thunder Wave, Swords Dance, Defense Curl, Snore, Mud-Slap, Swift, Icy Wind, Endure, Psych Up, Ice Punch, Thunder Punch, Fire Punch.
 
 ## What's wrong with the current trees (why we're redesigning)
 
@@ -34,25 +61,45 @@ The current generator groups moves by **type + category** ("Electric Special", "
    (So a branch is a small tree of moves, not just a line, and power doesn't have to rise strictly at every step if the choice is interesting: physical vs special, reliable vs risky, utility vs power.)
 2. **All status moves of one type replace each other.** A defensive or tactical Pokémon may want several status moves side by side (e.g. Thunder Wave **and** Light Screen **and** Nasty Plot). Put moves that should coexist on **separate branches**; put moves that are alternatives or upgrades of each other on the **same branch**.
 3. **Megas and split evolutions** got no deliberate design; they're just regenerated from the same move pool.
-4. Some trees fill all 8 branches, leaving no room for TMs.
+4. The old 8-move cap forced everything together. With 32 places, use the room for meaningful variety, not to include every move.
 
 ## What I want from you
 
-For each line below, design the full tree for **every species** in it (including Megas). Use the data provided: types, stats, abilities, level-up moves, teachable moves (TM/HM/tutor) and egg moves. Guidelines (break them if you have a good reason, and say so):
-
-- Prefer moves the species can learn in the data. You may use any other real move if it fits the design; mark its source.
-- Keep levels sensible: early stages get early nodes; strong moves come late. Respect the official level-up levels where they make sense.
-- Shape each species around its stats (physical vs special attacker, wall, fast support) and its typing.
-- Think about how many branches each species should have, and how many it leaves for TMs.
-- Split evolutions and Megas should each have a clear identity.
-- Keep fork options meaningfully different (not just two moves that do the same thing).
-- Ability nodes: give each species its sensible abilities as nodes with a role and level (its first listed ability is the starting one and needs no node).
-- Use **exact official English move and ability names**.
-- If you're unsure about something that's a gameplay decision, list it under `questions` rather than deciding silently.
+1. **A teachables catalogue:** requirements and growth for every TM, HM and tutor move listed above (so it works for every species, not only these lines).
+2. **Trees** for every species in the lines below (including Megas), using the data provided: types, stats, abilities, level-up moves, teachable moves and egg moves. Guidelines (break them if you have a good reason, and say so):
+   - Prefer moves the species can learn in the data. You may use any other real move if it fits the design; mark its source.
+   - Keep levels sensible: early stages get early nodes; strong moves come late. Respect the official level-up levels where they make sense.
+   - Shape each species around its stats (physical vs special attacker, wall, fast support) and its typing.
+   - Decide which teachable moves belong **in the tree** (reached by levelling, and unlocked early by teaching, rule 1) and which should stay **teach-only** (added as a new branch, rule 3). Not every teachable move should be in the tree.
+   - Split evolutions and Megas should each have a clear identity.
+   - Keep fork options meaningfully different (not just two moves that do the same thing).
+   - Ability nodes: give each species its sensible abilities as nodes with a role and level (its first listed ability is the starting one and needs no node).
+   - Use **exact official English move and ability names**.
+   - If you're unsure about something that's a gameplay decision, list it under `questions` rather than deciding silently.
 
 ## OUTPUT FORMAT (strict; I'll paste this back to a program)
 
-Give one fenced ```yaml block per line, in this shape:
+First, one fenced ```yaml block for the catalogue:
+
+```yaml
+teachables:
+  - move: Flamethrower
+    kind: TM                 # TM | HM | tutor
+    requires:                # omit any you don't use; omit requires entirely for none
+      min_level: 30
+      affinity: {role: Assault, min: 40}
+      knows_any: [Ember, Flame Wheel, Fire Fang]   # holds one of these, or a later move on that move's branch
+    new_branch:              # used when the move is not on the species' tree (rule 3)
+      role: Assault
+      grows:                 # later nodes on the added branch (may be empty): move, level, from
+        - {move: Fire Blast, level: 45, from: Flamethrower}
+        - {move: Overheat, level: 45, from: Flamethrower}   # same parent = a fork
+    notes: one line, optional
+teach_rules:
+  - One line per rule for the edge cases above (grown past, other fork taken, requirements on tree moves, replace vs beside, HMs, egg moves, species overrides).
+```
+
+Then one fenced ```yaml block per line:
 
 ```yaml
 line: Pikachu            # the line's name
@@ -68,9 +115,11 @@ species:
         nodes:           # each node: move, level, from (parent move on this branch, null = root), source
           - {move: Nuzzle, level: 1, from: null, source: levelup}
           - {move: Spark, level: 16, from: Nuzzle, source: levelup}
+    teach_overrides:     # optional: species-specific changes to the catalogue
+      - {move: Thunderbolt, requires: {min_level: 20}, new_branch: null}   # null = use the catalogue's
     abilities:
       - {ability: Lightning Rod, role: Defense, level: 25}
-    tm_room: 3           # 8 minus the number of branches
+    free_places: 30      # 32 minus the number of branches in its own tree
   - species: Pikachu
     inherits: Pichu
     branches:
@@ -87,14 +136,14 @@ questions:
 ```
 
 Rules for the format:
-- `source` is one of `levelup`, `tm`, `egg`, `other` (`other` = a move this species can't learn in the data).
+- `source` is one of `levelup`, `tm`, `hm`, `tutor`, `egg`, `other` (`other` = a move this species can't learn in the data).
 - A branch has exactly **one root** (`from: null`). Each `from` must name a move earlier in the same branch. Two or more nodes with the same `from` form a fork (at most 4 options).
 - A move appears at most once in a species' whole tree.
 - A child's level is ≥ its parent's level.
 - An inherited branch keeps its id, role and all earlier nodes (you may add nodes, and lower levels for the evolved form if you want; never remove nodes).
-- At most 8 branches per species.
+- At most 32 branches per species; aim for about 16 at most in the species' own tree.
 
-After all the lines, give a final section:
+After everything, give a final section:
 
 ```yaml
 rules:
@@ -103,7 +152,7 @@ rules:
 
 ## The lines and their data
 
-Notes on the data: "Current generated talent tree" is what the game has today, for comparison only; don't feel bound by it. Base stats are HP/Atk/Def/SpA/SpD/Spe. Teachables on later stages list only what's added.
+Notes on the data: "Current generated talent tree" is what the game has today (8 branches at most), for comparison only; don't feel bound by it. Base stats are HP/Atk/Def/SpA/SpD/Spe. Teachables on later stages list only what's added.
 
 
 ### Pikachu line, with Gorochu and the Raichu Megas
