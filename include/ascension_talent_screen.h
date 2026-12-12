@@ -30,7 +30,7 @@ struct TalentNodeView
     u8 col;
     u8 lineRow;      // the row its line is drawn on (a fork's other options sit below it)
 };
-#define MAX_TALENT_NODES 64
+#define MAX_TALENT_NODES 200   // F049: up to 32 branches (u8 counts)
 void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *roleRow);
 
 // F033c (D049-3): the pacing readout. For one Pokémon: its talent nodes reached (not-taken fork

@@ -323,6 +323,9 @@ static void CB2_SaveAndEndWirelessTrade(void);
 
 #include "data/trade.h"
 
+// Pokémon Ascension F049: link trades send two Pokémon per block.
+STATIC_ASSERT(2 * sizeof(struct Pokemon) <= BLOCK_BUFFER_SIZE, TradeBlockTooSmall);
+
 static bool8 SendLinkData(const void *linkData, u32 size)
 {
     if (gPlayerCurrActivity == ACTIVITY_29)

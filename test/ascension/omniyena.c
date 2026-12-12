@@ -7,6 +7,7 @@
 #include "constants/moves.h"
 #include "constants/pokedex.h"
 #include "constants/species.h"
+#include "wide_tree.h"
 
 // Pokémon Ascension F042 (D084): Omniyena, Mightyena's evolution at Lv 36+ knowing Counter or an
 // upgrade in Counter's talent line (Mightyena's Defense Path: Protect/Endure 17 -> Counter 33 ->
@@ -150,10 +151,13 @@ TEST("Omniyena (F042): no qualifying move, no evolution")
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
     gAscensionTalentGatesTestOverride = FALSE;
     // Counter's line replaced by a joined global chain from a TM: that line is no longer used.
+    // F049: only a full list lets a TM replace a branch, so Mightyena gets a 32-branch test tree.
+    UseWideTree(0, SPECIES_MIGHTYENA, MAX_BATTLE_MOVES);
     CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SHADOW_BALL, DEFENSE_PATH), TALENT_TEACH_JOINED);
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 

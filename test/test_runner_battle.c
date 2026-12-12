@@ -1354,7 +1354,7 @@ static const char *const sGimmickIdentifiers[GIMMICKS_COUNT] =
 static u32 CountAiExpectMoves(struct ExpectedAIAction *expectedAction, enum BattlerId battlerId, bool32 printLog)
 {
     u32 i, countExpected = 0;
-    for (i = 0; i < MAX_MON_MOVES; i++)
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)   // Pokémon Ascension F049: any battle-list slot
     {
         if ((1u << i) & expectedAction->moveSlots)
         {
@@ -1394,7 +1394,7 @@ void TestRunner_Battle_CheckChosenMove(enum BattlerId battlerId, enum Move moveI
         if (expectedAction->gimmick != GIMMICKS_COUNT && expectedAction->gimmick != gimmick)
             Test_ExitWithResult(TEST_RESULT_FAIL, SourceLine(0), "%s:%d: Expected gimmick %s, got %s", filename, expectedAction->sourceLine, sGimmickIdentifiers[expectedAction->gimmick], sGimmickIdentifiers[gimmick]);
 
-        for (i = 0; i < MAX_MON_MOVES; i++)
+        for (i = 0; i < MAX_BATTLE_MOVES; i++)   // Pokémon Ascension F049: any battle-list slot
         {
             if ((1u << i) & expectedAction->moveSlots)
             {
@@ -2393,6 +2393,11 @@ void ClearFlagAfterTest(void)
     gAscensionTalentGatesTestOverride = FALSE;   // Pokémon Ascension F027
     gAscensionCombatTestOverride = FALSE;     // ... or the overhaul's combat
     gAscensionTipsTestOverride = FALSE;       // ... or the F033a tips
+    for (u32 t = 0; t < ASC_TREE_TEST_OVERRIDES; t++)   // F049: test talent trees
+    {
+        gTalentTreeTestOverride[t] = NULL;
+        gTalentTreeTestSpecies[t] = SPECIES_NONE;
+    }
     BattleLab_ResetForTest();
 
     if (DATA.flagId != 0)
@@ -3019,6 +3024,22 @@ void MoveGetIdAndSlot(enum BattlerId battlerId, struct MoveContext *ctx, u32 *mo
     if (ctx->explicitMove)
     {
         INVALID_IF(ctx->move == MOVE_NONE || ctx->move >= MOVES_COUNT, "Illegal move: %d", ctx->move);
+        // Pokémon Ascension F049: a talent-tree move past the 4 saved slots is found in the battle
+        // list (slot i = list index i, as Ascension_FillExtraBattleMoves builds it).
+        if (ASCENSION_MOVE_LIST && Ascension_UsesTalentTree(mon))
+        {
+            u16 list[MAX_BATTLE_MOVES];
+            u32 count = Ascension_BuildTalentList(mon, list, NULL);
+            for (i = MAX_MON_MOVES; i < count; i++)
+            {
+                if (list[i] == ctx->move)
+                {
+                    *moveSlot = i;
+                    *moveId = ctx->move;
+                    goto ascension_slot_found;
+                }
+            }
+        }
         for (i = 0; i < MAX_MON_MOVES; i++)
         {
             *moveId = GetMonData(mon, MON_DATA_MOVE1 + i);
@@ -3043,6 +3064,7 @@ void MoveGetIdAndSlot(enum BattlerId battlerId, struct MoveContext *ctx, u32 *mo
             }
         }
         INVALID_IF(i == MAX_MON_MOVES, "Too many different moves for %s", BattlerIdentifier(battlerId));
+    ascension_slot_found:;
     }
     else if (ctx->explicitMoveSlot)
     {
@@ -3196,7 +3218,7 @@ static void TryMarkExpectMove(u32 sourceLine, struct BattlePokemon *battler, str
 
     id = DATA.expectedAiActionIndex[battlerId];
     DATA.expectedAiActions[battlerId][id].type = B_ACTION_USE_MOVE;
-    DATA.expectedAiActions[battlerId][id].moveSlots |= 1 << (moveSlot & ~RET_GIMMICK);
+    DATA.expectedAiActions[battlerId][id].moveSlots |= 1u << (moveSlot & ~RET_GIMMICK);
     DATA.expectedAiActions[battlerId][id].target = target;
     DATA.expectedAiActions[battlerId][id].explicitTarget = ctx->explicitTarget;
     DATA.expectedAiActions[battlerId][id].sourceLine = sourceLine;

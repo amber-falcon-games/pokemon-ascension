@@ -175,9 +175,9 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-    const struct TalentTree *tree = &gTalentTrees[species];
+    const struct TalentTree *tree = &(*ASC_TREE(species));
     u32 n = 0, row = 0, role, i, j, k;
-    u8 order[16];
+    u8 order[ASC_MAX_BRANCHES];
 
     for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
@@ -772,7 +772,7 @@ static void DrawInfo(void)
             InfoPrint(x, INFO_Y(1), affinity >= needAffinity ? sColorMet : sColorUnmet, gStringVar4);
             if (!node->isAbility && Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node) > 0)
             {
-                u32 pips = Ascension_BranchPips(GetMonData(mon, MON_DATA_ASC_MASTERY), node->branch);
+                u32 pips = Ascension_GetBranchPips(mon, node->branch);
                 u32 needPips = Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
                 s = StringCopy(gStringVar4, COMPOUND_STRING("Mastery "));
                 s = ConvertIntToDecimalStringN(s, pips, STR_CONV_MODE_LEFT_ALIGN, 1);
@@ -1103,7 +1103,7 @@ void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
     struct TalentNodeView *nodes = Alloc(sizeof(struct TalentNodeView) * MAX_TALENT_NODES);
     u8 count = 0, rows, roleRow[ASC_ROLE_COUNT];
     u32 i, level = GetMonData(mon, MON_DATA_LEVEL), affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-    u32 mastery = GetMonData(mon, MON_DATA_ASC_MASTERY), lineCounted = 0;
+    u32 lineCounted = 0;
     u32 species = GetMonData(mon, MON_DATA_SPECIES);
     u8 lineReached[32] = {0};
 
@@ -1144,7 +1144,7 @@ void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
                 pacing->heldInMainRole++;
         }
         if (!node->isAbility && node->node > 0
-         && Ascension_BranchPips(mastery, node->branch) < Ascension_NodeNeedPips(species, node->branch, node->node))
+         && Ascension_GetBranchPips(mon, node->branch) < Ascension_NodeNeedPips(species, node->branch, node->node))
             pacing->heldByMastery++;
     }
     Free(nodes);

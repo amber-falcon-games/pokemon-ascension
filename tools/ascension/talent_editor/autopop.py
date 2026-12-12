@@ -91,13 +91,13 @@ def propose(model, data, sp):
             continue
         key, role, why = purpose(g, mv)
         groups.setdefault((key, role), []).append((g.pool[sp]["levelup"][mv]["level"], g.moves[mv]["power"], mv, why))
-    slots = tt.MAX_BRANCHES - len(mapping["branches"])
+    slots = tt.DESIGN_BRANCHES - len(mapping["branches"])   # D096-1: fill to about 16
     ordered = sorted(groups.items(), key=lambda kv: (0 if kv[0][1] == "Assault" else 1, -len(kv[1]), min(x[0] for x in kv[1])))
     for (key, role), items in ordered:
         items.sort()
         if slots <= 0:
             for _, _, mv, why in items:
-                review.append({"move": mv, "why": f"no branch slot left ({tt.MAX_BRANCHES} branches): {why}"})
+                review.append({"move": mv, "why": f"no branch slot left ({tt.DESIGN_BRANCHES} branches, the design size): {why}"})
             continue
         chain = items[:tt.MAX_NODES]
         for _, _, mv, why in items[tt.MAX_NODES:]:

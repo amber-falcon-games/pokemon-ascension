@@ -398,7 +398,7 @@ class GameData:
             "abilities": {k: v for k, v in self.abilities.items()},
             "roles": tt.ROLES,
             "limits": {"branches": tt.MAX_BRANCHES, "nodes": tt.MAX_NODES, "choices": tt.MAX_CHOICES,
-                       "battle_moves": 8, "prereqs": tt.MAX_RULE_PREREQS},
+                       "battle_moves": tt.MAX_BRANCHES, "design_branches": tt.DESIGN_BRANCHES, "prereqs": tt.MAX_RULE_PREREQS},
         }
 
     def species_card(self, sp):

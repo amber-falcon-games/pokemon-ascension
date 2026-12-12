@@ -2188,9 +2188,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             retVal = GetSubstruct2(boxMon)->hpEV | (GetSubstruct2(boxMon)->attackEV << 8)
                    | (GetSubstruct2(boxMon)->defenseEV << 16);
             break;
-        case MON_DATA_ASC_MASTERY:
-            retVal = GetSubstruct2(boxMon)->speedEV | (GetSubstruct2(boxMon)->spAttackEV << 8)
-                   | (GetSubstruct2(boxMon)->spDefenseEV << 16);
+        case MON_DATA_ASC_MASTERY:   // F049: branches 1-8 of the talent block, 3 bits each
+            for (retVal = 0, i = 0; i < 8; i++)
+                retVal |= (u32)ASC_TALENT_PIPS(boxMon->ascTalent[i]) << (3 * i);
             break;
         case MON_DATA_COOL:
             retVal = GetSubstruct2(boxMon)->cool;
@@ -2252,11 +2252,16 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             retVal = GetSubstruct3(boxMon)->smartRibbon | (GetSubstruct3(boxMon)->toughRibbon << 3)
                    | (GetSubstruct3(boxMon)->artistRibbon << 6);
             break;
-        case MON_DATA_TALENT_CHOICES:
-            retVal = GetSubstruct0(boxMon)->talentChoicesA
-                   | (GetSubstruct0(boxMon)->talentChoicesB << 6)
-                   | (GetSubstruct0(boxMon)->talentChoicesC << 9)
-                   | (GetSubstruct1(boxMon)->talentChoicesD << 11);
+        case MON_DATA_TALENT_CHOICES:   // F049: branches 1-8 of the talent block, 2 bits each
+            for (retVal = 0, i = 0; i < 8; i++)
+                retVal |= (u32)ASC_TALENT_CHOICE(boxMon->ascTalent[i]) << (2 * i);
+            break;
+        case MON_DATA_ASC_JOIN_HI:
+            retVal = GetSubstruct0(boxMon)->talentChoicesA;
+            break;
+        case MON_DATA_ASC_OLD_EVS:
+            retVal = GetSubstruct2(boxMon)->speedEV | (GetSubstruct2(boxMon)->spAttackEV << 8)
+                   | (GetSubstruct2(boxMon)->spDefenseEV << 16);
             break;
         case MON_DATA_OT_GENDER:
             retVal = GetSubstruct3(boxMon)->otGender;
@@ -2834,23 +2839,28 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             GetSubstruct2(boxMon)->defenseEV = packed >> 16;
             break;
         }
-        case MON_DATA_ASC_MASTERY:
+        case MON_DATA_ASC_MASTERY:   // F049: branches 1-8 of the talent block
         {
-            u32 packed = data[0] | (data[1] << 8) | (data[2] << 16);
-            GetSubstruct2(boxMon)->speedEV = packed;
-            GetSubstruct2(boxMon)->spAttackEV = packed >> 8;
-            GetSubstruct2(boxMon)->spDefenseEV = packed >> 16;
+            u32 packed = data[0] | (data[1] << 8) | (data[2] << 16), b;
+            for (b = 0; b < 8; b++)
+                boxMon->ascTalent[b] = ASC_TALENT_WITH_PIPS(boxMon->ascTalent[b], packed >> (3 * b));
             break;
         }
-        case MON_DATA_TALENT_CHOICES:
+        case MON_DATA_TALENT_CHOICES:   // F049: branches 1-8 of the talent block
         {
-            u32 choices = data[0] | (data[1] << 8);
-            GetSubstruct0(boxMon)->talentChoicesA = choices;
-            GetSubstruct0(boxMon)->talentChoicesB = choices >> 6;
-            GetSubstruct0(boxMon)->talentChoicesC = choices >> 9;
-            GetSubstruct1(boxMon)->talentChoicesD = choices >> 11;
+            u32 choices = data[0] | (data[1] << 8), b;
+            for (b = 0; b < 8; b++)
+                boxMon->ascTalent[b] = ASC_TALENT_WITH_CHOICE(boxMon->ascTalent[b], choices >> (2 * b));
             break;
         }
+        case MON_DATA_ASC_JOIN_HI:
+            SET8(GetSubstruct0(boxMon)->talentChoicesA);
+            break;
+        case MON_DATA_ASC_OLD_EVS:
+            GetSubstruct2(boxMon)->speedEV = data[0];
+            GetSubstruct2(boxMon)->spAttackEV = data[1];
+            GetSubstruct2(boxMon)->spDefenseEV = data[2];
+            break;
         case MON_DATA_OT_GENDER:
             SET8(GetSubstruct3(boxMon)->otGender);
             break;

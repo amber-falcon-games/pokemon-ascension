@@ -6,6 +6,7 @@
 #include "string_util.h"
 #include "constants/moves.h"
 #include "constants/species.h"
+#include "wide_tree.h"
 
 // Pokémon Ascension F014: battle move list slots 4+ (until F015's move library).
 
@@ -157,6 +158,7 @@ TEST("Teaching (D027): with a full list, joining asks which move to replace, and
     u16 before[MAX_BATTLE_MOVES], after[MAX_BATTLE_MOVES];
     u8 sources[MAX_BATTLE_MOVES];
     u32 i, n, replaced = MAX_BATTLE_MOVES;
+    UseWideTree(0, SPECIES_SWAMPERT, MAX_BATTLE_MOVES);   // F049: no game tree fills 32 places (wide_tree.h)
     CreateMon(&mon, SPECIES_SWAMPERT, 50, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_SWAMPERT), MAX_BATTLE_MOVES);
     n = Ascension_BuildTalentList(&mon, before, sources);
@@ -175,6 +177,7 @@ TEST("Teaching (D027): with a full list, joining asks which move to replace, and
             replaced = i;
     }
     EXPECT_EQ(replaced, n - 1);                           // only the picked move is gone
+    StopWideTrees();
 }
 
 TEST("Teaching: the saved 4 move slots follow the tree after a TM")

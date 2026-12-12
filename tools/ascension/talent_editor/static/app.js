@@ -1023,7 +1023,8 @@ async function playtestDialog() {
   const v = S.view, tree = v.compiled || { branches: [] };
   const errs = v.issues.filter((i) => i.level === "error").length;
   const cfg = S.meta.config || {};
-  const forks = tree.branches.map((b, i) => ({ i, b, opts: (b.nodes.find((n) => n.moves.length > 1 && !n.follows) || {}).moves }));
+  // The Lab record holds branches 1-8 (F049): later branches start on their first fork option.
+  const forks = tree.branches.slice(0, 8).map((b, i) => ({ i, b, opts: (b.nodes.find((n) => n.moves.length > 1 && !n.follows) || {}).moves }));
   setTimeout(() => { const lv = $("#ptLv"); if (lv) lv.oninput = () => ROLES.forEach((r) => { $("#ptAff" + r).value = affForLevel(+lv.value); }); }, 0);
   const res = await modal(`<h2>Playtest ${esc(v.card.label)} in mGBA</h2>
     <p class="muted small">Builds a separate ROM under build/talent-playtest/ and boots straight into a Battle Lab scenario with this Pokémon. Your saves, the normal build and the repo files are not touched.</p>

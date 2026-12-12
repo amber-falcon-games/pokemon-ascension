@@ -69,7 +69,9 @@ def role_enum(role):
 
 JSON_OUT = os.path.join(ROOT, "data/ascension/talent_trees.json")
 H_OUT = os.path.join(ROOT, "src/data/ascension/talent_trees.h")
-MAX_BRANCHES = 8
+MAX_BRANCHES = 32      # F049 (D096-1): the battle list holds one move per branch, up to 32
+DESIGN_BRANCHES = 16   # D096-1: hand-made trees aim for about 16, leaving room for taught moves
+GENERATED_BRANCHES = 8 # the generator keeps its F015 size (generated trees are unchanged)
 MAX_NODES = 6
 MAX_CHOICES = 4
 CHOICE_WINDOW = 3   # moves of one chain unlocking within this many levels become a choice
@@ -253,11 +255,11 @@ def build_branches(learned, moves, keep=(), forced=None):
     if kept:   # an evolution: the pre-evolution's slots, then its best new branches (status cap kept)
         room_status = max(0, 2 - sum(1 for b in kept if b["name"].endswith("Status")))
         new = [b for sc, b in rest if sc[0] == 2] + [b for sc, b in rest if sc[0] == 1] + [b for sc, b in rest if not sc[0]][:room_status]
-        return kept + new[:MAX_BRANCHES - len(kept)]
-    # role paths, at most 2 status branches, then the best damaging ones, up to MAX_BRANCHES
+        return kept + new[:GENERATED_BRANCHES - len(kept)]
+    # role paths, at most 2 status branches, then the best damaging ones, up to GENERATED_BRANCHES
     paths = [b for s, b in rest if s[0] == 2]
     status = [b for s, b in rest if not s[0]][:2]
-    damaging = [b for s, b in rest if s[0] == 1][:MAX_BRANCHES - len(status) - len(paths)]
+    damaging = [b for s, b in rest if s[0] == 1][:GENERATED_BRANCHES - len(status) - len(paths)]
     return damaging + status + paths
 
 

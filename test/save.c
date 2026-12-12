@@ -6,10 +6,10 @@
 // Please note that this simple check is not 100% foolproof, but should be able to catch most unintended shifts.
 // Pokémon Ascension baseline (F005b, decision D011): link/e-Reader data freed and the PC reduced to 10 boxes.
 // Update together with docs/SAVE_COMPATIBILITY.md whenever the save layout changes on purpose.
-#define T_SAVEBLOCK1_SIZE 14160
+#define T_SAVEBLOCK1_SIZE 14416   // F049 (D096-2): party and daycare Pokémon +32 bytes each
 #define T_SAVEBLOCK2_SIZE 2544
 #define T_SAVEBLOCK3_SIZE 4
-#define T_POKEMONSTORAGE_SIZE 24504
+#define T_POKEMONSTORAGE_SIZE 34232   // F049 (D096-2): 300 boxed Pokémon +32 bytes each, plus alignment
 
 TEST("SaveBlock1 is backwards compatible")
 {

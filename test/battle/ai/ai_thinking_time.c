@@ -1,16 +1,19 @@
 #include "global.h"
 #include "test/battle.h"
 
-#define AI_FRAME_CEILING_SINGLES_NO_FLAGS                       2
-#define AI_FRAME_CEILING_SINGLES_SMART_TRAINER                  7
-#define AI_FRAME_CEILING_DOUBLES_NO_FLAGS                       14
+#define AI_FRAME_CEILING_SINGLES_NO_FLAGS                       4
+#define AI_FRAME_CEILING_SINGLES_SMART_TRAINER                  9
+#define AI_FRAME_CEILING_DOUBLES_NO_FLAGS                       16
 // Pokémon Ascension (F014): the AI's move tables hold MAX_BATTLE_MOVES (8) per battler; the smart AI
 // measured 29 (doubles) and 25 (Steven multi) frames with 4 real moves (upstream 28 and 23). +1 headroom.
 // F045 (D094): main measured 30 and each new species can tip it to 31 (Gorochu did); 31 + 1 headroom.
 // The owner's hard limit for AI thinking time is 60 frames (about 1 s); raise this within it as needed.
-#define AI_FRAME_CEILING_DOUBLES_SMART_TRAINER                  32
-#define AI_FRAME_CEILING_STEVEN_MULTI                           21
-#define AI_FRAME_CEILING_STEVEN_MULTI_SMART_TRAINER             26
+// F049 (D096-1): the tables hold 32 moves per battler; with 4 real moves main measured 3, 8, 15, 40,
+// 24 and 29 frames (singles, singles smart, doubles, doubles smart, Steven multi, Steven multi smart).
+// Each ceiling is the measured value + 1.
+#define AI_FRAME_CEILING_DOUBLES_SMART_TRAINER                  41
+#define AI_FRAME_CEILING_STEVEN_MULTI                           25
+#define AI_FRAME_CEILING_STEVEN_MULTI_SMART_TRAINER             30
 #define AI_FRAME_CEILING_CHECK                                  FALSE // If TRUE, forces all thinking time tests to fail. Useful for printing all actual frame times to console by running the tests
 
 AI_SINGLE_BATTLE_TEST("AI thinking time doesn't explode (singles, no flags)")

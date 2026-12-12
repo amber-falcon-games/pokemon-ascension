@@ -6,10 +6,13 @@
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "constants/species.h"
+#include "wide_tree.h"
 
 // Pokémon Ascension F046 (D095): a TM move that took a free place in the battle list steps aside when
 // an evolution's new branches fill those places. A used-up TM goes back to the Bag, and the
 // evolution says so. A TM move the player put over a branch keeps covering it.
+// F049 (D096-1): with 32 places no game tree fills the list yet, so the evolved species gets a wide
+// test tree (its real branches padded to 32, wide_tree.h); Gorochu's real 8th branch is still there.
 
 // F048: Gorochu's 8th branch is the Fire Punch line (Fire Punch, Fire Fang 12, Flame Charge 24): at
 // Lv 30 it shows Flame Charge. Raichu's slot 1 is the Nasty Plot line (Agility from Lv 1 on Raichu).
@@ -36,6 +39,7 @@ static void Setup(struct Pokemon *mon, u32 species, u32 level)
     u8 text[128];
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = FALSE;
+    StopWideTrees();
     ClearBag();
     CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
     while (Ascension_NextSetAsideText(mon, text)) {}   // nothing left from an earlier test
@@ -48,6 +52,7 @@ TEST("TM step aside (F046): Gorochu's 8th branch, the Fire Punch line, takes the
     Setup(&mon, SPECIES_RAICHU, 30);
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RAICHU), 7);
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_GOROCHU), 8);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
     Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
@@ -62,6 +67,7 @@ TEST("TM step aside (F046): Gorochu's 8th branch, the Fire Punch line, takes the
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, 2), TALENT_TEACH_JOINED);
     EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
     EXPECT(ListHas(&mon, GOROCHU_8TH_AT_30));
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -70,6 +76,7 @@ TEST("TM step aside (F046): with 999 of that TM in the Bag, the TM goes to the P
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_RAICHU, 30);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
     memset(gSaveBlock1Ptr->pcItems, 0, sizeof(gSaveBlock1Ptr->pcItems));
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     AddBagItem(ITEM_TM_RAIN_DANCE, MAX_BAG_ITEM_CAPACITY);
@@ -78,6 +85,7 @@ TEST("TM step aside (F046): with 999 of that TM in the Bag, the TM goes to the P
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), MAX_BAG_ITEM_CAPACITY);
     EXPECT(CheckPCHasItem(ITEM_TM_RAIN_DANCE, 1));
     EXPECT(Ascension_NextSetAsideText(&mon, text));
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -85,11 +93,13 @@ TEST("TM step aside (F046): an HM move steps aside without a second HM")
 {
     struct Pokemon mon;
     Setup(&mon, SPECIES_RAICHU, 30);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     Evolve(&mon, SPECIES_RAICHU, SPECIES_GOROCHU);
     EXPECT(ListHas(&mon, GOROCHU_8TH_AT_30));
     EXPECT(!ListHas(&mon, MOVE_SURF));
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_HM_SURF), 0);
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -97,6 +107,8 @@ TEST("TM step aside (F046): a TM move the player put over a branch still covers 
 {
     struct Pokemon mon;
     Setup(&mon, SPECIES_RAICHU, 30);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
+    UseWideTree(1, SPECIES_RAICHU, MAX_BATTLE_MOVES - 1);   // room for one TM move
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);   // free place
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK), TALENT_TEACH_NEEDS_SLOT);
     EXPECT(ListHas(&mon, MOVE_AGILITY));
@@ -109,6 +121,7 @@ TEST("TM step aside (F046): a TM move the player put over a branch still covers 
     EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 1);
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_TOXIC), 0);
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -124,6 +137,7 @@ TEST("TM step aside (F046): with room left, an evolution keeps the TM move (Pika
     EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 0);
     EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -134,6 +148,7 @@ TEST("TM step aside (F046): with room for one of two TM moves, the earlier-taugh
     Setup(&mon, SPECIES_RUFFLET, 30);   // below 36, so the Toxic chain has not grown past Toxic
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RUFFLET), 6);
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_BRAVIARY), 7);
+    UseWideTree(0, SPECIES_BRAVIARY, MAX_BATTLE_MOVES - 1);   // one more branch than Rufflet's padded list
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT(ListHas(&mon, MOVE_RAIN_DANCE));
@@ -144,6 +159,7 @@ TEST("TM step aside (F046): with room for one of two TM moves, the earlier-taugh
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_TOXIC), 1);
     EXPECT(Ascension_NextSetAsideText(&mon, text));
     EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -152,6 +168,7 @@ TEST("TM step aside (F046): Shedinja's copy hands back no TM and queues no messa
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_RAICHU, 30);
+    UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     {
         u32 to = SPECIES_GOROCHU;
@@ -161,6 +178,7 @@ TEST("TM step aside (F046): Shedinja's copy hands back no TM and queues no messa
     EXPECT(!ListHas(&mon, MOVE_RAIN_DANCE));
     EXPECT_EQ(CountTotalItemQuantityInBag(ITEM_TM_RAIN_DANCE), 0);
     EXPECT(!Ascension_NextSetAsideText(&mon, text));
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -201,5 +219,6 @@ TEST("TM step aside (F046): after evolving, no branch of any species is hidden b
                 EXPECT_EQ(species, SPECIES_NONE);   // the failure names the species whose branch was hidden
         }
     }
+    StopWideTrees();
     gAscensionMoveListTestOverride = FALSE;
 }

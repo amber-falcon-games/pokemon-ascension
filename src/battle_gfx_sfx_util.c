@@ -160,7 +160,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
     s32 i, var1, var2;
     s32 chosenMoveIndex = -1;
     struct ChooseMoveStruct *moveInfo = (struct ChooseMoveStruct *)(&gBattleResources->bufferA[battler][4]);
-    u8 unusableMovesBits = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
+    u32 unusableMovesBits = CheckMoveLimitations(battler, 0, MOVE_LIMITATIONS_ALL);
     s32 percent = Random() % 100;
 
     // Heavy variable re-use here makes this hard to read without defines
@@ -199,7 +199,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
         if (moveInfo->moves[i] == MOVE_NONE)
             break;
         if (selectedGroup == GetBattlePalaceMoveGroup(battler, moveInfo->moves[i]) && moveInfo->currentPP[i] != 0)
-            selectedMoves |= 1u << i;
+            selectedMoves |= (s32)(1u << i);
     }
 
     // Pass selected moves to AI, pick one
@@ -208,7 +208,7 @@ u16 ChooseMoveAndTargetInBattlePalace(enum BattlerId battler)
         // Lower 4 bits of palaceFlags are flags for each battler.
         // Clear the rest of palaceFlags, then set the selected moves in the upper 4 bits.
         gBattleStruct->palaceFlags &= (1 << MAX_BATTLERS_COUNT) - 1;
-        gBattleStruct->palaceFlags |= (selectedMoves << MAX_BATTLERS_COUNT);
+        gBattleStruct->palaceFlags |= ((u64)(u32)selectedMoves << MAX_BATTLERS_COUNT);
         BattleAI_SetupAIData(selectedMoves, battler);
         chosenMoveIndex = BattleAI_ChooseMoveIndex(battler);
     }
