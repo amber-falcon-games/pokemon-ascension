@@ -33,7 +33,10 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
 - **Pokémon editor:** relatives and forms (regional, Megas) as chips; Assault / Defense / Tactics
   columns on a bottom-to-top level grid (scroll, zoom); a left panel of the moves the Pokémon learns
   today (Learns naturally by level-up and evolution, Compatible TMs, Compatible HMs, Move tutors), with a
-  filter; Move pool tab (Unmapped decisions, Egg moves); click empty space or press Esc to deselect;
+  filter, a Hide mapped toggle and Egg moves; click a move to inspect it (teach-only / exclude there);
+  the right panel is an Inspector (move details, original learnset, requirements); conflicts show as a
+  status badge top right (checking spinner, green check, or warning triangle with a count and a list);
+  click empty space or press Esc to deselect;
   the page fits the window under a slim top navigation bar;
   drag to the grid (new branch) or onto a tile (child), drag tiles to change level or role column
   (a branch's first move moves the whole shared branch; a later move splits off with the moves after it);

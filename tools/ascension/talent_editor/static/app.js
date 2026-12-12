@@ -6,7 +6,7 @@ const TILE_MIN_W = 84, TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD
 const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
-  sp: null, view: null, sel: null, stage: null, tab: "req", poolTab: "unmapped", learnQ: "", learnClosed: {},
+  sp: null, view: null, sel: null, stage: null, insp: null, pending: false, issuesOpen: false, hideMapped: localStorage.getItem("ascHideMapped") === "1", learnQ: "", learnClosed: {},
   zoom: 1, allLevels: false, hideCompleted: true, search: "", limit: 150,
 };
 
@@ -116,17 +116,20 @@ async function boot() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
       e.preventDefault(); e.shiftKey ? redo() : undo();
     }
-    if (e.key === "Escape" && S.sel && S.sp && $("#modal").classList.contains("hidden") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) deselect();
+    if (e.key === "Escape" && S.issuesOpen && S.sp) { S.issuesOpen = false; paintStatus(); return; }
+    if (e.key === "Escape" && (S.sel || S.insp) && S.sp && $("#modal").classList.contains("hidden") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) deselect();
   });
   // Clicking anywhere in the editor that is not a tile or a control clears the selection.
   $("#app").addEventListener("click", (e) => {
-    if (!S.sel || !location.hash.startsWith("#/p/") || !document.contains(e.target)) return;
+    if (!location.hash.startsWith("#/p/") || !document.contains(e.target)) return;
+    if (S.issuesOpen && !e.target.closest(".status-wrap")) { S.issuesOpen = false; paintStatus(); }
+    if (!S.sel && !S.insp) return;
     if (e.target.closest(".tile, [data-plus], [data-handle], .panel, button, input, select, textarea, a, label, summary, [data-move], .lane")) return;
     deselect();
   });
   route();
 }
-function deselect() { S.sel = null; S.stage = null; renderEditor(); }
+function deselect() { S.sel = null; S.insp = null; S.stage = null; renderEditor(); }
 async function loadState() {
   const st = await api("/api/state");
   S.data = st.data; S.token = st.token; S.dash = st.dashboard;
@@ -217,12 +220,30 @@ let previewSeq = 0;
 async function refreshPreview() {
   if (!S.sp) return;
   const seq = ++previewSeq;
+  S.pending = true; paintStatus();
   try {
     const v = await api("/api/preview", { species: S.sp, changes: allChanges() });
     if (seq !== previewSeq) return;
-    S.view = v;
+    S.view = v; S.pending = false;
     renderEditor();
-  } catch (e) { toast(e.message, "err"); }
+  } catch (e) { if (seq === previewSeq) { S.pending = false; paintStatus(); } toast(e.message, "err"); }
+}
+// Conflict status badge (top right): checking spinner, green check or warning triangle.
+function statusHTML() {
+  const is = S.view.issues, errors = is.filter((i) => i.level === "error").length, warns = is.length - errors;
+  let cls, icon, text;
+  if (S.pending) { cls = "busy"; icon = `<span class="spin"></span>`; text = "Checking…"; }
+  else if (errors) { cls = "bad"; icon = `<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>`; text = `${errors} conflict${errors === 1 ? "" : "s"}`; }
+  else { cls = "ok"; icon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`; text = warns ? `${warns} warning${warns === 1 ? "" : "s"}` : "No conflicts"; }
+  const list = S.issuesOpen ? `<div class="issues-pop" id="issuesPop">${issuesHTML()}</div>` : "";
+  return `<button class="status ${cls} ${warns && !errors && !S.pending ? "warnonly" : ""}" id="statusBtn" title="Conflicts and warnings (click for the list)">${icon}<span>${text}</span></button>${list}`;
+}
+function paintStatus() { const el = $("#statusWrap"); if (el && S.view) { el.innerHTML = statusHTML(); wireStatus(); } }
+function wireStatus() {
+  const b = $("#statusBtn"); if (!b) return;
+  b.onclick = (e) => { e.stopPropagation(); S.issuesOpen = !S.issuesOpen; paintStatus(); };
+  const pop = $("#issuesPop");
+  if (pop) pop.onclick = (e) => { e.stopPropagation(); const is = e.target.closest("[data-issue]"); if (is) { S.issuesOpen = false; jumpToIssue(S.view.issues[+is.dataset.issue]); } };
 }
 function statusPill() {
   if (hasDraft(S.sp)) return `<span class="pill draft">Draft</span>`;
@@ -232,7 +253,6 @@ function renderEditor() {
   const v = S.view, c = v.card;
   const fam = c.relatives;
   const main = fam.filter((r) => !r.follower), forms = fam.filter((r) => r.follower);
-  const errors = v.issues.filter((i) => i.level === "error").length, warns = v.issues.length - errors;
   const scrollPos = $(".scroller") ? { t: $(".scroller").scrollTop, l: $(".scroller").scrollLeft } : null;
   $("#app").innerHTML = `
     <div class="ed-head">
@@ -249,6 +269,7 @@ function renderEditor() {
       <button class="btn" id="bReset" ${v.saved ? "" : "disabled"} title="Return this form to an unreviewed draft"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
       <button class="btn" id="bPlay"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest in mGBA</button>
       <button class="btn primary" id="bSave">Save mapping</button>
+      <div class="status-wrap" id="statusWrap">${statusHTML()}</div>
     </div>
     <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
       ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} cosmetic form${forms.length > 1 ? "s" : ""} (follow their base)</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
@@ -268,9 +289,9 @@ function renderEditor() {
         <div class="card abilities"><h3>Ability</h3><div class="chips" id="abil">${abilitiesHTML()}</div></div>
       </div>
       <div class="card panel">
-        <div class="tabs"><button data-tab="req" class="${S.tab === "req" ? "on" : ""}">Requirements</button><button data-tab="pool" class="${S.tab === "pool" ? "on" : ""}">Move pool</button><button data-tab="issues" class="${S.tab === "issues" ? "on" : ""}">Conflicts${errors ? `<span class="count">${errors}</span>` : ""}</button></div>
-        <div class="pbody" id="pbody">${S.tab === "req" ? inspectorHTML() : S.tab === "pool" ? poolHTML() : issuesHTML()}</div>
-        <div class="pfoot"><button class="conflict-pill ${errors + warns ? "" : "zero"}" id="cPill">${errors + warns ? `⚠ ${errors} conflict${errors === 1 ? "" : "s"}, ${warns} warning${warns === 1 ? "" : "s"}` : "✓ No conflicts"}</button>
+        <div class="phead"><h3>Inspector</h3></div>
+        <div class="pbody" id="pbody">${inspectorHTML()}</div>
+        <div class="pfoot"><span class="muted small">Fill the tree from the learnset</span>
           <button class="btn outline-blue" id="bAuto">✦ Auto-populate</button></div>
       </div>
     </div>`;
@@ -454,8 +475,43 @@ function abilitiesHTML() {
 }
 
 // ------------------------------------------------------------------------------- inspector
+// Where the move comes from for this Pokémon in the base game (the "original attributes").
+function originHTML(move) {
+  const c = S.view.card, p = c.pool, lu = p.levelup[move], own = p.own_levels && p.own_levels[move];
+  const rows = [];
+  if (lu) rows.push(["Level-up", own != null ? `Lv ${own}` + (own !== lu.level ? ` (line learns it at Lv ${lu.level})` : "") : `Lv ${lu.level} · learned by an earlier form of the line`]);
+  if (p.tm.includes(move)) rows.push(["TM", "Compatible"]);
+  if (p.hm.includes(move)) rows.push(["HM", "Compatible"]);
+  if (p.tutor.includes(move)) rows.push(["Move tutor", "Available"]);
+  if (p.egg.includes(move)) rows.push(["Egg move", "Breeding"]);
+  if (!rows.length) rows.push(["Learnset", "Not in this Pokémon's learnset"]);
+  const dec = (currentMapping().decisions || {})[move];
+  if (dec) rows.push(["Decision", (dec.kind === "teach" ? "Teach-only" : "Excluded") + (dec.reason ? " · " + esc(dec.reason) : "")]);
+  return `<div class="sec">Original learnset</div><dl class="orig">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+function moveHeadHTML(move) {
+  const info = S.meta.moves[move] || {};
+  return `<h2>${esc(mv(move))}</h2>
+    <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span></div>
+    ${moveStats(info)}
+    <div class="desc">${esc(info.description)}</div>`;
+}
 function inspectorHTML() {
-  if (!S.sel) return `<div class="hint" style="padding:20px 0">Select a move on the tree to edit its requirements. Drag moves from the list on the left onto a level row to place them. Click empty space or press Esc to deselect.</div>`;
+  if (!S.sel && S.insp) {
+    const x = S.insp, c = S.view.card, dec = (currentMapping().decisions || {})[x];
+    const teachable = c.pool.tm.includes(x) || c.pool.hm.includes(x) || c.pool.tutor.includes(x) || c.pool.egg.includes(x);
+    const inScope = x in c.pool.levelup;
+    return `<div class="insp">${moveHeadHTML(x)}${originHTML(x)}
+      <div class="sec">This Pokémon</div>
+      <div class="hint" style="margin-bottom:10px">Not on the tree. Drag it from the list onto a level row (new branch) or onto a tile (next move).${inScope ? " It is in the learnset, so it needs a decision before the Pokémon is complete." : ""}</div>
+      <div class="chips">${dec ? `<button class="btn sm" data-undec="${x}">Clear decision</button>` : `${teachable ? `<button class="btn sm" data-teach="${x}">Keep teach-only</button>` : ""}${inScope ? `<button class="btn sm" data-excl="${x}">Exclude…</button>` : ""}`}</div></div>`;
+  }
+  if (!S.sel) {
+    const missing = S.view.coverage.missing;
+    return `<div class="hint" style="padding:8px 0 14px">Select a move on the tree, or click one in the list, to see its details and requirements. Click empty space or press Esc to deselect.</div>
+      <div class="sec">Learnset moves without a decision (${missing.length})</div>
+      ${missing.length ? `<div class="chips">${missing.map((x) => `<button class="mchip todo-chip" data-inspect="${x}">${esc(mv(x))}</button>`).join("")}</div>` : `<div class="hint">✓ Every learnset move is placed, teach-only or excluded.</div>`}`;
+  }
   const found = nodeByKey(S.sel);
   if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
@@ -463,11 +519,9 @@ function inspectorHTML() {
   const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
   const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === rb.branch)).map(([sp]) => sp);
   return `<div class="insp">
-    <h2>${esc(mv(n.move))}</h2>
-    <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span>
-</div>
-    ${moveStats(info)}
-    <div class="desc">${esc(info.description)}</div>
+    ${moveHeadHTML(n.move)}
+    ${originHTML(n.move)}
+    <div class="sec">Requirements</div>
     <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
     <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
     <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
@@ -498,9 +552,9 @@ function inspectorHTML() {
 function onTreeMoves() {
   return new Set(S.view.resolved.flatMap((b) => b.nodes.filter((n) => n.state === "included").map((n) => n.move)));
 }
-function poolItem(x, onTree, badge = "", prefix = "", extra = "") {
+function poolItem(x, onTree, badge = "", prefix = "", extra = "", active = false) {
   const info = S.meta.moves[x] || {};
-  return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""}" draggable="true" data-move="${x}" data-name="${esc(mv(x).toLowerCase())}">
+  return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""} ${active ? "active" : ""}" draggable="true" data-move="${x}" data-name="${esc(mv(x).toLowerCase())}">
     <span class="grip">⋮⋮</span>${info.type ? `<img src="${typeImg(info.type)}" title="${info.type}">` : ""}
     <span class="nm">${esc(mv(x))}${onTree.has(x) ? " ✓" : ""}</span>
     ${badge}<span class="lv" title="Power ${info.power > 1 ? info.power : "—"} · PP ${info.pp || "—"} · ${info.energy ?? "?"}% energy${(info.effects || []).map((e) => " · " + (e.chance && e.chance < 100 ? e.chance + "% " : "") + e.effect).join("")}">${prefix}${info.category ? info.category[0] : ""}${info.power > 1 ? " " + info.power : ""} · ${info.energy ?? "?"}%E</span>${extra}</div>`;
@@ -515,31 +569,33 @@ function learnsHTML() {
     ["tm", "Compatible TMs", byName(c.pool.tm), () => ""],
     ["hm", "Compatible HMs", byName(c.pool.hm), () => ""],
     ["tutor", "Move tutors", byName(c.pool.tutor), () => ""],
+    ["egg", "Egg moves", byName(c.pool.egg), () => ""],
   ];
-  return `<div class="lhead"><h3>Moves ${esc(c.label)} learns</h3><input id="learnQ" type="search" placeholder="Filter moves…" value="${esc(S.learnQ)}"></div>
-    <div class="lbody">${groups.map(([k, label, list, pre]) => `<details data-grp="${k}" ${S.learnClosed[k] ? "" : "open"}><summary>${label}<span class="n">${list.length}</span></summary>
-      ${list.length ? list.map((x) => poolItem(x, onTree, "", pre(x))).join("") : `<div class="none">None.</div>`}</details>`).join("")}</div>`;
+  const dec = currentMapping().decisions || {}, missing = new Set(S.view.coverage.missing);
+  const mapped = (x) => onTree.has(x) || !!dec[x];
+  const badge = (x) => dec[x] ? `<span class="dec ${dec[x].kind}" title="${esc(dec[x].reason || "")}">${dec[x].kind === "teach" ? "Teach" : "Excl"}</span>`
+    : missing.has(x) ? `<span class="todo" title="Learnset move with no decision yet: place it, keep it teach-only or exclude it"></span>` : "";
+  return `<div class="lhead"><h3>Moves ${esc(c.label)} learns</h3>
+      <input id="learnQ" type="search" placeholder="Filter moves…" value="${esc(S.learnQ)}">
+      <label class="tgl" title="Hide moves already on the tree, kept teach-only or excluded"><input type="checkbox" id="hideMapped" ${S.hideMapped ? "checked" : ""}><span class="sw"></span>Hide mapped</label></div>
+    <div class="lbody">${groups.map(([k, label, list, pre]) => {
+      const shown = S.hideMapped ? list.filter((x) => !mapped(x)) : list;
+      return `<details data-grp="${k}" ${S.learnClosed[k] ? "" : "open"}><summary>${label}<span class="n">${S.hideMapped && shown.length !== list.length ? `${shown.length} of ${list.length}` : list.length}</span></summary>
+      ${shown.length ? shown.map((x) => poolItem(x, onTree, badge(x), pre(x), "", S.insp === x)).join("") : `<div class="none">${list.length ? "All mapped." : "None."}</div>`}</details>`;
+    }).join("")}</div>`;
+}
+// A move clicked in the list: on the tree, select its tile; otherwise show it in the inspector.
+function inspectMove(move) {
+  for (const b of S.view.resolved) {
+    const n = b.nodes.find((x) => x.move === move && x.state === "included");
+    if (n) { S.sel = b.branch + ":" + n.id; S.insp = null; S.stage = null; renderEditor();
+      const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`); if (el) el.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" }); return; }
+  }
+  S.sel = null; S.stage = null; S.insp = move; renderEditor();
 }
 function filterLearns() {
   const q = S.learnQ.trim().toLowerCase();
   document.querySelectorAll("#learns .pool-item").forEach((el) => { el.style.display = !q || el.dataset.name.includes(q) ? "" : "none"; });
-}
-function poolHTML() {
-  const c = S.view.card, m = currentMapping();
-  const onTree = onTreeMoves();
-  const dec = m.decisions || {};
-  const egg = new Set(c.pool.egg);
-  const item = (x, extra = "") => poolItem(x, onTree, egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : "", c.pool.levelup[x] ? "Lv " + c.pool.levelup[x].level + " · " : "", extra);
-  const tabs = `<div class="seg" style="width:100%;margin-bottom:12px">${[["unmapped", "Unmapped"], ["egg", "Egg moves"]].map(([k, l]) => `<button style="flex:1" data-pool="${k}" class="${S.poolTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  if (S.poolTab === "unmapped") {
-    const missing = S.view.coverage.missing;
-    const decided = Object.entries(dec);
-    return tabs + (missing.length ? missing.map((x) => item(x, `<span class="acts">${c.pool.tm.includes(x) || c.pool.hm.includes(x) || c.pool.tutor.includes(x) || egg.has(x) ? `<button class="btn sm" data-teach="${x}" title="Keep it teach-only (TM, tutor or egg)">Teach</button>` : ""}<button class="btn sm" data-excl="${x}" title="Deliberately leave it out (with a reason)">Exclude</button></span>`)).join("")
-      : `<div class="hint" style="padding:12px 0">✓ Every learnset move has a decision.</div>`)
-      + (decided.length ? `<div class="sec">Decisions</div>` + decided.map(([x, d]) => `<div class="pool-item" style="cursor:default"><span class="nm">${esc(mv(x))}</span><span class="pill ${d.kind === "teach" ? "saved" : "unreviewed"}" title="${esc(d.reason || "")}">${d.kind === "teach" ? "Teach-only" : "Excluded"}</span><button class="btn sm ghost" data-undec="${x}">×</button></div>`).join("") : "");
-  }
-  const list = c.pool[S.poolTab] || [];
-  return tabs + (list.length ? list.map((x) => item(x)).join("") : `<div class="hint">None.</div>`);
 }
 function issuesHTML() {
   const is = S.view.issues;
@@ -556,18 +612,17 @@ function wireEditor() {
   $("#bUndo").onclick = undo; $("#bRedo").onclick = redo;
   $("#bDiscard").onclick = discard; $("#bReset").onclick = resetSpecies;
   $("#bSave").onclick = saveMapping; $("#bPlay").onclick = playtestDialog; $("#bAuto").onclick = autoPopulate;
-  $("#cPill").onclick = () => { S.tab = "issues"; renderEditor(); };
+  wireStatus();
   $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
   $("#zOut").onclick = () => { S.zoom = Math.max(.5, S.zoom - .15); renderEditor(); };
   $("#allLv").onclick = () => { S.allLevels = !S.allLevels; renderEditor(); };
-  app.querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => { S.tab = el.dataset.tab; renderEditor(); });
   $("#scroller").addEventListener("wheel", (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); S.zoom = Math.max(.5, Math.min(2, S.zoom - Math.sign(e.deltaY) * .1)); renderEditor(); } }, { passive: false });
   const grid = $("#grid");
   grid.onclick = (e) => {
     const plus = e.target.closest("[data-plus]");
     if (plus) { e.stopPropagation(); return allowNode(plus.dataset.plus); }
     const t = e.target.closest(".tile");
-    if (t) { S.sel = t.dataset.key; S.stage = null; S.tab = "req"; renderEditor(); }
+    if (t) { S.sel = t.dataset.key; S.insp = null; S.stage = null; renderEditor(); }
   };
   app.querySelectorAll(".lane").forEach((el) => el.onclick = () => renameBranch(el.dataset.branch));
   // drag and drop
@@ -581,6 +636,8 @@ function wireEditor() {
   learns.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
   $("#learnQ").oninput = (e) => { S.learnQ = e.target.value; filterLearns(); };
   learns.querySelectorAll("details").forEach((d) => d.ontoggle = () => { S.learnClosed[d.dataset.grp] = !d.open; });
+  $("#hideMapped").onchange = (e) => { S.hideMapped = e.target.checked; localStorage.setItem("ascHideMapped", S.hideMapped ? "1" : "0"); renderEditor(); };
+  learns.onclick = (e) => { const it = e.target.closest("[data-move]"); if (it) inspectMove(it.dataset.move); };
   filterLearns();
   const learnScroll = S.learnScroll || 0; learns.querySelector(".lbody").scrollTop = learnScroll;
   learns.querySelector(".lbody").onscroll = (e) => { S.learnScroll = e.target.scrollTop; };
@@ -610,7 +667,7 @@ function wireEditor() {
   // panel
   pbody.onclick = (e) => {
     const d = e.target.dataset;
-    if (d.pool) { S.poolTab = d.pool; renderEditor(); }
+    if (d.inspect) { inspectMove(d.inspect); }
     else if (d.teach) edit((m) => { m.decisions[d.teach] = { kind: "teach", reason: "Kept teach-only (TM, tutor or egg)." }; });
     else if (d.excl) excludeMove(d.excl);
     else if (d.undec) edit((m) => { delete m.decisions[d.undec]; });
@@ -636,7 +693,7 @@ function wireEditor() {
 function renderPanelOnly() { $("#pbody").innerHTML = inspectorHTML(); if ($("#iApply")) $("#iApply").onclick = applyStage; }
 function jumpToIssue(i) {
   if (!i.node) return toast(i.text);
-  S.sel = i.branch + ":" + i.node; S.stage = null; S.tab = "req"; renderEditor();
+  S.sel = i.branch + ":" + i.node; S.insp = null; S.stage = null; renderEditor();
   const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`);
   if (el) el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
 }
@@ -847,7 +904,7 @@ async function saveMapping() {
   if (!hasDraft(S.sp)) { S.drafts.species[S.sp] = clone(S.view.mapping); }   // save the projection as reviewed
   const changes = changesFor(S.sp);
   const errs = S.view.issues.filter((i) => i.level === "error");
-  if (errs.length) { S.tab = "issues"; renderEditor(); return toast(`Fix ${errs.length} conflict(s) before saving.`, "err"); }
+  if (errs.length) { S.issuesOpen = true; paintStatus(); return toast(`Fix ${errs.length} conflict(s) before saving.`, "err"); }
   if (Object.keys(changes.branches).length) {
     const imp = await api("/api/impact", { changes });
     const others = imp.rows.filter((r) => r.id !== S.sp);

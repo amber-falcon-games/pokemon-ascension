@@ -234,7 +234,7 @@ main.fit .canvas-card { flex: 1; min-height: 0; display: flex; flex-direction: c
 main.fit .toolbar, main.fit .scrollhint, main.fit .abilities { flex: none; }
 main.fit .scroller { flex: 1; height: auto; min-height: 220px; }
 main.fit .panel { position: static; display: flex; flex-direction: column; min-height: 0; }
-main.fit .tabs, main.fit .pfoot { flex: none; }
+main.fit .phead, main.fit .pfoot { flex: none; }
 main.fit .pbody { flex: 1; min-height: 0; max-height: none; }
 
 /* left panel: moves this Pokémon learns today */
@@ -272,3 +272,35 @@ main.fit .learns .lhead { flex: none; }
 .tile.option { border-style: double; border-width: 3px; }
 .grid.compact .tile .nm { font-size: 12px; }
 .grid.compact .tile .sub { font-size: 10px; }
+
+/* conflict status badge (top right) */
+.status-wrap { position: relative; }
+.status { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 12px; padding: 9px 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.status svg { width: 19px; height: 19px; stroke-width: 2.2; }
+.status.ok { background: #e4f6ea; color: #157a3c; }
+.status.ok.warnonly { color: #8a4b00; background: #fff6e0; }
+.status.bad { background: var(--err-bg); color: var(--err); }
+.status.busy { background: var(--blue-soft); color: var(--blue); }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(20,99,255,.25); border-top-color: var(--blue); animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.issues-pop { position: absolute; right: 0; top: calc(100% + 8px); width: 420px; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(16,24,40,.18); padding: 10px; z-index: 50; }
+/* inspector panel */
+.phead { padding: 14px 18px 4px; flex: none; }
+.phead h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+dl.orig { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 6px; font-size: 14px; }
+dl.orig dt { color: var(--ink2); font-weight: 600; }
+dl.orig dd { margin: 0; font-weight: 600; }
+.todo-chip { cursor: pointer; border: 1px solid #f5c26b; background: #fff8e6; }
+/* left list: toggle, decision badges, open item */
+.tgl { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink2); cursor: pointer; user-select: none; }
+.tgl input { display: none; }
+.tgl .sw { width: 30px; height: 17px; border-radius: 9px; background: #d0d7e2; position: relative; transition: background .15s; }
+.tgl .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: left .15s; }
+.tgl input:checked + .sw { background: var(--blue); }
+.tgl input:checked + .sw::after { left: 15px; }
+.learns .pool-item { cursor: pointer; }
+.learns .pool-item.active { border-color: var(--blue); box-shadow: 0 0 0 2px var(--blue-soft); }
+.pool-item .dec { font-size: 10px; font-weight: 800; border-radius: 6px; padding: 0 5px; }
+.pool-item .dec.teach { background: #e4f6ea; color: #157a3c; }
+.pool-item .dec.exclude { background: #eef1f6; color: var(--ink2); }
+.pool-item .todo { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex: none; }
