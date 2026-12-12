@@ -1,0 +1,149 @@
+"""Tests for the talent tree editor's core (F048): tools/ascension/talent_editor/{model,autopop,server}.py.
+Run: python3 -I test/ascension/test_talent_editor.py
+
+They read the repository's game sources and data/ascension/talent_editor.json, never write them
+(the save test works on a temporary copy of the three talent files).
+"""
+import copy
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EDITOR = os.path.join(HERE, "..", "..", "tools", "ascension", "talent_editor")
+sys.path.insert(0, EDITOR)
+sys.path.insert(0, os.path.join(EDITOR, ".."))
+import model as M     # noqa: E402
+import autopop        # noqa: E402
+import server         # noqa: E402
+
+MODEL = M.Model()
+DATA = M.load_data()
+
+
+def codes(sp, data):
+    return {i["code"] for i in MODEL.validate_species(data, sp) if i["level"] == "error"}
+
+
+def node(move, parent, level):
+    return {"move": move, "parent": parent, "level": level}
+
+
+class TalentEditor(unittest.TestCase):
+    def test_saved_acceptance_families_compile_and_match_the_game_data(self):
+        trees, report = MODEL.compile_all(DATA)
+        compiled = {c["label"] for c in report["compiled"]}
+        self.assertIn("Pichu", compiled)
+        self.assertIn("Charmander", compiled)
+        with open(os.path.join(HERE, "..", "..", "data", "ascension", "talent_trees.json")) as f:
+            game = json.load(f)
+        for sp in ("SPECIES_PIKACHU", "SPECIES_RAICHU_ALOLA", "SPECIES_GOROCHU", "SPECIES_CHARIZARD", "SPECIES_CHARIZARD_MEGA_X"):
+            self.assertEqual(trees["species"][sp], game["species"][sp], sp)   # saving is deterministic
+
+    def test_dump_is_stable(self):
+        self.assertEqual(M.dump_data(M.load_data()), M.dump_data(json.loads(M.dump_data(DATA))))
+
+    def test_shared_branch_once_applies_to_both_families(self):
+        for sp in ("SPECIES_CHARMANDER", "SPECIES_PIKACHU"):
+            rb = [m for m in DATA["species"][sp]["branches"] if m["branch"] == "br_defense_curl"]
+            self.assertEqual(len(rb), 1, sp)
+            self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17, "role": "Defense", "points": 40,
+                                                          "prereqs": ["MOVE_DEFENSE_CURL"], "match": "all"})
+
+    def test_conflicts_are_reported(self):
+        data = copy.deepcopy(DATA)
+        br = data["branches"]["br_defense_curl"]["nodes"]
+        # A fork of five options.
+        for mv in ("MOVE_LIGHT_SCREEN", "MOVE_REFLECT", "MOVE_SUBSTITUTE"):
+            br[M.node_id(mv)] = node(mv, "defense_curl", 17)
+        self.assertIn("fork", {i["code"] for i in MODEL.validate_branch("br_defense_curl", data["branches"]["br_defense_curl"])})
+        data = copy.deepcopy(DATA)
+        nodes = data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"]
+        # Thunder Punch needs Discharge; make Discharge need Thunder Punch: a cycle.
+        bid = data["species"]["SPECIES_PIKACHU"]["branches"][0]["branch"]
+        self.assertEqual(bid, "br_electro_ball")
+        nodes["discharge"] = {"level": 32, "prereqs": ["MOVE_THUNDER_PUNCH"], "match": "all"}
+        self.assertIn("cycle", codes("SPECIES_PIKACHU", data))
+        # Decreasing levels along a branch.
+        data = copy.deepcopy(DATA)
+        data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"]["thunderbolt"] = {"level": 5}
+        self.assertIn("level", codes("SPECIES_PIKACHU", data))
+        # The same branch twice and a ninth branch.
+        data = copy.deepcopy(DATA)
+        spec = data["species"]["SPECIES_ALOLAN_RAICHU" if "SPECIES_ALOLAN_RAICHU" in data["species"] else "SPECIES_RAICHU_ALOLA"]
+        spec["branches"].append(copy.deepcopy(spec["branches"][0]))
+        self.assertTrue({"duplicate", "capacity"} <= codes("SPECIES_RAICHU_ALOLA", data))
+
+    def test_ineligible_move_needs_an_override(self):
+        data = copy.deepcopy(DATA)
+        m = [b for b in data["species"]["SPECIES_PIKACHU"]["branches"] if b["branch"] == "br_quick_attack"][0]
+        m["eligible"] = []   # Pikachu cannot learn Volt Tackle by itself: the + override adds it
+        states = {n["move"]: n["state"] for b in MODEL.resolve(data, "SPECIES_PIKACHU") for n in b["nodes"]}
+        self.assertEqual(states["MOVE_VOLT_TACKLE"], "ineligible")
+        self.assertNotIn("MOVE_VOLT_TACKLE", {n for b in MODEL.compile_species(data, "SPECIES_PIKACHU")["branches"]
+                                              for x in b["nodes"] for n in x["moves"]})
+
+    def test_fork_options_keep_their_order_across_evolution(self):
+        data = copy.deepcopy(DATA)
+        self.assertFalse(codes("SPECIES_CHARIZARD", data))
+        data["branches"]["br_ember"]["nodes"]["heat_wave"]["slot"] = 1   # before Inferno: Charmeleon's pick would shift
+        self.assertIn("fork-order", codes("SPECIES_CHARIZARD", data))
+
+    def test_family_compiles_only_when_every_member_is_saved(self):
+        data = copy.deepcopy(DATA)
+        del data["species"]["SPECIES_CHARMELEON"]
+        _, report = MODEL.compile_all(data)
+        blocked = {b["label"]: b["reason"] for b in report["blocked"]}
+        self.assertIn("Charmander", blocked)
+        self.assertIn("Charmeleon", blocked["Charmander"])
+
+    def test_auto_populate_is_a_reviewable_draft_that_keeps_saved_decisions(self):
+        out = autopop.propose(MODEL, DATA, "SPECIES_BULBASAUR")
+        spec = out["changes"]["species"]["SPECIES_BULBASAUR"]
+        self.assertTrue(out["explanations"])
+        self.assertLessEqual(len(spec["branches"]), 8)
+        data = server.merge(copy.deepcopy(DATA), out["changes"])
+        self.assertFalse(codes("SPECIES_BULBASAUR", data))
+        self.assertNotIn("SPECIES_BULBASAUR", DATA["species"])          # nothing saved
+        saved = autopop.propose(MODEL, DATA, "SPECIES_PIKACHU")["changes"]["species"]["SPECIES_PIKACHU"]
+        self.assertEqual(saved["decisions"], DATA["species"]["SPECIES_PIKACHU"]["decisions"])
+
+    def test_save_is_atomic_and_detects_concurrent_edits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = {}
+            for name, path in (("editor", M.EDITOR_JSON), ("json", server.tt.JSON_OUT), ("h", server.tt.H_OUT)):
+                paths[name] = os.path.join(tmp, os.path.basename(path))
+                shutil.copy(path, paths[name])
+            saved = (M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, server.WATCHED)
+            M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT = paths["editor"], paths["json"], paths["h"]
+            server.WATCHED[:] = [paths["editor"], paths["json"]]
+            try:
+                old = server.token()
+                code, _ = server.save(MODEL, {}, "stale")
+                self.assertEqual(code, 409)
+                bad = {"species": {"SPECIES_PIKACHU": dict(DATA["species"]["SPECIES_PIKACHU"])}}
+                bad["species"]["SPECIES_PIKACHU"]["branches"] = bad["species"]["SPECIES_PIKACHU"]["branches"] * 2
+                code, out = server.save(MODEL, bad, old)
+                self.assertEqual(code, 422)
+                self.assertEqual(server.token(), old)                     # nothing written
+                spec = copy.deepcopy(DATA["species"]["SPECIES_PIKACHU"])
+                [m for m in spec["branches"] if m["branch"] == "br_defense_curl"][0]["nodes"]["endure"] = {"level": 19}
+                code, out = server.save(MODEL, {"species": {"SPECIES_PIKACHU": spec}}, old)
+                self.assertEqual(code, 200, out)
+                self.assertNotEqual(server.token(), old)
+                game = json.load(open(paths["json"]))
+                # Options keep their order (slots) when a level changes; the fork is gated as a whole.
+                self.assertIn({"level": 19, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"],
+                               "rules": [{"role": "Defense", "points": 40}]},
+                              [n for b in game["species"]["SPECIES_PIKACHU"]["branches"] for n in b["nodes"]])
+            finally:
+                M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, watched = saved
+                server.WATCHED[:] = [M.EDITOR_JSON, server.tt.JSON_OUT]
+                MODEL.game.trees = server.tt.normalise_roles(json.load(open(server.tt.JSON_OUT)))["species"]
+
+
+if __name__ == "__main__":
+    unittest.main()

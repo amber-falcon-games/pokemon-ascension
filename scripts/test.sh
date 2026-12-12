@@ -19,6 +19,9 @@ start=$(date +%s)
 if [ -z "${1:-}" ]; then
   info "Project tool tests (Python)"
   python3 -I test/ascension/test_bps.py || die "Project tool tests failed"
+  for t in test_lab_scenario test_talent_trees test_talent_editor; do   # F048: the talent editor's core
+    python3 -I "test/ascension/$t.py" >/dev/null || die "Project tool tests failed ($t)"
+  done
 fi
 if "$MAKE_BIN" -j"$(cpu_count)" $tc check ${filter_args[@]+"${filter_args[@]}"}; then
   ok "Tests passed in $(( $(date +%s) - start ))s"

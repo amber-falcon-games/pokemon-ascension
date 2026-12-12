@@ -1471,44 +1471,36 @@
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
   ], "abilities": [{"level": 40, "role": "Tactics", "ability": "ABILITY_FLAME_BODY"}]},
   "SPECIES_CHARIZARD": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 24, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 32, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 36, "moves": ["MOVE_HEAT_WAVE", "MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 17, "moves": ["MOVE_FIRE_FANG"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 20, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_SMOKESCREEN"]}, {"level": 28, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Dragon Physical", "nodes": [{"level": 36, "moves": ["MOVE_DRAGON_CLAW"]}], "role": "Assault"},
-   {"name": "Flying Special", "nodes": [{"level": 36, "moves": ["MOVE_AIR_SLASH"]}], "role": "Assault"}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}, {"level": 36, "moves": ["MOVE_AIR_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO", "MOVE_HEAT_WAVE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}]}
   ], "abilities": [{"level": 40, "role": "Assault", "ability": "ABILITY_SOLAR_POWER"}]},
   "SPECIES_CHARIZARD_GMAX": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER", "MOVE_HEAT_WAVE"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 46, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 54, "moves": ["MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 62, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Physical", "nodes": [{"level": 1, "moves": ["MOVE_DRAGON_CLAW"]}], "role": "Assault"},
-   {"name": "Flying Special", "nodes": [{"level": 1, "moves": ["MOVE_AIR_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}, {"level": 36, "moves": ["MOVE_AIR_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO", "MOVE_HEAT_WAVE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}]}
   ], "abilities": [{"level": 40, "role": "Assault", "ability": "ABILITY_SOLAR_POWER"}]},
   "SPECIES_CHARIZARD_MEGA_X": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER", "MOVE_HEAT_WAVE"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 46, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 54, "moves": ["MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 62, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Physical", "nodes": [{"level": 1, "moves": ["MOVE_DRAGON_CLAW"]}], "role": "Assault"},
-   {"name": "Flying Special", "nodes": [{"level": 1, "moves": ["MOVE_AIR_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}, {"level": 36, "moves": ["MOVE_AIR_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}, {"level": 50, "moves": ["MOVE_OUTRAGE"]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO", "MOVE_HEAT_WAVE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}]}
   ]},
   "SPECIES_CHARIZARD_MEGA_Y": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER", "MOVE_HEAT_WAVE"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 46, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 54, "moves": ["MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 62, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Physical", "nodes": [{"level": 1, "moves": ["MOVE_DRAGON_CLAW"]}], "role": "Assault"},
-   {"name": "Flying Special", "nodes": [{"level": 1, "moves": ["MOVE_AIR_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}, {"level": 36, "moves": ["MOVE_AIR_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO", "MOVE_HEAT_WAVE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 39, "moves": ["MOVE_SCARY_FACE"]}]}
   ]},
   "SPECIES_CHARJABUG": {"branches": [
    {"name": "Bug Physical", "nodes": [{"level": 1, "moves": ["MOVE_BUG_BITE"]}, {"level": 30, "moves": ["MOVE_X_SCISSOR"]}], "role": "Assault"},
@@ -1521,20 +1513,20 @@
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_HARDEN"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
   ]},
   "SPECIES_CHARMANDER": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 4, "moves": ["MOVE_EMBER"]}, {"level": 24, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 32, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 36, "moves": ["MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 17, "moves": ["MOVE_FIRE_FANG"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 20, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 28, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 20, "moves": ["MOVE_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 4, "moves": ["MOVE_EMBER"]}, {"level": 17, "moves": ["MOVE_FIRE_FANG"]}, {"level": 24, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 8, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 28, "moves": ["MOVE_SCARY_FACE"]}]}
   ], "abilities": [{"level": 40, "role": "Assault", "ability": "ABILITY_SOLAR_POWER"}]},
   "SPECIES_CHARMELEON": {"branches": [
-   {"name": "Fire Special", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 24, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 32, "moves": ["MOVE_FIRE_SPIN"]}, {"level": 36, "moves": ["MOVE_INFERNO"]}], "role": "Assault"},
-   {"name": "Fire Physical", "nodes": [{"level": 17, "moves": ["MOVE_FIRE_FANG"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 20, "moves": ["MOVE_SLASH"]}], "role": "Assault"},
-   {"name": "Dragon Special", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_GROWL", "MOVE_SMOKESCREEN"]}, {"level": 28, "moves": ["MOVE_SCARY_FACE"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Slash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}, {"level": 24, "moves": ["MOVE_SLASH"]}]},
+   {"name": "Dragon Breath", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_DRAGON_BREATH"]}, {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]}]},
+   {"name": "Ember", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_EMBER"]}, {"level": 19, "moves": ["MOVE_FIRE_FANG"]}, {"level": 30, "moves": ["MOVE_FLAMETHROWER"]}, {"level": 40, "moves": ["MOVE_FLARE_BLITZ", "MOVE_INFERNO"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
+   {"name": "Smokescreen", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SMOKESCREEN"]}, {"level": 37, "moves": ["MOVE_SCARY_FACE"]}]}
   ], "abilities": [{"level": 40, "role": "Assault", "ability": "ABILITY_SOLAR_POWER"}]},
   "SPECIES_CHATOT": {"branches": [
    {"name": "Normal Special", "nodes": [{"level": 1, "moves": ["MOVE_HYPER_VOICE"]}, {"level": 29, "moves": ["MOVE_ROUND"]}, {"level": 37, "moves": ["MOVE_ECHOED_VOICE"]}, {"level": 45, "moves": ["MOVE_UPROAR"]}], "role": "Assault"},
@@ -7728,19 +7720,17 @@
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
   ]},
   "SPECIES_PICHU": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 12, "moves": ["MOVE_NUZZLE"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE"]}], "role": "Tactics"},
-   {"name": "Dark Status", "nodes": [{"level": 16, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 16, "moves": ["MOVE_NASTY_PLOT"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_NUZZLE"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 4, "moves": ["MOVE_PLAY_NICE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PICHU_SPIKY_EARED": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 12, "moves": ["MOVE_NUZZLE"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE"]}], "role": "Tactics"},
-   {"name": "Dark Status", "nodes": [{"level": 16, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
-  ]},
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 16, "moves": ["MOVE_NASTY_PLOT"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_NUZZLE"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 4, "moves": ["MOVE_PLAY_NICE"]}]}
+  ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIDGEOT": {"branches": [
    {"name": "Flying Special", "nodes": [{"level": 1, "moves": ["MOVE_HURRICANE"]}, {"level": 49, "moves": ["MOVE_AIR_SLASH"]}], "role": "Assault"},
    {"name": "Flying Physical", "nodes": [{"level": 33, "moves": ["MOVE_WING_ATTACK"]}, {"level": 45, "moves": ["MOVE_AERIAL_ACE"]}], "role": "Assault"},
@@ -7796,141 +7786,157 @@
    {"name": "Fighting Physical", "nodes": [{"level": 17, "moves": ["MOVE_ARM_THRUST"]}], "role": "Assault"}
   ], "abilities": [{"level": 40, "role": "Assault", "ability": "ABILITY_THICK_FAT"}]},
   "SPECIES_PIKACHU": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ALOLA": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_BELLE": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_COSPLAY": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_GMAX": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_HOENN": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_KALOS": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_LIBRE": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ORIGINAL": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_PARTNER": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_PHD": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_POP_STAR": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ROCK_STAR": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_SINNOH": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_STARTER": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_UNOVA": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_WORLD": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 32, "moves": ["MOVE_DISCHARGE"]}, {"level": 36, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_THUNDER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_TAIL_WHIP", "MOVE_GROWL"]}, {"level": 8, "moves": ["MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Psychic Status", "nodes": [{"level": 24, "moves": ["MOVE_AGILITY"]}, {"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 12, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 24, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 20, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 4, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKIPEK": {"branches": [
    {"name": "Flying Physical", "nodes": [{"level": 1, "moves": ["MOVE_PECK"]}, {"level": 15, "moves": ["MOVE_PLUCK"]}, {"level": 27, "moves": ["MOVE_DRILL_PECK"]}], "role": "Assault"},
@@ -8385,49 +8391,51 @@
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]}
   ]},
   "SPECIES_RAICHU": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE", "MOVE_SPARK", "MOVE_THUNDER_PUNCH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 1, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 1, "moves": ["MOVE_SPARK"]}, {"level": 1, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 1, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_RAICHU_ALOLA": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE", "MOVE_SPARK"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Psychic Special", "nodes": [{"level": 1, "moves": ["MOVE_PSYCHIC"]}], "role": "Assault"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_RISING_VOLTAGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 1, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 1, "moves": ["MOVE_SPARK"]}, {"level": 38, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 1, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Psychic", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_PSYCHIC"]}]}
   ]},
   "SPECIES_RAICHU_MEGA_X": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE", "MOVE_SPARK", "MOVE_THUNDER_PUNCH"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}], "role": "Assault"},
-   {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_TAIL_WHIP", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 1, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 1, "moves": ["MOVE_SPARK"]}, {"level": 1, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 1, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ]},
   "SPECIES_RAICHU_MEGA_Y": {"branches": [
-   {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}], "role": "Assault"},
-   {"name": "Steel Physical", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}], "role": "Defense"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE", "MOVE_SPARK", "MOVE_THUNDER_PUNCH"]}], "role": "Assault"},
-   {"name": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}], "role": "Assault"},
-   {"name": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}], "role": "Tactics"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_TAIL_WHIP", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 1, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 1, "moves": ["MOVE_SPARK"]}, {"level": 1, "moves": ["MOVE_THUNDER_PUNCH"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 1, "moves": ["MOVE_FEINT"]}, {"level": 42, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]}
   ]},
   "SPECIES_GOROCHU": {"branches": [
-   {"name": "Special Path", "evolves_from": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL", "MOVE_THUNDER_SHOCK", "MOVE_DISCHARGE", "MOVE_THUNDER"]}, {"level": 5, "moves": ["MOVE_THUNDERBOLT"]}, {"level": 44, "moves": ["MOVE_FLAMETHROWER"]}], "role": "Assault"},
-   {"name": "Electric Physical", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_PUNCH"]}], "role": "Assault"},
-   {"name": "Normal Status", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP", "MOVE_PLAY_NICE", "MOVE_GROWL", "MOVE_DOUBLE_TEAM"]}], "role": "Tactics"},
-   {"name": "Status Path", "evolves_from": "Dark Status", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 32, "moves": ["MOVE_WILL_O_WISP"]}], "role": "Tactics"},
-   {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Rush Path", "evolves_from": "Normal Physical", "nodes": [{"level": 1, "moves": ["MOVE_FEINT", "MOVE_QUICK_ATTACK"]}, {"level": 16, "moves": ["MOVE_SPARK"]}, {"level": 40, "moves": ["MOVE_WILD_CHARGE"]}, {"level": 54, "moves": ["MOVE_VOLT_TACKLE"]}], "role": "Assault"},
-   {"name": "Fire Physical", "evolves_from": "Steel Physical", "nodes": [{"level": 12, "moves": ["MOVE_FIRE_FANG"]}, {"level": 24, "moves": ["MOVE_FLAME_CHARGE"]}, {"level": 48, "moves": ["MOVE_FLARE_BLITZ"]}], "role": "Assault"},
-   {"name": "Fire Punch", "nodes": [{"level": 1, "moves": ["MOVE_FIRE_PUNCH"]}], "role": "Assault"}
+   {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}, {"level": 36, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDERBOLT", "MOVE_VOLT_SWITCH"]}, {"level": 44, "moves": ["MOVE_DISCHARGE", "MOVE_THUNDER", "MOVE_VOLT_SWITCH"], "follows": true}]},
+   {"name": "Nasty Plot", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_NASTY_PLOT"]}, {"level": 1, "moves": ["MOVE_AGILITY"]}]},
+   {"name": "Nuzzle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_NUZZLE"]}, {"level": 16, "moves": ["MOVE_SPARK"]}, {"level": 40, "moves": ["MOVE_THUNDER_PUNCH", "MOVE_WILD_CHARGE"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}, {"level": 1, "moves": ["MOVE_GROWL", "MOVE_PLAY_NICE"]}]},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"], "rules": [{"role": "Defense", "points": 40}]}]},
+   {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}, {"level": 1, "moves": ["MOVE_FEINT"]}, {"level": 54, "moves": ["MOVE_VOLT_TACKLE"], "rules": [{"moves": ["MOVE_VOLT_SWITCH"]}]}]},
+   {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}, {"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"], "rules": [{"moves": ["MOVE_DISCHARGE"]}]}]},
+   {"name": "Fire Punch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_FIRE_PUNCH"]}, {"level": 12, "moves": ["MOVE_FIRE_FANG"]}, {"level": 24, "moves": ["MOVE_FLAME_CHARGE"]}, {"level": 48, "moves": ["MOVE_FLAMETHROWER", "MOVE_FLARE_BLITZ"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_FLASH_FIRE"}, {"level": 45, "role": "Assault", "ability": "ABILITY_RECKLESS"}]},
   "SPECIES_RAIKOU": {"branches": [
    {"name": "Electric Special", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_SHOCK"]}, {"level": 54, "moves": ["MOVE_DISCHARGE"]}, {"level": 72, "moves": ["MOVE_THUNDER"]}, {"level": 78, "moves": ["MOVE_ZAP_CANNON"]}], "role": "Assault"},

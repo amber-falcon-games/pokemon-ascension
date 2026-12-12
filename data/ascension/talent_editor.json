@@ -1,0 +1,1603 @@
+{
+ "branches": {
+  "br_defense_curl": {
+   "name": "Defense Curl",
+   "nodes": {
+    "defense_curl": {
+     "level": 12,
+     "move": "MOVE_DEFENSE_CURL",
+     "parent": null,
+     "slot": 0
+    },
+    "endure": {
+     "level": 17,
+     "move": "MOVE_ENDURE",
+     "parent": "defense_curl",
+     "slot": 0
+    },
+    "protect": {
+     "level": 17,
+     "move": "MOVE_PROTECT",
+     "parent": "defense_curl",
+     "slot": 1
+    }
+   },
+   "role": "Defense"
+  },
+  "br_dragon_breath": {
+   "name": "Dragon Breath",
+   "nodes": {
+    "dragon_breath": {
+     "level": 12,
+     "move": "MOVE_DRAGON_BREATH",
+     "parent": null,
+     "slot": 0
+    },
+    "dragon_claw": {
+     "level": 36,
+     "move": "MOVE_DRAGON_CLAW",
+     "parent": "dragon_breath",
+     "slot": 0
+    },
+    "outrage": {
+     "level": 50,
+     "move": "MOVE_OUTRAGE",
+     "parent": "dragon_claw",
+     "slot": 0
+    }
+   },
+   "role": "Assault"
+  },
+  "br_electro_ball": {
+   "name": "Electro Ball",
+   "nodes": {
+    "discharge": {
+     "level": 32,
+     "move": "MOVE_DISCHARGE",
+     "parent": "electro_ball",
+     "slot": 0
+    },
+    "electro_ball": {
+     "level": 12,
+     "move": "MOVE_ELECTRO_BALL",
+     "parent": "thunder_shock",
+     "slot": 0
+    },
+    "rising_voltage": {
+     "level": 44,
+     "move": "MOVE_RISING_VOLTAGE",
+     "parent": "discharge",
+     "slot": 0
+    },
+    "thunder": {
+     "level": 44,
+     "move": "MOVE_THUNDER",
+     "parent": "thunderbolt",
+     "slot": 0
+    },
+    "thunder_shock": {
+     "level": 1,
+     "move": "MOVE_THUNDER_SHOCK",
+     "parent": null,
+     "slot": 0
+    },
+    "thunderbolt": {
+     "level": 36,
+     "move": "MOVE_THUNDERBOLT",
+     "parent": "electro_ball",
+     "slot": 1
+    },
+    "volt_switch": {
+     "level": 36,
+     "move": "MOVE_VOLT_SWITCH",
+     "parent": "electro_ball",
+     "slot": 2
+    }
+   },
+   "role": "Assault"
+  },
+  "br_ember": {
+   "name": "Ember",
+   "nodes": {
+    "ember": {
+     "level": 4,
+     "move": "MOVE_EMBER",
+     "parent": null,
+     "slot": 0
+    },
+    "fire_fang": {
+     "level": 17,
+     "move": "MOVE_FIRE_FANG",
+     "parent": "ember",
+     "slot": 0
+    },
+    "flamethrower": {
+     "level": 24,
+     "move": "MOVE_FLAMETHROWER",
+     "parent": "fire_fang",
+     "slot": 0
+    },
+    "flare_blitz": {
+     "level": 40,
+     "move": "MOVE_FLARE_BLITZ",
+     "parent": "flamethrower",
+     "slot": 0
+    },
+    "heat_wave": {
+     "level": 40,
+     "move": "MOVE_HEAT_WAVE",
+     "parent": "flamethrower",
+     "slot": 3
+    },
+    "inferno": {
+     "level": 40,
+     "move": "MOVE_INFERNO",
+     "parent": "flamethrower",
+     "slot": 2
+    }
+   },
+   "role": "Assault"
+  },
+  "br_fire_punch": {
+   "name": "Fire Punch",
+   "nodes": {
+    "fire_fang": {
+     "level": 12,
+     "move": "MOVE_FIRE_FANG",
+     "parent": "fire_punch",
+     "slot": 0
+    },
+    "fire_punch": {
+     "level": 1,
+     "move": "MOVE_FIRE_PUNCH",
+     "parent": null,
+     "slot": 0
+    },
+    "flame_charge": {
+     "level": 24,
+     "move": "MOVE_FLAME_CHARGE",
+     "parent": "fire_fang",
+     "slot": 0
+    },
+    "flamethrower": {
+     "level": 44,
+     "move": "MOVE_FLAMETHROWER",
+     "parent": "flame_charge",
+     "slot": 0
+    },
+    "flare_blitz": {
+     "level": 48,
+     "move": "MOVE_FLARE_BLITZ",
+     "parent": "flame_charge",
+     "slot": 1
+    }
+   },
+   "role": "Assault"
+  },
+  "br_nasty_plot": {
+   "name": "Nasty Plot",
+   "nodes": {
+    "agility": {
+     "level": 24,
+     "move": "MOVE_AGILITY",
+     "parent": "nasty_plot",
+     "slot": 0
+    },
+    "nasty_plot": {
+     "level": 1,
+     "move": "MOVE_NASTY_PLOT",
+     "parent": null,
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
+  },
+  "br_nuzzle": {
+   "name": "Nuzzle",
+   "nodes": {
+    "nuzzle": {
+     "level": 1,
+     "move": "MOVE_NUZZLE",
+     "parent": null,
+     "slot": 0
+    },
+    "spark": {
+     "level": 20,
+     "move": "MOVE_SPARK",
+     "parent": "nuzzle",
+     "slot": 0
+    },
+    "thunder_punch": {
+     "level": 38,
+     "move": "MOVE_THUNDER_PUNCH",
+     "parent": "spark",
+     "slot": 0
+    },
+    "wild_charge": {
+     "level": 40,
+     "move": "MOVE_WILD_CHARGE",
+     "parent": "spark",
+     "slot": 1
+    }
+   },
+   "role": "Assault"
+  },
+  "br_psychic": {
+   "name": "Psychic",
+   "nodes": {
+    "psychic": {
+     "level": 1,
+     "move": "MOVE_PSYCHIC",
+     "parent": null,
+     "slot": 0
+    }
+   },
+   "role": "Assault"
+  },
+  "br_quick_attack": {
+   "name": "Quick Attack",
+   "nodes": {
+    "feint": {
+     "level": 16,
+     "move": "MOVE_FEINT",
+     "parent": "quick_attack",
+     "slot": 0
+    },
+    "quick_attack": {
+     "level": 1,
+     "move": "MOVE_QUICK_ATTACK",
+     "parent": null,
+     "slot": 0
+    },
+    "volt_tackle": {
+     "level": 42,
+     "move": "MOVE_VOLT_TACKLE",
+     "parent": "feint",
+     "slot": 0
+    }
+   },
+   "role": "Assault"
+  },
+  "br_slash": {
+   "name": "Slash",
+   "nodes": {
+    "air_slash": {
+     "level": 36,
+     "move": "MOVE_AIR_SLASH",
+     "parent": "slash",
+     "slot": 0
+    },
+    "scratch": {
+     "level": 1,
+     "move": "MOVE_SCRATCH",
+     "parent": null,
+     "slot": 0
+    },
+    "slash": {
+     "level": 20,
+     "move": "MOVE_SLASH",
+     "parent": "scratch",
+     "slot": 0
+    }
+   },
+   "role": "Assault"
+  },
+  "br_smokescreen": {
+   "name": "Smokescreen",
+   "nodes": {
+    "scary_face": {
+     "level": 28,
+     "move": "MOVE_SCARY_FACE",
+     "parent": "smokescreen",
+     "slot": 0
+    },
+    "smokescreen": {
+     "level": 8,
+     "move": "MOVE_SMOKESCREEN",
+     "parent": null,
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
+  },
+  "br_tail_whip": {
+   "name": "Tail Whip",
+   "nodes": {
+    "growl": {
+     "level": 4,
+     "move": "MOVE_GROWL",
+     "parent": "tail_whip",
+     "slot": 0
+    },
+    "play_nice": {
+     "level": 4,
+     "move": "MOVE_PLAY_NICE",
+     "parent": "tail_whip",
+     "slot": 1
+    },
+    "tail_whip": {
+     "level": 1,
+     "move": "MOVE_TAIL_WHIP",
+     "parent": null,
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
+  },
+  "br_thunder_wave": {
+   "name": "Thunder Wave",
+   "nodes": {
+    "electric_terrain": {
+     "level": 34,
+     "move": "MOVE_ELECTRIC_TERRAIN",
+     "parent": "thunder_wave",
+     "slot": 0
+    },
+    "thunder_wave": {
+     "level": 4,
+     "move": "MOVE_THUNDER_WAVE",
+     "parent": null,
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
+  }
+ },
+ "format": "ascension-talent-editor",
+ "note": "Talent editor source (F048). Edit with tools/ascension/talent_editor (scripts/talent_editor.sh).",
+ "species": {
+  "SPECIES_CHARIZARD": {
+   "abilities": [
+    {
+     "ability": "ABILITY_SOLAR_POWER",
+     "level": 40,
+     "role": "Assault"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_slash",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_dragon_breath",
+     "eligible": [],
+     "nodes": {
+      "dragon_claw": {
+       "level": 36,
+       "match": "all",
+       "prereqs": [
+        "MOVE_SLASH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": [
+      "outrage"
+     ]
+    },
+    {
+     "branch": "br_ember",
+     "eligible": [],
+     "nodes": {
+      "flare_blitz": {
+       "level": 40
+      },
+      "heat_wave": {
+       "level": 40
+      },
+      "inferno": {
+       "level": 40
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_smokescreen",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_FIRE_SPIN": {
+     "kind": "exclude",
+     "reason": "Trapping chip damage: kept teach-free; Ember line covers Fire (owner to review)."
+    }
+   }
+  },
+  "SPECIES_CHARIZARD_MEGA_X": {
+   "abilities": [],
+   "branches": [
+    {
+     "branch": "br_slash",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_dragon_breath",
+     "eligible": [
+      "outrage"
+     ],
+     "nodes": {
+      "dragon_claw": {
+       "level": 36,
+       "match": "all",
+       "prereqs": [
+        "MOVE_SLASH"
+       ]
+      },
+      "outrage": {
+       "level": 50
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_ember",
+     "eligible": [],
+     "nodes": {
+      "flare_blitz": {
+       "level": 40
+      },
+      "heat_wave": {
+       "level": 40
+      },
+      "inferno": {
+       "level": 40
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_smokescreen",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_FIRE_SPIN": {
+     "kind": "exclude",
+     "reason": "Trapping chip damage: kept teach-free; Ember line covers Fire (owner to review)."
+    }
+   }
+  },
+  "SPECIES_CHARIZARD_MEGA_Y": {
+   "abilities": [],
+   "branches": [
+    {
+     "branch": "br_slash",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_dragon_breath",
+     "eligible": [],
+     "nodes": {
+      "dragon_claw": {
+       "level": 36,
+       "match": "all",
+       "prereqs": [
+        "MOVE_SLASH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": [
+      "outrage"
+     ]
+    },
+    {
+     "branch": "br_ember",
+     "eligible": [],
+     "nodes": {
+      "flare_blitz": {
+       "level": 40
+      },
+      "heat_wave": {
+       "level": 40
+      },
+      "inferno": {
+       "level": 40
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_smokescreen",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_FIRE_SPIN": {
+     "kind": "exclude",
+     "reason": "Trapping chip damage: kept teach-free; Ember line covers Fire (owner to review)."
+    }
+   }
+  },
+  "SPECIES_CHARMANDER": {
+   "abilities": [
+    {
+     "ability": "ABILITY_SOLAR_POWER",
+     "level": 40,
+     "role": "Assault"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_slash",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_dragon_breath",
+     "eligible": [],
+     "nodes": {
+      "dragon_claw": {
+       "level": 36,
+       "match": "all",
+       "prereqs": [
+        "MOVE_SLASH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": [
+      "outrage"
+     ]
+    },
+    {
+     "branch": "br_ember",
+     "eligible": [],
+     "nodes": {
+      "flare_blitz": {
+       "level": 40
+      },
+      "heat_wave": {
+       "level": 40
+      },
+      "inferno": {
+       "level": 40
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_smokescreen",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_FIRE_SPIN": {
+     "kind": "exclude",
+     "reason": "Trapping chip damage: kept teach-free; Ember line covers Fire (owner to review)."
+    }
+   }
+  },
+  "SPECIES_CHARMELEON": {
+   "abilities": [
+    {
+     "ability": "ABILITY_SOLAR_POWER",
+     "level": 40,
+     "role": "Assault"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_slash",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_dragon_breath",
+     "eligible": [],
+     "nodes": {
+      "dragon_claw": {
+       "level": 36,
+       "match": "all",
+       "prereqs": [
+        "MOVE_SLASH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": [
+      "outrage"
+     ]
+    },
+    {
+     "branch": "br_ember",
+     "eligible": [],
+     "nodes": {
+      "flare_blitz": {
+       "level": 40
+      },
+      "heat_wave": {
+       "level": 40
+      },
+      "inferno": {
+       "level": 40
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_smokescreen",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_FIRE_SPIN": {
+     "kind": "exclude",
+     "reason": "Trapping chip damage: kept teach-free; Ember line covers Fire (owner to review)."
+    }
+   }
+  },
+  "SPECIES_GOROCHU": {
+   "abilities": [
+    {
+     "ability": "ABILITY_FLASH_FIRE",
+     "level": 40,
+     "role": "Defense"
+    },
+    {
+     "ability": "ABILITY_RECKLESS",
+     "level": 45,
+     "role": "Assault"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch"
+     ],
+     "nodes": {
+      "thunder": {
+       "level": 44
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "level": 38,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_fire_punch",
+     "eligible": [],
+     "nodes": {},
+     "root": "fire_punch",
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_CRUNCH": {
+     "kind": "exclude",
+     "reason": "Bite and Crunch are classic and teachable only (D093-4)."
+    },
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_WILL_O_WISP": {
+     "kind": "exclude",
+     "reason": "Not on this line's tree (owner to review)."
+    }
+   }
+  },
+  "SPECIES_PICHU": {
+   "abilities": [
+    {
+     "ability": "ABILITY_LIGHTNING_ROD",
+     "level": 40,
+     "role": "Defense"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [],
+     "nodes": {},
+     "root": "thunder_shock",
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": "nasty_plot",
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {},
+     "root": "nuzzle",
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": "tail_whip",
+     "skip": []
+    }
+   ],
+   "decisions": {}
+  },
+  "SPECIES_PIKACHU": {
+   "abilities": [
+    {
+     "ability": "ABILITY_LIGHTNING_ROD",
+     "level": 40,
+     "role": "Defense"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch"
+     ],
+     "nodes": {
+      "discharge": {
+       "level": 32
+      },
+      "thunder": {
+       "level": 44
+      },
+      "thunderbolt": {
+       "level": 36
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "level": 38,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "level": 42,
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    }
+   }
+  },
+  "SPECIES_RAICHU": {
+   "abilities": [
+    {
+     "ability": "ABILITY_LIGHTNING_ROD",
+     "level": 40,
+     "role": "Defense"
+    }
+   ],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch"
+     ],
+     "nodes": {
+      "discharge": {
+       "level": 32
+      },
+      "thunder": {
+       "level": 44
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "level": 42,
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    }
+   }
+  },
+  "SPECIES_RAICHU_ALOLA": {
+   "abilities": [],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch",
+      "rising_voltage"
+     ],
+     "nodes": {
+      "discharge": {
+       "level": 32
+      },
+      "rising_voltage": {
+       "level": 44
+      },
+      "thunder": {
+       "level": 44
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [
+      "defense_curl"
+     ],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "level": 38,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "level": 42,
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_psychic",
+     "eligible": [],
+     "nodes": {},
+     "root": "psychic",
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    }
+   }
+  },
+  "SPECIES_RAICHU_MEGA_X": {
+   "abilities": [],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch"
+     ],
+     "nodes": {
+      "discharge": {
+       "level": 32
+      },
+      "thunder": {
+       "level": 44
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "level": 42,
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    }
+   }
+  },
+  "SPECIES_RAICHU_MEGA_Y": {
+   "abilities": [],
+   "branches": [
+    {
+     "branch": "br_electro_ball",
+     "eligible": [
+      "volt_switch"
+     ],
+     "nodes": {
+      "discharge": {
+       "level": 32
+      },
+      "thunder": {
+       "level": 44
+      },
+      "volt_switch": {
+       "level": 36
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_defense_curl",
+     "eligible": [],
+     "nodes": {
+      "endure": {
+       "level": 17
+      },
+      "protect": {
+       "level": 17,
+       "match": "all",
+       "points": 40,
+       "prereqs": [
+        "MOVE_DEFENSE_CURL"
+       ],
+       "role": "Defense"
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nuzzle",
+     "eligible": [],
+     "nodes": {
+      "thunder_punch": {
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_quick_attack",
+     "eligible": [
+      "volt_tackle"
+     ],
+     "nodes": {
+      "volt_tackle": {
+       "level": 42,
+       "match": "all",
+       "prereqs": [
+        "MOVE_VOLT_SWITCH"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_tail_whip",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_nasty_plot",
+     "eligible": [],
+     "nodes": {},
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_thunder_wave",
+     "eligible": [],
+     "nodes": {
+      "electric_terrain": {
+       "level": 34,
+       "match": "all",
+       "prereqs": [
+        "MOVE_DISCHARGE"
+       ]
+      }
+     },
+     "root": null,
+     "skip": []
+    }
+   ],
+   "decisions": {
+    "MOVE_DOUBLE_TEAM": {
+     "kind": "exclude",
+     "reason": "Evasion stacking: kept out of talent trees (ROLE_SKIP list)."
+    },
+    "MOVE_IRON_TAIL": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    },
+    "MOVE_LIGHT_SCREEN": {
+     "kind": "teach",
+     "reason": "Kept teach-only (TM/tutor/egg): no branch slot for it."
+    }
+   }
+  }
+ },
+ "version": 1
+}

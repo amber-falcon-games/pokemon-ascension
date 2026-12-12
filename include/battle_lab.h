@@ -11,6 +11,11 @@ enum { LAB_SIDE_PLAYER, LAB_SIDE_OPPONENT, LAB_SIDE_COUNT };
 
 #define LAB_SLOT_ACTIVE    (1 << 0)   // sent into battle
 #define LAB_SLOT_MODIFIED  (1 << 1)   // differs from the scenario: built from the slot fields
+// F048: the talent editor's playtest. With this flag (and tree moves) the four move fields carry the
+// Pokémon's talent state instead of moves: moves[0] = branch choices (2 bits per branch),
+// moves[1] | (moves[2] & 0xFF) << 16 = role affinity (3 x 8 bits),
+// moves[2] >> 8 | moves[3] << 8 = move-mastery pips (8 x 3 bits).
+#define LAB_SLOT_TALENT_SETUP (1 << 2)
 #define LAB_DEFAULT_LEVEL  50
 
 enum LabStatus
@@ -87,6 +92,8 @@ void BattleLab_SetupScenarioParties(void);   // builds both battle parties from 
 
 // Team model (F008/F009); exposed for tests.
 void BattleLab_ResetTeams(void);
+struct Pokemon;
+void BattleLab_BuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *slot);   // F048 (tests)
 void BattleLab_ResetSlot(u32 side, u32 slot);
 void BattleLab_ClearSlot(u32 side, u32 slot);
 bool32 BattleLab_IsSpeciesSelectable(u32 species);

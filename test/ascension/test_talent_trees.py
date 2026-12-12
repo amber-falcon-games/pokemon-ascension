@@ -36,8 +36,9 @@ class TalentTrees(unittest.TestCase):
 
     def test_evolved_relearn_moves_unlock_at_evolution(self):
         data = json.load(open(tt.JSON_OUT))
-        dragon = [b for b in data["species"]["SPECIES_CHARIZARD"]["branches"] if b["name"] == "Dragon Physical"][0]
-        self.assertEqual(dragon["nodes"][0]["level"], 36)   # Dragon Claw comes with evolving at 36
+        # F048 (editor-authored): Dragon Breath -> Dragon Claw, which comes with evolving at 36 and needs Slash.
+        dragon = [b for b in data["species"]["SPECIES_CHARIZARD"]["branches"] if b["name"] == "Dragon Breath"][0]
+        self.assertEqual(dragon["nodes"][1], {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]})
 
     def test_omniyena_slots_follow_mightyena(self):
         # F042: Counter sits in Mightyena's Defense Path; Omniyena keeps the slots, and slots 6-7

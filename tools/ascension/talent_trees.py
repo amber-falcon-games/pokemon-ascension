@@ -353,6 +353,51 @@ def generate():
     print(f"wrote {JSON_OUT}: {len(lines)} species, {len(glob)} global chains")
 
 
+MAX_RULE_PREREQS = 4
+
+
+def check_node_rules(n, moves):
+    """F048 (D096): editor node rules. "follows": the node continues the branch's fork (aligned
+    options). "rules": [{"option": i or absent, "role", "points", "moves": [...], "match": all|any}]."""
+    errors = []
+    if "follows" in n and not isinstance(n["follows"], bool):
+        errors.append("follows must be true or false")
+    for r in n.get("rules", []):
+        if "option" in r and not (isinstance(r["option"], int) and 0 <= r["option"] < len(n["moves"])):
+            errors.append(f"rule option {r.get('option')} is not one of the node's options")
+        if ("role" in r) != ("points" in r):
+            errors.append("a rule's role and points go together")
+        if "role" in r and (r["role"] not in ROLES or not isinstance(r["points"], int) or not 0 <= r["points"] <= 255):
+            errors.append(f"rule role {r.get('role')} / points {r.get('points')} (roles {ROLES}, points 0-255)")
+        mv = r.get("moves", [])
+        if len(mv) > MAX_RULE_PREREQS:
+            errors.append(f"a rule has {len(mv)} prerequisite moves (max {MAX_RULE_PREREQS})")
+        for m in mv:
+            if m not in moves:
+                errors.append(f"unknown prerequisite move {m}")
+        if r.get("match", "all") not in ("all", "any"):
+            errors.append("rule match must be all or any")
+    return errors
+
+
+def node_rules_c(branch_index, node_index, n):
+    """C initialisers for one node's rules (struct TalentNodeRule)."""
+    out = []
+    if n.get("follows"):
+        out.append("{%d, %d, TALENT_RULE_ALL_OPTIONS, TALENT_RULE_FOLLOWS, 0, 0, {MOVE_NONE}}" % (branch_index, node_index))
+    for r in n.get("rules", []):
+        flags = []
+        if r.get("match") == "any":
+            flags.append("TALENT_RULE_ANY")
+        if "points" in r:
+            flags.append("TALENT_RULE_POINTS")
+        prereqs = r.get("moves", []) or ["MOVE_NONE"]
+        out.append("{%d, %d, %s, %s, %s, %d, {%s}}" % (
+            branch_index, node_index, r["option"] if "option" in r else "TALENT_RULE_ALL_OPTIONS",
+            " | ".join(flags) or "0", role_enum(r["role"]) if "role" in r else "0", r.get("points", 0), ", ".join(prereqs)))
+    return out
+
+
 def check(path=JSON_OUT):
     moves = parse_moves()
     data = normalise_roles(json.load(open(path)))
@@ -378,6 +423,7 @@ def check(path=JSON_OUT):
                 for mv in n["moves"]:
                     if mv not in moves:
                         errors.append(f"{sp} {b['name']}: unknown move {mv}")
+                errors += [f"{sp} {b['name']}: {e}" for e in check_node_rules(n, moves)]
         for a in tree.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
                 errors.append(f"{sp}: bad ability node {a}")
@@ -433,7 +479,12 @@ def compile_header(path=JSON_OUT, out=H_OUT):
         if ab:
             lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
                 "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
-        tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
+        rules = [r for bi, b in enumerate(tree["branches"]) for ni, n in enumerate(b["nodes"]) for r in node_rules_c(bi, ni, n)]
+        if rules:   # F048 (D096): editor node rules
+            lines.append("static const struct TalentNodeRule %sRules[] = {%s};" % (sym, ", ".join(rules)))
+            tables.append("    [%s] = {%d, %s, %d, %s, %d, %sRules}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL", len(rules), sym))
+        else:
+            tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
     # F042 (D085-1): nodes with their own gate ("affinity": role affinity needed, no mastery pips).
     overrides = ["    {%s, %d, %d, %d}," % (sp, bi, ni, n["affinity"])

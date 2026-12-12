@@ -200,8 +200,41 @@ def pack_slot(mon, consts, where):
         raise ScenarioError(f"{where}: ivs must be 0-31 and hp 1-100")
     status = pick(mon.get("status", "none"), STATUSES, f"{where} status")
     flags = SLOT_ACTIVE if mon.get("battle", True) else 0
+    if "talent" in mon:   # F048: talent editor playtest state in place of the four moves
+        if mon.get("moves"):
+            raise ScenarioError(f"{where}: give either moves or talent, not both")
+        moves = pack_talent(mon["talent"], where)
+        flags |= SLOT_TALENT_SETUP
     return struct.pack("<HBB4HHBBBBBB", species, level, flags, *moves, item,
                        ABILITY_SLOTS[ability], nature, ivs, hp, status, 0)
+
+
+SLOT_TALENT_SETUP = 4   # include/battle_lab.h LAB_SLOT_TALENT_SETUP
+TALENT_ROLES = ["Assault", "Defense", "Tactics"]
+
+
+def pack_talent(t, where):
+    """{"choices": [0-3 x up to 8], "affinity": {role: 0-255}, "mastery": [0-7 x up to 8]} -> 4 u16."""
+    choices = t.get("choices", [])
+    mastery = t.get("mastery", [])
+    if len(choices) > 8 or len(mastery) > 8:
+        raise ScenarioError(f"{where} talent: at most 8 branches")
+    c = 0
+    for i, v in enumerate(choices):
+        if not 0 <= int(v) <= 3:
+            raise ScenarioError(f"{where} talent: a choice is 0-3")
+        c |= int(v) << (2 * i)
+    a = 0
+    for role, v in (t.get("affinity") or {}).items():
+        if role not in TALENT_ROLES or not 0 <= int(v) <= 255:
+            raise ScenarioError(f"{where} talent: affinity roles are {TALENT_ROLES}, 0-255")
+        a |= int(v) << (8 * TALENT_ROLES.index(role))
+    m = 0
+    for i, v in enumerate(mastery):
+        if not 0 <= int(v) <= 7:
+            raise ScenarioError(f"{where} talent: mastery pips are 0-7")
+        m |= int(v) << (3 * i)
+    return [c, a & 0xFFFF, (a >> 16) | ((m & 0xFF) << 8), m >> 8]
 
 
 def pack_record(sc, consts, charmap):
