@@ -1,4 +1,4 @@
-"""Talent editor model (F048, D096): authoring format v1, resolution, validation and compilation.
+"""Talent editor model (F048, D097): authoring format v1, resolution, validation and compilation.
 
 Authoring data lives in data/ascension/talent_editor.json:
 

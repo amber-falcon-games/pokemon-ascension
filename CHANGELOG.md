@@ -3,7 +3,7 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
-**Talent tree editor (F048, D096 provisional; for the director):**
+**Talent tree editor (F048, D097 provisional; for the director):**
 - **`./scripts/talent_editor.sh`** opens a local web app to hand-make talent trees: shared move branches linked move to move, mapped onto each Pokémon with levels and requirements (moves learned first, role points), ability nodes, drafts with undo, auto-populate, save into the game data, and "Playtest in mGBA" (a separate ROM that boots into the Battle Lab with the Pokémon set up).
 - **For players:** the Charmander and Pikachu families (with Megas, Alolan Raichu and Gorochu) have new hand-made trees, e.g. Pikachu's Electro Ball grows into Discharge, Thunderbolt or Volt Switch; Thunder Punch needs Discharge and Volt Tackle needs Volt Switch; Protect needs 40 Defense points. A Pokémon keeps a move it learned before evolving even if its evolution learns it later.
 

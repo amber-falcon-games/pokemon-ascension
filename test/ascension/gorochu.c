@@ -21,7 +21,7 @@
 // 5 Normal Physical -> Rush Path (Quick Attack, Spark 16, Wild Charge 40, Volt Tackle 54);
 // 6 Steel Physical (Iron Tail) -> Fire Physical (Fire Fang 12, Flame Charge 24, Flare Blitz 48);
 // 7 Fire Punch, new. A TM move Raichu had in its spare 8th place steps aside for it (F046, D095).
-// F048 (D096-6): the slots above were replaced by the talent editor's mapping; see the tree tests below.
+// F048 (D097-6): the slots above were replaced by the talent editor's mapping; see the tree tests below.
 
 #define GATE(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
 #define PIPS(branch, n) ((n) << (3 * (branch)))
@@ -158,7 +158,7 @@ TEST("Gorochu (F045): classic moves offer Fire Punch on evolving; Thunder Punch 
     EXPECT(HasMoveToRelearn(&mon.box, MOVE_RELEARNER_LEVEL_UP_MOVES));
 }
 
-// F048 (D096-6): the Pikachu family's trees are the talent editor's acceptance mapping. Raichu's seven
+// F048 (D097-6): the Pikachu family's trees are the talent editor's acceptance mapping. Raichu's seven
 // lines carry over and Gorochu adds an 8th, the Fire Punch line (Fire Fang 12, Flame Charge 24,
 // Flamethrower or Flare Blitz 48). Thunder Punch (Nuzzle line, 40) needs Discharge; Volt Tackle
 // (Quick Attack line, 54) needs Volt Switch.

@@ -1,7 +1,7 @@
 # F048 — Talent tree editor
 Status: BUILT, awaiting owner review and playtest (PR open)
 Dependencies: F015, F027, F028, F046, F047 (planning), F011 (Battle Lab scenarios)
-Owner decision IDs: D096 (provisional choices, below), D095-3 (the redesign it serves)
+Owner decision IDs: D097 (provisional choices, below), D095-3 (the redesign it serves)
 Branch / commit: `claude/nice-pascal-w0z549`
 
 ## Objective and scope
@@ -84,7 +84,7 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   the scoped shared-branch preview work in the browser.
 - [x] The ROM builds from the saved editor data; a playtest ROM builds from an unsaved draft and the
   committed mapping is unchanged.
-- [ ] Owner: playtest the two families in mGBA (below) and accept the editor and D096.
+- [ ] Owner: playtest the two families in mGBA (below) and accept the editor and D097.
 
 ## Technical approach and risks
 - Editor: `tools/ascension/talent_editor/` (`gamedata.py` reads moves, learnsets, TM/HM/tutor/egg
@@ -127,7 +127,7 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
 4. Repeat with Volt Switch: Volt Tackle at Lv 42, no Thunder Punch. Alolan Raichu at 50 with
    Discharge: Rising Voltage and Electric Terrain. Charizard Lv 40: Air Slash and Dragon Claw;
    Mega Charizard X Lv 50: Outrage.
-5. Feedback: are the editor's flows clear; are D096's provisional rules right (below)?
+5. Feedback: are the editor's flows clear; are D097's provisional rules right (below)?
 
 ## Resource budgets and save compatibility
 - ROM 81.49% (+0.06 pt), EWRAM 83.08%, IWRAM 86.56% (rules context is EWRAM).

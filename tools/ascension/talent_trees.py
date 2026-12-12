@@ -357,7 +357,7 @@ MAX_RULE_PREREQS = 4
 
 
 def check_node_rules(n, moves):
-    """F048 (D096): editor node rules. "follows": the node continues the branch's fork (aligned
+    """F048 (D097): editor node rules. "follows": the node continues the branch's fork (aligned
     options). "rules": [{"option": i or absent, "role", "points", "moves": [...], "match": all|any}]."""
     errors = []
     if "follows" in n and not isinstance(n["follows"], bool):
@@ -480,7 +480,7 @@ def compile_header(path=JSON_OUT, out=H_OUT):
             lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
                 "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
         rules = [r for bi, b in enumerate(tree["branches"]) for ni, n in enumerate(b["nodes"]) for r in node_rules_c(bi, ni, n)]
-        if rules:   # F048 (D096): editor node rules
+        if rules:   # F048 (D097): editor node rules
             lines.append("static const struct TalentNodeRule %sRules[] = {%s};" % (sym, ", ".join(rules)))
             tables.append("    [%s] = {%d, %s, %d, %s, %d, %sRules}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL", len(rules), sym))
         else:

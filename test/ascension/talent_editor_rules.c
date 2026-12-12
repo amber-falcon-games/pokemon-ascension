@@ -8,7 +8,7 @@
 #include "constants/moves.h"
 #include "constants/species.h"
 
-// Pokémon Ascension F048 (D096): node rules written by the talent tree editor, on the Charmander and
+// Pokémon Ascension F048 (D097): node rules written by the talent tree editor, on the Charmander and
 // Pikachu families as mapped for the editor's acceptance check. Rules: moves that must have been
 // unlocked first (an upgrade still counts), role points in place of the tier and pips, and fork
 // continuations (an option's own next move). Branch slots are found by move, not by number, so

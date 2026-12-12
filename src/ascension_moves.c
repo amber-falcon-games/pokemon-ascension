@@ -91,7 +91,7 @@ u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node)
     return Ascension_PipsForNode(node);
 }
 
-// F048 (D096): editor node rules need the Pokémon's saved choices and TM jumps (prerequisites look
+// F048 (D097): editor node rules need the Pokémon's saved choices and TM jumps (prerequisites look
 // at its other branches). Set by every caller that has a Pokémon before it asks for a branch node.
 struct TalentRuleCtx { u32 choices; u32 jumps; u8 depth; bool8 valid; };
 static EWRAM_DATA struct TalentRuleCtx sRuleCtx = {0};
@@ -662,7 +662,7 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
                         jumpNode = i;
             }
         }
-        // F048 (D096): a move the branch already has stays learned on evolving, even where the
+        // F048 (D097): a move the branch already has stays learned on evolving, even where the
         // evolution's tree gates it later (Charmander's early move in Charizard's tree).
         if (curMove != MOVE_NONE)
         {

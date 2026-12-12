@@ -20,7 +20,7 @@ extern bool8 gAscensionCombatTestOverride;   // ASCENSION_COMBAT in tests (battl
 struct TalentNode { u8 level; u8 count; u16 moves[TALENT_MAX_CHOICES]; };
 struct TalentBranch { u8 nodeCount; const struct TalentNode *nodes; u8 role; };   // role: enum AscRole (F027)
 struct TalentAbilityNode { u16 ability; u8 level; u8 role; };   // F027 (D039-2)
-// F048 (D096): node rules written by the talent editor (tools/ascension/talent_editor). A rule
+// F048 (D097): node rules written by the talent editor (tools/ascension/talent_editor). A rule
 // applies to the whole node (option TALENT_RULE_ALL_OPTIONS) or only while the branch's saved choice
 // is `option`. TALENT_RULE_POINTS: `points` of `role` affinity replace the node's level tier and
 // mastery pips. prereqs: moves the Pokémon must have unlocked (all, or any with TALENT_RULE_ANY); a
