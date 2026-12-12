@@ -205,9 +205,14 @@ class Model:
 
     # -- projection and inheritance --------------------------------------------------------------
     def project(self, data, sp):
-        """A draft mapping for a species without one: its parent's mapping where it has one (keeps
-        slots and progress), plus any other shared branch that fits its move pool."""
+        """A draft mapping for a species without one: its current game tree where the editor's
+        branches can express it (Reset on an imported Pokémon); otherwise its parent's mapping where it has one (keeps
+        slots and progress), plus other branches of its family that fit its level-up moves."""
         g = self.game
+        import import_game   # imported lazily: it builds on this module
+        mapping = import_game.game_mapping(self, data, sp)
+        if mapping is not None:   # its current game tree, as imported
+            return mapping
         mapping = {"branches": [], "decisions": {}, "abilities": copy.deepcopy(g.trees.get(sp, {}).get("abilities", []))}
         used = set()
         par = g.parent(sp)
@@ -228,10 +233,16 @@ class Model:
                 mapping["branches"].append(mm)
                 used.add(m["branch"])
             mapping["decisions"] = copy.deepcopy(data["species"][par].get("decisions", {}))
+        # Other branches its family already uses that fit its level-up moves, up to the game's limit
+        # (only the family's: with every game tree imported there are thousands of shared branches).
         levelup = set(g.pool[sp]["levelup"])
-        for bid, br in sorted(data["branches"].items()):
-            if bid in used:
+        family = [m["branch"] for s in g.families.get(g.family_of.get(sp), [sp]) if s != sp
+                  for m in data["species"].get(s, {}).get("branches", [])]
+        for bid in dict.fromkeys(family):
+            br = data["branches"].get(bid)
+            if bid in used or br is None or len(mapping["branches"]) >= tt.MAX_BRANCHES:
                 continue
+            used.add(bid)
             fits = [nid for nid, n in br["nodes"].items() if n["move"] in levelup]
             if fits:
                 root = self.branch_root(br)

@@ -229,3 +229,15 @@ class ImportGameTest(unittest.TestCase):
         out, report = MODEL.compile_all(DATA, only=[MODEL.game.family_of["SPECIES_ABRA"]])
         self.assertEqual({c["label"] for c in report["compiled"]} & {"Charmander", "Pichu"}, set())
         self.assertEqual(out["species"]["SPECIES_CHARMANDER"], self.game["species"]["SPECIES_CHARMANDER"])
+
+    def test_reset_returns_an_imported_pokemon_to_its_game_tree(self):
+        for sp in ("SPECIES_DARKRAI_MEGA", "SPECIES_BALTOY", "SPECIES_SNOVER"):
+            data = copy.deepcopy(DATA)
+            saved = data["species"].pop(sp)
+            proj = MODEL.project(data, sp)
+            self.assertEqual(proj, saved, sp)   # the imported mapping, not every branch that fits
+            data["species"][sp] = proj
+            self.assertEqual(MODEL.compile_species(data, sp), self.game["species"][sp], sp)
+        data = copy.deepcopy(DATA)
+        data["species"].pop("SPECIES_CHARMELEON")   # an editor-made tree: drafted from its family
+        self.assertLessEqual(len(MODEL.project(data, "SPECIES_CHARMELEON")["branches"]), 8)

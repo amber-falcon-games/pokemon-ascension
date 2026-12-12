@@ -84,6 +84,61 @@ def build_branch(b):
     return br, pos
 
 
+def branch_mapping(model, sp, bid, br, b, pos):
+    """The species' mapping of editor branch br for game branch b (pos: node ids per game node)."""
+    mm = {"branch": bid, "root": None, "skip": [], "eligible": [], "nodes": {}}
+    for nid, n in br["nodes"].items():
+        if not model.game.can_learn(sp, n["move"]):
+            mm["eligible"].append(nid)
+    for gi, gn in enumerate(b["nodes"]):
+        for nid in pos[gi]:
+            if nid is None:
+                continue
+            ov = {}
+            if model.default_level(sp, br, nid) != gn["level"]:
+                ov["level"] = gn["level"]
+            if "affinity" in gn:
+                ov["affinity"] = gn["affinity"]
+            if ov:
+                mm["nodes"][nid] = ov
+    mm["eligible"].sort()
+    return mm
+
+
+def shape(br):
+    return {nid: (n["move"], n.get("parent"), n.get("slot", 0), bool(n.get("join"))) for nid, n in br["nodes"].items()}
+
+
+def game_mapping(model, data, sp):
+    """The mapping that gives sp its current game tree with the editor's existing branches (the
+    ones its family uses or that were imported for it), or None if a branch has no match (for
+    example a tree the editor wrote, with node rules). Used by Reset on an imported Pokémon."""
+    g = model.game
+    tree = g.trees.get(sp)
+    if not tree:
+        return None
+    fam = g.family_of.get(sp)
+    cands = [m["branch"] for s in g.families.get(fam, [sp]) for m in data["species"].get(s, {}).get("branches", [])]
+    if fam:
+        pre = "br_" + slug(fam[8:]) + "_"
+        cands += [bid for bid in data["branches"] if bid.startswith(pre)]
+    cands = [bid for bid in dict.fromkeys(cands) if data["branches"].get(bid)]
+    mapping = {"branches": [], "decisions": {}, "imported": True, "keep_order": True}
+    if "abilities" in tree:
+        mapping["abilities"] = copy.deepcopy(tree["abilities"])
+    for b in tree["branches"]:
+        try:
+            want, pos = build_branch(b)
+        except ImportError_:
+            return None
+        bid = next((c for c in cands if data["branches"][c].get("role") == b["role"] and data["branches"][c].get("name") == b["name"]
+                    and shape(data["branches"][c]) == shape(want) and data["branches"][c].get("evolves_from") == want.get("evolves_from")), None)
+        if bid is None:
+            return None
+        mapping["branches"].append(branch_mapping(model, sp, bid, data["branches"][bid], b, pos))
+    return mapping
+
+
 def import_trees(model, data, trees, only=None):
     """Add every unmapped family's game trees to data (in place). Returns a report."""
     g = model.game
@@ -124,24 +179,7 @@ def import_trees(model, data, trees, only=None):
                     sig_bid[sig] = (k, pos)
                     report["branches"] += 1
                 bid, pos = sig_bid[sig]
-                br = data["branches"][bid]
-                mm = {"branch": bid, "root": None, "skip": [], "eligible": [], "nodes": {}}
-                for nid, n in br["nodes"].items():
-                    if not g.can_learn(sp, n["move"]):
-                        mm["eligible"].append(nid)
-                for gi, gn in enumerate(b["nodes"]):
-                    for nid in pos[gi]:
-                        if nid is None:
-                            continue
-                        ov = {}
-                        if model.default_level(sp, br, nid) != gn["level"]:
-                            ov["level"] = gn["level"]
-                        if "affinity" in gn:
-                            ov["affinity"] = gn["affinity"]
-                        if ov:
-                            mm["nodes"][nid] = ov
-                mm["eligible"].sort()
-                mapping["branches"].append(mm)
+                mapping["branches"].append(branch_mapping(model, sp, bid, data["branches"][bid], b, pos))
             data["species"][sp] = mapping
             report["species"] += 1
         report["families"] += 1
