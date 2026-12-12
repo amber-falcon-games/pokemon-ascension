@@ -161,5 +161,23 @@ class TalentEditor(unittest.TestCase):
                 MODEL.game.trees = server.tt.normalise_roles(json.load(open(server.tt.JSON_OUT)))["species"]
 
 
+class PlaytestDepsTest(unittest.TestCase):
+    def test_copied_dep_files_name_playtest_targets(self):
+        """Copied .d files must name build/talent-playtest targets, or make keeps stale objects."""
+        import playtest
+        with tempfile.TemporaryDirectory(dir=os.path.join(playtest.ROOT, "build")) as tmp:
+            out = os.path.join(tmp, "pt")
+            os.makedirs(os.path.join(out, "data"))
+            dep = os.path.join(out, "data", "event_scripts.d")
+            src = os.path.relpath(playtest.NORMAL_OBJ, playtest.ROOT)
+            with open(dep, "w") as f:
+                f.write(f"{src}/data/event_scripts.o: asm/macros.inc data/scripts/x.inc\n")
+            os.utime(dep, (1000, 1000))
+            self.assertEqual(playtest.retarget_deps(out), 1)
+            dst = os.path.relpath(out, playtest.ROOT)
+            self.assertEqual(open(dep).read(), f"{dst}/data/event_scripts.o: asm/macros.inc data/scripts/x.inc\n")
+            self.assertEqual(os.stat(dep).st_mtime, 1000)   # make must not see it as newly generated
+
+
 if __name__ == "__main__":
     unittest.main()

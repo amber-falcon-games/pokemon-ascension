@@ -32,6 +32,31 @@ SCENARIO_ID = "TREE-1"
 JOBS = {}
 
 
+
+def retarget_deps(out_dir):
+    """Point the copied make dependency files at the playtest objects.
+
+    Each .d file names its target under build/emerald/. Copied unchanged, make has no header or
+    include dependencies for build/talent-playtest/ objects and keeps stale ones when sources
+    changed since the normal build (e.g. after a pull): links then fail with missing scripts or
+    duplicate symbols. Rewriting the target path restores full dependency tracking."""
+    src = os.path.relpath(NORMAL_OBJ, ROOT).replace(os.sep, "/") + "/"
+    dst = os.path.relpath(out_dir, ROOT).replace(os.sep, "/") + "/"
+    n = 0
+    for base, _, files in os.walk(out_dir):
+        for f in files:
+            if f.endswith(".d"):
+                p = os.path.join(base, f)
+                with open(p, encoding="utf-8", errors="surrogateescape") as fh:
+                    text = fh.read()
+                if src in text:
+                    st = os.stat(p)
+                    with open(p, "w", encoding="utf-8", errors="surrogateescape") as fh:
+                        fh.write(text.replace(src, dst))
+                    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+                    n += 1
+    return n
+
 def load_config():
     try:
         return json.load(open(CONFIG))
@@ -161,6 +186,7 @@ def _run(model, req, jid):
     shutil.copytree(NORMAL_OBJ, OUT, symlinks=True)
     for f, b in saves.items():
         open(os.path.join(OUT, f), "wb").write(b)
+    retarget_deps(OUT)
     for f in ("src/ascension_moves.o", "src/ascension_moves.d"):
         p = os.path.join(OUT, f)
         if os.path.exists(p):
