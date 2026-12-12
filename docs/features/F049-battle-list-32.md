@@ -83,7 +83,7 @@ slow turns or crashes.
   heap, so the old heap ran out); link buffers +64 B; menu/AI tables grow with MAX_BATTLE_MOVES.
 - AI time (D096-1, measured in the test runner, smart AI, doubles, every opponent with N moves): 8 moves
   32 frames, 16 moves 72 frames, 32 moves 175 frames. The owner's limit is 60 frames per turn, so lists
-  of more than about 12 moves need AI work or a smaller design target before such trees ship. With 4
+  of more than about 12 moves are over it. Owner (2026-12-12): keep 32; revisit once all move pools are mapped. With 4
   real moves the upstream thinking-time tests went up 1–8 frames (doubles smart 32 → 40).
 
 ## Rollback
