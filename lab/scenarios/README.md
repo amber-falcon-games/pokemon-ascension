@@ -33,6 +33,7 @@ Each Pokémon (only `species` is required):
 | `species` | — | `"SWAMPERT"` (constant name without `SPECIES_`; forms as in the game, e.g. `"ROTOM_WASH"`) |
 | `level` | 50 | 1–100 |
 | `moves` | level-up moves | up to 4, e.g. `["WATERFALL", "ICE_BEAM"]`. Ignored with `"moves": "tree"` in the rules, where each Pokémon uses its talent tree at its level (default branch choices) |
+| `talent` | none | F048 (talent editor playtests): `{"choices": [0-3 per branch], "affinity": {"Assault": 0-255, "Defense": 0-255, "Tactics": 0-255}, "mastery": [0-7 per branch]}`. The Pokémon's battle list then comes from its tree with these branch choices, role points and pips. Not with `moves` |
 | `item` | none | `"LEFTOVERS"` |
 | `ability` | 1 | `1`, `2`, `"hidden"`, or `"spark_kindler"` (F044: the inherited Rapidash × Zebstrika bit; Ponyta, Rapidash, Blitzle and Zebstrika only) |
 | `nature` | Hardy | `"ADAMANT"` |

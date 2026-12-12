@@ -584,8 +584,22 @@ static void LabBuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *s)
     u32 i, value;
 
     CreateMonWithIVs(mon, s->species, s->level, Random32(), OTID_STRUCT_PLAYER_ID, s->ivs);
-    for (i = 0; i < MAX_MON_MOVES; i++)
-        SetMonMoveSlot(mon, s->moves[i], i);
+    if (s->flags & LAB_SLOT_TALENT_SETUP)
+    {
+        // F048: the talent editor's playtest state; the battle list comes from the tree.
+        value = s->moves[0];
+        SetMonData(mon, MON_DATA_TALENT_CHOICES, &value);
+        value = s->moves[1] | ((u32)(s->moves[2] & 0xFF) << 16);
+        SetMonData(mon, MON_DATA_ASC_AFFINITY, &value);
+        value = (s->moves[2] >> 8) | ((u32)s->moves[3] << 8);
+        SetMonData(mon, MON_DATA_ASC_MASTERY, &value);
+        Ascension_RefreshMoveCache(mon);
+    }
+    else
+    {
+        for (i = 0; i < MAX_MON_MOVES; i++)
+            SetMonMoveSlot(mon, s->moves[i], i);
+    }
     value = s->item;
     SetMonData(mon, MON_DATA_HELD_ITEM, &value);
     value = (s->abilitySlot == LAB_ABILITY_SPARK_KINDLER) ? 0 : s->abilitySlot;
@@ -601,6 +615,12 @@ static void LabBuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *s)
     SetMonData(mon, MON_DATA_HP, &value);
     value = LabStatusToStatus1(s->status);
     SetMonData(mon, MON_DATA_STATUS, &value);
+}
+
+// F048: the same, for tests of the talent editor's playtest slots.
+void BattleLab_BuildMonFromSlot(struct Pokemon *mon, const struct LabSlot *slot)
+{
+    LabBuildMonFromSlot(mon, slot);
 }
 
 // ---------------------------------------------------------------- battle rules (F009)
@@ -3840,12 +3860,14 @@ static void LabSanitiseSlot(struct LabSlot *s)
         s->hpPercent = 100;
         return;
     }
-    s->flags = (s->flags & LAB_SLOT_ACTIVE) | LAB_SLOT_MODIFIED;   // built from the fields
+    s->flags = (s->flags & (LAB_SLOT_ACTIVE | LAB_SLOT_TALENT_SETUP)) | LAB_SLOT_MODIFIED;   // built from the fields
     if (s->level < 1) s->level = 1;
     if (s->level > MAX_LEVEL) s->level = MAX_LEVEL;
-    if (s->moves[0] == MOVE_NONE && s->moves[1] == MOVE_NONE && s->moves[2] == MOVE_NONE && s->moves[3] == MOVE_NONE)
+    if (s->flags & LAB_SLOT_TALENT_SETUP)
+        ;   // F048: the move fields hold the talent state (LabApplyTalentSetup)
+    else if (s->moves[0] == MOVE_NONE && s->moves[1] == MOVE_NONE && s->moves[2] == MOVE_NONE && s->moves[3] == MOVE_NONE)
         LabFillLevelUpMoves(s);   // no moves in the file: the species' level-up moves
-    for (i = 0; i < MAX_MON_MOVES; i++)
+    for (i = 0; i < MAX_MON_MOVES && !(s->flags & LAB_SLOT_TALENT_SETUP); i++)
         if (s->moves[i] != MOVE_NONE && !BattleLab_IsMoveSelectable(s->moves[i]))
             s->moves[i] = MOVE_NONE;
     if (s->item != ITEM_NONE && !BattleLab_IsItemSelectable(s->item))

@@ -48,15 +48,17 @@ TEST("Move list: off means slots 5-8 stay empty")
         EXPECT_EQ(moves[i], MOVE_NONE);
 }
 
-TEST("Talent tree: a branch's move grows with level (Pikachu's electric special chain)")
+TEST("Talent tree: a branch's move grows with level (Pikachu's Electro Ball line)")
 {
     u32 b, found = FALSE;
+    // F048 (editor-made tree): Thunder Shock, Electro Ball at 12, then Discharge, Thunderbolt or Volt Switch at 36.
     for (b = 0; b < Ascension_TalentBranchCount(SPECIES_PIKACHU); b++)
     {
-        if (Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 36, 0) == MOVE_THUNDERBOLT)
+        if (Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 36, 1) == MOVE_THUNDERBOLT)
         {
             found = TRUE;
-            EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 35, 0), MOVE_DISCHARGE);
+            EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 36, 0), MOVE_DISCHARGE);
+            EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 35, 0), MOVE_ELECTRO_BALL);
             EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 1, 0), MOVE_THUNDER_SHOCK);
             EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_PIKACHU, b, 0, 0), MOVE_NONE);
         }
@@ -129,9 +131,9 @@ TEST("Teaching (D027): a move ahead in its own tree jumps the branch there")
 TEST("Teaching (D027): a move it has grown past is refused")
 {
     struct Pokemon mon;
-    CreateMon(&mon, SPECIES_PIKACHU, 40, 0, OTID_STRUCT_PRESET(0));
-    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_DISCHARGE, 0), TALENT_TEACH_GROWN_PAST);
-    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_THUNDERBOLT, 0), TALENT_TEACH_ALREADY_KNOWN);
+    CreateMon(&mon, SPECIES_PIKACHU, 40, 0, OTID_STRUCT_PRESET(0));   // Electro Ball grew into Discharge (first option)
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_ELECTRO_BALL, 0), TALENT_TEACH_GROWN_PAST);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_DISCHARGE, 0), TALENT_TEACH_ALREADY_KNOWN);
 }
 
 TEST("Teaching (D027): a move outside its tree joins that move's global chain, then grows with level")
@@ -285,7 +287,7 @@ TEST("Talent page: next growth hidden, fully grown and TM path (F016, D036-6)")
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
     gAscensionMoveListTestOverride = TRUE;
     EXPECT(Ascension_DescribeTalentMove(&mon, MOVE_ELECTRO_BALL, text));
-    StringCopy(expect, COMPOUND_STRING("Talent branch 1.\nNext: ??? at Lv. 32."));   // D036-6: future moves hidden
+    StringCopy(expect, COMPOUND_STRING("Talent branch 1.\n3 paths at Lv. 36."));   // D036-6: future moves hidden
     EXPECT_EQ(StringCompare(text, expect), 0);
     EXPECT(!Ascension_DescribeTalentMove(&mon, MOVE_SURF, text));          // not in its list
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_THUNDER, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);

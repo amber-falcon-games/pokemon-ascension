@@ -92,3 +92,6 @@ __pycache__
 .map_version
 tools/ascension/shots/*.png
 tools/ascension/shots/gbashot
+
+# F048: the talent editor web app (the *.js rule above is for generated files)
+!tools/ascension/talent_editor/static/*.js

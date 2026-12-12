@@ -3,6 +3,11 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Talent tree editor (F048, D097 provisional; for the director):**
+- **Starts from the game's trees:** every Pokémon's current talent tree is loaded into the editor (1,264 Pokémon, shown as "Imported" until you save them), so the editor and the game agree from the start. Branches that start with a choice and moves that follow a choice whichever option was taken are drawn as such and can be toggled in the Inspector. No gameplay change: the game's trees are identical (text layout of `talent_trees.json` normalised once).
+- **`./scripts/talent_editor.sh`** opens a local web app to hand-make talent trees: shared move branches linked move to move, mapped onto each Pokémon with levels and requirements (moves learned first, role points), ability nodes, drafts with undo, auto-populate, save into the game data, and "Playtest in mGBA" (a separate ROM that boots into the Battle Lab with the Pokémon set up).
+- **For players:** the Charmander and Pikachu families (with Megas, Alolan Raichu and Gorochu) have new hand-made trees, e.g. Pikachu's Electro Ball grows into Discharge, Thunderbolt or Volt Switch; Thunder Punch needs Discharge and Volt Tackle needs Volt Switch; Protect needs 40 Defense points. A Pokémon keeps a move it learned before evolving even if its evolution learns it later.
+
 **For players (Dewford and the Whispering Grove):**
 - **Whispering Grove:** redrawn as a sandy clearing in Dewford's style, reached through a gap in the trees at the south-west of Dewford that you open with Cut (two trees). The trees grow back when you next come to Dewford another way, like other cut trees.
 - **Dewford Town:** the Gym and its sign sit one row further north.

@@ -128,6 +128,25 @@ class LabScenarioTool(unittest.TestCase):
         with self.assertRaises(ls.ScenarioError):
             ls.build_block([scenario(rules={"moves": "library"})], 0, "gcc")
 
+    def test_talent_setup_packs_into_the_move_fields(self):
+        # F048: the talent editor's playtest slot (choices 2 bits, affinity 3x8 bits, mastery 8x3 bits)
+        t = {"choices": [1, 0, 2], "affinity": {"Assault": 5, "Defense": 40, "Tactics": 255}, "mastery": [7, 0, 3]}
+        a = 5 | 40 << 8 | 255 << 16
+        m = 7 | 3 << 6
+        self.assertEqual(ls.pack_talent(t, "t"), [1 | 2 << 4, a & 0xFFFF, a >> 16 | (m & 0xFF) << 8, m >> 8])
+        sc = scenario()
+        del sc["player"][0]["moves"]
+        sc["player"][0]["talent"] = t
+        slot = struct.unpack("<HBB4HHBBBBBB", ls.build_block([sc], 0, "gcc")[4 + 40:4 + 60])
+        self.assertEqual(slot[2] & ls.SLOT_TALENT_SETUP, ls.SLOT_TALENT_SETUP)
+        self.assertEqual(list(slot[3:7]), ls.pack_talent(t, "t"))
+        for bad in ({"choices": [4]}, {"mastery": [8]}, {"affinity": {"Speed": 1}}, {"choices": [0] * 9}):
+            with self.assertRaises(ls.ScenarioError):
+                ls.pack_talent(bad, "t")
+        sc["player"][0]["moves"] = ["WATERFALL"]
+        with self.assertRaises(ls.ScenarioError):
+            ls.build_block([sc], 0, "gcc")                            # moves or talent, not both
+
 
 if __name__ == "__main__":
     unittest.main()

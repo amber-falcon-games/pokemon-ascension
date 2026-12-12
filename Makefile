@@ -468,6 +468,11 @@ $(C_BUILDDIR)/pokemon.o: $(C_SUBDIR)/pokemon.c $(DATA_SRC_SUBDIR)/pokemon/teacha
 # As a side effect, they're evaluated immediately instead of when the rule is invoked.
 # It doesn't look like $(shell) can be deferred so there might not be a better way (Icedude_907: there is soon).
 
+# Pokémon Ascension F048: the talent editor's playtest builds point this at a draft header.
+ifneq ($(ASC_TALENT_HEADER),)
+$(C_BUILDDIR)/ascension_moves.o: CPPFLAGS += -DASC_TALENT_HEADER='"$(ASC_TALENT_HEADER)"'
+endif
+
 $(C_BUILDDIR)/%.o: $(C_SUBDIR)/%.c
 ifneq ($(KEEP_TEMPS),1)
 	@echo "$(CC1) <flags> -o $@ $<"

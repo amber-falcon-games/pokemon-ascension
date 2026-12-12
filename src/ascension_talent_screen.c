@@ -216,12 +216,21 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
             for (i = 0; i < br->nodeCount; i++)
             {
                 const struct TalentNode *nd = &br->nodes[i];
-                u32 taken = choice % nd->count, extra = 0;
+                u32 taken = choice % nd->count, extra = 0, shown = nd->count;
                 bool32 settled = (s32)i <= cur, isNext = !nextShown && (s32)i == cur + 1;
+                // F048: a node continuing the fork shows only the taken option's move, and nothing
+                // where that option does not change.
+                if (nd->count > 1 && Ascension_NodeFollowsFork(species, b, i))
+                {
+                    const struct TalentNode *pv = &br->nodes[i - 1];
+                    if (i > 0 && pv->moves[choice % pv->count] == nd->moves[taken])
+                        continue;
+                    shown = 1;
+                }
                 col = LineColumn(nd->level, col);
                 // The option taken (or, before the fork, the first) on the line's row; the others
                 // below it in the same column, each joining the line's next node.
-                for (k = 0; k < nd->count; k++)
+                for (k = 0; k < shown; k++)
                 {
                     u32 option = (k == 0) ? taken : (k <= taken ? k - 1 : k);
                     struct TalentNodeView v = {0};

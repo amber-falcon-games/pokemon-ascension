@@ -20,7 +20,20 @@ extern bool8 gAscensionCombatTestOverride;   // ASCENSION_COMBAT in tests (battl
 struct TalentNode { u8 level; u8 count; u16 moves[TALENT_MAX_CHOICES]; };
 struct TalentBranch { u8 nodeCount; const struct TalentNode *nodes; u8 role; };   // role: enum AscRole (F027)
 struct TalentAbilityNode { u16 ability; u8 level; u8 role; };   // F027 (D039-2)
-struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abilityCount; const struct TalentAbilityNode *abilities; };
+// F048 (D097): node rules written by the talent editor (tools/ascension/talent_editor). A rule
+// applies to the whole node (option TALENT_RULE_ALL_OPTIONS) or only while the branch's saved choice
+// is `option`. TALENT_RULE_POINTS: `points` of `role` affinity replace the node's level tier and
+// mastery pips. prereqs: moves the Pokémon must have unlocked (all, or any with TALENT_RULE_ANY); a
+// move counts once its node was reached on the chosen option, even after it was upgraded.
+// TALENT_RULE_FOLLOWS: the node continues the branch's fork (no new choice; the saved one picks).
+#define TALENT_RULE_ANY         1
+#define TALENT_RULE_POINTS      2
+#define TALENT_RULE_FOLLOWS     4
+#define TALENT_RULE_MAX_PREREQS 4
+#define TALENT_RULE_ALL_OPTIONS 0xFF
+struct TalentNodeRule { u8 branch; u8 node; u8 option; u8 flags; u8 role; u8 points; u16 prereqs[TALENT_RULE_MAX_PREREQS]; };
+struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abilityCount; const struct TalentAbilityNode *abilities; u8 ruleCount; const struct TalentNodeRule *rules; };
+bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node);
 extern const struct TalentTree gTalentTrees[];
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];

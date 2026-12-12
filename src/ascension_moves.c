@@ -15,7 +15,11 @@
 #include "constants/moves.h"
 #include "constants/species.h"
 #include "constants/tms_hms.h"
+#ifdef ASC_TALENT_HEADER   // F048: the talent editor's playtest ROMs compile a draft tree (never the repo's file)
+# include ASC_TALENT_HEADER   /* the space keeps scaninc from reading the macro as a path */
+#else
 #include "data/ascension/talent_trees.h"
+#endif
 
 #if TESTING
 EWRAM_DATA bool8 gAscensionMoveListTestOverride = FALSE;
@@ -53,9 +57,26 @@ static const struct TalentGateOverride *TalentGateOverride(u32 species, u32 bran
 }
 
 // F042 (D085-1): a node's own gate, else its level's tier and its index's pips.
+static const struct TalentNodeRule *TalentPointsRule(u32 species, u32 branch, u32 node)
+{
+    u32 i;
+    if (species >= NUM_SPECIES)
+        return NULL;
+    for (i = 0; i < gTalentTrees[species].ruleCount; i++)
+    {
+        const struct TalentNodeRule *r = &gTalentTrees[species].rules[i];
+        if (r->branch == branch && r->node == node && (r->flags & TALENT_RULE_POINTS) && r->option == TALENT_RULE_ALL_OPTIONS)
+            return r;
+    }
+    return NULL;
+}
+
 u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node)
 {
     const struct TalentGateOverride *o = TalentGateOverride(species, branch, node);
+    const struct TalentNodeRule *r = TalentPointsRule(species, branch, node);
+    if (r != NULL)
+        return r->points;
     if (o != NULL)
         return o->affinity;
     if (species >= NUM_SPECIES || branch >= gTalentTrees[species].branchCount || node >= gTalentTrees[species].branches[branch].nodeCount)
@@ -65,13 +86,124 @@ u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node)
 
 u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node)
 {
-    return TalentGateOverride(species, branch, node) != NULL ? 0 : Ascension_PipsForNode(node);
+    if (TalentGateOverride(species, branch, node) != NULL || TalentPointsRule(species, branch, node) != NULL)
+        return 0;
+    return Ascension_PipsForNode(node);
+}
+
+// F048 (D097): editor node rules need the Pokémon's saved choices and TM jumps (prerequisites look
+// at its other branches). Set by every caller that has a Pokémon before it asks for a branch node.
+struct TalentRuleCtx { u32 choices; u32 jumps; u8 depth; bool8 valid; };
+static EWRAM_DATA struct TalentRuleCtx sRuleCtx = {0};
+static s32 TalentBranchNodeG(u32 species, u32 branch, const struct AscGate *gate, s32 minNode);
+
+static void SetRuleCtx(struct Pokemon *mon, u32 jumps)
+{
+    sRuleCtx.choices = GetMonData(mon, MON_DATA_TALENT_CHOICES);
+    sRuleCtx.jumps = jumps;
+    sRuleCtx.valid = TRUE;
+}
+
+static u32 CtxChoice(u32 branch)
+{
+    return (sRuleCtx.choices >> (2 * branch)) & 3;
+}
+
+bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node)
+{
+    u32 i;
+    if (species >= NUM_SPECIES)
+        return FALSE;
+    for (i = 0; i < gTalentTrees[species].ruleCount; i++)
+    {
+        const struct TalentNodeRule *r = &gTalentTrees[species].rules[i];
+        if (r->branch == branch && r->node == node && (r->flags & TALENT_RULE_FOLLOWS))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// F048: a move "unlocked": a node holding it on the option the branch took has been reached (later
+// upgrades of that branch keep it unlocked).
+static bool32 TalentMoveUnlocked(u32 species, u16 move, const struct AscGate *gate)
+{
+    const struct TalentTree *tree = &gTalentTrees[species];
+    u32 b, c;
+    s32 k;
+    bool32 found = FALSE;
+    if (sRuleCtx.depth >= 4)   // the editor rejects cycles; this only bounds the search
+        return FALSE;
+    sRuleCtx.depth++;
+    for (b = 0; b < tree->branchCount && !found; b++)
+    {
+        const struct TalentBranch *br = &tree->branches[b];
+        s32 cur = -2;
+        for (k = 0; k < br->nodeCount && !found; k++)
+        {
+            for (c = 0; c < br->nodes[k].count && !found; c++)
+            {
+                if (br->nodes[k].moves[c] != move)
+                    continue;
+                if (br->nodes[k].count > 1 && CtxChoice(b) % br->nodes[k].count != c)
+                    continue;
+                if (cur == -2)
+                    cur = TalentBranchNodeG(species, b, gate, (s32)((sRuleCtx.jumps >> (3 * b)) & 7) - 1);
+                found = (cur >= k);
+            }
+        }
+    }
+    sRuleCtx.depth--;
+    return found;
+}
+
+// F048: the node's rules under a gate. *points: TRUE when a rule's role points replace the tier.
+static bool32 TalentRulesMet(u32 species, u32 branch, s32 node, const struct AscGate *gate, bool32 *points)
+{
+    const struct TalentTree *tree = &gTalentTrees[species];
+    u32 i, k;
+    *points = FALSE;
+    for (i = 0; i < tree->ruleCount; i++)
+    {
+        const struct TalentNodeRule *r = &tree->rules[i];
+        if (r->branch != branch || r->node != node)
+            continue;
+        if (r->option != TALENT_RULE_ALL_OPTIONS && (!sRuleCtx.valid || CtxChoice(branch) != r->option))
+            continue;
+        if (r->flags & TALENT_RULE_POINTS)
+        {
+            *points = TRUE;
+            if (ASCENSION_TALENT_GATES && Ascension_AffinityOf(gate->affinity, r->role) < r->points)
+                return FALSE;
+        }
+        if (r->prereqs[0] != MOVE_NONE && sRuleCtx.valid)
+        {
+            bool32 any = FALSE, all = TRUE;
+            for (k = 0; k < TALENT_RULE_MAX_PREREQS && r->prereqs[k] != MOVE_NONE; k++)
+            {
+                if (TalentMoveUnlocked(species, r->prereqs[k], gate))
+                    any = TRUE;
+                else
+                    all = FALSE;
+            }
+            if ((r->flags & TALENT_RULE_ANY) ? !any : !all)
+                return FALSE;
+        }
+    }
+    return TRUE;
 }
 
 static bool32 TalentNodeOpen(u32 species, const struct TalentBranch *b, u32 branch, s32 node, const struct AscGate *gate)
 {
+    bool32 points;
     if (b->nodes[node].level > gate->level)
         return FALSE;
+    if (gTalentTrees[species].ruleCount != 0)
+    {
+        if (!TalentRulesMet(species, branch, node, gate, &points))
+            return FALSE;
+        if (points)
+            return TRUE;
+    }
     if (!ASCENSION_TALENT_GATES)
         return TRUE;
     return Ascension_AffinityOf(gate->affinity, b->role) >= Ascension_NodeNeedAffinity(species, branch, node)
@@ -115,6 +247,7 @@ static s32 MonBranchNode(struct Pokemon *mon, u32 species, u32 branch, u32 jumps
 {
     struct AscGate gate;
     Ascension_MonGate(mon, &gate);
+    SetRuleCtx(mon, jumps);
     return TalentBranchNodeG(species, branch, &gate, (s32)((jumps >> (3 * branch)) & 7) - 1);
 }
 
@@ -339,6 +472,7 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
     after.level = level;
     if (level <= 1 && before->affinity == after.affinity && before->mastery == after.mastery)
         return FALSE;
+    SetRuleCtx(mon, jumps);
     for (k = 0; k < TALENT_MAX_JOINS; k++)   // branches a joined chain replaced don't grow on screen
     {
         u32 join = GetJoin(mon, k);
@@ -365,6 +499,25 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
             out->from = prev >= 0 ? br->nodes[prev].moves[Ascension_GetTalentChoice(mon, src) % br->nodes[prev].count] : MOVE_NONE;
             for (i = 0; i < TALENT_MAX_CHOICES; i++)
                 out->options[i] = i < out->count ? br->nodes[cur].moves[i] : MOVE_NONE;
+            // F048: a node continuing the fork asks nothing once the fork was reached: the saved
+            // choice picks, and an option that does not change here is no growth. Jumping past the
+            // fork in one step offers the fork with each option's move at this node.
+            if (out->count > 1 && Ascension_NodeFollowsFork(species, src, cur))
+            {
+                s32 f;
+                for (f = cur - 1; f >= 0 && (br->nodes[f].count == 1 || Ascension_NodeFollowsFork(species, src, f)); f--)
+                    ;
+                if (prev >= f && f >= 0)
+                {
+                    u16 to = br->nodes[cur].moves[Ascension_GetTalentChoice(mon, src) % br->nodes[cur].count];
+                    if (to == out->from)
+                        continue;
+                    out->count = 1;
+                    out->options[0] = to;
+                    for (i = 1; i < TALENT_MAX_CHOICES; i++)
+                        out->options[i] = MOVE_NONE;
+                }
+            }
         }
         else
         {
@@ -509,11 +662,20 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
                         jumpNode = i;
             }
         }
+        // F048 (D097): a move the branch already has stays learned on evolving, even where the
+        // evolution's tree gates it later (Charmander's early move in Charizard's tree).
+        if (curMove != MOVE_NONE)
+        {
+            s32 keep = NodeWithMove(nb, curMove);
+            if (keep > jumpNode)
+                jumpNode = keep;
+        }
         if (jumpNode >= 0)
             newJumps |= (u32)(jumpNode + 1) << (3 * b);
         {
             struct AscGate gate;
             Ascension_MonGate(mon, &gate);
+            SetRuleCtx(mon, jumps);
             newCur = TalentBranchNodeG(newSpecies, b, &gate, jumpNode);
         }
         if (b >= nOld)
@@ -792,11 +954,16 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
         dest = StringAppend(dest, COMPOUND_STRING("Talent branch "));
         dest = ConvertIntToDecimalStringN(dest, b + 1, STR_CONV_MODE_LEFT_ALIGN, 1);
         dest = StringAppend(dest, COMPOUND_STRING(".\n"));
+        // F048: after a fork, a continuation shows only the option taken; one that keeps this move
+        // is not a growth.
+        while (cur + 1 < br->nodeCount && Ascension_NodeFollowsFork(species, b, cur + 1)
+            && Ascension_TalentBranchMove(species, b, br->nodes[cur + 1].level, Ascension_GetTalentChoice(mon, b)) == move)
+            cur++;
         if (cur + 1 >= br->nodeCount)
         {
             StringAppend(dest, COMPOUND_STRING("Fully grown."));
         }
-        else if (br->nodes[cur + 1].count > 1)
+        else if (br->nodes[cur + 1].count > 1 && !Ascension_NodeFollowsFork(species, b, cur + 1))
         {
             // D036-6: a branch point shows how many paths, not which (the choice is offered on growing).
             dest = ConvertIntToDecimalStringN(dest, br->nodes[cur + 1].count, STR_CONV_MODE_LEFT_ALIGN, 1);
