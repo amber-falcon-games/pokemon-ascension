@@ -16,7 +16,7 @@
 #include "constants/species.h"
 #include "constants/tms_hms.h"
 #ifdef ASC_TALENT_HEADER   // F048: the talent editor's playtest ROMs compile a draft tree (never the repo's file)
-#include ASC_TALENT_HEADER
+# include ASC_TALENT_HEADER   /* the space keeps scaninc from reading the macro as a path */
 #else
 #include "data/ascension/talent_trees.h"
 #endif

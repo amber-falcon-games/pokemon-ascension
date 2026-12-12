@@ -84,8 +84,9 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   (`include/battle_lab.h`, `src/battle_lab.c`, `tools/ascension/lab_scenario.py` `"talent"`).
 - Risks: a fork's options are gated together in game (the fork opens when every option's
   requirements are met; warned in the editor); a choice is an option index, so options keep a
-  stable slot and a pre-evolution's options must come first in the same order (an error otherwise);
-  `scaninc` prints a harmless "expected '"' or '<'" note for the macro include in playtest builds.
+  stable slot and a pre-evolution's options must come first in the same order (an error otherwise).
+- A fresh checkout has no generated `src/data/pokemon/teachable_learnsets.h`; the launcher makes it
+  (one `make` target) before starting the editor.
 
 ## Automated tests and regression
 - `test/ascension/talent_editor_rules.c` (7 tests): Protect gate (Lv 17, 40 Defense) on both
