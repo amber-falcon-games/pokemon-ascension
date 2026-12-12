@@ -62,6 +62,16 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   or `mgba-qt` on PATH found automatically). The repository files and `build/pokemon-ascension.gba`
   and its save are never touched; failures show the log and the ROM path.
 
+### Starting from the game's trees (owner request, D097-7)
+`python3 tools/ascension/talent_editor/import_game.py [--check]` imports every family the editor has
+not mapped from `data/ascension/talent_trees.json`; compiling the result gives the game's trees
+exactly. Shapes: start forks (several roots), `join` nodes (after a fork, whichever option; several
+joins = a new choice), `follows` continuations as per-option chains, `keep_order` mappings, node
+affinity and `evolves_from` passed through. The grid draws start forks ("Start: choose 1 of N"),
+converging lines with a circle junction into joins, and the Inspector toggles a node between
+"Follow every option (join)" and "Follow one option only". Save and playtest compile only the
+families touched by the change (about 0.6 s per save instead of about 50 s).
+
 ## Explicit exclusions
 - No Git operations, no hosting, no multi-user editing (one local editor; a second one is detected
   on save).

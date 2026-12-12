@@ -3,10 +3,15 @@
 Authoring data lives in data/ascension/talent_editor.json:
 
   branches: {branch id: {name, role, nodes: {node id: {move, parent (node id or null), level}}}}
-      A shared move branch: one role, one root, a tree of moves (at most 4 children at a fork).
-      Node ids are stable (the move's name in lower case); a move appears once per branch.
+      A shared move branch: one role, a tree of moves (at most 4 options at a fork). Up to 4 roots
+      make a fork at the start. "join": true on a node whose parent is a fork option means it follows
+      the fork whichever option was taken (the options converge; several joining nodes are a new
+      choice). Node ids are stable (the move's name in lower case, "_2"... when a move repeats on
+      another path). Optional "evolves_from" (branch) and "affinity" (node) pass through to the game.
   species: {SPECIES_X: {branches: [mapping...], decisions: {MOVE: {kind: teach|exclude, reason}},
-            abilities: [{ability, level, role}], reviewed: true}}
+            abilities: [{ability, level, role}], reviewed: true,
+            imported: true (from the game's trees, until saved here),
+            keep_order: true (branches stay in the listed order; otherwise a pre-evolution's come first)}}
       mapping = {branch, root (effective root node id), skip: [node ids], eligible: [node ids],
                  nodes: {node id: {level, role, points, prereqs: [MOVE...], match: all|any}}}
       A species uses the branch's subtree from its effective root: every node it can learn
@@ -125,8 +130,12 @@ class Model:
             k.sort(key=lambda x: (branch["nodes"][x].get("slot", 99), x))
         return kids
 
+    def roots(self, branch):
+        r = [nid for nid, n in branch["nodes"].items() if not n.get("parent")]
+        return sorted(r, key=lambda x: (branch["nodes"][x].get("slot", 99), x))
+
     def branch_root(self, branch):
-        roots = [nid for nid, n in branch["nodes"].items() if not n.get("parent")]
+        roots = self.roots(branch)
         return roots[0] if len(roots) == 1 else None
 
     def subtree(self, branch, root):
@@ -157,7 +166,10 @@ class Model:
                 out.append({"branch": m.get("branch"), "missing": True, "nodes": []})
                 continue
             root = m.get("root") or self.branch_root(br)
-            sub = self.subtree(br, root) if root in br["nodes"] else []
+            if root in br["nodes"]:
+                sub = self.subtree(br, root)
+            else:   # a fork at the start: every root
+                root, sub = None, [x for r in self.roots(br) for x in self.subtree(br, r)]
             skip, elig = set(m.get("skip", [])), set(m.get("eligible", []))
             nodes, included = [], set()
             for nid in sub:
@@ -173,6 +185,7 @@ class Model:
                               "level": int(ov.get("level", self.default_level(sp, br, nid))),
                               "role": ov.get("role"), "points": ov.get("points"),
                               "prereqs": list(ov.get("prereqs", [])), "match": ov.get("match", "all"),
+                              "join": bool(n.get("join")) and nid != root, "affinity": ov.get("affinity"),
                               "sources": g.move_sources(sp, mv)})
             by = {n["id"]: n for n in nodes}
             for n in nodes:   # effective parent: nearest included ancestor
@@ -181,7 +194,7 @@ class Model:
                     p = by[p]["parent"] if p in by else None
                 n["eff_parent"] = p
             out.append({"branch": m["branch"], "name": br["name"], "role": br["role"], "root": root,
-                        "index": mi, "nodes": nodes})
+                        "index": mi, "nodes": nodes, "evolves_from": br.get("evolves_from")})
         return out
 
     def mapped_moves(self, data, sp):
@@ -233,15 +246,15 @@ class Model:
         issues = []
         if br.get("role") not in ROLES:
             issues.append(Issue("error", "role", f"Branch {br.get('name', bid)} needs a role ({', '.join(ROLES)})", branch=bid))
-        roots = [nid for nid, n in br["nodes"].items() if not n.get("parent")]
-        if len(roots) != 1 and br["nodes"]:
-            issues.append(Issue("error", "root", f"Branch {br.get('name', bid)} must have exactly one root (has {len(roots)})", branch=bid))
+        roots = self.roots(br)
+        if br["nodes"] and not 1 <= len(roots) <= tt.MAX_CHOICES:
+            issues.append(Issue("error", "root", f"Branch {br.get('name', bid)} needs 1 to {tt.MAX_CHOICES} starting moves (has {len(roots)})", branch=bid))
         seen_moves = {}
         for nid, n in br["nodes"].items():
             if n["move"] not in self.game.moves:
                 issues.append(Issue("error", "move", f"Unknown move {n['move']}", branch=bid, node=nid))
             if n["move"] in seen_moves:
-                issues.append(Issue("error", "duplicate", f"{self.mname(n['move'])} appears twice in {br['name']}", branch=bid, node=nid))
+                issues.append(Issue("warning", "duplicate", f"{self.mname(n['move'])} appears twice in {br['name']} (on different paths)", branch=bid, node=nid))
             seen_moves[n["move"]] = nid
             if n.get("parent") and n["parent"] not in br["nodes"]:
                 issues.append(Issue("error", "parent", f"{self.mname(n['move'])}: parent {n['parent']} is not in the branch", branch=bid, node=nid))
@@ -255,6 +268,7 @@ class Model:
                 seen.add(cur)
                 cur = br["nodes"][cur].get("parent")
         for nid, kids in self.children(br).items():
+            kids = [k for k in kids if not br["nodes"][k].get("join")]
             if len(kids) > tt.MAX_CHOICES:
                 issues.append(Issue("error", "fork", f"{self.mname(br['nodes'][nid]['move'])} forks into {len(kids)} moves (max {tt.MAX_CHOICES})", branch=bid, node=nid))
         return issues
@@ -286,9 +300,10 @@ class Model:
             if not inc:
                 issues.append(Issue("warning", "empty", f"{rb['name']}: no move this Pokémon can learn", species=sp, branch=rb["branch"]))
             for n in inc:
-                if n["move"] in where:
-                    issues.append(Issue("error", "duplicate", f"{self.mname(n['move'])} is on two branches", species=sp, branch=rb["branch"], node=n["id"]))
-                where[n["move"]] = (rb, n)
+                if n["move"] in where and where[n["move"]][0] is not rb:
+                    issues.append(Issue("warning", "duplicate", f"{self.mname(n['move'])} is on two branches (the battle list shows it once)", species=sp, branch=rb["branch"], node=n["id"]))
+                if n["move"] not in where:
+                    where[n["move"]] = (rb, n)
         off_tree = {n["move"] for rb in resolved for n in rb.get("nodes", []) if n["state"] != "included"}
         for rb in resolved:
             if rb.get("missing"):
@@ -297,10 +312,13 @@ class Model:
             inc = [n for n in rb["nodes"] if n["state"] == "included"]
             kids = {}
             for n in inc:
-                kids.setdefault(n["eff_parent"], []).append(n)
+                if not n["join"]:
+                    kids.setdefault(n["eff_parent"], []).append(n)
             roots = kids.get(None, [])
-            if len(roots) > 1:
-                issues.append(Issue("error", "root", f"{rb['name']}: skipped moves leave {len(roots)} starting moves; set an effective root", species=sp, branch=rb["branch"], node=roots[1]["id"]))
+            if len(roots) > tt.MAX_CHOICES:
+                issues.append(Issue("error", "root", f"{rb['name']}: {len(roots)} starting moves (max {tt.MAX_CHOICES} at a fork)", species=sp, branch=rb["branch"], node=roots[1]["id"]))
+            elif len(roots) > 1 and any(n["parent"] is not None for n in roots):
+                issues.append(Issue("warning", "ambiguous", f"{rb['name']}: skipped moves make {', '.join(self.mname(n['move']) for n in roots)} a fork at the start", species=sp, branch=rb["branch"], node=roots[0]["id"]))
             for pid, ks in kids.items():
                 if pid is None:
                     continue
@@ -309,18 +327,17 @@ class Model:
                 real = [n for n in ks if n["parent"] == pid]
                 if len(ks) > 1 and len(real) != len(ks):
                     issues.append(Issue("warning", "ambiguous", f"Skipping moves under {self.mname(by[pid]['move'])} makes {', '.join(self.mname(n['move']) for n in ks)} a fork", species=sp, branch=rb["branch"], node=pid))
-            # forks: only one per path, and children chains straight (the game keeps one choice per branch)
+            # forks: a fork inside a fork's option is reported by compiling (one choice at a time);
+            # forks after a fork (joining nodes) are a new choice
             forks = [pid for pid, ks in kids.items() if pid is not None and len(ks) > 1]
-            if len(forks) > 1:
-                issues.append(Issue("error", "nested-fork", f"{rb['name']} forks at {' and '.join(self.mname(by[f]['move']) for f in forks)}: the game keeps one choice per branch (split it into two branches)", species=sp, branch=rb["branch"], node=forks[1]))
-            elif forks:
-                ks = kids[forks[0]]
+            for f in forks:
+                ks = kids[f]
                 levels = sorted({n["level"] for n in ks})
                 if len(levels) > 1:
-                    issues.append(Issue("warning", "fork-level", f"Options of {self.mname(by[forks[0]]['move'])} unlock together in game, at Lv {levels[-1]} (the latest)", species=sp, branch=rb["branch"], node=forks[0]))
+                    issues.append(Issue("warning", "fork-level", f"Options of {self.mname(by[f]['move'])} unlock together in game, at Lv {levels[-1]} (the latest)", species=sp, branch=rb["branch"], node=f))
                 reqs = {(n.get("role"), n.get("points"), tuple(n["prereqs"])) for n in ks}
                 if len(reqs) > 1:
-                    issues.append(Issue("warning", "fork-req", f"Options of {self.mname(by[forks[0]]['move'])} are gated together in game: the fork needs every option's requirements", species=sp, branch=rb["branch"], node=forks[0]))
+                    issues.append(Issue("warning", "fork-req", f"Options of {self.mname(by[f]['move'])} are gated together in game: the fork needs every option's requirements", species=sp, branch=rb["branch"], node=f))
             for n in inc:
                 p = n["eff_parent"]
                 if p is not None and by[p]["level"] > n["level"]:
@@ -443,7 +460,7 @@ class Model:
         spec = data["species"].get(sp, {})
         out = {"branches": branches}
         ab = sorted(spec.get("abilities", []), key=lambda a: (a["level"], a["ability"]))
-        if ab:
+        if ab or ("abilities" in spec and spec.get("keep_order")):   # imported: as the game had it
             out["abilities"] = [{"level": int(a["level"]), "role": a["role"], "ability": a["ability"]} for a in ab]
         return out
 
@@ -466,41 +483,47 @@ class Model:
         return rules
 
     def compile_branch(self, rb):
+        """Game nodes for one resolved branch. A step is one move or a fork (its options); after a
+        fork, each option's straight chain becomes aligned "follows" nodes, then the nodes joining
+        after the fork are the next step (one move: the options converge; several: a new choice)."""
         inc = [n for n in rb["nodes"] if n["state"] == "included"]
-        by = {n["id"]: n for n in inc}
         kids = {}
         for n in inc:
             kids.setdefault(n["eff_parent"], []).append(n)
         for v in kids.values():
             v.sort(key=lambda x: (x["slot"], x["id"]))   # stable option order (assign_slots)
-        nodes = []
-        roots = kids.get(None, [])
-        if len(roots) != 1:
-            if not roots:
-                return {"name": rb["name"], "role": rb["role"], "nodes": []}
-            raise CompileError(f"{rb['name']}: more than one starting move")
-        cur, path = roots[0], []
-        while True:
-            path.append(cur["move"])
+        out = {"name": rb["name"], "role": rb["role"], "nodes": []}
+        nodes = out["nodes"]
+        current = [n for n in kids.get(None, []) if not n["join"]]
+        path = []
+
+        def plain(cur, rules_anc):
             node = {"level": cur["level"], "moves": [cur["move"]]}
-            rules = self.node_rules(cur, set(path[:-1]))
+            rules = self.node_rules(cur, rules_anc)
             if rules:
                 node["rules"] = rules
-            nodes.append(node)
-            ks = kids.get(cur["id"], [])
-            if len(ks) == 1:
-                cur = ks[0]
+            if cur.get("affinity") is not None:
+                node["affinity"] = cur["affinity"]
+            return node
+
+        while current:
+            if len(current) == 1:
+                cur = current[0]
+                path.append(cur["move"])
+                nodes.append(plain(cur, set(path[:-1])))
+                current = kids.get(cur["id"], [])
                 continue
-            if not ks:
-                break
-            # the fork: each option's chain must be straight
+            # a fork: each option's chain (non-joining descendants) must be straight
             chains = []
-            for k in ks:
+            for k in current:
                 chain, c = [k], k
-                while kids.get(c["id"]):
-                    if len(kids[c["id"]]) > 1:
-                        raise CompileError(f"{rb['name']}: a second fork under {c['move']} (the game keeps one choice per branch)")
-                    c = kids[c["id"]][0]
+                while True:
+                    nxt = [x for x in kids.get(c["id"], []) if not x["join"]]
+                    if not nxt:
+                        break
+                    if len(nxt) > 1:
+                        raise CompileError(f"{rb['name']}: a second fork under {c['move']} (one choice at a time: make the later options join after the fork)")
+                    c = nxt[0]
                     chain.append(c)
                 chains.append(chain)
             fork = {"level": max(ch[0]["level"] for ch in chains), "moves": [ch[0]["move"] for ch in chains]}
@@ -511,20 +534,24 @@ class Model:
                         rules.append(r)
             if rules:
                 fork["rules"] = rules
+            aff = [ch[0]["affinity"] for ch in chains if ch[0].get("affinity") is not None]
+            if aff:
+                fork["affinity"] = max(aff)
             nodes.append(fork)
-            current = [ch[0]["move"] for ch in chains]
+            moves_now = [ch[0]["move"] for ch in chains]
             events = sorted(((n["level"], i, n) for i, ch in enumerate(chains) for n in ch[1:]), key=lambda e: (e[0], e[1]))
             group = []
+
             def flush(group):
                 if not group:
                     return
                 node = {"level": group[0][0], "moves": None, "follows": True}
                 rules = []
                 for lvl, i, n in group:
-                    current[i] = n["move"]
+                    moves_now[i] = n["move"]
                     anc = set(path) | {c["move"] for c in chains[i] if c["level"] <= n["level"] and c is not n}
                     rules += self.node_rules(n, anc, option=i)
-                node["moves"] = list(current)
+                node["moves"] = list(moves_now)
                 if rules:
                     node["rules"] = rules
                 nodes.append(node)
@@ -534,8 +561,18 @@ class Model:
                     group = []
                 group.append(e)
             flush(group)
-            break
-        return {"name": rb["name"], "role": rb["role"], "nodes": nodes}
+            joiners, seen = [], set()
+            for ch in chains:
+                for c in ch:
+                    for x in kids.get(c["id"], []):
+                        if x["join"] and x["id"] not in seen:
+                            seen.add(x["id"])
+                            joiners.append(x)
+            joiners.sort(key=lambda x: (x["slot"], x["id"]))
+            current = joiners
+        if rb.get("evolves_from") is not None:
+            out["evolves_from"] = rb["evolves_from"]
+        return out
 
     def family_status(self, data, fid):
         g = self.game
@@ -561,7 +598,7 @@ class Model:
             while par and par in g.followers:
                 par = g.parent(par)
             spec = work["species"][sp]
-            if par in trees:   # keep the parent's slots first, in order
+            if par in trees and not spec.get("keep_order"):   # keep the parent's slots first, in order (imported trees keep the game's order)
                 own = [m["branch"] for m in spec.get("branches", [])]
                 parent_ids = [m["branch"] for m in work["species"][par].get("branches", [])]
                 inherited = [copy.deepcopy(next(m for m in work["species"][par]["branches"] if m["branch"] == b)) for b in parent_ids if b not in own]
@@ -577,7 +614,12 @@ class Model:
         if problems:
             raise CompileError(" | ".join(problems))
         for sp in members:
-            if sp in g.followers:
+            if sp in g.followers and sp in work["species"] and sp in data["species"]:
+                issues = [i for i in self.validate_species(work, sp) if i["level"] == "error"]
+                if issues:
+                    raise CompileError(f"{g.label(sp)}: " + "; ".join(i["text"] for i in issues))
+                trees[sp] = self.compile_species(work, sp)   # a cosmetic form with its own tree
+            elif sp in g.followers:
                 base = g.parent(sp)
                 while base in g.followers:
                     base = g.parent(base)
@@ -585,12 +627,15 @@ class Model:
                     trees[sp] = copy.deepcopy(trees[base])
         return trees
 
-    def compile_all(self, data, lenient_families=(), trees_json=None):
-        """talent_trees.json content with every compilable family replaced. Returns (json, report)."""
+    def compile_all(self, data, lenient_families=(), trees_json=None, only=None):
+        """talent_trees.json content with every compilable family replaced (only: just these families;
+        the others keep the game's trees, which the editor data already matches). Returns (json, report)."""
         g = self.game
         base = copy.deepcopy(trees_json if trees_json is not None else tt.normalise_roles(json.load(open(tt.JSON_OUT))))
         report = {"compiled": [], "blocked": []}
         fams = sorted({g.family_of[s] for s in data["species"] if s in g.family_of} | set(lenient_families))
+        if only is not None:
+            fams = sorted(set(only) | set(lenient_families))
         for fid in fams:
             try:
                 trees = self.compile_family(data, fid, lenient=fid in lenient_families)
@@ -631,6 +676,8 @@ class Model:
             all_scope |= set(g.scope_moves(sp))
             if sp not in data["species"]:
                 status = "Unmapped"
+            elif data["species"][sp].get("imported"):
+                status = "Imported"   # the game's tree, not reviewed in the editor yet
             elif cov["missing"]:
                 status = "In progress"
             else:

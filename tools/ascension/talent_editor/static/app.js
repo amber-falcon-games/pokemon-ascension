@@ -247,6 +247,7 @@ function wireStatus() {
 }
 function statusPill() {
   if (hasDraft(S.sp)) return `<span class="pill draft">Draft</span>`;
+  if (S.view.mapping && S.view.mapping.imported) return `<span class="pill imported" title="Imported from the game's current trees; Save mapping marks it reviewed">Imported</span>`;
   return S.view.saved ? `<span class="pill saved">Saved</span>` : `<span class="pill unreviewed">Unreviewed</span>`;
 }
 function renderEditor() {
@@ -309,6 +310,23 @@ function layout() {
   for (let tw = L.tw - 6; L.width > avail && tw >= TILE_MIN_W; tw -= 6) L = layoutWith(tw);
   return L;
 }
+// Joins (D097): a node marked join follows a fork, whichever option was taken. Its sources are the
+// last move of each option; a start fork (several roots) has the roots as its options.
+function nodeIn(rb, id) { return rb.nodes.find((x) => x.id === id); }
+function plainKids(rb, id) { return rb.nodes.filter((x) => x.parent === id && !x.join).sort((a, b) => a.slot - b.slot || a.level - b.level || a.id.localeCompare(b.id)); }
+function startRoots(rb) { return rb.nodes.filter((x) => !x.parent && !x.join).sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id)); }
+function chainEnd(rb, n) { let k; while ((k = plainKids(rb, n.id)).length === 1) n = k[0]; return n; }
+function joinSources(rb, j) {
+  let c = nodeIn(rb, j.parent);
+  while (c && !c.join) {
+    const p = c.parent ? nodeIn(rb, c.parent) : null;
+    const opts = p ? plainKids(rb, p.id) : startRoots(rb);
+    if (opts.length > 1) return { from: p, opts, ends: opts.map((o) => chainEnd(rb, o)) };
+    if (!p) return null;
+    c = p;
+  }
+  return null;
+}
 function layoutWith(twFit) {
   const v = S.view;
   const lanes = [];   // {role, rb, x, w, pos: {nodeId: col}}
@@ -317,7 +335,7 @@ function layoutWith(twFit) {
     for (const rb of v.resolved) {
       if (rb.missing || rb.role !== role) continue;
       const kids = {};
-      rb.nodes.forEach((n) => { if (n.parent) (kids[n.parent] ??= []).push(n); });
+      rb.nodes.forEach((n) => { if (n.parent && !n.join) (kids[n.parent] ??= []).push(n); });
       Object.values(kids).forEach((k) => k.sort((a, b) => a.level - b.level || a.id.localeCompare(b.id)));
       const pos = {}; let leaf = 0;
       const place = (n) => {
@@ -325,8 +343,22 @@ function layoutWith(twFit) {
         if (!ks.length) { pos[n.id] = leaf++; return pos[n.id]; }
         const xs = ks.map(place); pos[n.id] = (Math.min(...xs) + Math.max(...xs)) / 2; return pos[n.id];
       };
-      const root = rb.nodes.find((n) => n.id === rb.root) || rb.nodes[0];
-      if (root) place(root);
+      const root = rb.nodes.find((n) => n.id === rb.root);
+      (root ? [root] : startRoots(rb)).forEach(place);
+      // joins sit over the options they converge from (their own columns may overlap the options')
+      for (let more = true; more;) {
+        more = false;
+        const groups = {};
+        rb.nodes.forEach((n) => { if (n.join && !(n.id in pos) && n.parent in pos) (groups[n.parent] ??= []).push(n); });
+        for (const g of Object.values(groups)) {
+          g.sort((a, b) => a.slot - b.slot || a.id.localeCompare(b.id));
+          const src = joinSources(rb, g[0]), xs = src ? src.ends.map((e) => pos[e.id]).filter((x) => x !== undefined) : [pos[g[0].parent]];
+          const mid = (Math.min(...xs) + Math.max(...xs)) / 2, saved = leaf;
+          leaf = Math.max(0, Math.round(mid - (g.length - 1) / 2));
+          g.forEach(place);
+          leaf = Math.max(saved, leaf); more = true;
+        }
+      }
       rb.nodes.forEach((n) => { if (!(n.id in pos)) pos[n.id] = leaf++; maxL = Math.max(maxL, n.level); });
       const used = new Set();   // two tiles on one row never overlap
       rb.nodes.slice().sort((a, b) => a.level - b.level).forEach((n) => {
@@ -403,7 +435,7 @@ function gridHTML() {
     <marker id="ar-pre" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><circle cx="5" cy="5" r="4" fill="var(--prereq)" stroke="none"/></marker></defs>`;
   // progression: parent top -> junction -> child bottom, right angles only; a fork shares one junction
   const kidsOf = {};
-  for (const t of Object.values(tiles)) if (t.n.parent && tiles[t.l.rb.branch + ":" + t.n.parent]) (kidsOf[t.l.rb.branch + ":" + t.n.parent] ??= []).push(t);
+  for (const t of Object.values(tiles)) if (t.n.parent && !t.n.join && tiles[t.l.rb.branch + ":" + t.n.parent]) (kidsOf[t.l.rb.branch + ":" + t.n.parent] ??= []).push(t);
   const forkBadges = [], optionOf = {};
   for (const [pk, kids] of Object.entries(kidsOf)) {
     const p = tiles[pk], col = `var(--${p.l.role.toLowerCase()}-line)`;
@@ -426,6 +458,45 @@ function gridHTML() {
       const d = fork ? `M${x2} ${jy} V${y2 + 2}` : `M${x1} ${y1} V${jy} H${x2} V${y2 + 2}`;
       svg += `<path d="${d}" stroke="${col}" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""} marker-end="url(#ar-${p.l.role})"/>`;
     }
+  }
+  // joins: the last move of each option -> one junction -> the next node(s); several = a new choice
+  const joinGroups = {};
+  for (const t of Object.values(tiles)) if (t.n.join && t.n.parent) (joinGroups[t.l.rb.branch + ":" + t.n.parent] ??= []).push(t);
+  for (const g of Object.values(joinGroups)) {
+    const rb = g[0].l.rb, src = joinSources(rb, g[0].n), col = `var(--${g[0].l.role.toLowerCase()}-line)`;
+    const ends = (src ? src.ends : [nodeIn(rb, g[0].n.parent)]).map((e) => tiles[rb.branch + ":" + e.id]).filter(Boolean);
+    if (!ends.length) continue;
+    const top = Math.min(...ends.map((e) => e.y)), lowest = Math.max(...g.map((k) => k.y + TILE_H));
+    const jy = Math.min(top - 6, lowest + 22);
+    const xs = ends.concat(g).map((t) => t.x + L.tw / 2), cx = (Math.min(...g.map((k) => k.x)) + Math.max(...g.map((k) => k.x))) / 2 + L.tw / 2;
+    for (const e of ends) {
+      const faded = e.n.state !== "included";
+      svg += `<path d="M${e.x + L.tw / 2} ${e.y} V${jy}" stroke="${col}" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""}/>`;
+    }
+    svg += `<path d="M${Math.min(...xs)} ${jy} H${Math.max(...xs)}" stroke="${col}" stroke-width="3"/>`;
+    svg += `<circle cx="${cx}" cy="${jy}" r="5" fill="#fff" stroke="${col}" stroke-width="2.5"><title>The options converge: whichever was taken leads on</title></circle>`;
+    for (const k of g) {
+      const faded = k.n.state !== "included";
+      svg += `<path d="M${k.x + L.tw / 2} ${jy} V${k.y + TILE_H + 2}" stroke="${col}" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""} marker-end="url(#ar-${g[0].l.role})"/>`;
+    }
+    if (g.length > 1) {
+      const live = g.filter((k) => k.n.state === "included");
+      g.sort((a, b) => a.x - b.x).forEach((k, i) => optionOf[rb.branch + ":" + k.n.id] = { letter: "ABCD"[i], of: g.length, parent: null });
+      forkBadges.push(`<div class="forkpill ${live.length > 1 ? g[0].l.role : "muted"}" style="left:${cx}px;top:${jy}px" title="After the previous choice, the player picks one of ${esc(live.map((k) => mv(k.n.move)).join(", "))}">${live.length > 1 ? `Choose 1 of ${live.length}` : `${live.length} of ${g.length} for this Pokémon`}</div>`);
+    }
+  }
+  // a fork at the start of a branch: the player picks one of the first moves
+  for (const l of L.lanes) {
+    if (l.rb.root) continue;
+    const roots = startRoots(l.rb).map((n) => tiles[l.rb.branch + ":" + n.id]).filter(Boolean);
+    if (roots.length < 2) continue;
+    const col = `var(--${l.role.toLowerCase()}-line)`, jy = Math.max(...roots.map((r) => r.y + TILE_H)) + 22;
+    const xs = roots.map((r) => r.x + L.tw / 2), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    svg += `<path d="M${Math.min(...xs)} ${jy} H${Math.max(...xs)}" stroke="${col}" stroke-width="3"/>`;
+    for (const r of roots) svg += `<path d="M${r.x + L.tw / 2} ${jy} V${r.y + TILE_H + 2}" stroke="${col}" stroke-width="2.6" marker-end="url(#ar-${l.role})"/>`;
+    roots.sort((a, b) => a.x - b.x).forEach((r, i) => optionOf[l.rb.branch + ":" + r.n.id] = { letter: "ABCD"[i], of: roots.length, parent: null });
+    const live = roots.filter((r) => r.n.state === "included");
+    forkBadges.push(`<div class="forkpill ${live.length > 1 ? l.role : "muted"}" style="left:${cx}px;top:${jy}px" title="The branch starts with a choice: ${esc(roots.map((r) => mv(r.n.move)).join(", "))}">${live.length > 1 ? `Start: choose 1 of ${live.length}` : `${live.length} of ${roots.length} for this Pokémon`}</div>`);
   }
   // prerequisites: side to side, right angles only
   for (const t of Object.values(tiles)) {
@@ -450,7 +521,7 @@ function gridHTML() {
       <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
       ${n.state === "ineligible" ? `<button class="plus" data-plus="${key}" title="Allow ${esc(mv(n.move))} for this Pokémon (eligibility override)">+</button>` : ""}
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
-      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}: replaces ${esc(mv(opt.parent.move))} if the player picks it">${opt.letter}</span>` : ""}</div>`;
+      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -524,6 +595,7 @@ function inspectorHTML() {
     <div class="sec">Requirements</div>
     <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
     <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
+    ${n.join ? `<div class="hint">Comes after the fork below it, whichever option the player took${(() => { const j = joinSources(rb, n); return j ? ` (${esc(j.ends.map((e) => mv(e.move)).join(" / "))})` : ""; })()}.</div>` : ""}
     <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
     <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
       <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
@@ -544,6 +616,7 @@ function inspectorHTML() {
       <button class="btn sm" data-act="unmap" title="Remove the whole branch from this Pokémon">Unmap branch</button></div>
     <div class="sec">Shared branch (all Pokémon using it)</div>
     <div class="chips">
+      ${n.join ? `<button class="btn sm" data-act="unjoin" title="Make it follow ${esc(mv(nodeIn(rb, n.parent)?.move || ""))} only, as another option">Follow one option only</button>` : n.parent && joinSources(rb, n) ? `<button class="btn sm" data-act="join" title="It follows whichever option of the fork was taken">Follow every option (join)</button>` : ""}
       ${n.parent ? `<button class="btn sm" data-act="detach" title="Make it a new root? No: moves it to start a separate path">Unlink from ${esc(mv(rb.nodes.find((x) => x.id === n.parent)?.move || ""))}</button>` : ""}
       <button class="btn sm danger" data-act="delete">Delete from branch</button>
       <button class="btn sm" data-act="rename">Rename / role…</button></div>
@@ -727,7 +800,7 @@ function detachSubtree(m, bid, id, role) {
   const br = editableBranch(bid), ids = subtreeIds(br, id);
   let nb = "br_" + id; while (branchDef(nb)) nb += "_2";
   const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
-  nodes[id].parent = null;
+  nodes[id].parent = null; delete nodes[id].join;
   S.drafts.branches[nb] = { name: mv(nodes[id].move), role: role || br.role, nodes };
   const mb = m.branches.find((b) => b.branch === bid);
   const moved = { branch: nb, root: null, skip: mb.skip.filter((k) => ids.includes(k)), eligible: mb.eligible.filter((k) => ids.includes(k)), nodes: {} };
@@ -765,6 +838,7 @@ async function nodeAction(act) {
   if (act === "disallow") edit((m) => { const mb = m.branches.find((b) => b.branch === bid); mb.eligible = mb.eligible.filter((x) => x !== id); });
   if (act === "root") edit((m) => { m.branches.find((b) => b.branch === bid).root = id; });
   if (act === "unroot") edit((m) => { m.branches.find((b) => b.branch === bid).root = null; });
+  if (act === "join" || act === "unjoin") edit((m) => { const x = editableBranch(bid).nodes[id]; if (act === "join") x.join = true; else delete x.join; });
   if (act === "unmap") edit((m) => { m.branches = m.branches.filter((b) => b.branch !== bid); }), S.sel = null;
   if (act === "rename") renameBranch(bid);
   if (act === "detach") {
@@ -837,12 +911,12 @@ function connect(fromKey, toKey, mode = "progression") {
       if (subtreeIds(fbr, tid).includes(fid)) { toast("That would make a loop.", "err"); return false; }
       const kids = Object.values(fbr.nodes).filter((x) => x.parent === fid).length;
       if (kids >= S.meta.limits.choices) { toast(`At most ${S.meta.limits.choices} options at a fork.`, "err"); return false; }
-      fbr.nodes[tid].parent = fid;
+      fbr.nodes[tid].parent = fid; delete fbr.nodes[tid].join;
     } else {   // move the target (and what follows it) into this branch
       const tbr = editableBranch(tb), ids = subtreeIds(tbr, tid);
       if (ids.some((k) => fbr.nodes[k])) { toast("A move would appear twice in the branch.", "err"); return false; }
       ids.forEach((k) => { fbr.nodes[k] = clone(tbr.nodes[k]); delete tbr.nodes[k]; });
-      fbr.nodes[tid].parent = fid;
+      fbr.nodes[tid].parent = fid; delete fbr.nodes[tid].join;
       const fm = m.branches.find((b) => b.branch === fb), tm = m.branches.find((b) => b.branch === tb);
       if (tm) ids.forEach((k) => { if (tm.nodes[k]) fm.nodes[k] = tm.nodes[k]; if (tm.eligible.includes(k)) fm.eligible.push(k); });
       if (!Object.keys(tbr.nodes).length) { S.drafts.branches[tb] = null; m.branches = m.branches.filter((b) => b.branch !== tb); }

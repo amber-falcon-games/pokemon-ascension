@@ -261,6 +261,9 @@ def build_branches(learned, moves, keep=(), forced=None):
     return damaging + status + paths
 
 
+BRANCH_KEY_ORDER = ["name", "role", "evolves_from", "nodes"]   # one layout, so editor saves give clean diffs
+
+
 def write_json(data, path):
     """Readable layout for hand edits: one line per branch and per global chain."""
     out = ['{', f' "version": {data["version"]},', f' "note": {json.dumps(data["note"])},', ' "global": {']
@@ -273,6 +276,7 @@ def write_json(data, path):
         out.append(f'  {json.dumps(k)}: {{"branches": [')
         br = tree["branches"]
         for j, b in enumerate(br):
+            b = {k: b[k] for k in sorted(b, key=lambda k: (BRANCH_KEY_ORDER.index(k) if k in BRANCH_KEY_ORDER else 99, k))}
             out.append('   ' + json.dumps(b, separators=(", ", ": ")) + (',' if j < len(br) - 1 else ''))
         if "abilities" in tree:
             out.append('  ], "abilities": ' + json.dumps(tree["abilities"], separators=(", ", ": ")) + '}' + (',' if i < len(sp) - 1 else ''))

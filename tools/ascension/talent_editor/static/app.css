@@ -304,3 +304,4 @@ dl.orig dd { margin: 0; font-weight: 600; }
 .pool-item .dec.teach { background: #e4f6ea; color: #157a3c; }
 .pool-item .dec.exclude { background: #eef1f6; color: var(--ink2); }
 .pool-item .todo { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex: none; }
+.st-Imported, .pill.imported { background: #efe9ff; color: #5b3cc4; }

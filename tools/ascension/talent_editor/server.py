@@ -88,6 +88,8 @@ def merge(data, changes):
         if m is None:
             out["species"].pop(sp, None)
         else:
+            m = dict(m)
+            m.pop("imported", None)   # saved in the editor: reviewed
             out["species"][sp] = m
     return out
 
@@ -131,7 +133,11 @@ def save(model, changes, base_token):
         errors = [i for i in issues if i["level"] == "error"]
         if errors:
             return 422, {"error": "Not saved: fix the conflicts first.", "issues": errors}
-        trees, report = model.compile_all(new)
+        g = model.game
+        fams = {g.family_of[sp] for sp in (changes.get("species") or {}) if sp in g.family_of}
+        fams |= {g.family_of[sp] for sp, spec in new["species"].items()
+                 if sp in g.family_of and any(m.get("branch") in touched for m in spec.get("branches", []))}
+        trees, report = model.compile_all(new, only=fams)
         build = os.path.join(tt.ROOT, "build", "talent-editor")
         os.makedirs(build, exist_ok=True)
         cand = os.path.join(build, "talent_trees.candidate.json")

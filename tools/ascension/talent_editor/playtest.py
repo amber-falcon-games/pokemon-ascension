@@ -159,7 +159,7 @@ def _run(model, req, jid):
         issues = [i for i in model.validate_species(data, sp) if i["level"] == "error"] if sp in data["species"] else []
         if issues:
             raise PlaytestError("The draft has conflicts: " + "; ".join(i["text"] for i in issues))
-        trees_json, report = model.compile_all(data, lenient_families=[g.family_of[sp]], trees_json=trees_json)
+        trees_json, report = model.compile_all(data, lenient_families=[g.family_of[sp]], trees_json=trees_json, only=[])
         if any(b["family"] == g.family_of[sp] for b in report["blocked"]):
             raise PlaytestError("Cannot compile this family: " + next(b["reason"] for b in report["blocked"] if b["family"] == g.family_of[sp]))
     cand = os.path.join(WORK, "playtest_trees.json")

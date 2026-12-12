@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(EDITOR, ".."))
 import model as M     # noqa: E402
 import autopop        # noqa: E402
 import server         # noqa: E402
+import import_game    # noqa: E402
 
 MODEL = M.Model()
 DATA = M.load_data()
@@ -34,7 +35,8 @@ def node(move, parent, level):
 
 class TalentEditor(unittest.TestCase):
     def test_saved_acceptance_families_compile_and_match_the_game_data(self):
-        trees, report = MODEL.compile_all(DATA)
+        fam = MODEL.game.family_of
+        trees, report = MODEL.compile_all(DATA, only=[fam["SPECIES_PICHU"], fam["SPECIES_CHARMANDER"]])
         compiled = {c["label"] for c in report["compiled"]}
         self.assertIn("Pichu", compiled)
         self.assertIn("Charmander", compiled)
@@ -117,13 +119,14 @@ class TalentEditor(unittest.TestCase):
         self.assertIn("Charmeleon", blocked["Charmander"])
 
     def test_auto_populate_is_a_reviewable_draft_that_keeps_saved_decisions(self):
+        before = copy.deepcopy(DATA["species"].get("SPECIES_BULBASAUR"))
         out = autopop.propose(MODEL, DATA, "SPECIES_BULBASAUR")
         spec = out["changes"]["species"]["SPECIES_BULBASAUR"]
         self.assertTrue(out["explanations"])
         self.assertLessEqual(len(spec["branches"]), 8)
         data = server.merge(copy.deepcopy(DATA), out["changes"])
         self.assertFalse(codes("SPECIES_BULBASAUR", data))
-        self.assertNotIn("SPECIES_BULBASAUR", DATA["species"])          # nothing saved
+        self.assertEqual(DATA["species"].get("SPECIES_BULBASAUR"), before)   # nothing saved
         saved = autopop.propose(MODEL, DATA, "SPECIES_PIKACHU")["changes"]["species"]["SPECIES_PIKACHU"]
         self.assertEqual(saved["decisions"], DATA["species"]["SPECIES_PIKACHU"]["decisions"])
 
@@ -181,3 +184,48 @@ class PlaytestDepsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ImportGameTest(unittest.TestCase):
+    """The editor starts from the game's trees: importing then compiling gives them back exactly."""
+    SAMPLE = ["SPECIES_BULBASAUR", "SPECIES_BALTOY", "SPECIES_SNOVER", "SPECIES_ABRA", "SPECIES_PONYTA"]
+
+    def setUp(self):
+        with open(os.path.join(HERE, "..", "..", "data", "ascension", "talent_trees.json")) as f:
+            self.game = M.tt.normalise_roles(json.load(f))
+        self.fams = sorted({MODEL.game.family_of[s] for s in self.SAMPLE})
+
+    def test_import_round_trip(self):
+        data = M.empty_data()
+        rep = import_game.import_trees(MODEL, data, self.game["species"], only=set(self.fams))
+        self.assertEqual(rep["families"], len(self.fams))
+        shapes = {"start": False, "join": False, "choice_after_join": False}
+        for b in data["branches"].values():
+            roots = [k for k, n in b["nodes"].items() if not n.get("parent")]
+            joins = {}
+            for k, n in b["nodes"].items():
+                if n.get("join"):
+                    joins.setdefault(n["parent"], []).append(k)
+            shapes["start"] |= len(roots) > 1
+            shapes["join"] |= bool(joins)
+            shapes["choice_after_join"] |= any(len(v) > 1 for v in joins.values())
+        self.assertTrue(all(shapes.values()), shapes)   # the sample covers every imported shape
+        self.assertTrue(all(data["species"][s].get("imported") and data["species"][s].get("keep_order") for s in data["species"]))
+        out, report = MODEL.compile_all(data, only=self.fams)
+        self.assertEqual(report["blocked"], [])
+        members = [s for f in self.fams for s in MODEL.game.families[f] if s in self.game["species"]]
+        self.assertGreater(len(members), 15)
+        for sp in members:
+            self.assertEqual(out["species"].get(sp), self.game["species"][sp], sp)
+        for sp in data["species"]:   # imported trees raise no conflicts in the editor
+            self.assertEqual(codes(sp, data), set(), sp)
+
+    def test_editor_file_matches_the_game(self):
+        out, report = MODEL.compile_all(DATA, only=self.fams)
+        for sp in (s for f in self.fams for s in MODEL.game.families[f] if s in self.game["species"]):
+            self.assertEqual(out["species"].get(sp), self.game["species"][sp], sp)
+
+    def test_scoped_compile_keeps_other_species(self):
+        out, report = MODEL.compile_all(DATA, only=[MODEL.game.family_of["SPECIES_ABRA"]])
+        self.assertEqual({c["label"] for c in report["compiled"]} & {"Charmander", "Pichu"}, set())
+        self.assertEqual(out["species"]["SPECIES_CHARMANDER"], self.game["species"]["SPECIES_CHARMANDER"])
