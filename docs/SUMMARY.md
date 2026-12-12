@@ -178,6 +178,7 @@
             - [Emerald map equivalents](./design/ascension-lore/research/oras-mega-stones/emerald_map_equivalents.md)
         - [Lore handoff (original input)](./design/ascension-lore/CLAUDE_HANDOFF.md)
         - [Implementation brief (original input)](./design/ascension-lore/IMPLEMENTATION_BRIEF.md)
+    - [Talent-tree redesign: ChatGPT prompt (F047)](./design/talent-trees/chatgpt-prompt.md)
     - [Feature specs]()
         - [TEMPLATE](./features/TEMPLATE.md)
         - [F000 scaffold review](./features/F000-scaffold-review.md)
