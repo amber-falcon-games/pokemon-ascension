@@ -1,0 +1,827 @@
+// Pokémon Ascension talent tree editor (F048). Plain JS, no build step.
+"use strict";
+
+const ROLES = ["Assault", "Defense", "Tactics"];
+const TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD = 16;
+const S = {
+  meta: null, data: null, token: null, dash: null,
+  drafts: loadDrafts(), undo: [], redo: [],
+  sp: null, view: null, sel: null, stage: null, tab: "req", poolTab: "unmapped",
+  zoom: 1, connect: "progression", allLevels: false, hideCompleted: true, search: "", limit: 150,
+};
+
+// ------------------------------------------------------------------------------- utilities
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clone = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
+const mv = (m) => (S.meta.moves[m] ? S.meta.moves[m].name : m.replace(/^MOVE_/, "").replace(/_/g, " "));
+const nid = (m) => m.replace(/^MOVE_/, "").toLowerCase();
+const typeImg = (t) => `/sprite/type/${t === "Fighting" ? "fight" : t.toLowerCase()}.png`;
+const iconStyle = (sp) => `background-image:url('/sprite/icon/${sp}.png')`;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+  if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; e.body = j; throw e; }
+  return j;
+}
+function toast(text, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = text;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), kind === "err" ? 7000 : 3500);
+}
+// The role affinity a node of this level needs (D039 tiers): the playtest defaults to "played to its level".
+function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
+function modal(html, buttons = [{ label: "Close", value: null }]) {
+  return new Promise((resolve) => {
+    $("#modalCard").innerHTML = html + `<div class="modal-actions">${buttons.map((b, i) =>
+      `<button class="btn ${b.cls || ""}" data-i="${i}">${esc(b.label)}</button>`).join("")}</div>`;
+    $("#modal").classList.remove("hidden");
+    $("#modalCard").querySelectorAll(".modal-actions button").forEach((el) => el.onclick = () => {
+      const b = buttons[+el.dataset.i];
+      const v = typeof b.value === "function" ? b.value() : b.value;
+      if (v === false && typeof b.value === "function") return;   // a check failed: keep the dialog open
+      $("#modal").classList.add("hidden");
+      resolve(v);
+    });
+  });
+}
+function loadDrafts() {
+  try { return JSON.parse(localStorage.getItem("ascTalentDrafts")) || { branches: {}, species: {} }; }
+  catch { return { branches: {}, species: {} }; }
+}
+function persist() { localStorage.setItem("ascTalentDrafts", JSON.stringify(S.drafts)); }
+function hasDraft(sp) { return sp in S.drafts.species; }
+
+// --------------------------------------------------------------------------------- drafts
+function branchDef(bid) { return bid in S.drafts.branches ? S.drafts.branches[bid] : S.data.branches[bid]; }
+function editableBranch(bid) {
+  if (!(bid in S.drafts.branches)) S.drafts.branches[bid] = clone(S.data.branches[bid]);
+  return S.drafts.branches[bid];
+}
+function currentMapping() { return hasDraft(S.sp) ? S.drafts.species[S.sp] : S.view.mapping; }
+function mappingFor(bid) { return currentMapping().branches.find((m) => m.branch === bid); }
+function snapshot() { return JSON.stringify(S.drafts); }
+function edit(fn, opts = {}) {
+  const before = snapshot();
+  if (!hasDraft(S.sp)) S.drafts.species[S.sp] = clone(S.view.mapping);
+  const m = S.drafts.species[S.sp];
+  for (const b of m.branches) { b.skip ??= []; b.eligible ??= []; b.nodes ??= {}; }
+  m.decisions ??= {}; m.abilities ??= [];
+  const res = fn(m);
+  if (res === false) { S.drafts = JSON.parse(before); return; }
+  S.undo.push(before); S.redo = [];
+  persist();
+  if (!opts.quiet) refreshPreview();
+}
+function undo() {
+  if (!S.undo.length) return;
+  S.redo.push(snapshot()); S.drafts = JSON.parse(S.undo.pop()); persist(); refreshPreview();
+}
+function redo() {
+  if (!S.redo.length) return;
+  S.undo.push(snapshot()); S.drafts = JSON.parse(S.redo.pop()); persist(); refreshPreview();
+}
+// Changes the server should apply for this species: its mapping and the shared branches it uses
+// (plus branches deleted in the draft).
+function changesFor(sp) {
+  const out = { branches: {}, species: {} };
+  if (hasDraft(sp)) {
+    out.species[sp] = S.drafts.species[sp];
+    const used = new Set(S.drafts.species[sp].branches.map((b) => b.branch));
+    for (const [bid, b] of Object.entries(S.drafts.branches)) if (used.has(bid) || b === null) out.branches[bid] = b;
+  }
+  return out;
+}
+function allChanges() { return { branches: S.drafts.branches, species: S.drafts.species }; }
+
+// ---------------------------------------------------------------------------------- boot
+async function boot() {
+  S.meta = await api("/api/meta");
+  await loadState();
+  window.addEventListener("hashchange", route);
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
+      e.preventDefault(); e.shiftKey ? redo() : undo();
+    }
+  });
+  route();
+}
+async function loadState() {
+  const st = await api("/api/state");
+  S.data = st.data; S.token = st.token; S.dash = st.dashboard;
+  $("#sideFoot").innerHTML = `${S.dash.pokemon_total} Pokémon in scope<br>Data: data/ascension/talent_editor.json`;
+}
+function route() {
+  const h = location.hash.replace(/^#/, "") || "/";
+  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on",
+    (h === "/" && a.dataset.nav === "dashboard") || (h.startsWith("/p") && a.dataset.nav === "pokemon") || (h.startsWith("/branches") && a.dataset.nav === "branches")));
+  if (h.startsWith("/p/")) return openSpecies(decodeURIComponent(h.slice(3)));
+  if (h === "/p") { const next = nextUnfinished(); if (next) location.hash = "#/p/" + next; return; }
+  if (h.startsWith("/branches")) return renderBranches();
+  S.sp = null;
+  renderDashboard();
+}
+
+// ------------------------------------------------------------------------------ dashboard
+const ICON_SVG = {
+  bolt: `<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>`,
+};
+function visibleRows() {
+  const q = S.search.trim().toLowerCase();
+  return S.dash.rows.filter((r) => (!S.hideCompleted || r.status !== "Complete") &&
+    (!q || r.label.toLowerCase().includes(q) || r.id.toLowerCase().includes(q) || r.types.some((t) => t.toLowerCase() === q)));
+}
+function nextUnfinished(after) {
+  const rows = visibleRows().filter((r) => r.status !== "Complete");
+  if (!rows.length) return null;
+  if (after) { const i = rows.findIndex((r) => r.id === after); if (i >= 0 && i + 1 < rows.length) return rows[i + 1].id; }
+  return rows[0].id;
+}
+function renderDashboard() {
+  const d = S.dash;
+  const drafts = Object.keys(S.drafts.species).length;
+  $("#app").innerHTML = `
+    <div class="row"><h1 class="grow">Mapping progress</h1>
+      ${drafts ? `<span class="pill draft">${drafts} unsaved draft${drafts > 1 ? "s" : ""}</span>` : ""}
+      <span class="sample">${d.pokemon_total} Pokémon · ${d.moves_total} moves in scope</span></div>
+    <div class="stats">
+      <div class="stat c1">${ICON_SVG.bolt}<div class="k">Moves mapped</div><div class="v" id="sMapped">${d.moves_mapped}<small>/ ${d.moves_total}</small></div></div>
+      <div class="stat c2">${ICON_SVG.bolt}<div class="k">Moves unmapped</div><div class="v" id="sUnmapped">${d.moves_unmapped}</div></div>
+      <div class="stat c3">${ICON_SVG.bolt}<div class="k">Pokémon complete</div><div class="v" id="sComplete">${d.pokemon_complete}<small>/ ${d.pokemon_total}</small></div></div>
+      <div class="stat c4">${ICON_SVG.bolt}<div class="k">Pokémon remaining</div><div class="v" id="sRemaining">${d.pokemon_remaining}</div></div>
+    </div>
+    <div class="card list">
+      <div class="row"><h2>Pokémon</h2>
+        <label class="search" style="margin-left:18px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input id="q" placeholder="Search Pokémon, forms or a type…" value="${esc(S.search)}"></label>
+        <span class="grow"></span>
+        <span style="font-weight:600">Hide completed</span><button class="toggle ${S.hideCompleted ? "on" : ""}" id="hideDone" aria-label="Hide completed"></button>
+        <button class="btn primary" id="nextMon">Next Pokémon →</button></div>
+      <table class="mons"><thead><tr><th>Pokémon</th><th>Status</th><th>Coverage <span class="muted" style="text-transform:none;letter-spacing:0">(tree · teach-only · excluded)</span></th><th></th></tr></thead>
+      <tbody id="rows"></tbody></table>
+      <div id="more" style="text-align:center;padding:12px"></div>
+    </div>`;
+  renderRows();
+  $("#q").oninput = (e) => { S.search = e.target.value; S.limit = 150; renderRows(); };
+  $("#hideDone").onclick = (e) => { S.hideCompleted = !S.hideCompleted; e.target.classList.toggle("on"); S.limit = 150; renderRows(); };
+  $("#nextMon").onclick = () => { const n = nextUnfinished(); n ? (location.hash = "#/p/" + n) : toast("Every listed Pokémon is complete."); };
+}
+function renderRows() {
+  const rows = visibleRows();
+  $("#rows").innerHTML = rows.slice(0, S.limit).map((r) => {
+    const pct = Math.round(r.coverage * 100), sc = r.scope || 1;
+    return `<tr class="r" data-sp="${r.id}">
+      <td><div class="mon"><div class="icon" style="${iconStyle(r.id)}"></div>${esc(r.label)}
+        <span class="types">${r.types.map((t) => `<img class="type" src="${typeImg(t)}" alt="${t}" title="${t}">`).join("")}</span>
+        ${hasDraft(r.id) ? `<span class="pill draft">Draft</span>` : ""}</div></td>
+      <td><span class="pill st-${r.status.replace(" ", "-")}">${r.status}</span></td>
+      <td><div class="cov"><b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * r.tree / sc}%"></i><i class="h" style="width:${100 * r.teach / sc}%"></i><i class="x" style="width:${100 * r.exclude / sc}%"></i></div>
+        <span class="muted small">${r.tree} · ${r.teach} · ${r.exclude} of ${r.scope}</span></div></td>
+      <td style="text-align:right"><button class="btn sm outline-blue">Open →</button></td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="muted" style="padding:30px;text-align:center">Nothing to show${S.hideCompleted ? " (completed Pokémon are hidden)" : ""}.</td></tr>`;
+  $("#more").innerHTML = rows.length > S.limit ? `<button class="btn" id="moreBtn">Show more (${rows.length - S.limit} left)</button>` : `<span class="muted small">${rows.length} shown</span>`;
+  if ($("#moreBtn")) $("#moreBtn").onclick = () => { S.limit += 300; renderRows(); };
+  $("#rows").onclick = (e) => { const tr = e.target.closest("tr[data-sp]"); if (tr) location.hash = "#/p/" + tr.dataset.sp; };
+}
+
+// -------------------------------------------------------------------------------- species
+async function openSpecies(sp) {
+  if (S.sp !== sp) { S.sel = null; S.stage = null; }
+  S.sp = sp;
+  if (!S.view || S.view.card.id !== sp) $("#app").innerHTML = `<div class="loading">Loading ${esc(sp)}…</div>`;
+  await refreshPreview();
+}
+let previewSeq = 0;
+async function refreshPreview() {
+  if (!S.sp) return;
+  const seq = ++previewSeq;
+  try {
+    const v = await api("/api/preview", { species: S.sp, changes: allChanges() });
+    if (seq !== previewSeq) return;
+    S.view = v;
+    renderEditor();
+  } catch (e) { toast(e.message, "err"); }
+}
+function statusPill() {
+  if (hasDraft(S.sp)) return `<span class="pill draft">Draft</span>`;
+  return S.view.saved ? `<span class="pill saved">Saved</span>` : `<span class="pill unreviewed">Unreviewed</span>`;
+}
+function renderEditor() {
+  const v = S.view, c = v.card;
+  const fam = c.relatives;
+  const main = fam.filter((r) => !r.follower), forms = fam.filter((r) => r.follower);
+  const errors = v.issues.filter((i) => i.level === "error").length, warns = v.issues.length - errors;
+  const scrollPos = $(".scroller") ? { t: $(".scroller").scrollTop, l: $(".scroller").scrollLeft } : null;
+  $("#app").innerHTML = `
+    <div class="ed-head">
+      <div class="hero"><div style="background-image:url('/sprite/front/${c.id}.png')"></div></div>
+      <div style="position:relative"><div class="watermark">${esc(c.label)}</div>
+        <div class="row"><span class="name">${esc(c.label)}</span>${statusPill()}
+          <span class="types">${c.types.map((t) => `<img class="type" src="${typeImg(t)}" title="${t}" style="width:40px;height:20px">`).join("")}</span></div>
+        <div class="muted small">${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}${v.coverage.decided}/${v.coverage.scope} learnset moves decided · family ${v.family.missing.length ? `<b>${v.family.missing.length} member(s) not yet saved</b>` : "fully saved"}</div>
+      </div>
+      <span class="grow"></span>
+      <button class="btn" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+      <button class="btn" id="bRedo" ${S.redo.length ? "" : "disabled"} title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
+      <button class="btn" id="bDiscard" ${hasDraft(c.id) ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Discard</button>
+      <button class="btn" id="bReset" ${v.saved ? "" : "disabled"} title="Return this form to an unreviewed draft"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
+      <button class="btn" id="bPlay"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest in mGBA</button>
+      <button class="btn primary" id="bSave">Save mapping</button>
+    </div>
+    <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
+      ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} cosmetic form${forms.length > 1 ? "s" : ""} (follow their base)</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
+    <div class="workspace">
+      <div>
+        <div class="card canvas-card">
+          <div class="toolbar">
+            <span class="muted small">Connect tiles by dragging the ◦ handle:</span>
+            <div class="seg"><button data-conn="progression" class="${S.connect === "progression" ? "on" : ""}">Progression</button><button data-conn="prereq" class="${S.connect === "prereq" ? "on" : ""}">Prerequisite</button></div>
+            <span class="grow"></span>
+            <button class="btn sm" id="zOut">−</button><span class="small muted">${Math.round(S.zoom * 100)}%</span><button class="btn sm" id="zIn">+</button>
+            <button class="btn sm" id="allLv">${S.allLevels ? "Fit levels" : "All levels"}</button>
+          </div>
+          <div class="scroller" id="scroller">${gridHTML()}</div>
+          <div class="scrollhint">⌄ Scroll and zoom (⌘ + wheel) through the levels · drag moves from the pool onto a row · drag a tile up or down to change its level</div>
+        </div>
+        <div class="card abilities"><h3>Ability</h3><div class="chips" id="abil">${abilitiesHTML()}</div></div>
+      </div>
+      <div class="card panel">
+        <div class="tabs"><button data-tab="req" class="${S.tab === "req" ? "on" : ""}">Requirements</button><button data-tab="pool" class="${S.tab === "pool" ? "on" : ""}">Move pool</button><button data-tab="issues" class="${S.tab === "issues" ? "on" : ""}">Conflicts${errors ? `<span class="count">${errors}</span>` : ""}</button></div>
+        <div class="pbody" id="pbody">${S.tab === "req" ? inspectorHTML() : S.tab === "pool" ? poolHTML() : issuesHTML()}</div>
+        <div class="pfoot"><button class="conflict-pill ${errors + warns ? "" : "zero"}" id="cPill">${errors + warns ? `⚠ ${errors} conflict${errors === 1 ? "" : "s"}, ${warns} warning${warns === 1 ? "" : "s"}` : "✓ No conflicts"}</button>
+          <button class="btn outline-blue" id="bAuto">✦ Auto-populate</button></div>
+      </div>
+    </div>`;
+  if (scrollPos) { $("#scroller").scrollTop = scrollPos.t; $("#scroller").scrollLeft = scrollPos.l; }
+  else scrollToContent();
+  wireEditor();
+}
+
+// ------------------------------------------------------------------------------------ grid
+function layout() {
+  const v = S.view;
+  const lanes = [];   // {role, rb, x, w, pos: {nodeId: col}}
+  let maxL = 1;
+  for (const role of ROLES) {
+    for (const rb of v.resolved) {
+      if (rb.missing || rb.role !== role) continue;
+      const kids = {};
+      rb.nodes.forEach((n) => { if (n.parent) (kids[n.parent] ??= []).push(n); });
+      Object.values(kids).forEach((k) => k.sort((a, b) => a.level - b.level || a.id.localeCompare(b.id)));
+      const pos = {}; let leaf = 0;
+      const place = (n) => {
+        const ks = kids[n.id] || [];
+        if (!ks.length) { pos[n.id] = leaf++; return pos[n.id]; }
+        const xs = ks.map(place); pos[n.id] = (Math.min(...xs) + Math.max(...xs)) / 2; return pos[n.id];
+      };
+      const root = rb.nodes.find((n) => n.id === rb.root) || rb.nodes[0];
+      if (root) place(root);
+      rb.nodes.forEach((n) => { if (!(n.id in pos)) pos[n.id] = leaf++; maxL = Math.max(maxL, n.level); });
+      const used = new Set();   // two tiles on one row never overlap
+      rb.nodes.slice().sort((a, b) => a.level - b.level).forEach((n) => {
+        while (used.has(n.level + ":" + pos[n.id])) pos[n.id] += 1;
+        used.add(n.level + ":" + pos[n.id]); leaf = Math.max(leaf, Math.ceil(pos[n.id] + 1));
+      });
+      lanes.push({ role, rb, cols: Math.max(1, leaf), pos });
+    }
+  }
+  const rowH = Math.round(50 * S.zoom), tw = Math.round(TILE_W * Math.min(1, Math.max(.75, S.zoom)));
+  const top = S.allLevels ? 100 : Math.min(100, Math.max(30, maxL + 6));
+  // columns: each role at least wide enough for its lanes, plus room to drop new branches
+  const roleX = {}; let x = LVL_W;
+  for (const role of ROLES) {
+    const ls = lanes.filter((l) => l.role === role);
+    roleX[role] = x;
+    let lx = x + PAD;
+    for (const l of ls) { l.x = lx; l.w = l.cols * (tw + 12); lx += l.w + LANE_GAP; }
+    const w = Math.max(250, lx - x + tw * .6);
+    roleX[role + "W"] = w; x += w;
+  }
+  return { lanes, rowH, tw, top, width: x + PAD, height: top * rowH + 20, roleX };
+}
+function yOf(L, level) { return (L.top - level) * L.rowH + 10; }
+function levelAt(L, y) { return Math.max(1, Math.min(100, Math.round(L.top - (y - 10 - L.rowH / 2) / L.rowH))); }
+let LAYOUT = null;
+function gridHTML() {
+  const L = LAYOUT = layout(), v = S.view;
+  const issuesBy = {};
+  v.issues.forEach((i) => { if (i.node) issuesBy[i.branch + ":" + i.node] = issuesBy[i.branch + ":" + i.node] === "error" ? "error" : i.level; });
+  let h = `<div class="colhead" style="width:${L.width}px"><div class="lvlhead"></div>${ROLES.map((r) =>
+    `<div class="role ${r}" style="width:${L.roleX[r + "W"]}px"><h3>${r}</h3><div class="lanes">${L.lanes.filter((l) => l.role === r).map((l) =>
+      `<span class="lane" data-branch="${l.rb.branch}" title="Shared branch ${esc(l.rb.name)} (${esc(l.rb.branch)})">${esc(l.rb.name)}</span>`).join("")}</div></div>`).join("")}</div>`;
+  h += `<div class="grid" id="grid" style="width:${L.width}px;height:${L.height}px">`;
+  for (const r of ROLES) h += `<div class="band ${r}" style="left:${L.roleX[r]}px;width:${L.roleX[r + "W"]}px"></div>`;
+  h += `<div class="levels" style="height:${L.height}px">`;
+  for (let lv = L.top; lv >= 1; lv--) h += `<div class="lvl" style="top:${yOf(L, lv)}px;height:${L.rowH}px">Lv ${lv}</div>`;
+  h += `</div>`;
+  for (let lv = L.top; lv >= 1; lv--) h += `<div class="rowline" style="top:${yOf(L, lv)}px"></div>`;
+  h += `<div class="dropmark" id="dropmark" style="height:${L.rowH}px"></div>`;
+  // edges
+  const tiles = {}, byMove = {};
+  for (const l of L.lanes) for (const n of l.rb.nodes) {
+    const t = { x: l.x + l.pos[n.id] * (L.tw + 12), y: yOf(L, n.level) + (L.rowH - TILE_H) / 2, n, l };
+    tiles[l.rb.branch + ":" + n.id] = t;
+    if (n.state === "included") byMove[n.move] = t;
+  }
+  let svg = `<svg class="edges" width="${L.width}" height="${L.height}"><defs>
+    ${ROLES.map((r) => `<marker id="ar-${r}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--${r.toLowerCase()}-line)" stroke="none"/></marker>`).join("")}
+    <marker id="ar-pre" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><circle cx="5" cy="5" r="4" fill="var(--prereq)" stroke="none"/></marker></defs>`;
+  for (const t of Object.values(tiles)) {
+    const n = t.n;
+    if (n.parent) {
+      const p = tiles[t.l.rb.branch + ":" + n.parent];
+      if (p) {
+        const x1 = p.x + L.tw / 2, y1 = p.y, x2 = t.x + L.tw / 2, y2 = t.y + TILE_H, my = Math.max(y2 + 8, (y1 + y2) / 2);
+        const faded = n.state !== "included" || p.n.state !== "included";
+        svg += `<path d="M${x1} ${y1} V${my} H${x2} V${y2 + 2}" stroke="var(--${t.l.role.toLowerCase()}-line)" stroke-width="${faded ? 1.6 : 2.6}" ${faded ? 'stroke-dasharray="5 5" opacity=".5"' : ""} marker-end="url(#ar-${t.l.role})"/>`;
+      }
+    }
+    for (const pm of n.prereqs || []) {
+      const p = byMove[pm];
+      if (!p || p.l.rb.branch === t.l.rb.branch) continue;
+      const x1 = p.x + L.tw, y1 = p.y + TILE_H / 2, x2 = t.x, y2 = t.y + TILE_H / 2, dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      svg += `<path d="M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" stroke="var(--prereq)" stroke-width="2" stroke-dasharray="2 6" marker-end="url(#ar-pre)" marker-start="url(#ar-pre)"/>`;
+    }
+  }
+  h += svg + `</svg>`;
+  for (const [key, t] of Object.entries(tiles)) {
+    const n = t.n, info = S.meta.moves[n.move] || {};
+    const sel = S.sel === key, iss = issuesBy[key];
+    const reqs = (n.prereqs || []).length + (n.points != null ? 1 : 0);
+    h += `<div class="tile ${t.l.role} ${n.state} ${n.override ? "override" : ""} ${sel ? "sel" : ""} ${iss === "error" ? "err" : iss ? "warn" : ""} ${n.id === t.l.rb.root && n.parent ? "root-mark" : ""}"
+      data-key="${key}" draggable="true" style="left:${t.x}px;top:${t.y}px;width:${L.tw}px;height:${TILE_H}px" title="${esc(mv(n.move))} · Lv ${n.level} · ${esc(n.sources.join(", ") || "not learnable")}">
+      <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
+      ${n.state === "ineligible" ? `<button class="plus" data-plus="${key}" title="Allow ${esc(mv(n.move))} for this Pokémon (eligibility override)">+</button>` : ""}
+      ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" title="Drag to another tile to connect"></span>` : ""}
+      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}</div>`;
+  }
+  return h + `</div>`;
+}
+function scrollToContent() {
+  const sc = $("#scroller"); if (!sc || !LAYOUT) return;
+  const lv = S.view.resolved.flatMap((b) => b.nodes.map((n) => n.level));
+  const maxLv = lv.length ? Math.max(...lv) : 20;
+  sc.scrollTop = Math.max(0, yOf(LAYOUT, maxLv) - 80);
+}
+function keyParts(key) { const i = key.indexOf(":"); return [key.slice(0, i), key.slice(i + 1)]; }
+function nodeByKey(key) {
+  const [bid, id] = keyParts(key);
+  const rb = S.view.resolved.find((b) => b.branch === bid);
+  return rb && { rb, n: rb.nodes.find((x) => x.id === id) };
+}
+function abilitiesHTML() {
+  const m = currentMapping();
+  const ab = (m.abilities || []).slice().sort((a, b) => a.level - b.level);
+  const name = (a) => (S.meta.abilities[a] || {}).name || a;
+  return ab.map((a, i) => `<span class="diamond" data-ab="${(m.abilities || []).indexOf(a)}" title="${esc((S.meta.abilities[a.ability] || {}).description || "")}">${esc(name(a.ability))} <small>Lv ${a.level} · ${a.role}</small></span>`).join("")
+    + `<button class="btn sm" id="addAb">+ Ability node</button><span class="hint">Base ability: ${esc(name(S.view.card.abilities[0]))}</span>`;
+}
+
+// ------------------------------------------------------------------------------- inspector
+function inspectorHTML() {
+  if (!S.sel) return `<div class="hint" style="padding:20px 0">Select a move on the tree to edit its requirements. Drag moves from the <b>Move pool</b> onto a level row to place them.</div>`;
+  const found = nodeByKey(S.sel);
+  if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
+  const { rb, n } = found, info = S.meta.moves[n.move] || {};
+  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || "", points: n.points ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
+  const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
+  const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === rb.branch)).map(([sp]) => sp);
+  return `<div class="insp">
+    <h2>${esc(mv(n.move))}</h2>
+    <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span>
+      <span class="muted small">${info.power ? "Power " + info.power + " · " : ""}${info.accuracy ? "Acc " + info.accuracy : ""}</span></div>
+    <div class="desc">${esc(info.description)}</div>
+    <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
+    <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
+    <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
+    <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
+      <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
+    <div class="field col"><label>Moves learned</label>
+      <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
+        <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
+    <div class="field col"><div class="row"><label class="grow">Match</label><select class="sel" id="iMatch"><option value="all" ${st.match === "all" ? "selected" : ""}>All</option><option value="any" ${st.match === "any" ? "selected" : ""}>Any</option></select></div>
+      <div class="hint" style="margin-top:6px">Previously unlocked moves count: a move still counts after its branch upgrades it.</div></div>
+    <button class="btn primary" id="iApply" style="width:100%;justify-content:center;padding:13px;font-size:17px">Apply to draft</button>
+    <div class="sec">This Pokémon</div>
+    <div class="chips">
+      ${n.state === "included" ? `<button class="btn sm" data-act="skip">Skip for this Pokémon</button>` : ""}
+      ${n.state === "skipped" ? `<button class="btn sm" data-act="unskip">Restore</button>` : ""}
+      ${n.state === "ineligible" ? `<button class="btn sm primary" data-act="allow">+ Allow (eligibility override)</button>` : ""}
+      ${n.override ? `<button class="btn sm" data-act="disallow">Remove override</button>` : ""}
+      ${n.parent && n.state === "included" ? `<button class="btn sm" data-act="root" title="This Pokémon starts the branch here">Start branch here</button>` : ""}
+      ${n.id === rb.root && rb.nodes.some((x) => x.id !== n.id && !x.parent) === false && n.parent ? `<button class="btn sm" data-act="unroot">Start from the top</button>` : ""}
+      <button class="btn sm" data-act="unmap" title="Remove the whole branch from this Pokémon">Unmap branch</button></div>
+    <div class="sec">Shared branch (all Pokémon using it)</div>
+    <div class="chips">
+      ${n.parent ? `<button class="btn sm" data-act="detach" title="Make it a new root? No: moves it to start a separate path">Unlink from ${esc(mv(rb.nodes.find((x) => x.id === n.parent)?.move || ""))}</button>` : ""}
+      <button class="btn sm danger" data-act="delete">Delete from branch</button>
+      <button class="btn sm" data-act="rename">Rename / role…</button></div>
+  </div>`;
+}
+function poolHTML() {
+  const c = S.view.card, m = currentMapping();
+  const onTree = new Set(S.view.resolved.flatMap((b) => b.nodes.filter((n) => n.state === "included").map((n) => n.move)));
+  const dec = m.decisions || {};
+  const egg = new Set(c.pool.egg);
+  const item = (x, extra = "") => {
+    const info = S.meta.moves[x] || {}, lv = c.pool.levelup[x];
+    return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""}" draggable="true" data-move="${x}">
+      <span class="grip">⋮⋮</span>${info.type ? `<img src="${typeImg(info.type)}" title="${info.type}">` : ""}
+      <span class="nm">${esc(mv(x))}${onTree.has(x) ? " ✓" : ""}</span>
+      ${egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : ""}<span class="lv">${lv ? "Lv " + lv.level : ""} ${info.category ? info.category[0] : ""}</span>${extra}</div>`;
+  };
+  const tabs = `<div class="seg" style="width:100%;margin-bottom:12px">${[["unmapped", "Unmapped"], ["tm", "TM"], ["hm", "HM"], ["tutor", "Tutor"], ["egg", "Egg"]].map(([k, l]) => `<button style="flex:1" data-pool="${k}" class="${S.poolTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  if (S.poolTab === "unmapped") {
+    const missing = S.view.coverage.missing;
+    const decided = Object.entries(dec);
+    return tabs + (missing.length ? missing.map((x) => item(x, `<span class="acts">${c.pool.tm.includes(x) || c.pool.hm.includes(x) || c.pool.tutor.includes(x) || egg.has(x) ? `<button class="btn sm" data-teach="${x}" title="Keep it teach-only (TM, tutor or egg)">Teach</button>` : ""}<button class="btn sm" data-excl="${x}" title="Deliberately leave it out (with a reason)">Exclude</button></span>`)).join("")
+      : `<div class="hint" style="padding:12px 0">✓ Every learnset move has a decision.</div>`)
+      + (decided.length ? `<div class="sec">Decisions</div>` + decided.map(([x, d]) => `<div class="pool-item" style="cursor:default"><span class="nm">${esc(mv(x))}</span><span class="pill ${d.kind === "teach" ? "saved" : "unreviewed"}" title="${esc(d.reason || "")}">${d.kind === "teach" ? "Teach-only" : "Excluded"}</span><button class="btn sm ghost" data-undec="${x}">×</button></div>`).join("") : "");
+  }
+  const list = c.pool[S.poolTab] || [];
+  return tabs + (list.length ? list.map((x) => item(x)).join("") : `<div class="hint">None.</div>`);
+}
+function issuesHTML() {
+  const is = S.view.issues;
+  if (!is.length) return `<div class="hint" style="padding:16px 0">✓ No conflicts. Checked: cycles, duplicate moves, unreachable prerequisites, decreasing level gates, fork limits, capacity, inheritance and fork choices that close later options.</div>`;
+  return is.map((i, k) => `<div class="issue ${i.level}" data-issue="${k}"><b>${i.level === "error" ? "Conflict" : "Warning"}</b><span>${esc(i.text)}</span></div>`).join("")
+    + (S.view.compile_error ? `<div class="issue error"><b>Game</b><span>${esc(S.view.compile_error)}</span></div>` : "");
+}
+
+// ------------------------------------------------------------------------------- wiring
+function wireEditor() {
+  const app = $("#app");
+  app.querySelectorAll(".relatives .chip").forEach((el) => el.onclick = () => location.hash = "#/p/" + el.dataset.sp);
+  if ($("#formSel")) $("#formSel").onchange = (e) => e.target.value && (location.hash = "#/p/" + e.target.value);
+  $("#bUndo").onclick = undo; $("#bRedo").onclick = redo;
+  $("#bDiscard").onclick = discard; $("#bReset").onclick = resetSpecies;
+  $("#bSave").onclick = saveMapping; $("#bPlay").onclick = playtestDialog; $("#bAuto").onclick = autoPopulate;
+  $("#cPill").onclick = () => { S.tab = "issues"; renderEditor(); };
+  $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
+  $("#zOut").onclick = () => { S.zoom = Math.max(.5, S.zoom - .15); renderEditor(); };
+  $("#allLv").onclick = () => { S.allLevels = !S.allLevels; renderEditor(); };
+  app.querySelectorAll("[data-conn]").forEach((el) => el.onclick = () => { S.connect = el.dataset.conn; renderEditor(); });
+  app.querySelectorAll("[data-tab]").forEach((el) => el.onclick = () => { S.tab = el.dataset.tab; renderEditor(); });
+  $("#scroller").addEventListener("wheel", (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); S.zoom = Math.max(.5, Math.min(2, S.zoom - Math.sign(e.deltaY) * .1)); renderEditor(); } }, { passive: false });
+  const grid = $("#grid");
+  grid.onclick = (e) => {
+    const plus = e.target.closest("[data-plus]");
+    if (plus) { e.stopPropagation(); return allowNode(plus.dataset.plus); }
+    const t = e.target.closest(".tile");
+    if (t) { S.sel = t.dataset.key; S.stage = null; S.tab = "req"; renderEditor(); }
+  };
+  app.querySelectorAll(".lane").forEach((el) => el.onclick = () => renameBranch(el.dataset.branch));
+  // drag and drop
+  grid.addEventListener("dragstart", (e) => {
+    const h = e.target.closest("[data-handle]");
+    if (h) { e.dataTransfer.setData("text/asc-link", h.dataset.handle); e.dataTransfer.effectAllowed = "link"; e.stopPropagation(); return; }
+    const t = e.target.closest(".tile");
+    if (t) { e.dataTransfer.setData("text/asc-tile", t.dataset.key); e.dataTransfer.effectAllowed = "move"; }
+  });
+  const pbody = $("#pbody");
+  pbody.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
+  grid.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    const r = grid.getBoundingClientRect(), lv = levelAt(LAYOUT, e.clientY - r.top);
+    const dm = $("#dropmark"); dm.style.display = "block"; dm.style.top = yOf(LAYOUT, lv) + "px";
+  });
+  grid.addEventListener("dragleave", (e) => { if (!grid.contains(e.relatedTarget)) $("#dropmark").style.display = "none"; });
+  grid.addEventListener("drop", (e) => {
+    e.preventDefault(); $("#dropmark").style.display = "none";
+    const r = grid.getBoundingClientRect(), x = e.clientX - r.left, lv = levelAt(LAYOUT, e.clientY - r.top);
+    const role = ROLES.find((ro) => x >= LAYOUT.roleX[ro] && x < LAYOUT.roleX[ro] + LAYOUT.roleX[ro + "W"]) || "Assault";
+    const target = e.target.closest(".tile");
+    const link = e.dataTransfer.getData("text/asc-link"), tile = e.dataTransfer.getData("text/asc-tile"), move = e.dataTransfer.getData("text/asc-move");
+    if (link && target && target.dataset.key !== link) return connect(link, target.dataset.key);
+    if (tile && !target) return setLevel(tile, lv);
+    if (tile && target && tile !== target.dataset.key) return connect(target.dataset.key, tile, "progression");
+    if (move) return placeMove(move, target ? target.dataset.key : null, role, lv);
+  });
+  // panel
+  pbody.onclick = (e) => {
+    const d = e.target.dataset;
+    if (d.pool) { S.poolTab = d.pool; renderEditor(); }
+    else if (d.teach) edit((m) => { m.decisions[d.teach] = { kind: "teach", reason: "Kept teach-only (TM, tutor or egg)." }; });
+    else if (d.excl) excludeMove(d.excl);
+    else if (d.undec) edit((m) => { delete m.decisions[d.undec]; });
+    else if (d.rmpre !== undefined) { S.stage.prereqs.splice(+d.rmpre, 1); renderPanelOnly(); }
+    else if (d.act) nodeAction(d.act);
+    const is = e.target.closest("[data-issue]");
+    if (is) jumpToIssue(S.view.issues[+is.dataset.issue]);
+  };
+  pbody.onchange = (e) => {
+    if (!S.stage) return;
+    if (e.target.id === "iAddPre" && e.target.value) { S.stage.prereqs.push(e.target.value); renderPanelOnly(); }
+    if (e.target.id === "iMatch") S.stage.match = e.target.value;
+    if (e.target.id === "iRole") S.stage.role = e.target.value;
+  };
+  pbody.oninput = (e) => {
+    if (!S.stage) return;
+    if (e.target.id === "iLevel") S.stage.level = +e.target.value;
+    if (e.target.id === "iPoints") S.stage.points = e.target.value === "" ? "" : +e.target.value;
+  };
+  if ($("#iApply")) $("#iApply").onclick = applyStage;
+  $("#abil").onclick = (e) => { if (e.target.id === "addAb") abilityDialog(); const d = e.target.closest("[data-ab]"); if (d) abilityDialog(+d.dataset.ab); };
+}
+function renderPanelOnly() { $("#pbody").innerHTML = inspectorHTML(); if ($("#iApply")) $("#iApply").onclick = applyStage; }
+function jumpToIssue(i) {
+  if (!i.node) return toast(i.text);
+  S.sel = i.branch + ":" + i.node; S.stage = null; S.tab = "req"; renderEditor();
+  const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`);
+  if (el) el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+}
+
+// ------------------------------------------------------------------------------- editing
+function applyStage() {
+  const st = S.stage, [bid, id] = keyParts(st.key);
+  if (st.points !== "" && !st.role) return toast("Pick a role for the role points.", "err");
+  edit((m) => {
+    const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false;
+    const o = mb.nodes[id] = mb.nodes[id] || {};
+    o.level = Math.max(1, Math.min(100, st.level | 0));
+    if (st.role && st.points !== "") { o.role = st.role; o.points = +st.points; } else { delete o.role; delete o.points; }
+    if (st.prereqs.length) { o.prereqs = [...st.prereqs]; o.match = st.match; } else { delete o.prereqs; delete o.match; }
+  });
+  S.stage = null;
+  toast("Applied to draft.");
+}
+function setLevel(key, lv) {
+  const [bid, id] = keyParts(key);
+  edit((m) => { const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false; (mb.nodes[id] ??= {}).level = lv; });
+  S.sel = key; S.stage = null;
+}
+function allowNode(key) {
+  const [bid, id] = keyParts(key);
+  edit((m) => { const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false; if (!mb.eligible.includes(id)) mb.eligible.push(id); mb.skip = mb.skip.filter((x) => x !== id); });
+  toast(`Eligibility override added for ${S.view.card.label}.`);
+}
+function subtreeIds(br, id) { const out = [id]; for (let i = 0; i < out.length; i++) for (const [k, n] of Object.entries(br.nodes)) if (n.parent === out[i]) out.push(k); return out; }
+async function nodeAction(act) {
+  const [bid, id] = keyParts(S.sel), rb = S.view.resolved.find((b) => b.branch === bid);
+  const n = rb.nodes.find((x) => x.id === id);
+  if (act === "skip") edit((m) => { const mb = m.branches.find((b) => b.branch === bid); mb.skip.push(id); });
+  if (act === "unskip") edit((m) => { const mb = m.branches.find((b) => b.branch === bid); mb.skip = mb.skip.filter((x) => x !== id); });
+  if (act === "allow") allowNode(S.sel);
+  if (act === "disallow") edit((m) => { const mb = m.branches.find((b) => b.branch === bid); mb.eligible = mb.eligible.filter((x) => x !== id); });
+  if (act === "root") edit((m) => { m.branches.find((b) => b.branch === bid).root = id; });
+  if (act === "unroot") edit((m) => { m.branches.find((b) => b.branch === bid).root = null; });
+  if (act === "unmap") edit((m) => { m.branches = m.branches.filter((b) => b.branch !== bid); }), S.sel = null;
+  if (act === "rename") renameBranch(bid);
+  if (act === "detach") {
+    const ok = await modal(`<h2>Unlink ${esc(mv(n.move))}?</h2><p>It becomes the start of its own shared branch (with the moves after it). Every Pokémon using <b>${esc(rb.name)}</b> is affected; you will see the list before saving.</p>`, [{ label: "Cancel", value: false }, { label: "Unlink", value: true, cls: "primary" }]);
+    if (!ok) return;
+    edit((m) => {
+      const br = editableBranch(bid), ids = subtreeIds(br, id);
+      let nb = "br_" + id; while (branchDef(nb)) nb += "_2";
+      const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
+      nodes[id].parent = null;
+      S.drafts.branches[nb] = { name: mv(n.move), role: br.role, nodes };
+      const mb = m.branches.find((b) => b.branch === bid);
+      const moved = { branch: nb, root: null, skip: mb.skip.filter((k) => ids.includes(k)), eligible: mb.eligible.filter((k) => ids.includes(k)), nodes: {} };
+      ids.forEach((k) => { if (mb.nodes[k]) { moved.nodes[k] = mb.nodes[k]; delete mb.nodes[k]; } });
+      m.branches.push(moved);
+    });
+    S.sel = null;
+  }
+  if (act === "delete") {
+    const ok = await modal(`<h2>Delete ${esc(mv(n.move))} from ${esc(rb.name)}?</h2><p>The moves after it move up to its parent. This changes the shared branch for every Pokémon using it (you will see the list before saving).</p>`, [{ label: "Cancel", value: false }, { label: "Delete", value: true, cls: "primary" }]);
+    if (!ok) return;
+    edit((m) => {
+      const br = editableBranch(bid), par = br.nodes[id].parent;
+      const kids = Object.entries(br.nodes).filter(([, x]) => x.parent === id);
+      if (!par && kids.length > 1) { toast("A root with a fork cannot be deleted; delete or unlink its options first.", "err"); return false; }
+      kids.forEach(([, x]) => x.parent = par || null);
+      delete br.nodes[id];
+      if (!Object.keys(br.nodes).length) { S.drafts.branches[bid] = null; m.branches = m.branches.filter((b) => b.branch !== bid); }
+      const mb = m.branches.find((b) => b.branch === bid);
+      if (mb) { delete mb.nodes[id]; mb.skip = mb.skip.filter((k) => k !== id); mb.eligible = mb.eligible.filter((k) => k !== id); if (mb.root === id) mb.root = null; }
+    });
+    S.sel = null;
+  }
+}
+function placeMove(move, targetKey, role, lv) {
+  const used = S.view.resolved.find((b) => b.nodes.some((n) => n.move === move && n.state === "included"));
+  if (used) return toast(`${mv(move)} is already on ${used.name}.`, "err");
+  edit((m) => {
+    if (targetKey) {   // a child of that tile: a progression (or a fork option)
+      const [bid, pid] = keyParts(targetKey), br = editableBranch(bid), id = nid(move);
+      if (br.nodes[id]) { toast(`${mv(move)} is already in ${br.name}.`, "err"); return false; }
+      const kids = Object.values(br.nodes).filter((x) => x.parent === pid).length;
+      if (kids >= S.meta.limits.choices) { toast(`${mv(br.nodes[pid].move)} already forks into ${kids} moves (max ${S.meta.limits.choices}).`, "err"); return false; }
+      const plv = S.view.resolved.find((b) => b.branch === bid).nodes.find((x) => x.id === pid).level;
+      const own = S.view.card.pool.levelup[move];   // its learn level, else just above its parent
+      const level = Math.min(100, Math.max(plv + 1, own ? own.level : 0, lv > plv ? lv : 0));
+      br.nodes[id] = { move, parent: pid, level };
+      const mb = m.branches.find((b) => b.branch === bid);
+      mb.nodes[id] = { level };
+      delete m.decisions[move];
+      S.sel = bid + ":" + id;
+    } else {   // empty space: a new shared branch in that role column
+      if (m.branches.length >= S.meta.limits.branches) { toast(`${S.view.card.label} already has ${S.meta.limits.branches} branches.`, "err"); return false; }
+      let bid = "br_" + nid(move); while (branchDef(bid)) bid += "_2";
+      S.drafts.branches[bid] = { name: mv(move), role, nodes: { [nid(move)]: { move, parent: null, level: lv } } };
+      m.branches.push({ branch: bid, root: null, skip: [], eligible: [], nodes: { [nid(move)]: { level: lv } } });
+      delete m.decisions[move];
+      S.sel = bid + ":" + nid(move);
+    }
+  });
+  S.stage = null;
+}
+function connect(fromKey, toKey, mode = S.connect) {
+  const [fb, fid] = keyParts(fromKey), [tb, tid] = keyParts(toKey);
+  const from = nodeByKey(fromKey).n, to = nodeByKey(toKey).n;
+  if (mode === "prereq") {
+    edit((m) => {
+      const mb = m.branches.find((b) => b.branch === tb); const o = mb.nodes[tid] ??= {};
+      o.prereqs = [...new Set([...(o.prereqs || to.prereqs || []), from.move])];
+      if (o.prereqs.length > S.meta.limits.prereqs) { toast(`At most ${S.meta.limits.prereqs} prerequisite moves.`, "err"); return false; }
+      o.match ??= "all"; o.level ??= to.level;
+    });
+    S.sel = toKey; S.stage = null;
+    return toast(`${mv(to.move)} now requires ${mv(from.move)}.`);
+  }
+  edit((m) => {
+    const fbr = editableBranch(fb);
+    if (fb === tb) {
+      if (subtreeIds(fbr, tid).includes(fid)) { toast("That would make a loop.", "err"); return false; }
+      const kids = Object.values(fbr.nodes).filter((x) => x.parent === fid).length;
+      if (kids >= S.meta.limits.choices) { toast(`At most ${S.meta.limits.choices} options at a fork.`, "err"); return false; }
+      fbr.nodes[tid].parent = fid;
+    } else {   // move the target (and what follows it) into this branch
+      const tbr = editableBranch(tb), ids = subtreeIds(tbr, tid);
+      if (ids.some((k) => fbr.nodes[k])) { toast("A move would appear twice in the branch.", "err"); return false; }
+      ids.forEach((k) => { fbr.nodes[k] = clone(tbr.nodes[k]); delete tbr.nodes[k]; });
+      fbr.nodes[tid].parent = fid;
+      const fm = m.branches.find((b) => b.branch === fb), tm = m.branches.find((b) => b.branch === tb);
+      if (tm) ids.forEach((k) => { if (tm.nodes[k]) fm.nodes[k] = tm.nodes[k]; if (tm.eligible.includes(k)) fm.eligible.push(k); });
+      if (!Object.keys(tbr.nodes).length) { S.drafts.branches[tb] = null; m.branches = m.branches.filter((b) => b.branch !== tb); }
+    }
+  });
+  S.sel = fb + ":" + tid; S.stage = null;
+  toast(`${mv(to.move)} now follows ${mv(from.move)}.`);
+}
+async function excludeMove(move) {
+  const reason = await modal(`<h2>Exclude ${esc(mv(move))}</h2><p class="muted">It stays out of ${esc(S.view.card.label)}'s tree on purpose. Say why (shown to reviewers).</p><input class="txt" id="exReason" placeholder="e.g. redundant with Thunderbolt">`,
+    [{ label: "Cancel", value: null }, { label: "Exclude", cls: "primary", value: () => $("#exReason").value.trim() || (toast("A reason is required.", "err"), false) }]);
+  if (reason) edit((m) => { m.decisions[move] = { kind: "exclude", reason }; });
+}
+async function renameBranch(bid) {
+  const br = branchDef(bid);
+  const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === bid)).map(([sp]) => sp);
+  const res = await modal(`<h2>Shared branch ${esc(br.name)}</h2><p class="muted">Used by ${users.length} saved Pokémon. Id <code>${esc(bid)}</code> (stable).</p>
+    <div class="grid2"><label>Name<input class="txt" id="bnName" value="${esc(br.name)}"></label><label>Role<select class="sel" id="bnRole">${ROLES.map((r) => `<option ${br.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`,
+    [{ label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ name: $("#bnName").value.trim() || br.name, role: $("#bnRole").value }) }]);
+  if (res) edit(() => { const b = editableBranch(bid); b.name = res.name; b.role = res.role; });
+}
+async function abilityDialog(index) {
+  const m = currentMapping(), a = index !== undefined ? m.abilities[index] : { ability: S.view.card.abilities[1] || S.view.card.abilities[0], level: 25, role: "Assault" };
+  const opts = [...new Set([...S.view.card.abilities, a.ability])];
+  const res = await modal(`<h2>${index !== undefined ? "Ability node" : "New ability node"}</h2><p class="muted">The Pokémon has its latest unlocked ability node's ability (level and that role's affinity tier).</p>
+    <div class="grid2"><label>Ability<select class="sel" id="abA">${opts.map((x) => `<option value="${x}" ${x === a.ability ? "selected" : ""}>${esc((S.meta.abilities[x] || {}).name || x)}</option>`).join("")}</select></label>
+    <label>Level<input class="num" type="number" id="abL" min="1" max="100" value="${a.level}"></label>
+    <label>Role<select class="sel" id="abR">${ROLES.map((r) => `<option ${a.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`,
+    [...(index !== undefined ? [{ label: "Remove", cls: "danger", value: "remove" }] : []), { label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ ability: $("#abA").value, level: +$("#abL").value, role: $("#abR").value }) }]);
+  if (!res) return;
+  edit((mm) => { if (res === "remove") mm.abilities.splice(index, 1); else if (index !== undefined) mm.abilities[index] = res; else mm.abilities.push(res); });
+}
+
+// ---------------------------------------------------------------------- draft lifecycle
+async function discard() {
+  const ok = await modal(`<h2>Discard the draft?</h2><p>${esc(S.view.card.label)} goes back to its ${S.view.saved ? "saved mapping" : "unreviewed projection"}. Shared-branch drafts that no other draft uses are discarded too.</p>`,
+    [{ label: "Keep editing", value: false }, { label: "Discard", cls: "primary", value: true }]);
+  if (!ok) return;
+  S.undo.push(snapshot()); S.redo = [];
+  const used = new Set(S.drafts.species[S.sp].branches.map((b) => b.branch));
+  delete S.drafts.species[S.sp];
+  const stillUsed = new Set(Object.values(S.drafts.species).flatMap((m) => m.branches.map((b) => b.branch)));
+  for (const bid of Object.keys(S.drafts.branches)) if ((used.has(bid) || S.drafts.branches[bid] === null) && !stillUsed.has(bid)) delete S.drafts.branches[bid];
+  persist(); S.sel = null; refreshPreview(); toast("Draft discarded.");
+}
+async function resetSpecies() {
+  const p = await api("/api/reset-preview", { species: S.sp });
+  const ok = await modal(`<h2>Reset ${esc(S.view.card.label)}?</h2><p>${esc(p.summary)}</p>${p.saved ? `<p class="muted small">Coverage now: ${p.coverage.decided}/${p.coverage.scope} decided. After the reset it is unreviewed: its projection is shown until you save again.</p>` : ""}`,
+    [{ label: "Cancel", value: false }, { label: "Reset to unreviewed", cls: "primary", value: true }]);
+  if (!ok) return;
+  try {
+    const r = await api("/api/save", { token: S.token, changes: { species: { [S.sp]: null } } });
+    S.token = r.token; delete S.drafts.species[S.sp]; persist();
+    await loadState(); S.sel = null; refreshPreview(); toast("Reset: unreviewed draft.", "ok");
+  } catch (e) { saveError(e); }
+}
+async function saveMapping() {
+  if (!hasDraft(S.sp) && S.view.saved) return toast("Nothing to save: no draft changes.");
+  if (!hasDraft(S.sp)) { S.drafts.species[S.sp] = clone(S.view.mapping); }   // save the projection as reviewed
+  const changes = changesFor(S.sp);
+  const errs = S.view.issues.filter((i) => i.level === "error");
+  if (errs.length) { S.tab = "issues"; renderEditor(); return toast(`Fix ${errs.length} conflict(s) before saving.`, "err"); }
+  if (Object.keys(changes.branches).length) {
+    const imp = await api("/api/impact", { changes });
+    const others = imp.rows.filter((r) => r.id !== S.sp);
+    const ok = await modal(`<h2>Shared branch changes</h2><p>These Pokémon and forms use the changed shared branches. Their trees are checked and saved with this change.</p>
+      <table class="mtable"><tr><th>Branch</th><th>Pokémon</th><th>Tree changes</th><th>Forms that follow</th></tr>${imp.rows.map((r) => `<tr><td>${esc((branchDef(r.branch) || S.data.branches[r.branch] || {}).name || r.branch)}</td><td>${esc(r.label)}${r.id === S.sp ? " (this one)" : ""}</td><td>${r.changed ? "<b>yes</b>" : "no"}</td><td class="small">${esc(r.followers.join(", "))}</td></tr>`).join("")}</table>
+      ${others.length ? "" : `<p class="muted">No other saved Pokémon uses them.</p>`}`,
+      [{ label: "Cancel", value: false }, { label: "Save", cls: "primary", value: true }]);
+    if (!ok) return;
+  }
+  try {
+    const r = await api("/api/save", { token: S.token, changes });
+    S.token = r.token;
+    delete S.drafts.species[S.sp];
+    for (const bid of Object.keys(changes.branches)) delete S.drafts.branches[bid];
+    persist(); await loadState(); refreshPreview();
+    const blocked = r.report.blocked.filter((b) => b.family === S.view.card.family);
+    toast(blocked.length ? `Saved. The game keeps this family's previous trees until every member is saved (${blocked[0].reason}).` : "Saved and compiled into data/ascension/talent_trees.json.", "ok");
+  } catch (e) { saveError(e); }
+}
+function saveError(e) {
+  if (e.status === 409) return modal(`<h2>Files changed on disk</h2><p>${esc(e.message)}</p>`, [{ label: "Later", value: null }, { label: "Reload data", cls: "primary", value: "r" }]).then((v) => v && loadState().then(refreshPreview));
+  const list = (e.body && e.body.issues || []).map((i) => `<div class="issue error"><span>${esc(i.text)}</span></div>`).join("");
+  modal(`<h2>Not saved</h2><p>${esc(e.message)}</p>${list}${e.body && e.body.check ? `<pre class="log">${esc(e.body.check)}</pre>` : ""}`);
+}
+async function autoPopulate() {
+  const p = await api("/api/autopopulate", { species: S.sp, changes: allChanges() });
+  const ok = await modal(`<h2>Auto-populate ${esc(S.view.card.label)}</h2><p>${esc(p.summary)} Nothing is saved: it becomes a draft you can review, undo or discard. Saved decisions are kept.</p>
+    <div class="sec">Suggestions</div>${p.explanations.map((x) => `<div class="small" style="padding:3px 0">• ${esc(x.text)}</div>`).join("") || `<div class="hint">No new suggestions.</div>`}
+    ${p.review.length ? `<div class="sec">Left for review</div>${p.review.map((r) => `<div class="issue warning"><b>${esc(mv(r.move))}</b><span>${esc(r.why)}</span></div>`).join("")}` : ""}`,
+    [{ label: "Cancel", value: false }, { label: "Apply as draft", cls: "primary", value: true }]);
+  if (!ok) return;
+  edit((m) => {
+    Object.assign(S.drafts.branches, p.changes.branches);
+    const prop = p.changes.species[S.sp];
+    m.branches = prop.branches; m.decisions = prop.decisions; m.abilities = prop.abilities;
+  });
+  toast("Auto-populate draft applied. Review the tree and the conflicts list.");
+}
+
+// -------------------------------------------------------------------------------- playtest
+async function playtestDialog() {
+  const v = S.view, tree = v.compiled || { branches: [] };
+  const errs = v.issues.filter((i) => i.level === "error").length;
+  const cfg = S.meta.config || {};
+  const forks = tree.branches.map((b, i) => ({ i, b, opts: (b.nodes.find((n) => n.moves.length > 1 && !n.follows) || {}).moves }));
+  setTimeout(() => { const lv = $("#ptLv"); if (lv) lv.oninput = () => ROLES.forEach((r) => { $("#ptAff" + r).value = affForLevel(+lv.value); }); }, 0);
+  const res = await modal(`<h2>Playtest ${esc(v.card.label)} in mGBA</h2>
+    <p class="muted small">Builds a separate ROM under build/talent-playtest/ and boots straight into a Battle Lab scenario with this Pokémon. Your saves, the normal build and the repo files are not touched.</p>
+    <div class="grid2">
+      <label>Tree<select class="sel" id="ptSrc"><option value="saved" ${v.saved ? "" : "disabled"}>Saved mapping</option><option value="draft" ${hasDraft(S.sp) && !errs ? "selected" : ""} ${errs ? "disabled" : ""}>Current draft${errs ? " (has conflicts)" : ""}</option></select></label>
+      <label>Level<input class="num" type="number" id="ptLv" min="1" max="100" value="50"></label>
+      <label>Ability slot<select class="sel" id="ptAb">${v.card.abilities.map((a, i) => `<option value="${i === 2 ? "hidden" : i + 1}">${esc((S.meta.abilities[a] || {}).name || a)}</option>`).join("")}</select></label>
+      <label>Held item<input class="txt" id="ptItem" placeholder="e.g. LIGHT_BALL"></label>
+      ${ROLES.map((r) => `<label>${r} affinity<input class="num" type="number" id="ptAff${r}" min="0" max="255" value="${affForLevel(50)}"></label>`).join("")}
+      <label>Move mastery (pips per branch)<input class="num" type="number" id="ptMas" min="0" max="7" value="7"></label>
+      <label>Opponent<input class="txt" id="ptOpp" value="CHANSEY"></label>
+      <label>Opponent level<input class="num" type="number" id="ptOppLv" min="1" max="100" value="50"></label>
+      <label>mGBA (blank = find it)<input class="txt" id="ptMgba" value="${esc(cfg.mgba || "")}" placeholder="/Applications/mGBA.app"></label>
+    </div>
+    ${forks.some((f) => f.opts) ? `<div class="sec">Branch progress: fork choices</div><div class="grid2">${forks.filter((f) => f.opts).map((f) => `<label>${esc(f.b.name)}<select class="sel" data-fork="${f.i}">${f.opts.map((o, k) => `<option value="${k}">${esc(mv(o))}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+    <p class="hint">Repeatable battle: fixed seed 4242, trainer battle against the opponent. After the battle the Lab comes back: start TREE-1 again for the same battle.</p>`,
+    [{ label: "Cancel", value: null }, { label: "Build and launch", cls: "primary", value: () => ({
+      species: S.sp, source: $("#ptSrc").value, level: +$("#ptLv").value, ability: isNaN(+$("#ptAb").value) ? $("#ptAb").value : +$("#ptAb").value,
+      item: $("#ptItem").value.trim(), affinity: Object.fromEntries(ROLES.map((r) => [r, +$("#ptAff" + r).value])), mastery: +$("#ptMas").value,
+      opponent: $("#ptOpp").value.trim() || "CHANSEY", opponent_level: +$("#ptOppLv").value, mgba: $("#ptMgba").value.trim(),
+      choices: tree.branches.map((b, i) => { const s = document.querySelector(`[data-fork="${i}"]`); return s ? +s.value : 0; }),
+    }) }]);
+  if (!res) return;
+  await api("/api/config", { mgba: res.mgba }); S.meta.config = { mgba: res.mgba };
+  if (res.source === "draft") res.changes = allChanges();
+  const { id } = await api("/api/playtest", res);
+  runPlaytest(id);
+}
+async function runPlaytest(id) {
+  modal(`<h2>Playtest</h2><div id="ptStep" style="font-weight:700">Starting…</div><pre class="log" id="ptLog"></pre><div id="ptOut"></div>`);
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 900));
+    const j = await api("/api/playtest/" + id);
+    if (!$("#ptLog")) return;
+    $("#ptStep").textContent = j.step; $("#ptLog").textContent = j.log.slice(-60).join("\n"); $("#ptLog").scrollTop = 1e9;
+    if (j.state !== "running") {
+      $("#ptOut").innerHTML = j.state === "done" ? `<p class="issue" style="background:#e4f6ea;color:#11733a">✓ ${esc(j.step)}. ROM: <code>${esc(j.rom)}</code></p>`
+        : `<div class="issue error"><span>${esc(j.error)}${j.rom ? `<br>ROM: <code>${esc(j.rom)}</code>` : ""}</span></div>`;
+      return;
+    }
+  }
+}
+
+// -------------------------------------------------------------------------------- branches
+function renderBranches() {
+  S.sp = null;
+  const all = { ...S.data.branches };
+  for (const [k, b] of Object.entries(S.drafts.branches)) if (b) all[k] = b; else delete all[k];
+  const users = (bid) => Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === bid)).map(([sp]) => sp);
+  const pathText = (b) => {
+    const kids = {}; Object.entries(b.nodes).forEach(([k, n]) => (kids[n.parent || ""] ??= []).push(k));
+    const walk = (k) => esc(mv(b.nodes[k].move)) + (kids[k] ? (kids[k].length > 1 ? " → (" + kids[k].map(walk).join(" | ") + ")" : " → " + walk(kids[k][0])) : "");
+    return (kids[""] || []).map(walk).join(" ; ");
+  };
+  $("#app").innerHTML = `<div class="row"><h1 class="grow">Move branches</h1><span class="sample">${Object.keys(all).length} shared branches</span></div>
+    <p class="muted">Define a progression once and map all or part of it onto any Pokémon. Edit a branch from a Pokémon that uses it; renames and roles apply everywhere.</p>
+    <div class="card list"><table class="mons btable"><thead><tr><th>Branch</th><th>Role</th><th>Progression</th><th>Used by</th></tr></thead><tbody>
+    ${Object.entries(all).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([bid, b]) => `<tr><td><b>${esc(b.name)}</b><div class="muted small"><code>${esc(bid)}</code>${bid in S.drafts.branches ? ` <span class="pill draft">Draft</span>` : ""}</div></td>
+      <td><span class="pill" style="background:var(--${b.role.toLowerCase()}-bg);color:var(--${b.role.toLowerCase()})">${b.role}</span></td><td class="small">${pathText(b)}</td>
+      <td>${users(bid).map((sp) => `<a class="chip" style="margin:2px" href="#/p/${sp}"><span class="icon" style="${iconStyle(sp)};width:28px;height:28px;background-size:28px 56px"></span>${esc(S.dash.rows.find((r) => r.id === sp)?.label || sp)}</a>`).join("") || `<span class="muted small">unused</span>`}</td></tr>`).join("") || `<tr><td colspan="4" class="muted" style="padding:30px;text-align:center">No shared branches yet. Open a Pokémon and drag a move onto the tree.</td></tr>`}
+    </tbody></table></div>`;
+}
+
+boot().catch((e) => { $("#app").innerHTML = `<div class="loading">Could not start: ${esc(e.message)}</div>`; });
