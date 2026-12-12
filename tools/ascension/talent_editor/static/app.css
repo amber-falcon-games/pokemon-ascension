@@ -213,3 +213,12 @@ pre.log { background: #0f172a; color: #d6e2ff; border-radius: 12px; padding: 12p
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
 .grid2 label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
 .btable td { vertical-align: top; }
+
+/* F048: move details in the inspector */
+.mstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0 10px; }
+.mstats .ms { background: #f4f7fb; border-radius: 10px; padding: 6px 4px; text-align: center; }
+.mstats .k { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; }
+.mstats .v { font-weight: 800; font-size: 16px; }
+.fxs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.fxs .k { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
+.fxs .fx { background: #fff4e5; color: #8a5200; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }

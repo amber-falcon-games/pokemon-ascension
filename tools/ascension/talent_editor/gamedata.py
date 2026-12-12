@@ -38,6 +38,35 @@ def _int_value(body, field, default=0):
     return int(nums[0]) if nums else default
 
 
+STAT_FIELDS = (("attack", "Atk"), ("defense", "Def"), ("spAtk", "Sp. Atk"), ("spDef", "Sp. Def"),
+               ("speed", "Spe"), ("accuracy", "Acc"), ("evasion", "Eva"))
+
+
+def _effect_label(name):
+    return name.replace("MOVE_EFFECT_", "").replace("_", " ").title().replace("Stat Minus", "Lowers a stat").replace("Stat Plus", "Raises a stat")
+
+
+def _config_int(name, default):
+    try:
+        m = re.search(r"#define\s+%s\s+(\d+)" % name, open(os.path.join(tt.ROOT, "include/config/ascension.h")).read())
+        return int(m.group(1)) if m else default
+    except OSError:
+        return default
+
+
+COST_DIVISOR = _config_int("ASCENSION_MOVE_COST_DIVISOR", 3)
+STATUS_COST = _config_int("ASCENSION_STATUS_COST_PERCENT", 10)
+
+
+def energy_cost(mv):
+    """Percent of max energy, as BattleLab_EnergyCost in src/battle_lab.c (healing, Protect,
+    Endure and Mat Block are free; status moves a flat percent; others power / divisor)."""
+    if mv["healing"] or mv["effect"] in ("EFFECT_PROTECT", "EFFECT_ENDURE", "EFFECT_MAT_BLOCK"):
+        return 0
+    pct = STATUS_COST if mv["category"] == "Status" else mv["power"] // COST_DIVISOR
+    return pct or 3   # variable-power moves: a light cost
+
+
 def parse_moves_full():
     text = open(tt.MOVES).read()
     moves = {}
@@ -49,6 +78,23 @@ def parse_moves_full():
         if not (t and c):
             continue
         effects = re.findall(r"\.moveEffect\s*=\s*(MOVE_EFFECT_\w+)", body)
+        extra = []   # side effects with their chance, as shown in the inspector
+        for blk in re.findall(r"\{([^{}]*\.moveEffect\s*=[^{}]*)\}", body):
+            me = re.search(r"\.moveEffect\s*=\s*((?:MOVE_EFFECT|STAT_CHANGE_EFFECT)_\w+)", blk)
+            if not me:   # a moveEffect written as an expression (config-dependent): skipped
+                continue
+            me = me.group(1)
+            label = _effect_label(me)
+            if me in ("MOVE_EFFECT_STAT_MINUS", "MOVE_EFFECT_STAT_PLUS") or me.startswith("STAT_CHANGE_EFFECT_"):
+                sign = "-" if "MINUS" in me else "+"
+                stats = [f"{nm} {sign}{_int_value(blk, f)}" for f, nm in STAT_FIELDS if _int_value(blk, f)]
+                label = ", ".join(stats) or label
+            on_user = me.startswith("STAT_CHANGE_EFFECT_") and "TARGET_USER" in body
+            extra.append({"effect": label, "chance": _int_value(blk + ",", "chance"),
+                          "self": on_user or bool(re.search(r"\.self\s*=\s*TRUE", blk))})
+        nv = re.search(r"\.nonVolatileStatus\s*=\s*(MOVE_EFFECT_\w+)", body)
+        if nv:
+            extra.append({"effect": _effect_label(nv.group(1)), "chance": 0, "self": False})
         moves[m.group(1)] = {
             "name": _str_value(body, "name") or m.group(1)[5:].replace("_", " ").title(),
             "description": _str_value(body, "description"),
@@ -60,7 +106,12 @@ def parse_moves_full():
             "effect": e.group(1) if e else "EFFECT_HIT",
             "secondary": effects,
             "target": (re.search(r"\.target\s*=\s*(\w+)", body) or [None, ""])[1],
+            "pp": _int_value(body, "pp"),
+            "effects": extra,
+            "healing": bool(re.search(r"\.healingMove\s*=\s*TRUE", body)),
         }
+        mv = moves[m.group(1)]
+        mv["energy"] = energy_cost(mv)
     return moves
 
 

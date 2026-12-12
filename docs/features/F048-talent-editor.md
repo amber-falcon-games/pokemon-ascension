@@ -33,7 +33,8 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
 - **Pokémon editor:** relatives and forms (regional, Megas) as chips; Assault / Defense / Tactics
   columns on a bottom-to-top level grid (scroll, zoom); Move pool (Unmapped, TM, HM, Tutor, Egg);
   drag to the grid (new branch) or onto a tile (child), drag tiles to change level; tiles show
-  type, category, sources; faded ineligible tiles with a "+" override; Requirements inspector
+  type, category, sources; the inspector shows power, accuracy, PP, priority, energy cost (as in
+  battle) and side effects with their chance; faded ineligible tiles with a "+" override; Requirements inspector
   (minimum level, role points, moves learned with Match All/Any, "previously unlocked moves count",
   Apply to draft); ability diamonds; conflicts on the graph and in a list that jumps to the node.
 - **Drafts:** kept per Pokémon in the browser, across switches and restarts; Undo / Redo / Discard;

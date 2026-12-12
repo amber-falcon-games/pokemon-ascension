@@ -31,6 +31,15 @@ function toast(text, kind = "") {
   $("#toasts").appendChild(t);
   setTimeout(() => t.remove(), kind === "err" ? 7000 : 3500);
 }
+// Move details for the inspector: power, accuracy, PP, priority, energy cost and side effects.
+function moveStats(info) {
+  const cell = (k, v) => `<div class="ms"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const pri = info.priority ? (info.priority > 0 ? "+" : "") + info.priority : "0";
+  const fx = (info.effects || []).map((e) => `<span class="fx">${e.chance && e.chance < 100 ? e.chance + "% " : ""}${esc(e.effect)}${e.self ? " (user)" : ""}</span>`).join("");
+  return `<div class="mstats">${cell("Power", info.power > 1 ? info.power : "—")}${cell("Accuracy", info.accuracy ? info.accuracy + "%" : "—")}${cell("PP", info.pp || "—")}${cell("Priority", pri)}${cell("Energy", (info.energy ?? "—") + (info.energy != null ? "%" : ""))}</div>`
+    + (fx ? `<div class="fxs"><span class="k">Effects</span>${fx}</div>` : "")
+    + (info.healing ? `<div class="hint">Healing move: costs no energy.</div>` : "");
+}
 // The role affinity a node of this level needs (D039 tiers): the playtest defaults to "played to its level".
 function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
 function modal(html, buttons = [{ label: "Close", value: null }]) {
@@ -391,7 +400,8 @@ function inspectorHTML() {
   return `<div class="insp">
     <h2>${esc(mv(n.move))}</h2>
     <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span>
-      <span class="muted small">${info.power ? "Power " + info.power + " · " : ""}${info.accuracy ? "Acc " + info.accuracy : ""}</span></div>
+</div>
+    ${moveStats(info)}
     <div class="desc">${esc(info.description)}</div>
     <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
     <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
@@ -430,7 +440,7 @@ function poolHTML() {
     return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""}" draggable="true" data-move="${x}">
       <span class="grip">⋮⋮</span>${info.type ? `<img src="${typeImg(info.type)}" title="${info.type}">` : ""}
       <span class="nm">${esc(mv(x))}${onTree.has(x) ? " ✓" : ""}</span>
-      ${egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : ""}<span class="lv">${lv ? "Lv " + lv.level : ""} ${info.category ? info.category[0] : ""}</span>${extra}</div>`;
+      ${egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : ""}<span class="lv" title="Power ${info.power > 1 ? info.power : "—"} · PP ${info.pp || "—"} · ${info.energy ?? "?"}% energy${(info.effects || []).map((e) => " · " + (e.chance && e.chance < 100 ? e.chance + "% " : "") + e.effect).join("")}">${lv ? "Lv " + lv.level + " · " : ""}${info.category ? info.category[0] : ""}${info.power > 1 ? " " + info.power : ""} · ${info.energy ?? "?"}%E</span>${extra}</div>`;
   };
   const tabs = `<div class="seg" style="width:100%;margin-bottom:12px">${[["unmapped", "Unmapped"], ["tm", "TM"], ["hm", "HM"], ["tutor", "Tutor"], ["egg", "Egg"]].map(([k, l]) => `<button style="flex:1" data-pool="${k}" class="${S.poolTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
   if (S.poolTab === "unmapped") {

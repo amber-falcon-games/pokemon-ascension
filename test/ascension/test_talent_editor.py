@@ -43,6 +43,16 @@ class TalentEditor(unittest.TestCase):
         for sp in ("SPECIES_PIKACHU", "SPECIES_RAICHU_ALOLA", "SPECIES_GOROCHU", "SPECIES_CHARIZARD", "SPECIES_CHARIZARD_MEGA_X"):
             self.assertEqual(trees["species"][sp], game["species"][sp], sp)   # saving is deterministic
 
+    def test_move_details_for_the_inspector(self):
+        mv = MODEL.game.moves
+        self.assertEqual((mv["MOVE_THUNDERBOLT"]["pp"], mv["MOVE_THUNDERBOLT"]["energy"]), (15, 30))   # 90 / 3
+        self.assertIn({"effect": "Paralysis", "chance": 10, "self": False}, mv["MOVE_THUNDERBOLT"]["effects"])
+        self.assertEqual(mv["MOVE_PROTECT"]["energy"], 0)                    # free, as in battle
+        self.assertEqual(mv["MOVE_GROWL"]["energy"], 10)                     # status moves: flat
+        self.assertEqual(mv["MOVE_QUICK_ATTACK"]["priority"], 1)
+        self.assertIn({"effect": "Def -1, Sp. Def -1", "chance": 0, "self": True}, mv["MOVE_CLOSE_COMBAT"]["effects"])
+        self.assertIn({"effect": "Atk +2", "chance": 0, "self": True}, mv["MOVE_SWORDS_DANCE"]["effects"])
+
     def test_dump_is_stable(self):
         self.assertEqual(M.dump_data(M.load_data()), M.dump_data(json.loads(M.dump_data(DATA))))
 
