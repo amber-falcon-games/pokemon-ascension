@@ -31,7 +31,10 @@ saving to the existing pipeline and a one-click playtest ROM in mGBA.
   then evolution depth, then form). Complete = every learnable move is on the tree, teach-only
   (where teachable) or excluded with a reason; no errors.
 - **Pokémon editor:** relatives and forms (regional, Megas) as chips; Assault / Defense / Tactics
-  columns on a bottom-to-top level grid (scroll, zoom); Move pool (Unmapped, TM, HM, Tutor, Egg);
+  columns on a bottom-to-top level grid (scroll, zoom); a left panel of the moves the Pokémon learns
+  today (Learns naturally by level-up and evolution, Compatible TMs, Compatible HMs, Move tutors), with a
+  filter; Move pool tab (Unmapped decisions, Egg moves); click empty space or press Esc to deselect;
+  the page fits the window under a slim top navigation bar;
   drag to the grid (new branch) or onto a tile (child), drag tiles to change level; tiles show
   type, category, sources; the inspector shows power, accuracy, PP, priority, energy cost (as in
   battle) and side effects with their chance; faded ineligible tiles with a "+" override; Requirements inspector

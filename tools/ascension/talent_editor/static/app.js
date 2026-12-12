@@ -6,7 +6,7 @@ const TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD = 16;
 const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
-  sp: null, view: null, sel: null, stage: null, tab: "req", poolTab: "unmapped",
+  sp: null, view: null, sel: null, stage: null, tab: "req", poolTab: "unmapped", learnQ: "", learnClosed: {},
   zoom: 1, connect: "progression", allLevels: false, hideCompleted: true, search: "", limit: 150,
 };
 
@@ -114,13 +114,21 @@ async function boot() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
       e.preventDefault(); e.shiftKey ? redo() : undo();
     }
+    if (e.key === "Escape" && S.sel && S.sp && $("#modal").classList.contains("hidden") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) deselect();
+  });
+  // Clicking anywhere in the editor that is not a tile or a control clears the selection.
+  $("#app").addEventListener("click", (e) => {
+    if (!S.sel || !location.hash.startsWith("#/p/") || !document.contains(e.target)) return;
+    if (e.target.closest(".tile, [data-plus], [data-handle], .panel, button, input, select, textarea, a, label, summary, [data-move], .lane")) return;
+    deselect();
   });
   route();
 }
+function deselect() { S.sel = null; S.stage = null; renderEditor(); }
 async function loadState() {
   const st = await api("/api/state");
   S.data = st.data; S.token = st.token; S.dash = st.dashboard;
-  $("#sideFoot").innerHTML = `${S.dash.pokemon_total} Pokémon in scope<br>Data: data/ascension/talent_editor.json`;
+  $("#sideFoot").innerHTML = `${S.dash.pokemon_total} Pokémon in scope · data/ascension/talent_editor.json`;
 }
 function route() {
   const h = location.hash.replace(/^#/, "") || "/";
@@ -243,7 +251,8 @@ function renderEditor() {
     <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
       ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} cosmetic form${forms.length > 1 ? "s" : ""} (follow their base)</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
     <div class="workspace">
-      <div>
+      <div class="card learns" id="learns">${learnsHTML()}</div>
+      <div class="canvas-col">
         <div class="card canvas-card">
           <div class="toolbar">
             <span class="muted small">Connect tiles by dragging the ◦ handle:</span>
@@ -391,7 +400,7 @@ function abilitiesHTML() {
 
 // ------------------------------------------------------------------------------- inspector
 function inspectorHTML() {
-  if (!S.sel) return `<div class="hint" style="padding:20px 0">Select a move on the tree to edit its requirements. Drag moves from the <b>Move pool</b> onto a level row to place them.</div>`;
+  if (!S.sel) return `<div class="hint" style="padding:20px 0">Select a move on the tree to edit its requirements. Drag moves from the list on the left onto a level row to place them. Click empty space or press Esc to deselect.</div>`;
   const found = nodeByKey(S.sel);
   if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
@@ -431,19 +440,42 @@ function inspectorHTML() {
       <button class="btn sm" data-act="rename">Rename / role…</button></div>
   </div>`;
 }
+function onTreeMoves() {
+  return new Set(S.view.resolved.flatMap((b) => b.nodes.filter((n) => n.state === "included").map((n) => n.move)));
+}
+function poolItem(x, onTree, badge = "", prefix = "", extra = "") {
+  const info = S.meta.moves[x] || {};
+  return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""}" draggable="true" data-move="${x}" data-name="${esc(mv(x).toLowerCase())}">
+    <span class="grip">⋮⋮</span>${info.type ? `<img src="${typeImg(info.type)}" title="${info.type}">` : ""}
+    <span class="nm">${esc(mv(x))}${onTree.has(x) ? " ✓" : ""}</span>
+    ${badge}<span class="lv" title="Power ${info.power > 1 ? info.power : "—"} · PP ${info.pp || "—"} · ${info.energy ?? "?"}% energy${(info.effects || []).map((e) => " · " + (e.chance && e.chance < 100 ? e.chance + "% " : "") + e.effect).join("")}">${prefix}${info.category ? info.category[0] : ""}${info.power > 1 ? " " + info.power : ""} · ${info.energy ?? "?"}%E</span>${extra}</div>`;
+}
+// Every move the Pokémon can learn today, by source: drag any of them onto the tree.
+function learnsHTML() {
+  const c = S.view.card, onTree = onTreeMoves(), lu = c.pool.levelup;
+  const natural = Object.keys(lu).sort((a, b) => lu[a].level - lu[b].level || mv(a).localeCompare(mv(b)));
+  const byName = (l) => [...l].sort((a, b) => mv(a).localeCompare(mv(b)));
+  const groups = [
+    ["natural", "Learns naturally", natural, (x) => "Lv " + lu[x].level + " · "],
+    ["tm", "Compatible TMs", byName(c.pool.tm), () => ""],
+    ["hm", "Compatible HMs", byName(c.pool.hm), () => ""],
+    ["tutor", "Move tutors", byName(c.pool.tutor), () => ""],
+  ];
+  return `<div class="lhead"><h3>Moves ${esc(c.label)} learns</h3><input id="learnQ" type="search" placeholder="Filter moves…" value="${esc(S.learnQ)}"></div>
+    <div class="lbody">${groups.map(([k, label, list, pre]) => `<details data-grp="${k}" ${S.learnClosed[k] ? "" : "open"}><summary>${label}<span class="n">${list.length}</span></summary>
+      ${list.length ? list.map((x) => poolItem(x, onTree, "", pre(x))).join("") : `<div class="none">None.</div>`}</details>`).join("")}</div>`;
+}
+function filterLearns() {
+  const q = S.learnQ.trim().toLowerCase();
+  document.querySelectorAll("#learns .pool-item").forEach((el) => { el.style.display = !q || el.dataset.name.includes(q) ? "" : "none"; });
+}
 function poolHTML() {
   const c = S.view.card, m = currentMapping();
-  const onTree = new Set(S.view.resolved.flatMap((b) => b.nodes.filter((n) => n.state === "included").map((n) => n.move)));
+  const onTree = onTreeMoves();
   const dec = m.decisions || {};
   const egg = new Set(c.pool.egg);
-  const item = (x, extra = "") => {
-    const info = S.meta.moves[x] || {}, lv = c.pool.levelup[x];
-    return `<div class="pool-item ${onTree.has(x) ? "on-tree" : ""}" draggable="true" data-move="${x}">
-      <span class="grip">⋮⋮</span>${info.type ? `<img src="${typeImg(info.type)}" title="${info.type}">` : ""}
-      <span class="nm">${esc(mv(x))}${onTree.has(x) ? " ✓" : ""}</span>
-      ${egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : ""}<span class="lv" title="Power ${info.power > 1 ? info.power : "—"} · PP ${info.pp || "—"} · ${info.energy ?? "?"}% energy${(info.effects || []).map((e) => " · " + (e.chance && e.chance < 100 ? e.chance + "% " : "") + e.effect).join("")}">${lv ? "Lv " + lv.level + " · " : ""}${info.category ? info.category[0] : ""}${info.power > 1 ? " " + info.power : ""} · ${info.energy ?? "?"}%E</span>${extra}</div>`;
-  };
-  const tabs = `<div class="seg" style="width:100%;margin-bottom:12px">${[["unmapped", "Unmapped"], ["tm", "TM"], ["hm", "HM"], ["tutor", "Tutor"], ["egg", "Egg"]].map(([k, l]) => `<button style="flex:1" data-pool="${k}" class="${S.poolTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const item = (x, extra = "") => poolItem(x, onTree, egg.has(x) ? `<span class="src"><span class="Egg">Egg</span></span>` : "", c.pool.levelup[x] ? "Lv " + c.pool.levelup[x].level + " · " : "", extra);
+  const tabs = `<div class="seg" style="width:100%;margin-bottom:12px">${[["unmapped", "Unmapped"], ["egg", "Egg moves"]].map(([k, l]) => `<button style="flex:1" data-pool="${k}" class="${S.poolTab === k ? "on" : ""}">${l}</button>`).join("")}</div>`;
   if (S.poolTab === "unmapped") {
     const missing = S.view.coverage.missing;
     const decided = Object.entries(dec);
@@ -491,6 +523,13 @@ function wireEditor() {
     const t = e.target.closest(".tile");
     if (t) { e.dataTransfer.setData("text/asc-tile", t.dataset.key); e.dataTransfer.effectAllowed = "move"; }
   });
+  const learns = $("#learns");
+  learns.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
+  $("#learnQ").oninput = (e) => { S.learnQ = e.target.value; filterLearns(); };
+  learns.querySelectorAll("details").forEach((d) => d.ontoggle = () => { S.learnClosed[d.dataset.grp] = !d.open; });
+  filterLearns();
+  const learnScroll = S.learnScroll || 0; learns.querySelector(".lbody").scrollTop = learnScroll;
+  learns.querySelector(".lbody").onscroll = (e) => { S.learnScroll = e.target.scrollTop; };
   const pbody = $("#pbody");
   pbody.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
   grid.addEventListener("dragover", (e) => {
