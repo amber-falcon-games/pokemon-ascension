@@ -222,3 +222,15 @@ pre.log { background: #0f172a; color: #d6e2ff; border-radius: 12px; padding: 12p
 .fxs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .fxs .k { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }
 .fxs .fx { background: #fff4e5; color: #8a5200; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+
+/* editor view: fill the window exactly; only the grid and the side panel scroll */
+main.fit { display: flex; flex-direction: column; padding-bottom: 20px; }
+main.fit > .ed-head, main.fit > .relatives { flex: none; }
+main.fit .workspace { flex: 1; min-height: 0; align-items: stretch; }
+main.fit .workspace > div:first-child { display: flex; flex-direction: column; min-height: 0; }
+main.fit .canvas-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+main.fit .toolbar, main.fit .scrollhint, main.fit .abilities { flex: none; }
+main.fit .scroller { flex: 1; height: auto; min-height: 220px; }
+main.fit .panel { position: static; display: flex; flex-direction: column; min-height: 0; }
+main.fit .tabs, main.fit .pfoot { flex: none; }
+main.fit .pbody { flex: 1; min-height: 0; max-height: none; }

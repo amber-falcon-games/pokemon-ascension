@@ -124,6 +124,7 @@ async function loadState() {
 }
 function route() {
   const h = location.hash.replace(/^#/, "") || "/";
+  $("#app").classList.toggle("fit", h.startsWith("/p/"));
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on",
     (h === "/" && a.dataset.nav === "dashboard") || (h.startsWith("/p") && a.dataset.nav === "pokemon") || (h.startsWith("/branches") && a.dataset.nav === "branches")));
   if (h.startsWith("/p/")) return openSpecies(decodeURIComponent(h.slice(3)));
