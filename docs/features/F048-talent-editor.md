@@ -72,6 +72,9 @@ converging lines with a circle junction into joins, and the Inspector toggles a 
 "Follow every option (join)" and "Follow one option only". Save and playtest compile only the
 families touched by the change (about 0.6 s per save instead of about 50 s).
 
+## Full-roster mapping and acquisition
+The [move acquisition design](../design/talent-trees/move-acquisition.md) defines the current-system roster build, direct-grant branch locking, and the separate gear, field item and tutor feasibility spike.
+
 ## Explicit exclusions
 - No Git operations, no hosting, no multi-user editing (one local editor; a second one is detected
   on save).
