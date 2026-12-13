@@ -594,7 +594,48 @@ class Model:
         missing = [s for s in need if s not in data["species"]]
         return members, need, missing
 
-    def compile_family(self, data, fid, lenient=False):
+    def _keep_parent_slots(self, work, sp, par, carried):
+        """An evolution keeps its pre-evolution's branch slots, in order, matched by name as the game
+        does (or by "evolves_from", F042). A slot the evolution lacks (the owner added a branch to the
+        pre-evolution) is carried into it; its own other branches follow, in its order."""
+        def name(m, pre=None):
+            br = work["branches"].get(m["branch"], {})
+            ef = br.get("evolves_from")
+            if pre is not None and isinstance(ef, dict):
+                return ef.get(pre, br.get("name"))
+            if pre is not None and ef is not None and not isinstance(ef, dict):
+                return ef
+            return br.get("name")
+        spec, pspec = work["species"][sp], work["species"][par]
+        want = [name(m) for m in pspec.get("branches", [])]
+        own = spec.get("branches", [])
+        if [name(m, par) for m in own][:len(want)] == want:
+            return
+        used, ordered = set(), []
+        for i, w in enumerate(want):
+            j = next((k for k, m in enumerate(own) if k not in used and name(m, par) == w), None)
+            if j is None:
+                ordered.append(copy.deepcopy(pspec["branches"][i]))
+                carried.append((sp, w))
+            else:
+                used.add(j)
+                ordered.append(own[j])
+        spec["branches"] = ordered + [m for k, m in enumerate(own) if k not in used]
+
+    def carry_parent_slots(self, data, fams):
+        """In place, for saving: each mapped evolution with the imported (kept) order gets the branch
+        slots its pre-evolution gained, so the editor's data shows what the game will have.
+        Returns [{species, label, branch}]."""
+        g, carried = self.game, []
+        for fid in sorted(fams):
+            for sp in sorted(g.families.get(fid, []), key=g.depth):
+                par = g.pre.get(sp, (None,))[0]
+                if par and sp in data["species"] and par in data["species"] and data["species"][sp].get("keep_order"):
+                    self._keep_parent_slots(data, sp, par, c := [])
+                    carried += [{"species": s, "label": g.label(s), "branch": nm} for s, nm in c]
+        return carried
+
+    def compile_family(self, data, fid, lenient=False, carried=None):
         """{species: tree} for a family, slots kept along evolutions. Raises CompileError with the
         exact blocker. lenient (playtest): unmapped members get their projected draft."""
         g = self.game
@@ -605,6 +646,7 @@ class Model:
         for s in missing:
             work["species"][s] = self.project(work, s)
         trees, problems = {}, []
+        carried = carried if carried is not None else []
         order = sorted(need, key=lambda s: g.depth(s))
         for sp in order:
             par = g.parent(sp)
@@ -619,6 +661,8 @@ class Model:
                 ordered = [m if m is not None else inherited.pop(0) for m in ordered]
                 rest = [m for m in spec["branches"] if m["branch"] not in parent_ids]
                 spec["branches"] = ordered + rest
+            elif par in trees and sp in g.pre:   # imported order: an evolution still starts with every slot of its pre-evolution (the game's check; forms and Megas are not checked)
+                self._keep_parent_slots(work, sp, par, carried)
             issues = [i for i in self.validate_species(work, sp) if i["level"] == "error"]
             if issues:
                 problems.append(f"{g.label(sp)}: " + "; ".join(i["text"] for i in issues))
@@ -645,19 +689,21 @@ class Model:
         the others keep the game's trees, which the editor data already matches). Returns (json, report)."""
         g = self.game
         base = copy.deepcopy(trees_json if trees_json is not None else tt.normalise_roles(json.load(open(tt.JSON_OUT))))
-        report = {"compiled": [], "blocked": []}
+        report = {"compiled": [], "blocked": [], "carried": []}
         fams = sorted({g.family_of[s] for s in data["species"] if s in g.family_of} | set(lenient_families))
         if only is not None:
             fams = sorted(set(only) | set(lenient_families))
         for fid in fams:
+            carried = []
             try:
-                trees = self.compile_family(data, fid, lenient=fid in lenient_families)
+                trees = self.compile_family(data, fid, lenient=fid in lenient_families, carried=carried)
             except CompileError as e:
                 report["blocked"].append({"family": fid, "label": g.label(fid), "reason": str(e)})
                 continue
             for sp, tree in trees.items():
                 base["species"][sp] = tree
             report["compiled"].append({"family": fid, "label": g.label(fid), "species": sorted(trees)})
+            report["carried"] += [{"species": sp, "label": g.label(sp), "branch": nm} for sp, nm in carried]
         return base, report
 
     # -- dashboard -------------------------------------------------------------------------------

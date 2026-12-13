@@ -112,6 +112,10 @@ async function boot() {
   window.addEventListener("hashchange", route);
   let rz = null;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.sp && S.view && $("#scroller")) renderEditor(); }, 150); });
+  // Drag feedback: track the pointer for edge scrolling and the floating arrow, and always clean up.
+  document.addEventListener("dragover", (e) => { if (DRAG.kind) { DRAG.x = e.clientX; DRAG.y = e.clientY; } });
+  document.addEventListener("dragend", dragEnd, true);
+  document.addEventListener("drop", () => { if (DRAG.kind) dragEnd(); }, true);
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
       e.preventDefault(); e.shiftKey ? redo() : undo();
@@ -299,6 +303,7 @@ function renderEditor() {
   if (scrollPos) { $("#scroller").scrollTop = scrollPos.t; $("#scroller").scrollLeft = scrollPos.l; }
   else scrollToContent();
   wireEditor();
+  if (S.flash && !S.pending) { const f = S.flash; S.flash = null; requestAnimationFrame(() => playFlash(f)); }
 }
 
 // ------------------------------------------------------------------------------------ grid
@@ -701,12 +706,16 @@ function wireEditor() {
   // drag and drop
   grid.addEventListener("dragstart", (e) => {
     const h = e.target.closest("[data-handle]");
-    if (h) { e.dataTransfer.setData("text/asc-link", h.dataset.mode + "|" + h.dataset.handle); e.dataTransfer.effectAllowed = "link"; e.stopPropagation(); return; }
+    if (h) {
+      e.dataTransfer.setData("text/asc-link", h.dataset.mode + "|" + h.dataset.handle); e.dataTransfer.effectAllowed = "link"; e.stopPropagation();
+      e.dataTransfer.setDragImage(BLANK_IMG, 0, 0);   // the floating arrow shows the drag instead
+      return dragBegin("link", h.dataset.mode, h.dataset.handle);
+    }
     const t = e.target.closest(".tile");
-    if (t) { e.dataTransfer.setData("text/asc-tile", t.dataset.key); e.dataTransfer.effectAllowed = "move"; }
+    if (t) { e.dataTransfer.setData("text/asc-tile", t.dataset.key); e.dataTransfer.effectAllowed = "move"; dragBegin("tile", null, t.dataset.key); }
   });
   const learns = $("#learns");
-  learns.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
+  learns.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; dragBegin("move"); } });
   $("#learnQ").oninput = (e) => { S.learnQ = e.target.value; filterLearns(); };
   learns.querySelectorAll("details").forEach((d) => d.ontoggle = () => { S.learnClosed[d.dataset.grp] = !d.open; });
   $("#hideMapped").onchange = (e) => { S.hideMapped = e.target.checked; localStorage.setItem("ascHideMapped", S.hideMapped ? "1" : "0"); renderEditor(); };
@@ -715,15 +724,17 @@ function wireEditor() {
   const learnScroll = S.learnScroll || 0; learns.querySelector(".lbody").scrollTop = learnScroll;
   learns.querySelector(".lbody").onscroll = (e) => { S.learnScroll = e.target.scrollTop; };
   const pbody = $("#pbody");
-  pbody.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; } });
+  pbody.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; dragBegin("move"); } });
   grid.addEventListener("dragover", (e) => {
     e.preventDefault();
+    DRAG.x = e.clientX; DRAG.y = e.clientY;
+    dragHover(tileAt(e.clientX, e.clientY) || e.target.closest(".tile"));
     const r = grid.getBoundingClientRect(), lv = levelAt(LAYOUT, e.clientY - r.top);
-    const dm = $("#dropmark"); dm.style.display = "block"; dm.style.top = yOf(LAYOUT, lv) + "px";
+    const dm = $("#dropmark"); dm.style.display = DRAG.kind === "link" || DRAG.hover ? "none" : "block"; dm.style.top = yOf(LAYOUT, lv) + "px";
   });
   grid.addEventListener("dragleave", (e) => { if (!grid.contains(e.relatedTarget)) $("#dropmark").style.display = "none"; });
   grid.addEventListener("drop", (e) => {
-    e.preventDefault(); $("#dropmark").style.display = "none";
+    e.preventDefault(); $("#dropmark").style.display = "none"; dragEnd();
     const r = grid.getBoundingClientRect(), x = e.clientX - r.left, lv = levelAt(LAYOUT, e.clientY - r.top);
     const role = ROLES.find((ro) => x >= LAYOUT.roleX[ro] && x < LAYOUT.roleX[ro] + LAYOUT.roleX[ro + "W"]) || "Assault";
     const target = e.target.closest(".tile");
@@ -769,6 +780,122 @@ function jumpToIssue(i) {
   S.sel = i.branch + ":" + i.node; S.insp = null; S.stage = null; renderEditor();
   const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`);
   if (el) el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+}
+
+// ------------------------------------------------------------------------- drag feedback
+// While dragging: the view scrolls when the pointer nears (or passes) the top or bottom edge of the
+// level grid, with a bar saying how many moves are out of sight that way; a link drag draws a faded
+// arrow from its handle to the pointer, snapping onto the move under it; that move is highlighted
+// (green: drop here, red: not here). After a link is made both moves pulse and the link flashes.
+const DRAG = { kind: null, mode: null, src: null, x: 0, y: 0, raf: 0, hover: null };
+const BLANK_IMG = Object.assign(new Image(), { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" });
+const EDGE = 70, EDGE_OUT = 140, SCROLL_MAX = 24;
+function dragBegin(kind, mode = null, src = null) {
+  Object.assign(DRAG, { kind, mode, src, hover: null, x: -1, y: -1 });
+  const sc = $("#scroller"); if (!sc) return;
+  if (src) tileEl(src)?.classList.add("drag-src");
+  for (const side of ["top", "bottom"]) if (!document.querySelector(`.edgezone.${side}`)) document.body.insertAdjacentHTML("beforeend", `<div class="edgezone ${side}"></div>`);
+  cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(dragTick);
+}
+function dragEnd() {
+  cancelAnimationFrame(DRAG.raf); Object.assign(DRAG, { kind: null, raf: 0, hover: null });
+  document.querySelectorAll(".tile.drop-ok, .tile.drop-no, .tile.drag-src").forEach((t) => t.classList.remove("drop-ok", "drop-no", "drag-src"));
+  document.querySelectorAll("#ghostLink, .edgezone").forEach((el) => el.remove());
+}
+function tileAt(x, y) { return document.elementFromPoint(x, y)?.closest("#grid .tile") || null; }
+function tileEl(key) { return key ? document.querySelector(`.tile[data-key="${CSS.escape(key)}"]`) : null; }
+// Whether the dragged thing can be dropped on this tile.
+function dropAllowed(t) {
+  if (!t || !DRAG.kind) return false;
+  if (DRAG.kind === "move") return true;
+  if (t.dataset.key === DRAG.src) return false;
+  if (DRAG.kind === "link" && DRAG.mode === "prereq") {
+    const a = nodeByKey(DRAG.src)?.n, b = nodeByKey(t.dataset.key)?.n;
+    return !!(a && b && a.move !== b.move);
+  }
+  return true;
+}
+function dragHover(t) {
+  if (t === DRAG.hover) return;
+  DRAG.hover?.classList.remove("drop-ok", "drop-no");
+  DRAG.hover = t;
+  if (t && DRAG.kind && t.dataset.key !== DRAG.src) t.classList.add(dropAllowed(t) ? "drop-ok" : "drop-no");
+  if (DRAG.kind === "link") drawGhost();
+}
+function dragTick() {
+  if (!DRAG.kind) return;
+  const sc = $("#scroller");
+  if (sc && DRAG.x >= 0) {
+    const r = sc.getBoundingClientRect(), top = r.top + (sc.querySelector(".colhead")?.offsetHeight || 0);   // below the role headings
+    let vy = 0, vx = 0;
+    if (DRAG.x >= r.left && DRAG.x <= r.right) {
+      if (DRAG.y < top + EDGE && DRAG.y > r.top - EDGE_OUT) vy = -SCROLL_MAX * Math.min(1, (top + EDGE - DRAG.y) / EDGE);
+      else if (DRAG.y > r.bottom - EDGE && DRAG.y < r.bottom + EDGE_OUT) vy = SCROLL_MAX * Math.min(1, (DRAG.y - (r.bottom - EDGE)) / EDGE);
+    }
+    if (DRAG.y >= r.top && DRAG.y <= r.bottom) {
+      if (DRAG.x < r.left + EDGE / 2 && DRAG.x > r.left) vx = -SCROLL_MAX / 2;
+      else if (DRAG.x > r.right - EDGE / 2 && DRAG.x < r.right) vx = SCROLL_MAX / 2;
+    }
+    if (vy) sc.scrollTop += Math.sign(vy) * Math.max(3, Math.round(Math.abs(vy)));
+    if (vx) sc.scrollLeft += Math.sign(vx) * Math.max(3, Math.round(Math.abs(vx)));
+    dragHover(tileAt(DRAG.x, DRAG.y));   // also while scrolling under a still pointer
+    paintEdgeZones(sc, r, vy);
+    if (DRAG.kind === "link") drawGhost();
+  }
+  DRAG.raf = requestAnimationFrame(dragTick);
+}
+// The bars over the top and bottom of the grid: how many moves are out of sight that way.
+function paintEdgeZones(sc, r, vy) {
+  const grid = $("#grid"); if (!grid) return;
+  const gTop = grid.offsetTop, viewTop = sc.scrollTop + (sc.querySelector(".colhead")?.offsetHeight || 0), viewBot = sc.scrollTop + sc.clientHeight;
+  let above = 0, below = 0;
+  grid.querySelectorAll(".tile").forEach((t) => {
+    const y = gTop + t.offsetTop;
+    if (y + t.offsetHeight / 2 < viewTop) above++; else if (y + t.offsetHeight / 2 > viewBot) below++;
+  });
+  const canUp = sc.scrollTop > 0, canDown = sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1;
+  const zones = { top: [canUp, above, "▲", "above", vy < 0], bottom: [canDown, below, "▼", "below", vy > 0] };
+  for (const [side, [can, n, arrow, word, hot]] of Object.entries(zones)) {
+    const z = document.querySelector(`.edgezone.${side}`); if (!z) continue;
+    z.classList.toggle("on", can); z.classList.toggle("hot", hot);
+    const top = side === "top" ? r.top + (sc.querySelector(".colhead")?.offsetHeight || 0) : r.bottom - 30;
+    Object.assign(z.style, { left: r.left + "px", width: r.width + "px", top: top + "px" });
+    const text = `${arrow} ${n ? `${n} move${n === 1 ? "" : "s"} ${word}` : `more ${word}`} · hold here to scroll`;
+    if (z.textContent !== text) z.textContent = text;
+  }
+}
+// The faded arrow a link drag is drawing: from the handle to the pointer, or onto the hovered move.
+function drawGhost() {
+  const grid = $("#grid"), st = tileEl(DRAG.src); if (!grid || !st || DRAG.x < 0) return;
+  let g = $("#ghostLink");
+  if (!g) {
+    grid.insertAdjacentHTML("beforeend", `<svg id="ghostLink" class="ghostlink" width="${grid.offsetWidth}" height="${grid.offsetHeight}"><defs><marker id="ar-ghost" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs><path/></svg>`);
+    g = $("#ghostLink");
+  }
+  const pre = DRAG.mode === "prereq", gr = grid.getBoundingClientRect();
+  const sx = st.offsetLeft + st.offsetWidth / 2, sy = pre ? st.offsetTop + st.offsetHeight + 8 : st.offsetTop - 6;
+  let ex = DRAG.x - gr.left, ey = DRAG.y - gr.top;
+  const h = DRAG.hover;
+  if (h && dropAllowed(h)) { ex = h.offsetLeft + h.offsetWidth / 2; ey = (h.offsetTop + h.offsetHeight / 2 > sy) ? h.offsetTop - 4 : h.offsetTop + h.offsetHeight + 4; }
+  const bend = Math.max(30, Math.abs(ey - sy) / 2) * (ey < sy ? -1 : 1);
+  const path = g.lastElementChild;
+  path.setAttribute("d", `M${sx} ${sy} C${sx} ${sy + bend} ${ex} ${ey - bend} ${ex} ${ey}`);
+  g.classList.toggle("pre", pre);
+  g.classList.toggle("snap", !!(h && dropAllowed(h)));
+  g.classList.toggle("bad", !!(h && !dropAllowed(h) && h.dataset.key !== DRAG.src));
+  const role = ["Assault", "Defense", "Tactics"].find((ro) => st.classList.contains(ro)) || "Assault";
+  g.style.setProperty("--ghost", pre ? "var(--prereq)" : `var(--${role.toLowerCase()})`);
+  path.setAttribute("marker-end", "url(#ar-ghost)");
+}
+// After a link is made: both moves pulse and a bright line runs from one to the other.
+function playFlash(f) {
+  const a = tileEl(f.a), b = tileEl(f.b), grid = $("#grid"); if (!a || !b || !grid) return;
+  for (const t of [a, b]) { t.classList.remove("linked"); void t.offsetWidth; t.classList.add("linked", f.mode === "prereq" ? "linked-pre" : "linked-next"); }
+  const ax = a.offsetLeft + a.offsetWidth / 2, ay = a.offsetTop + a.offsetHeight / 2, bx = b.offsetLeft + b.offsetWidth / 2, by = b.offsetTop + b.offsetHeight / 2;
+  const len = Math.hypot(bx - ax, by - ay) + 1;
+  grid.insertAdjacentHTML("beforeend", `<svg class="zap ${f.mode === "prereq" ? "pre" : ""}" width="${grid.offsetWidth}" height="${grid.offsetHeight}"><path d="M${ax} ${ay} L${bx} ${by}" style="stroke-dasharray:${len};stroke-dashoffset:${len}"/></svg>`);
+  const z = grid.lastElementChild;
+  setTimeout(() => { z.remove(); a.classList.remove("linked", "linked-pre", "linked-next"); b.classList.remove("linked", "linked-pre", "linked-next"); }, 1100);
 }
 
 // ------------------------------------------------------------------------------- editing
@@ -894,6 +1021,7 @@ function placeMove(move, targetKey, role, lv) {
 function connect(fromKey, toKey, mode = "progression") {
   const [fb, fid] = keyParts(fromKey), [tb, tid] = keyParts(toKey);
   const from = nodeByKey(fromKey).n, to = nodeByKey(toKey).n;
+  const undoBefore = S.undo.length;
   if (mode === "prereq") {
     edit((m) => {
       const mb = m.branches.find((b) => b.branch === tb); const o = mb.nodes[tid] ??= {};
@@ -902,7 +1030,8 @@ function connect(fromKey, toKey, mode = "progression") {
       if (o.prereqs.length > S.meta.limits.prereqs) { toast(`At most ${S.meta.limits.prereqs} prerequisite moves.`, "err"); return false; }
       o.match ??= "all"; o.level ??= to.level;
     });
-    S.sel = toKey; S.stage = null;
+    if (S.undo.length === undoBefore) return;
+    S.sel = toKey; S.stage = null; S.flash = { a: fromKey, b: toKey, mode };
     return toast(`${mv(to.move)} now requires ${mv(from.move)}.`);
   }
   edit((m) => {
@@ -922,7 +1051,8 @@ function connect(fromKey, toKey, mode = "progression") {
       if (!Object.keys(tbr.nodes).length) { S.drafts.branches[tb] = null; m.branches = m.branches.filter((b) => b.branch !== tb); }
     }
   });
-  S.sel = fb + ":" + tid; S.stage = null;
+  if (S.undo.length === undoBefore) return;
+  S.sel = fb + ":" + tid; S.stage = null; S.flash = { a: fromKey, b: fb + ":" + tid, mode };
   toast(`${mv(to.move)} now follows ${mv(from.move)}.`);
 }
 async function excludeMove(move) {
@@ -995,7 +1125,10 @@ async function saveMapping() {
     for (const bid of Object.keys(changes.branches)) delete S.drafts.branches[bid];
     persist(); await loadState(); refreshPreview();
     const blocked = r.report.blocked.filter((b) => b.family === S.view.card.family);
-    toast(blocked.length ? `Saved. The game keeps this family's previous trees until every member is saved (${blocked[0].reason}).` : "Saved and compiled into data/ascension/talent_trees.json.", "ok");
+    const carried = r.report.carried || [], byBranch = {};
+    carried.forEach((c) => (byBranch[c.branch] ??= []).push(c.label));
+    const carriedText = carried.length ? ` Evolutions keep their pre-evolution's branches, so ${Object.entries(byBranch).map(([b, who]) => `${b} was added to ${who.join(" and ")}`).join("; ")}.` : "";
+    toast((blocked.length ? `Saved. The game keeps this family's previous trees until every member is saved (${blocked[0].reason}).` : "Saved and compiled into data/ascension/talent_trees.json.") + carriedText, "ok");
   } catch (e) { saveError(e); }
 }
 function saveError(e) {

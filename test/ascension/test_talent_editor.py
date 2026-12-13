@@ -4,7 +4,9 @@ Run: python3 -I test/ascension/test_talent_editor.py
 They read the repository's game sources and data/ascension/talent_editor.json, never write them
 (the save test works on a temporary copy of the three talent files).
 """
+import contextlib
 import copy
+import io
 import json
 import os
 import shutil
@@ -88,6 +90,36 @@ class TalentEditor(unittest.TestCase):
         spec = data["species"]["SPECIES_RAICHU_ALOLA"]
         spec["branches"].append(copy.deepcopy(spec["branches"][0]))
         self.assertIn("duplicate", codes("SPECIES_RAICHU_ALOLA", data))
+
+    def test_a_branch_added_to_a_pre_evolution_is_carried_into_its_evolutions(self):
+        # Owner report 2026-12-13: new branches on Bulbasaur (imported family, kept order) failed the
+        # game's check "Ivysaur: branches must start with Bulbasaur's". Saving now carries them over.
+        data = copy.deepcopy(DATA)
+        bulb = data["species"]["SPECIES_BULBASAUR"]
+        extra = next(b for b in data["branches"] if b not in [m["branch"] for m in bulb["branches"]])
+        bulb["branches"].append({"branch": extra, "nodes": {}, "skip": [], "eligible": []})
+        name = data["branches"][extra]["name"]
+        fam = MODEL.game.family_of["SPECIES_BULBASAUR"]
+        carried = MODEL.carry_parent_slots(data, {fam})
+        self.assertEqual({(c["species"], c["branch"]) for c in carried}, {("SPECIES_IVYSAUR", name), ("SPECIES_VENUSAUR", name)})
+        self.assertEqual(MODEL.carry_parent_slots(data, {fam}), [])   # idempotent
+        trees, report = MODEL.compile_all(data, only=[fam])
+        self.assertEqual(report["blocked"], [])
+        names = lambda sp: [b["name"] for b in trees["species"][sp]["branches"]]
+        self.assertEqual(names("SPECIES_IVYSAUR")[:len(names("SPECIES_BULBASAUR"))], names("SPECIES_BULBASAUR"))
+        self.assertEqual(names("SPECIES_VENUSAUR")[:len(names("SPECIES_IVYSAUR"))], names("SPECIES_IVYSAUR"))
+        mega = DATA["species"]["SPECIES_VENUSAUR_MEGA"]["branches"]
+        self.assertEqual([m["branch"] for m in data["species"]["SPECIES_VENUSAUR_MEGA"]["branches"]], [m["branch"] for m in mega])   # a Mega is not an evolution
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "trees.json")
+            M.tt.write_json(trees, path)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(M.tt.check(path))
+        # The compiler alone (playtest) also carries it when the evolution's mapping lacks it.
+        data = copy.deepcopy(DATA)
+        data["species"]["SPECIES_BULBASAUR"]["branches"].append({"branch": extra, "nodes": {}, "skip": [], "eligible": []})
+        trees, report = MODEL.compile_all(data, only=[fam])
+        self.assertIn(("SPECIES_IVYSAUR", name), {(c["species"], c["branch"]) for c in report["carried"]})
 
     def test_capacity_is_32_branches_and_trees_aim_for_16(self):
         # F049 (D096-1): the battle list holds 32 moves; above 16 branches is a warning, above 32 an error.
