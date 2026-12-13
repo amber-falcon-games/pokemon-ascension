@@ -809,10 +809,7 @@ function dropAllowed(t) {
   if (!t || !DRAG.kind) return false;
   if (DRAG.kind === "move") return true;
   if (t.dataset.key === DRAG.src) return false;
-  if (DRAG.kind === "link" && DRAG.mode === "prereq") {
-    const a = nodeByKey(DRAG.src)?.n, b = nodeByKey(t.dataset.key)?.n;
-    return !!(a && b && a.move !== b.move);
-  }
+  if (DRAG.kind === "link") return !linkProblem(DRAG.src, t.dataset.key, DRAG.mode);
   return true;
 }
 function dragHover(t) {
@@ -1017,6 +1014,31 @@ function placeMove(move, targetKey, role, lv) {
     }
   });
   S.stage = null;
+}
+// Why connect() would refuse this link (null when it would succeed). Read-only, so the
+// drag feedback can show exactly the drops that will work.
+function linkProblem(fromKey, toKey, mode = "progression") {
+  const fa = nodeByKey(fromKey), ta = nodeByKey(toKey);
+  if (!fa?.n || !ta?.n) return "Unknown move.";
+  if (fromKey === toKey) return "A move cannot link to itself.";
+  const [fb, fid] = keyParts(fromKey), [tb, tid] = keyParts(toKey);
+  if (mode === "prereq") {
+    if (fa.n.move === ta.n.move) return "A move cannot require itself.";
+    const cur = currentMapping().branches.find((b) => b.branch === tb)?.nodes?.[tid]?.prereqs || ta.n.prereqs || [];
+    if (new Set([...cur, fa.n.move]).size > S.meta.limits.prereqs) return `At most ${S.meta.limits.prereqs} prerequisite moves.`;
+    return null;
+  }
+  const fbr = branchDef(fb);
+  if (!fbr) return "Unknown branch.";
+  if (fb === tb) {
+    if (subtreeIds(fbr, tid).includes(fid)) return "That would make a loop.";
+    if (Object.values(fbr.nodes).filter((x) => x.parent === fid).length >= S.meta.limits.choices) return `At most ${S.meta.limits.choices} options at a fork.`;
+  } else {
+    const tbr = branchDef(tb);
+    if (!tbr) return "Unknown branch.";
+    if (subtreeIds(tbr, tid).some((k) => fbr.nodes[k])) return "A move would appear twice in the branch.";
+  }
+  return null;
 }
 function connect(fromKey, toKey, mode = "progression") {
   const [fb, fid] = keyParts(fromKey), [tb, tid] = keyParts(toKey);
