@@ -103,6 +103,18 @@ function changesFor(sp) {
   }
   return out;
 }
+// Stable JSON (sorted keys) so key order does not count as a change.
+function stableJSON(v) { return JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((key) => [key, x[key]])) : x)); }
+// Whether Save mapping would change anything for this species. An unreviewed or imported mapping
+// always can: saving marks it reviewed.
+function hasUnsaved(sp) {
+  const saved = S.data.species[sp];
+  if (!saved || saved.imported) return true;
+  if (!hasDraft(sp)) return false;
+  const ch = changesFor(sp);
+  if (stableJSON(ch.species[sp]) !== stableJSON(saved)) return true;
+  return Object.entries(ch.branches).some(([bid, b]) => stableJSON(b) !== stableJSON(S.data.branches[bid] ?? null));
+}
 function allChanges() { return { branches: S.drafts.branches, species: S.drafts.species }; }
 
 // ---------------------------------------------------------------------------------- boot
@@ -254,6 +266,20 @@ function statusPill() {
   if (S.view.mapping && S.view.mapping.imported) return `<span class="pill imported" title="Imported from the game's current trees; Save mapping marks it reviewed">Imported</span>`;
   return S.view.saved ? `<span class="pill saved">Saved</span>` : `<span class="pill unreviewed">Unreviewed</span>`;
 }
+// This Pokémon's completion, as the dashboard counts it, for the draft being edited.
+function editStatus() {
+  const v = S.view, cov = v.coverage;
+  if (cov.missing.length) return "In progress";
+  if (v.issues.some((i) => i.level === "error")) return "Needs review";
+  return "Complete";
+}
+function progressHTML() {
+  const cov = S.view.coverage, sc = cov.scope || 1, pct = Math.round(100 * cov.decided / sc), st = editStatus();
+  const left = cov.missing.length;
+  return `<div class="edprog" title="Learnset moves decided: on the tree, teach-only or excluded">
+    <b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * cov.tree / sc}%"></i><i class="h" style="width:${100 * cov.teach / sc}%"></i><i class="x" style="width:${100 * cov.exclude / sc}%"></i></div>
+    <span class="muted small">${cov.tree} on tree · ${cov.teach} teach · ${cov.exclude} excluded of ${cov.scope}${left ? ` · <b>${left} left</b>` : ""}${hasUnsaved(S.view.card.id) && st === "Complete" ? " · save to count it" : ""}</span></div>`;
+}
 function renderEditor() {
   const v = S.view, c = v.card;
   const fam = c.relatives;
@@ -262,10 +288,11 @@ function renderEditor() {
   $("#app").innerHTML = `
     <div class="ed-head">
       <div class="hero"><div style="background-image:url('/sprite/front/${c.id}.png')"></div></div>
-      <div style="position:relative"><div class="watermark">${esc(c.label)}</div>
-        <div class="row"><span class="name">${esc(c.label)}</span>${statusPill()}
+      <div class="ed-title"><div class="watermark">${esc(c.label)}</div>
+        <div class="row"><span class="name">${esc(c.label)}</span>${statusPill()}<span class="pill st-${editStatus().replace(" ", "-")}" title="Completion as the dashboard counts it">${editStatus()}</span>
           <span class="types">${c.types.map((t) => `<img class="type" src="${typeImg(t)}" title="${t}" style="width:40px;height:20px">`).join("")}</span></div>
-        <div class="muted small">${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}${v.coverage.decided}/${v.coverage.scope} learnset moves decided · family ${v.family.missing.length ? `<b>${v.family.missing.length} member(s) not yet saved</b>` : "fully saved"}</div>
+        <div class="muted small">${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}family ${v.family.missing.length ? `<b>${v.family.missing.length} member(s) not yet saved</b>` : "fully saved"}</div>
+        ${progressHTML()}
       </div>
       <span class="grow"></span>
       <button class="btn" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
@@ -273,7 +300,7 @@ function renderEditor() {
       <button class="btn" id="bDiscard" ${hasDraft(c.id) ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Discard</button>
       <button class="btn" id="bReset" ${v.saved ? "" : "disabled"} title="Return this form to an unreviewed draft"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
       <button class="btn" id="bPlay"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest in mGBA</button>
-      <button class="btn primary" id="bSave">Save mapping</button>
+      <button class="btn primary" id="bSave" ${hasUnsaved(c.id) ? "" : `disabled title="No changes to save"`}>Save mapping</button>
       <div class="status-wrap" id="statusWrap">${statusHTML()}</div>
     </div>
     <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
@@ -789,9 +816,11 @@ function jumpToIssue(i) {
 // (green: drop here, red: not here). After a link is made both moves pulse and the link flashes.
 const DRAG = { kind: null, mode: null, src: null, x: 0, y: 0, raf: 0, hover: null };
 const BLANK_IMG = Object.assign(new Image(), { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" });
-const EDGE = 70, EDGE_OUT = 140, SCROLL_MAX = 24;
+// Edge scrolling speed in pixels per second (so 120 Hz screens scroll no faster): it starts slow
+// at the edge and eases up the deeper the pointer goes.
+const EDGE = 70, EDGE_OUT = 140, SCROLL_MIN = 60, SCROLL_MAX = 520;
 function dragBegin(kind, mode = null, src = null) {
-  Object.assign(DRAG, { kind, mode, src, hover: null, x: -1, y: -1 });
+  Object.assign(DRAG, { kind, mode, src, hover: null, x: -1, y: -1, t: 0, ax: 0, ay: 0 });
   const sc = $("#scroller"); if (!sc) return;
   if (src) tileEl(src)?.classList.add("drag-src");
   for (const side of ["top", "bottom"]) if (!document.querySelector(`.edgezone.${side}`)) document.body.insertAdjacentHTML("beforeend", `<div class="edgezone ${side}"></div>`);
@@ -819,22 +848,30 @@ function dragHover(t) {
   if (t && DRAG.kind && t.dataset.key !== DRAG.src) t.classList.add(dropAllowed(t) ? "drop-ok" : "drop-no");
   if (DRAG.kind === "link") drawGhost();
 }
-function dragTick() {
+function edgeSpeed(depth) {   // depth 0..1 into the edge zone (beyond 1 = past the edge)
+  const f = Math.min(1, Math.max(0, depth));
+  return SCROLL_MIN + (SCROLL_MAX - SCROLL_MIN) * f * f;
+}
+function dragTick(now) {
   if (!DRAG.kind) return;
+  const dt = DRAG.t ? Math.min(0.05, (now - DRAG.t) / 1000) : 1 / 60; DRAG.t = now;
   const sc = $("#scroller");
   if (sc && DRAG.x >= 0) {
     const r = sc.getBoundingClientRect(), top = r.top + (sc.querySelector(".colhead")?.offsetHeight || 0);   // below the role headings
     let vy = 0, vx = 0;
     if (DRAG.x >= r.left && DRAG.x <= r.right) {
-      if (DRAG.y < top + EDGE && DRAG.y > r.top - EDGE_OUT) vy = -SCROLL_MAX * Math.min(1, (top + EDGE - DRAG.y) / EDGE);
-      else if (DRAG.y > r.bottom - EDGE && DRAG.y < r.bottom + EDGE_OUT) vy = SCROLL_MAX * Math.min(1, (DRAG.y - (r.bottom - EDGE)) / EDGE);
+      if (DRAG.y < top + EDGE && DRAG.y > r.top - EDGE_OUT) vy = -edgeSpeed((top + EDGE - DRAG.y) / (EDGE * 1.5));
+      else if (DRAG.y > r.bottom - EDGE && DRAG.y < r.bottom + EDGE_OUT) vy = edgeSpeed((DRAG.y - (r.bottom - EDGE)) / (EDGE * 1.5));
     }
     if (DRAG.y >= r.top && DRAG.y <= r.bottom) {
-      if (DRAG.x < r.left + EDGE / 2 && DRAG.x > r.left) vx = -SCROLL_MAX / 2;
-      else if (DRAG.x > r.right - EDGE / 2 && DRAG.x < r.right) vx = SCROLL_MAX / 2;
+      if (DRAG.x < r.left + EDGE / 2 && DRAG.x > r.left) vx = -edgeSpeed((r.left + EDGE / 2 - DRAG.x) / EDGE);
+      else if (DRAG.x > r.right - EDGE / 2 && DRAG.x < r.right) vx = edgeSpeed((DRAG.x - (r.right - EDGE / 2)) / EDGE);
     }
-    if (vy) sc.scrollTop += Math.sign(vy) * Math.max(3, Math.round(Math.abs(vy)));
-    if (vx) sc.scrollLeft += Math.sign(vx) * Math.max(3, Math.round(Math.abs(vx)));
+    // Whole pixels only (browsers drop fractional scroll steps), carrying the remainder.
+    DRAG.ay = vy ? DRAG.ay + vy * dt : 0; DRAG.ax = vx ? DRAG.ax + vx * dt : 0;
+    const sy = Math.trunc(DRAG.ay), sx = Math.trunc(DRAG.ax);
+    if (sy) { sc.scrollTop += sy; DRAG.ay -= sy; }
+    if (sx) { sc.scrollLeft += sx; DRAG.ax -= sx; }
     dragHover(tileAt(DRAG.x, DRAG.y));   // also while scrolling under a still pointer
     paintEdgeZones(sc, r, vy);
     if (DRAG.kind === "link") drawGhost();
@@ -1126,7 +1163,7 @@ async function resetSpecies() {
   } catch (e) { saveError(e); }
 }
 async function saveMapping() {
-  if (!hasDraft(S.sp) && S.view.saved) return toast("Nothing to save: no draft changes.");
+  if (!hasUnsaved(S.sp)) return toast("Nothing to save: no changes.");
   if (!hasDraft(S.sp)) { S.drafts.species[S.sp] = clone(S.view.mapping); }   // save the projection as reviewed
   const changes = changesFor(S.sp);
   const errs = S.view.issues.filter((i) => i.level === "error");
