@@ -137,7 +137,9 @@ def save(model, changes, base_token):
         fams = {g.family_of[sp] for sp in (changes.get("species") or {}) if sp in g.family_of}
         fams |= {g.family_of[sp] for sp, spec in new["species"].items()
                  if sp in g.family_of and any(m.get("branch") in touched for m in spec.get("branches", []))}
+        carried = model.carry_parent_slots(new, fams)   # an evolution keeps its pre-evolution's new branches
         trees, report = model.compile_all(new, only=fams)
+        report["carried"] = carried + report.get("carried", [])
         build = os.path.join(tt.ROOT, "build", "talent-editor")
         os.makedirs(build, exist_ok=True)
         cand = os.path.join(build, "talent_trees.candidate.json")
