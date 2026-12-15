@@ -10,6 +10,15 @@
 #define T_SAVEBLOCK2_SIZE 2544
 #define T_SAVEBLOCK3_SIZE 4
 #define T_POKEMONSTORAGE_SIZE 34232   // F049 (D096-2): 300 boxed Pokémon +32 bytes each, plus alignment
+// F051 spike: the test build (only) gives every Pokémon a 4-byte training record: 8 Pokémon in
+// SaveBlock1 (party 6, Day Care 2) and 304 in PokemonStorage (300 boxed, 4 fusion slots). The
+// ROM's layout stays at the sizes above.
+#if ASCENSION_GEAR_SPIKE_STORAGE
+#undef T_SAVEBLOCK1_SIZE
+#undef T_POKEMONSTORAGE_SIZE
+#define T_SAVEBLOCK1_SIZE (14416 + 8 * 4)
+#define T_POKEMONSTORAGE_SIZE (34232 + 304 * 4)
+#endif
 
 TEST("SaveBlock1 is backwards compatible")
 {

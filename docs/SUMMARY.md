@@ -238,4 +238,5 @@
         - [F050 Full talent roster and direct grants](./features/F050-full-roster.md)
             - [F050 roster coverage report](./reports/F050-roster.md)
         - [F051 Spike: gear, mastery storage, tutor requirements](./features/F051-acquisition-spike.md)
+        - [F052 HM field actions become key items](./features/F052-hm-key-items.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
