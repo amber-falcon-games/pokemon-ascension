@@ -244,3 +244,44 @@ checklist.
   recorded parties without GIVEN).
 - Evidence: `gear.c` 18/18, `gear_battle.c` 13/13 (new: Quick Claw in slot 2, two resist berries, compaction,
   scripted gifts); full `./scripts/test.sh` 5,745 passed, 0 failed.
+
+## F054d as built: gear screens (2026-12-15)
+Owner: "Build gear screens now. Can they be made visual in some way?" No mockup was needed: both screens reuse
+the game's own window frames, fonts and item icons, and were checked from emulator screenshots.
+
+- **Party menu:** the mon menu's ITEM is now **GEAR**. It opens a gear panel at the left: a row for the gear and
+  one per slot (a Gear Strap has one, themed gear and Crowns two), each with its item's icon, a blue label (GEAR,
+  SLOT 1, SLOT 2) and the name ("None" / "Empty"). Up/Down move the ▶, A opens GIVE / TAKE / CANCEL for that
+  row, CANCEL goes back to the panel, B leaves it.
+  - GEAR row: GIVE puts on gear from the Bag (the old gear goes back); an item that is not gear is refused.
+    TAKE returns the gear to the Bag, but only once both slots are empty ("Take Swampert's items before its gear.").
+  - SLOT 1: the vanilla give / switch / take; taking it moves the second slot's item up.
+  - SLOT 2: GIVE fills it, or swaps with the item already there (the old one goes to the Bag); TAKE takes it.
+    With slot 1 empty the item goes to slot 1.
+  - Gear given to any row is put on as gear.
+  - Bag → GIVE keeps the F054a rules (first free slot).
+- **Summary, SKILLS page:** the ITEM and RIBBON boxes are now **GEAR** and **ITEMS** (label tiles redrawn in
+  `graphics/summary_screen/tiles.png`). GEAR shows the gear's name or NONE. ITEMS shows a one-slot gear's item;
+  for two-slot gear it alternates "1 Leftovers" / "2 Sitrus Berry" every 90 frames (the box has one line).
+  Party Pokémon read their gear from the party table (the summary works on a copy). PC Pokémon have no gear.
+- **Gym 7 dev checkpoint:** `AscGear_DevEquipParty` gives the lead its first themed gear (else a Strap) with
+  Leftovers + Sitrus Berry, and party slot 2 a Strap with a Quick Claw, so both screens have something to show.
+
+Review fixes (Codex, PR #102): giving mail from a panel row keeps the vanilla flow (the letter editor opens);
+TAKE on an empty SLOT 1 says the Pokémon holds nothing and never removes the gear.
+
+### Evidence (F054d)
+- `./scripts/build.sh` ok.
+- Headless (gbashot, Gym 7 checkpoint): summary GEAR "Fin Band", ITEMS "1 Leftovers" then "2 Sitrus Berry";
+  party GEAR panel with Fin Band / Leftovers / Sitrus Berry icons, cursor moves, row menu GIVE/TAKE/CANCEL;
+  SLOT 1 TAKE ("Received the Leftovers", Sitrus Berry moves up); GEAR TAKE refused while items are on;
+  SLOT 2 GIVE from the Bag swaps ("The Sitrus Berry was taken and replaced with the Swampertite.");
+  after the review fix, SLOT 1 TAKE three times leaves the Fin Band on with both slots Empty.
+- Full `./scripts/test.sh` on 80b3f344: 5,745 passed, 0 failed, 19 known-failing, 9 expect-failing (740 s).
+
+### Manual test (owner, later checklist)
+1. Gym 7 checkpoint → party → Swampert → GEAR: the panel shows Fin Band, Leftovers, Sitrus Berry with icons.
+2. SLOT 2 → GIVE → pick a berry: the Sitrus Berry goes to the Bag. SLOT 2 → TAKE: slot 2 shows Empty.
+3. GEAR → TAKE with items on: refused. Take both items, then GEAR → TAKE: the Fin Band is in the Bag.
+4. GEAR → GIVE → Gear Strap: Strap on, one slot only (a second item would go back to the Bag).
+5. Summary → SKILLS: GEAR and ITEMS boxes; with two items the ITEMS box flips between them.

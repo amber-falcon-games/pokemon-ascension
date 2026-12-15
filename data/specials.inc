@@ -664,3 +664,4 @@ gSpecials::
 	def_special Ascension_BoxLinkGiverLeave
 	def_special Ascension_BoxLinkGiverRemove
 	def_special AscGear_SmithyForgeSpecial
+	def_special AscGear_DevEquipParty

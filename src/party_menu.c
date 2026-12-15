@@ -87,6 +87,7 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 #include "ascension_gear.h"
+#include "item_icon.h"
 
 enum {
     MENU_SUMMARY,
@@ -120,6 +121,7 @@ enum {
     MENU_ASC_GUARD_IN,     // Pokémon Ascension F024 (D032)
     MENU_ASC_COUNTER_IN,
     MENU_ASC_TALENTS,      // Pokémon Ascension F028 (D040): next to SUMMARY
+    MENU_ASC_GEAR_BACK,    // Pokémon Ascension F054d: back to the gear panel
     MENU_FIELD_MOVES
 };
 
@@ -142,6 +144,7 @@ enum {
     ACTIONS_ROTOM_CATALOG,
     ACTIONS_ZYGARDE_CUBE,
     ACTIONS_ASC_SHIFT_READY,   // Pokémon Ascension F024: SHIFT / GUARD IN / COUNTER IN
+    ACTIONS_ASC_GEAR_ROW,      // Pokémon Ascension F054d: GIVE / TAKE / CANCEL for one gear panel row
 };
 
 enum {
@@ -360,6 +363,7 @@ static void Task_SwitchItemsYesNo(u8);
 static bool32 AscGear_GiveNeedsSpecial(struct Pokemon *mon, enum Item item);   // Pokémon Ascension F054
 static void AscGear_Give(u8 taskId, enum Item item, TaskFunc next);
 static void Task_AscGearGiveFromParty(u8 taskId);
+static void Task_AscGearGiveToRow(u8 taskId);
 static void Task_HandleSwitchItemsYesNoInput(u8);
 static void Task_WriteMailToGiveMonAfterText(u8);
 static void CB2_ReturnToPartyMenuFromWritingMail(void);
@@ -490,6 +494,11 @@ static void CursorCb_SendMon(u8);
 static void CursorCb_AscGuardIn(u8);
 static void CursorCb_AscCounterIn(u8);
 static void CursorCb_AscTalents(u8);
+static void CursorCb_AscGearBack(u8);
+static void AscGearPanel_Open(u8 taskId);
+static void AscGearPanel_Close(void);
+static u32 AscGearPanel_TakeTarget(u8 taskId);
+static bool32 AscGearPanel_GiveTarget(void);
 static void CursorCb_Enter(u8);
 static void CursorCb_NoEntry(u8);
 static void CursorCb_Store(u8);
@@ -3531,16 +3540,13 @@ static void CursorCb_Item(u8 taskId)
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
-    SetPartyMonSelectionActions(gParties[B_TRAINER_PLAYER], gPartyMenu.slotId, ACTIONS_ITEM);
-    DisplaySelectionWindow(SELECTWINDOW_ITEM);
-    DisplayPartyMenuStdMessage(PARTY_MSG_DO_WHAT_WITH_ITEM);
-    gTasks[taskId].data[0] = 0xFF;
-    gTasks[taskId].func = Task_HandleSelectionMenuInput;
+    AscGearPanel_Open(taskId);   // Pokémon Ascension F054d: the gear panel replaces GIVE / TAKE
 }
 
 static void CursorCb_Give(u8 taskId)
 {
     PlaySE(SE_SELECT);
+    AscGearPanel_Close();
     sPartyMenuInternal->exitCallback = CB2_SelectBagItemToGive;
     Task_ClosePartyMenu(taskId);
 }
@@ -3557,14 +3563,21 @@ static void CB2_GiveHoldItem(void)
 {
     if (gSpecialVar_ItemId == ITEM_NONE)
     {
+        AscGearPanel_GiveTarget();   // forget the panel row
         InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_TryCreateSelectionWindow, gPartyMenu.exitCallback);
     }
     else
     {
         sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
 
+        // Pokémon Ascension F054d: a gear panel row chose where the item goes
+        // (mail keeps the vanilla flow below, which opens the letter editor)
+        if (AscGearPanel_GiveTarget() && !ItemIsMail(gSpecialVar_ItemId))
+        {
+            InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscGearGiveToRow, gPartyMenu.exitCallback);
+        }
         // Pokémon Ascension F054: gear rules
-        if (AscGear_GiveNeedsSpecial(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gSpecialVar_ItemId))
+        else if (AscGear_GiveNeedsSpecial(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gSpecialVar_ItemId))
         {
             InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscGearGiveFromParty, gPartyMenu.exitCallback);
         }
@@ -3738,6 +3751,9 @@ static void CursorCb_TakeItem(u8 taskId)
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
     enum Item item;
 
+    AscGearPanel_Close();
+    if (AscGearPanel_TakeTarget(taskId))   // Pokémon Ascension F054d: a gear panel row was chosen
+        return;
     AscGear_CompactMon(mon);   // Pokémon Ascension F054: never take the gear while the second slot holds an item
     item = GetMonData(mon, MON_DATA_HELD_ITEM);
 
@@ -5796,6 +5812,337 @@ static void Task_AscGearGiveFromParty(u8 taskId)
 {
     if (!gPaletteFade.active)
         AscGear_Give(taskId, gSpecialVar_ItemId, Task_UpdateHeldItemSprite);
+}
+
+// ---------------------------------------------------------------------------
+// Pokémon Ascension F054d: the gear panel. GEAR in the party menu opens a panel with one row for
+// the gear and one per slot, each with its item's icon. A on a row offers GIVE / TAKE for that row.
+// ---------------------------------------------------------------------------
+
+enum {
+    ASC_ROW_NONE,      // no row chosen: the F054 give / take rules
+    ASC_ROW_GEAR,
+    ASC_ROW_SLOT1,
+    ASC_ROW_SLOT2,
+};
+
+#define ASC_PANEL_ROW_HEIGHT 34
+#define ASC_PANEL_ICON_TAG   0x5A10
+#define ASC_PANEL_NAME_WIDTH 46
+
+static EWRAM_DATA u8 sAscPanelWindowId = 0;
+static EWRAM_DATA bool8 sAscPanelOpen = FALSE;
+static EWRAM_DATA u8 sAscPanelRows = 0;
+static EWRAM_DATA u8 sAscPanelCursor = 0;
+static EWRAM_DATA u8 sAscPanelChosenRow = ASC_ROW_NONE;
+static EWRAM_DATA u8 sAscPanelIconIds[3] = {0};
+
+static const u8 sText_AscPanelGear[] = _("GEAR");
+static const u8 sText_AscPanelSlot1[] = _("SLOT 1");
+static const u8 sText_AscPanelSlot2[] = _("SLOT 2");
+static const u8 sText_AscPanelNone[] = _("None");
+static const u8 sText_AscPanelEmpty[] = _("Empty");
+static const u8 sText_AscPanelCursor[] = _("▶");
+static const u8 sText_AscNotGear[] = _("The {STR_VAR_2} isn't gear.\nGive gear in this row.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscTakeItemsFirst[] = _("Take {STR_VAR_1}'s items\nbefore its gear.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscGearNoSlot[] = _("{STR_VAR_1}'s gear has no\nroom for the {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
+
+static const u8 sAscPanelLabelColors[3] = {TEXT_COLOR_WHITE, TEXT_COLOR_BLUE, TEXT_COLOR_LIGHT_BLUE};
+static const u8 sAscPanelNameColors[3] = {TEXT_COLOR_WHITE, TEXT_COLOR_DARK_GRAY, TEXT_COLOR_LIGHT_GRAY};
+
+static u16 AscGearPanel_RowItem(struct Pokemon *mon, u32 row)
+{
+    enum AscGear gear = AscGear_GetGear(mon);
+
+    if (row == 0)
+        return gear == ASC_GEAR_NONE ? ITEM_NONE : gAscGearInfo[gear].item;
+    return AscGear_GetItem(mon, row - 1);
+}
+
+static void AscGearPanel_DrawCursor(void)
+{
+    u32 i;
+
+    for (i = 0; i < sAscPanelRows; i++)
+    {
+        FillWindowPixelRect(sAscPanelWindowId, PIXEL_FILL(1), 0, i * ASC_PANEL_ROW_HEIGHT + 9, 8, 14);
+        if (i == sAscPanelCursor)
+            AddTextPrinterParameterized3(sAscPanelWindowId, FONT_NORMAL, 0, i * ASC_PANEL_ROW_HEIGHT + 9, sAscPanelNameColors, TEXT_SKIP_DRAW, sText_AscPanelCursor);
+    }
+    CopyWindowToVram(sAscPanelWindowId, COPYWIN_GFX);
+}
+
+static void AscGearPanel_Draw(struct Pokemon *mon)
+{
+    static const u8 *const labels[] = {sText_AscPanelGear, sText_AscPanelSlot1, sText_AscPanelSlot2};
+    u32 i;
+
+    FillWindowPixelBuffer(sAscPanelWindowId, PIXEL_FILL(1));
+    for (i = 0; i < sAscPanelRows; i++)
+    {
+        u16 item = AscGearPanel_RowItem(mon, i);
+        u32 y = i * ASC_PANEL_ROW_HEIGHT;
+        const u8 *name;
+        u32 fontId;
+
+        AddTextPrinterParameterized3(sAscPanelWindowId, FONT_SMALL, 34, y + 1, sAscPanelLabelColors, TEXT_SKIP_DRAW, labels[i]);
+        if (item == ITEM_NONE)
+        {
+            name = (i == 0) ? sText_AscPanelNone : sText_AscPanelEmpty;
+        }
+        else
+        {
+            CopyItemName(item, gStringVar1);
+            name = gStringVar1;
+            sAscPanelIconIds[i] = AddItemIconSprite(ASC_PANEL_ICON_TAG + i, ASC_PANEL_ICON_TAG + i, item);
+            if (sAscPanelIconIds[i] != MAX_SPRITES)
+            {
+                // the window starts at tile (1, 1); the 24x24 icon sits left of the row's text
+                gSprites[sAscPanelIconIds[i]].x = 8 + 8 + 12;
+                gSprites[sAscPanelIconIds[i]].y = 8 + y + 17;
+                gSprites[sAscPanelIconIds[i]].oam.priority = 0;
+            }
+        }
+        fontId = GetFontIdToFit(name, FONT_NORMAL, 0, ASC_PANEL_NAME_WIDTH);
+        AddTextPrinterParameterized3(sAscPanelWindowId, fontId, 34, y + 15, sAscPanelNameColors, TEXT_SKIP_DRAW, name);
+    }
+    AscGearPanel_DrawCursor();
+    PutWindowTilemap(sAscPanelWindowId);
+    ScheduleBgCopyTilemapToVram(2);
+}
+
+static void AscGearPanel_FreeIcons(void)
+{
+    u32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sAscPanelIconIds); i++)
+    {
+        if (sAscPanelIconIds[i] != MAX_SPRITES)
+        {
+            DestroySprite(&gSprites[sAscPanelIconIds[i]]);
+            FreeSpriteTilesByTag(ASC_PANEL_ICON_TAG + i);
+            FreeSpritePaletteByTag(ASC_PANEL_ICON_TAG + i);
+            sAscPanelIconIds[i] = MAX_SPRITES;
+        }
+    }
+}
+
+static void AscGearPanel_Close(void)
+{
+    if (!sAscPanelOpen)
+        return;
+    AscGearPanel_FreeIcons();
+    ClearStdWindowAndFrameToTransparent(sAscPanelWindowId, FALSE);
+    RemoveWindow(sAscPanelWindowId);
+    ScheduleBgCopyTilemapToVram(2);
+    sAscPanelOpen = FALSE;
+}
+
+static void Task_AscGearPanelInput(u8 taskId);
+
+static void AscGearPanel_Open(u8 taskId)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u32 i;
+
+    AscGear_CompactMon(mon);
+    sAscPanelChosenRow = ASC_ROW_NONE;
+    sAscPanelRows = 1 + AscGear_Slots(AscGear_GetGear(mon));
+    if (sAscPanelCursor >= sAscPanelRows)
+        sAscPanelCursor = 0;
+    for (i = 0; i < ARRAY_COUNT(sAscPanelIconIds); i++)
+        sAscPanelIconIds[i] = MAX_SPRITES;
+    sAscPanelWindowId = AddWindow(&sAscGearPanelWindowTemplate);
+    sAscPanelOpen = TRUE;
+    DrawStdFrameWithCustomTileAndPalette(sAscPanelWindowId, FALSE, 0x4F, 13);
+    AscGearPanel_Draw(mon);
+    DisplayPartyMenuStdMessage(PARTY_MSG_ASC_GEAR_WHICH_ROW);
+    gTasks[taskId].func = Task_AscGearPanelInput;
+}
+
+static void Task_AscGearPanelInput(u8 taskId)
+{
+    if (gPaletteFade.active || MenuHelpers_ShouldWaitForLinkRecv() == TRUE)
+        return;
+
+    if (JOY_NEW(DPAD_UP | DPAD_DOWN) && sAscPanelRows > 1)
+    {
+        PlaySE(SE_SELECT);
+        if (JOY_NEW(DPAD_UP))
+            sAscPanelCursor = (sAscPanelCursor == 0) ? sAscPanelRows - 1 : sAscPanelCursor - 1;
+        else
+            sAscPanelCursor = (sAscPanelCursor + 1) % sAscPanelRows;
+        AscGearPanel_DrawCursor();
+    }
+    else if (JOY_NEW(A_BUTTON))
+    {
+        PlaySE(SE_SELECT);
+        sAscPanelChosenRow = ASC_ROW_GEAR + sAscPanelCursor;
+        SetPartyMonSelectionActions(gParties[B_TRAINER_PLAYER], gPartyMenu.slotId, ACTIONS_ASC_GEAR_ROW);
+        DisplaySelectionWindow(SELECTWINDOW_ITEM);
+        DisplayPartyMenuStdMessage(PARTY_MSG_DO_WHAT_WITH_ITEM);
+        gTasks[taskId].data[0] = 0xFF;
+        gTasks[taskId].func = Task_HandleSelectionMenuInput;
+    }
+    else if (JOY_NEW(B_BUTTON))
+    {
+        AscGearPanel_Close();
+        sAscPanelChosenRow = ASC_ROW_NONE;
+        CursorCb_Cancel2(taskId);
+    }
+}
+
+// CANCEL in the row's GIVE / TAKE menu: back to the panel.
+static void CursorCb_AscGearBack(u8 taskId)
+{
+    PlaySE(SE_SELECT);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    sAscPanelChosenRow = ASC_ROW_NONE;
+    DisplayPartyMenuStdMessage(PARTY_MSG_ASC_GEAR_WHICH_ROW);
+    gTasks[taskId].func = Task_AscGearPanelInput;
+}
+
+// GIVE from a panel row: CB2_GiveHoldItem asks whether a row chose the destination (and forgets it).
+static EWRAM_DATA u8 sAscGiveRow = ASC_ROW_NONE;
+
+static bool32 AscGearPanel_GiveTarget(void)
+{
+    sAscGiveRow = sAscPanelChosenRow;
+    sAscPanelChosenRow = ASC_ROW_NONE;
+    return sAscGiveRow != ASC_ROW_NONE;
+}
+
+static void AscGear_ShowFailure(u8 taskId, const u8 *text, struct Pokemon *mon, u16 item)
+{
+    PlaySE(SE_FAILURE);
+    GetMonNickname(mon, gStringVar1);
+    if (item != ITEM_NONE)
+        CopyItemName(item, gStringVar2);
+    StringExpandPlaceholders(gStringVar4, text);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+}
+
+static void Task_AscGearGiveToRow(u8 taskId)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u16 item = gSpecialVar_ItemId;
+    u16 old;
+
+    if (gPaletteFade.active)
+        return;
+
+    // gear always goes on as gear, whichever row asked
+    if (AscGear_IsGearItem(item))
+    {
+        AscGear_Equip(taskId, item, Task_UpdateHeldItemSprite);
+        return;
+    }
+    if (sAscGiveRow == ASC_ROW_GEAR)
+    {
+        AscGear_ShowFailure(taskId, sText_AscNotGear, mon, item);
+        return;
+    }
+    if (sAscGiveRow == ASC_ROW_SLOT1 || GetMonData(mon, MON_DATA_HELD_ITEM) == ITEM_NONE)
+    {
+        // the first slot: the vanilla give / switch flow
+        gTasks[taskId].func = (sPartyMenuItemId != ITEM_NONE) ? Task_SwitchHoldItemsPrompt : Task_GiveHoldItem;
+        return;
+    }
+    if (AscGear_Slots(AscGear_GetGear(mon)) < 2)
+    {
+        AscGear_ShowFailure(taskId, sText_AscGearNoSlot, mon, item);
+        return;
+    }
+    // the second slot
+    old = AscGear_GetItem(mon, 1);
+    if (old == ITEM_NONE)
+    {
+        AscGear_Give(taskId, item, Task_UpdateHeldItemSprite);
+        return;
+    }
+    RemoveBagItem(item, 1);
+    if (!AddBagItem(old, 1))
+    {
+        AddBagItem(item, 1);
+        BufferBagFullCantTakeItemMessage();
+        DisplayPartyMenuMessage(gStringVar4, FALSE);
+        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
+        return;
+    }
+    AscGear_SetItem(mon, 1, item);
+    DisplaySwitchedHeldItemMessage(item, old, TRUE);
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_UpdateHeldItemSprite;
+}
+
+// TAKE from a panel row. FALSE: no row was chosen, so the F054 rules apply.
+static u32 AscGearPanel_TakeTarget(u8 taskId)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u32 row = sAscPanelChosenRow;
+    u16 item;
+
+    sAscPanelChosenRow = ASC_ROW_NONE;
+    if (row == ASC_ROW_NONE)
+        return FALSE;
+    if (row == ASC_ROW_SLOT1 && GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
+        return FALSE;   // the vanilla take (the second slot's item moves up); never the gear's fallback
+
+    PlaySE(SE_SELECT);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
+    PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
+    if (row == ASC_ROW_GEAR)
+    {
+        if (AscGear_GetGear(mon) == ASC_GEAR_NONE)
+        {
+            GetMonNickname(mon, gStringVar1);
+            StringExpandPlaceholders(gStringVar4, gText_PkmnNotHolding);
+            DisplayPartyMenuMessage(gStringVar4, TRUE);
+        }
+        else if (GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE || AscGear_GetItem(mon, 1) != ITEM_NONE)
+        {
+            AscGear_ShowFailure(taskId, sText_AscTakeItemsFirst, mon, ITEM_NONE);
+            return TRUE;
+        }
+        else
+        {
+            item = gAscGearInfo[AscGear_GetGear(mon)].item;
+            if (!AddBagItem(item, 1))
+            {
+                BufferBagFullCantTakeItemMessage();
+                DisplayPartyMenuMessage(gStringVar4, TRUE);
+            }
+            else
+            {
+                AscGear_SetGear(mon, ASC_GEAR_NONE);
+                DisplayTookHeldItemMessage(mon, item, TRUE);
+            }
+        }
+    }
+    else
+    {
+        item = (row == ASC_ROW_SLOT1) ? ITEM_NONE : AscGear_GetItem(mon, 1);
+        if (item == ITEM_NONE)
+        {
+            GetMonNickname(mon, gStringVar1);
+            StringExpandPlaceholders(gStringVar4, gText_PkmnNotHolding);
+            DisplayPartyMenuMessage(gStringVar4, TRUE);
+        }
+        else if (!AddBagItem(item, 1))
+        {
+            BufferBagFullCantTakeItemMessage();
+            DisplayPartyMenuMessage(gStringVar4, TRUE);
+        }
+        else
+        {
+            AscGear_SetItem(mon, 1, ITEM_NONE);
+            DisplayTookHeldItemMessage(mon, item, TRUE);
+        }
+    }
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = Task_UpdateHeldItemSprite;
+    return TRUE;
 }
 
 void ItemUseCB_PPUp(u8 taskId, TaskFunc task)

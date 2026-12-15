@@ -76,6 +76,8 @@ void AscGear_OnLoad(void);
 
 extern const u8 gText_AscGearReturned[];
 
+void AscGear_DevEquipParty(void);   // dev checkpoint special
+
 // F054c: the smithy turns a Gear Strap plus money into themed gear (choice 0 = Saddle … 7 = Charm Cord).
 #define ASC_SMITHY_PRICE   2000
 #define ASC_SMITHY_CHOICES (ASC_GEAR_CHARM_CORD - ASC_GEAR_SADDLE + 1)

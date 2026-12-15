@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_solarush.h"
+#include "ascension_gear.h"
 #include "battle_lab.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
@@ -171,6 +172,10 @@ static EWRAM_DATA struct PokemonSummaryScreenData
         u8 ribbonCount; // 0x6
         u8 ailment; // 0x7
         u8 abilityNum; // 0x8
+        u16 ascItem2;     // Pokémon Ascension F054: the gear's second slot
+        u8 ascGear;       // Pokémon Ascension F054: enum AscGear
+        u8 ascItemsShown; // Pokémon Ascension F054: which slot the ITEMS box shows (two-slot gear)
+        u8 ascItemsTimer; // Pokémon Ascension F054: frames until the ITEMS box flips
         u16 ascAbility;   // Pokémon Ascension F044: Spark Kindler (ABILITY_NONE: from abilityNum)
         metloc_u8_t metLocation; // 0x9
         u8 metLevel; // 0xA
@@ -235,6 +240,7 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *);
 static void SetDefaultTilemaps(void);
 static void CloseSummaryScreen(u8);
 static void Task_HandleInput(u8);
+static void TickAscGearItemsBox(void);
 static void ChangeSummaryPokemon(u8, s8);
 static void Task_ChangeSummaryMon(u8);
 static s8 AdvanceMonIndex(s8);
@@ -1563,6 +1569,16 @@ static bool8 ExtractMonDataToSummaryStruct(struct Pokemon *mon)
         sum->abilityNum = GetMonData(mon, MON_DATA_ABILITY_NUM);
         sum->ascAbility = Ascension_MonHasSparkKindler(mon) ? ABILITY_SPARK_KINDLER : ABILITY_NONE;
         sum->item = GetMonData(mon, MON_DATA_HELD_ITEM);
+        {
+            // Pokémon Ascension F054: gear lives in the party table, keyed to the party slot (mon is a copy).
+            struct Pokemon *gearMon = mon;
+            if (!sMonSummaryScreen->isBoxMon && sMonSummaryScreen->monList.mons == gParties[B_TRAINER_PLAYER])
+                gearMon = &gParties[B_TRAINER_PLAYER][sMonSummaryScreen->curMonIndex];
+            sum->ascGear = AscGear_GetGear(gearMon);
+            sum->ascItem2 = AscGear_GetItem(gearMon, 1);
+            sum->ascItemsShown = 0;
+            sum->ascItemsTimer = 0;
+        }
         sum->pid = GetMonData(mon, MON_DATA_PERSONALITY);
         sum->sanity = GetMonData(mon, MON_DATA_SANITY_IS_BAD_EGG);
 
@@ -1768,6 +1784,7 @@ static void HandleMoveRelearnerInput(u8 taskId)
 
 static void Task_HandleInput(u8 taskId)
 {
+    TickAscGearItemsBox();
     if (MenuHelpers_ShouldWaitForLinkRecv() != TRUE && !gPaletteFade.active)
     {
         if (JOY_NEW(DPAD_UP))
@@ -3861,25 +3878,20 @@ static void Task_PrintSkillsPage(u8 taskId)
     data[0]++;
 }
 
+// Pokémon Ascension F054: the skills page shows GEAR (the gear's name) and ITEMS (one line per slot).
 static void PrintHeldItemName(void)
 {
     const u8 *text;
     u32 fontId;
     int x;
 
-    if (sMonSummaryScreen->summary.item == ITEM_ENIGMA_BERRY_E_READER
-        && IsMultiBattle() == TRUE
-        && (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5))
-    {
-        text = GetItemName(ITEM_ENIGMA_BERRY_E_READER);
-    }
-    else if (sMonSummaryScreen->summary.item == ITEM_NONE)
+    if (sMonSummaryScreen->summary.ascGear == ASC_GEAR_NONE)
     {
         text = gText_None;
     }
     else
     {
-        CopyItemName(sMonSummaryScreen->summary.item, gStringVar1);
+        CopyItemName(gAscGearInfo[sMonSummaryScreen->summary.ascGear].item, gStringVar1);
         text = gStringVar1;
     }
 
@@ -3888,24 +3900,84 @@ static void PrintHeldItemName(void)
     PrintTextOnWindowWithFont(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_HELD_ITEM), text, x, 1, 0, 0, fontId);
 }
 
-static void PrintRibbonCount(void)
+static const u8 sText_AscGearEmptySlot[] = _("-");
+
+static void PrintAscGearItemLine(u32 windowId, const u8 *prefix, u16 item)
 {
-    const u8 *text;
+    const u8 *name;
+    u32 fontId;
     int x;
 
-    if (sMonSummaryScreen->summary.ribbonCount == 0)
-    {
-        text = gText_None;
-    }
+    if (item == ITEM_ENIGMA_BERRY_E_READER
+        && IsMultiBattle() == TRUE
+        && (sMonSummaryScreen->curMonIndex == 1 || sMonSummaryScreen->curMonIndex == 4 || sMonSummaryScreen->curMonIndex == 5))
+        name = GetItemName(ITEM_ENIGMA_BERRY_E_READER);
+    else if (item == ITEM_NONE)
+        name = sText_AscGearEmptySlot;
     else
     {
-        ConvertIntToDecimalStringN(gStringVar1, sMonSummaryScreen->summary.ribbonCount, STR_CONV_MODE_RIGHT_ALIGN, 2);
-        StringExpandPlaceholders(gStringVar4, gText_RibbonsVar1);
-        text = gStringVar4;
+        CopyItemName(item, gStringVar2);
+        name = gStringVar2;
     }
+    if (prefix != NULL)
+        StringCopy(StringCopy(gStringVar1, prefix), name);
+    else
+        StringCopy(gStringVar1, name);
 
-    x = GetStringCenterAlignXOffset(FONT_NORMAL, text, 70) + 6;
-    PrintTextOnWindow(AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT), text, x, 1, 0, 0);
+    fontId = GetFontIdToFit(gStringVar1, FONT_NORMAL, 0, WindowTemplateWidthPx(&sPageSkillsTemplate[PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT]) - 8);
+    x = GetStringCenterAlignXOffset(fontId, gStringVar1, 70) + 6;
+    PrintTextOnWindowWithFont(windowId, gStringVar1, x, 1, 0, 0, fontId);
+}
+
+// The RIBBON box now shows the gear's items (its label reads ITEMS).
+// The box is one line tall, so two-slot gear flips between "1 item" and "2 item".
+#define ASC_ITEMS_FLIP_FRAMES 90
+
+static const u8 sText_AscGearSlot1[] = _("1 ");
+static const u8 sText_AscGearSlot2[] = _("2 ");
+
+static void PrintRibbonCount(void)
+{
+    u32 windowId = AddWindowFromTemplateList(sPageSkillsTemplate, PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT);
+    u32 slots = AscGear_Slots(sMonSummaryScreen->summary.ascGear);
+    u16 item;
+
+    if (slots == 0)
+    {
+        int x = GetStringCenterAlignXOffset(FONT_NORMAL, gText_None, 70) + 6;
+        PrintTextOnWindow(windowId, gText_None, x, 1, 0, 0);
+        return;
+    }
+    if (slots == 1)
+    {
+        PrintAscGearItemLine(windowId, NULL, sMonSummaryScreen->summary.item);
+        return;
+    }
+    item = sMonSummaryScreen->summary.ascItemsShown ? sMonSummaryScreen->summary.ascItem2 : sMonSummaryScreen->summary.item;
+    PrintAscGearItemLine(windowId, sMonSummaryScreen->summary.ascItemsShown ? sText_AscGearSlot2 : sText_AscGearSlot1, item);
+}
+
+static void TickAscGearItemsBox(void)
+{
+    struct PokeSummary *sum = &sMonSummaryScreen->summary;
+    u32 windowId;
+
+    if (sMonSummaryScreen->currPageIndex != PSS_PAGE_SKILLS || AscGear_Slots(sum->ascGear) < 2)
+    {
+        sum->ascItemsShown = 0;
+        sum->ascItemsTimer = 0;
+        return;
+    }
+    if (++sum->ascItemsTimer < ASC_ITEMS_FLIP_FRAMES)
+        return;
+    sum->ascItemsTimer = 0;
+    sum->ascItemsShown ^= 1;
+    windowId = sMonSummaryScreen->windowIds[PSS_DATA_WINDOW_SKILLS_RIBBON_COUNT];
+    if (windowId == WINDOW_NONE)
+        return;
+    FillWindowPixelBuffer(windowId, PIXEL_FILL(0));
+    PrintRibbonCount();
+    CopyWindowToVram(windowId, COPYWIN_GFX);
 }
 
 static void BufferStat(u8 *dst, enum Stat statIndex, u32 stat, u32 strId, u32 n)
