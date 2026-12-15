@@ -66,12 +66,21 @@ extern bool8 gAscGearReturnedPending;
 // Evolution: keep the gear if the new species can wear it, else return it and its items.
 void AscGear_OnSpeciesChanged(struct Pokemon *mon);
 // Catching into the party a Pokémon that holds an item: it keeps its Gear Strap (D101-5).
+// F054c: a legendary comes with a Crown (worn in the party, or put in the Bag when it goes to the PC).
 void AscGear_OnCaughtIntoParty(struct Pokemon *mon);
+void AscGear_OnCaughtIntoPC(u16 species);
 // Load: validate entries; once per save, give party Pokémon holding an item a Gear Strap and
 // return boxed Pokémon's items to the Bag.
 void AscGear_OnLoad(void);
 
 extern const u8 gText_AscGearReturned[];
+
+// F054c: the smithy turns a Gear Strap plus money into themed gear (choice 0 = Saddle … 7 = Charm Cord).
+#define ASC_SMITHY_PRICE   2000
+#define ASC_SMITHY_CHOICES (ASC_GEAR_CHARM_CORD - ASC_GEAR_SADDLE + 1)
+enum { ASC_SMITHY_DONE, ASC_SMITHY_NO_STRAP, ASC_SMITHY_NO_MONEY, ASC_SMITHY_BAG_FULL, ASC_SMITHY_CANCELLED };
+u32 AscGear_SmithyForge(u32 choice);
+void AscGear_SmithyForgeSpecial(void);   // VAR_0x8004 = choice; VAR_RESULT = ASC_SMITHY_*
 
 // F054b: the second slot in battle. Only the player's own Pokémon wear 2-slot gear (D101-5), so the battle keeps
 // the second item per player party slot. Both slots work (D101-3); the engine reads one item, so when the first

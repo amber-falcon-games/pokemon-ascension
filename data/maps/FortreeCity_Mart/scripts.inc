@@ -23,6 +23,8 @@ FortreeCity_Mart_Pokemart:
 	.2byte ITEM_REVIVE
 	.2byte ITEM_SUPER_REPEL
 	.2byte ITEM_WOOD_MAIL
+	.2byte ITEM_GEAR_STRAP
+	.2byte ITEM_HARNESS
 	pokemartlistend
 
 FortreeCity_Mart_EventScript_Woman::

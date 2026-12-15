@@ -22,6 +22,8 @@ SlateportCity_Mart_Pokemart:
 	.2byte ITEM_ESCAPE_ROPE
 	.2byte ITEM_REPEL
 	.2byte ITEM_HARBOR_MAIL
+	.2byte ITEM_GEAR_STRAP
+	.2byte ITEM_FIN_BAND
 	pokemartlistend
 
 SlateportCity_Mart_EventScript_BlackBelt::

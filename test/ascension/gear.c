@@ -3,6 +3,7 @@
 #include "ascension_gear.h"
 #include "event_data.h"
 #include "item.h"
+#include "money.h"
 #include "pokemon.h"
 #include "daycare.h"
 #include "pokemon_storage_system.h"
@@ -229,4 +230,48 @@ TEST("F054: the Day Care keeps a Pokémon's item and gear until it comes back")
     EXPECT_EQ(gSaveBlock1Ptr->ascGear[0].gear, ASC_GEAR_SADDLE);
     EXPECT_EQ(gSaveBlock1Ptr->ascGear[0].item2, ITEM_LEFTOVERS);
     memset(&gSaveBlock1Ptr->daycare, 0, sizeof(gSaveBlock1Ptr->daycare));
+}
+
+// --- F054c: the smithy and Crown gifts ------------------------------------------------------
+
+TEST("F054c: the smithy turns a Gear Strap and money into themed gear")
+{
+    Setup();
+    SetMoney(&gSaveBlock1Ptr->money, 5000);
+    EXPECT_EQ(AscGear_SmithyForge(2), ASC_SMITHY_NO_STRAP);   // Fin Band, no strap
+    AddBagItem(ITEM_GEAR_STRAP, 1);
+    SetMoney(&gSaveBlock1Ptr->money, ASC_SMITHY_PRICE - 1);
+    EXPECT_EQ(AscGear_SmithyForge(2), ASC_SMITHY_NO_MONEY);
+    EXPECT(CheckBagHasItem(ITEM_GEAR_STRAP, 1));
+    SetMoney(&gSaveBlock1Ptr->money, 5000);
+    EXPECT_EQ(AscGear_SmithyForge(2), ASC_SMITHY_DONE);
+    EXPECT(CheckBagHasItem(ITEM_FIN_BAND, 1));
+    EXPECT(!CheckBagHasItem(ITEM_GEAR_STRAP, 1));
+    EXPECT_EQ(GetMoney(&gSaveBlock1Ptr->money), 5000 - ASC_SMITHY_PRICE);
+    EXPECT_EQ(AscGear_SmithyForge(ASC_SMITHY_CHOICES), ASC_SMITHY_CANCELLED);
+}
+
+TEST("F054c: the smithy's choices are the eight themed gear, Saddle to Charm Cord")
+{
+    Setup();
+    SetMoney(&gSaveBlock1Ptr->money, 999999);
+    AddBagItem(ITEM_GEAR_STRAP, 8);
+    EXPECT_EQ(AscGear_SmithyForge(0), ASC_SMITHY_DONE);
+    EXPECT_EQ(AscGear_SmithyForge(7), ASC_SMITHY_DONE);
+    EXPECT(CheckBagHasItem(ITEM_SADDLE, 1));
+    EXPECT(CheckBagHasItem(ITEM_CHARM_CORD, 1));
+    EXPECT(!CheckBagHasItem(ITEM_CROWN, 1));
+}
+
+TEST("F054c: a legendary joining the party wears a Crown; one sent to the PC leaves its Crown in the Bag")
+{
+    struct Pokemon *a = &gParties[B_TRAINER_PLAYER][0];
+    Setup();
+    CreateMon(a, SPECIES_LATIAS, 40, 0x33333333, OTID_STRUCT_PRESET(0));
+    AscGear_OnCaughtIntoParty(a);
+    EXPECT_EQ(AscGear_GetGear(a), ASC_GEAR_CROWN);
+    AscGear_OnCaughtIntoPC(SPECIES_RAYQUAZA);
+    EXPECT(CheckBagHasItem(ITEM_CROWN, 1));
+    AscGear_OnCaughtIntoPC(SPECIES_ZIGZAGOON);
+    EXPECT(!CheckBagHasItem(ITEM_CROWN, 2));
 }

@@ -6,6 +6,8 @@
 #include "battle_controllers.h"
 #include "event_data.h"
 #include "item.h"
+#include "money.h"
+#include "string_util.h"
 #include "pokemon.h"
 #include "pokemon_storage_system.h"
 #include "test_runner.h"
@@ -394,8 +396,19 @@ void AscGear_OnSpeciesChanged(struct Pokemon *mon)
 
 void AscGear_OnCaughtIntoParty(struct Pokemon *mon)
 {
-    if (GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE && AscGear_GetGear(mon) == ASC_GEAR_NONE)
+    if (AscGear_GetGear(mon) != ASC_GEAR_NONE)
+        return;
+    // F054c (D101-2): a legendary comes with its Crown.
+    if (IsLegendarySpecies(GetMonData(mon, MON_DATA_SPECIES)))
+        AscGear_SetGear(mon, ASC_GEAR_CROWN);
+    else if (GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
         AscGear_SetGear(mon, ASC_GEAR_STRAP);
+}
+
+void AscGear_OnCaughtIntoPC(u16 species)
+{
+    if (IsLegendarySpecies(species))
+        ReturnItem(ITEM_CROWN);   // boxed Pokémon wear nothing: the Crown waits in the Bag
 }
 
 void AscGear_OnLoad(void)
@@ -555,4 +568,33 @@ void AscGear_BattleEnd(void)
         AscGear_SetItem(mon, 1, final2);
     }
     sBattleActive = FALSE;
+}
+
+//------------------------------------------------------------------------------
+// F054c (D101-2): the smithy, the second clerk in each Poké Mart, reworks a Gear Strap into themed gear.
+
+u32 AscGear_SmithyForge(u32 choice)
+{
+    u16 item;
+    if (choice >= ASC_SMITHY_CHOICES)
+        return ASC_SMITHY_CANCELLED;
+    item = gAscGearInfo[ASC_GEAR_SADDLE + choice].item;
+    CopyItemName(item, gStringVar1);
+    if (!CheckBagHasItem(ITEM_GEAR_STRAP, 1))
+        return ASC_SMITHY_NO_STRAP;
+    if (!IsEnoughMoney(&gSaveBlock1Ptr->money, ASC_SMITHY_PRICE))
+        return ASC_SMITHY_NO_MONEY;
+    RemoveBagItem(ITEM_GEAR_STRAP, 1);
+    if (!AddBagItem(item, 1))
+    {
+        AddBagItem(ITEM_GEAR_STRAP, 1);
+        return ASC_SMITHY_BAG_FULL;
+    }
+    RemoveMoney(&gSaveBlock1Ptr->money, ASC_SMITHY_PRICE);
+    return ASC_SMITHY_DONE;
+}
+
+void AscGear_SmithyForgeSpecial(void)
+{
+    gSpecialVar_Result = AscGear_SmithyForge(gSpecialVar_0x8004);
 }

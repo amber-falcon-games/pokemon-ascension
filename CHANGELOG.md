@@ -14,6 +14,12 @@
 - Both slots work in battle. Two of the same item both count (two Leftovers heal twice, two Life Orbs stack). Berries, Focus Sash, Choice items, Mega Stones and most other held items work from either slot (Eject Button, Red Card, Blunder Policy and a few others still need the first slot).
 - Knock Off, Thief, Trick and similar moves take the first slot's item; the second item then moves up.
 - After battle each slot gets its item back, except berries that were eaten. Opponents' Pokémon have one slot.
+
+**Battle gear, part 3 (F054c, D101):**
+- Poké Marts sell the Gear Strap; some towns also sell one themed gear.
+- A smithy now works behind each Poké Mart counter: bring a Gear Strap and ₽2,000 to have it reworked into any themed gear.
+- Legendaries come with a Crown (worn if they join the party, otherwise put in the Bag).
+- Gear can be found: Gear Straps on Routes 102, 104, 109 and 116, and each themed gear once somewhere in Hoenn.
 - Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
 
 **PC storage is one list (F053, D099-3, D100-5):**
