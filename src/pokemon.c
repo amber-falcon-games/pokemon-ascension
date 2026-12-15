@@ -2259,6 +2259,10 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
         case MON_DATA_ASC_JOIN_HI:
             retVal = GetSubstruct0(boxMon)->talentChoicesA;
             break;
+        case MON_DATA_ASC_SKIPPED:   // F050: the rest of F015's choice bits
+            retVal = GetSubstruct0(boxMon)->talentChoicesB | (GetSubstruct0(boxMon)->talentChoicesC << 3)
+                   | (GetSubstruct1(boxMon)->talentChoicesD << 5);
+            break;
         case MON_DATA_ASC_OLD_EVS:
             retVal = GetSubstruct2(boxMon)->speedEV | (GetSubstruct2(boxMon)->spAttackEV << 8)
                    | (GetSubstruct2(boxMon)->spDefenseEV << 16);
@@ -2856,6 +2860,14 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
         case MON_DATA_ASC_JOIN_HI:
             SET8(GetSubstruct0(boxMon)->talentChoicesA);
             break;
+        case MON_DATA_ASC_SKIPPED:
+        {
+            u32 bits = data[0] | (data[1] << 8);
+            GetSubstruct0(boxMon)->talentChoicesB = bits & 7;
+            GetSubstruct0(boxMon)->talentChoicesC = (bits >> 3) & 3;
+            GetSubstruct1(boxMon)->talentChoicesD = (bits >> 5) & 0x1F;
+            break;
+        }
         case MON_DATA_ASC_OLD_EVS:
             GetSubstruct2(boxMon)->speedEV = data[0];
             GetSubstruct2(boxMon)->spAttackEV = data[1];

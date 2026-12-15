@@ -916,6 +916,17 @@ Debug_EventScript_AscGorochuKit::
 Debug_EventScript_AscGorochuKit_Text:
 	.string "Got Raichu Lv 30 and 60, Alolan and\nMega Raichu, Pikachu, 3 Fire Stones,\pa Thunder Stone and Raichunite X.$"
 
+@ Pokémon Ascension F050: the talent grant kit (src/ascension_debug_give.c).
+Debug_EventScript_AscTalentGrantKit::
+	lockall
+	callnative Ascension_DebugTalentGrantKit
+	msgbox Debug_EventScript_AscTalentGrantKit_Text, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscTalentGrantKit_Text:
+	.string "Got Charmander Lv 10 and Lv 2, an Egg\nwith Flare Blitz, 3 TM Flamethrower\pand 30 Rare Candies.$"
+
 Debug_EventScript_AscFindItem_Text_Got:
 	.string "Got {STR_VAR_1} x{STR_VAR_2}.$"
 

@@ -22,6 +22,7 @@ import model as M     # noqa: E402
 import autopop        # noqa: E402
 import server         # noqa: E402
 import import_game    # noqa: E402
+import roster         # noqa: E402
 
 MODEL = M.Model()
 DATA = M.load_data()
@@ -165,14 +166,20 @@ class TalentEditor(unittest.TestCase):
         self.assertIn("Charmeleon", blocked["Charmander"])
 
     def test_auto_populate_is_a_reviewable_draft_that_keeps_saved_decisions(self):
-        before = copy.deepcopy(DATA["species"].get("SPECIES_BULBASAUR"))
-        out = autopop.propose(MODEL, DATA, "SPECIES_BULBASAUR")
+        # F050 maps every level-up move, so take Bulbasaur's generated Poison Powder branch away to
+        # leave it something to propose
+        base = copy.deepcopy(DATA)
+        spec0 = base["species"]["SPECIES_BULBASAUR"]
+        spec0["branches"] = [m for m in spec0["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
+        spec0.pop("generated", None)
+        before = copy.deepcopy(spec0)
+        out = autopop.propose(MODEL, base, "SPECIES_BULBASAUR")
         spec = out["changes"]["species"]["SPECIES_BULBASAUR"]
         self.assertTrue(out["explanations"])
         self.assertLessEqual(len(spec["branches"]), 8)
-        data = server.merge(copy.deepcopy(DATA), out["changes"])
+        data = server.merge(copy.deepcopy(base), out["changes"])
         self.assertFalse(codes("SPECIES_BULBASAUR", data))
-        self.assertEqual(DATA["species"].get("SPECIES_BULBASAUR"), before)   # nothing saved
+        self.assertEqual(base["species"].get("SPECIES_BULBASAUR"), before)   # nothing saved
         saved = autopop.propose(MODEL, DATA, "SPECIES_PIKACHU")["changes"]["species"]["SPECIES_PIKACHU"]
         self.assertEqual(saved["decisions"], DATA["species"]["SPECIES_PIKACHU"]["decisions"])
 
@@ -208,6 +215,51 @@ class TalentEditor(unittest.TestCase):
                 M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, watched = saved
                 server.WATCHED[:] = [M.EDITOR_JSON, server.tt.JSON_OUT]
                 MODEL.game.trees = server.tt.normalise_roles(json.load(open(server.tt.JSON_OUT)))["species"]
+
+
+class RosterTest(unittest.TestCase):
+    """F050: every in-scope level-up move is on a tree, kept teach-only or excluded with a reason."""
+    def test_every_level_up_move_is_accounted_for(self):
+        g = MODEL.game
+        missing = {sp: MODEL.coverage(DATA, sp)["missing"] for sp in g.in_scope()}
+        self.assertEqual({k: v for k, v in missing.items() if v}, {})
+
+    def test_hand_authored_families_are_left_alone_and_placement_is_repeatable(self):
+        data = copy.deepcopy(DATA)
+        for fid in (MODEL.game.family_of["SPECIES_CHARMANDER"], MODEL.game.family_of["SPECIES_PICHU"]):
+            r = roster.Roster(MODEL, data)
+            r.run_family(fid)
+            self.assertEqual(r.placed, [])
+        self.assertEqual(data, DATA)
+
+    def test_a_missing_move_gets_its_own_branch_after_the_existing_ones(self):
+        data = copy.deepcopy(DATA)
+        spec = data["species"]["SPECIES_BULBASAUR"]
+        spec["branches"] = [m for m in spec["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
+        for sp in ("SPECIES_IVYSAUR", "SPECIES_VENUSAUR"):
+            data["species"][sp]["branches"] = [m for m in data["species"][sp]["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
+        del data["branches"]["br_bulbasaur_poison_powder"]
+        r = roster.Roster(MODEL, data)
+        r.run_family(MODEL.game.family_of["SPECIES_BULBASAUR"])
+        self.assertIn(("SPECIES_BULBASAUR", "MOVE_POISON_POWDER"), r.placed)
+        ids = [m["branch"] for m in data["species"]["SPECIES_BULBASAUR"]["branches"]]
+        self.assertEqual(ids[-1], "br_bulbasaur_poison_powder")
+        self.assertEqual(ids[:-1], [m["branch"] for m in spec["branches"]][:len(ids) - 1])
+        self.assertFalse(codes("SPECIES_BULBASAUR", data))
+
+    def test_a_stronger_move_of_the_same_kind_extends_a_fork_free_branch(self):
+        data = copy.deepcopy(DATA)
+        r = roster.Roster(MODEL, data)
+        self.assertEqual(r.chain_key("MOVE_EMBER"), ("Fire", "Special"))
+        self.assertIsNone(r.chain_key("MOVE_GROWL"))
+        bid = next(a["branch"] for a in json.load(open(roster.REPORT_JSON))["appended"] if a["move"] == "MOVE_BLIZZARD")
+        br = data["branches"][bid]
+        nid = r.tail(br)
+        self.assertEqual(br["nodes"][nid]["move"], "MOVE_BLIZZARD")
+        del br["nodes"][nid]
+        r.run_family(MODEL.game.family_of[r.users(bid)[0]])
+        self.assertEqual(br["nodes"][r.tail(br)]["move"], "MOVE_BLIZZARD")   # appended again, not a new branch
+        self.assertTrue(r.is_linear(br))
 
 
 class PlaytestDepsTest(unittest.TestCase):

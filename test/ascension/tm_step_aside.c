@@ -146,8 +146,8 @@ TEST("TM step aside (F046): with room for one of two TM moves, the earlier-taugh
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_RUFFLET, 30);   // below 36, so the Toxic chain has not grown past Toxic
-    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RUFFLET), 6);
-    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_BRAVIARY), 7);
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RUFFLET), 7);   // F050: Hone Claws
+    EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_BRAVIARY), 8);   // F050: and Superpower
     UseWideTree(0, SPECIES_BRAVIARY, MAX_BATTLE_MOVES - 1);   // one more branch than Rufflet's padded list
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_RAIN_DANCE, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_TOXIC, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);

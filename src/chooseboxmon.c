@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_moves.h"
 #include "chooseboxmon.h"
 #include "daycare.h"
 #include "event_data.h"
@@ -221,6 +222,65 @@ enum LearnMoveState
     DID_NOT_LEARN_1,
 };
 
+// F050 (D098): a Pokémon with a talent tree learns a tutor's move by the talent rules (like a TM),
+// not into the 4-slot cache, which the next battle rebuilds from its tree. A boxed Pokémon is taught
+// through a full copy. Returns the next LearnMove state.
+static const u8 sText_AscTutorJumped[] = _("{STR_VAR_1} jumped ahead on its\ntalent tree to {STR_VAR_2}!");
+static const u8 sText_AscTutorGrownPast[] = _("{STR_VAR_1} has already grown\npast {STR_VAR_2}.");
+static const u8 sText_AscTutorOtherPath[] = _("{STR_VAR_1} took another path\nand can't learn {STR_VAR_2}.");
+static const u8 sText_AscTutorNoRoom[] = _("{STR_VAR_1} can't follow any more\nnew talent paths.");
+static s32 AscTutorTeach(struct BoxPokemon *boxmon, u8 partyIndex, u16 move, const struct MoveLearnUI *ui)
+{
+    struct Pokemon temp, *mon;
+    enum TalentTeachResult result;
+    if (partyIndex == PC_MON_CHOSEN)
+    {
+        BoxMonToMon(boxmon, &temp);
+        mon = &temp;
+    }
+    else
+    {
+        mon = &gParties[B_TRAINER_PLAYER][partyIndex];
+    }
+    result = Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
+    if (result == TALENT_TEACH_JUMPED || result == TALENT_TEACH_JOINED || result == TALENT_TEACH_ALREADY_KNOWN)
+    {
+        Ascension_MarkHmKnown(mon, move);
+        Ascension_RefreshMoveCache(mon);
+    }
+    if (partyIndex == PC_MON_CHOSEN)
+        *boxmon = temp.box;
+    GetBoxMonNickname(boxmon, gStringVar1);
+    StringCopy(gStringVar2, GetMoveName(move));
+    switch (result)
+    {
+    case TALENT_TEACH_JUMPED:
+        gSpecialVar_Result = TRUE;
+        ui->printMessage(sText_AscTutorJumped);
+        return LEARNED_MOVE_2;
+    case TALENT_TEACH_JOINED:
+        return LEARNED_MOVE_1;
+    case TALENT_TEACH_ALREADY_KNOWN:
+        ui->printMessage(gText_PkmnAlreadyKnows);
+        break;
+    case TALENT_TEACH_GROWN_PAST:
+        ui->printMessage(sText_AscTutorGrownPast);
+        break;
+    case TALENT_TEACH_OTHER_PATH:
+        ui->printMessage(sText_AscTutorOtherPath);
+        break;
+    case TALENT_TEACH_NO_ROOM:
+    case TALENT_TEACH_NEEDS_SLOT:   // a full 32-move list: no picker here (no tree reaches it today)
+        ui->printMessage(sText_AscTutorNoRoom);
+        break;
+    default:
+        ui->printMessage(gText_PkmnCantLearnMove);
+        break;
+    }
+    gSpecialVar_Result = FALSE;
+    return LEARN_MOVE_END;
+}
+
 static struct BoxPokemon *LearnMove_GetBoxMonFromTaskData(u8 partyIndex)
 {
     struct BoxPokemon *boxmon;
@@ -274,6 +334,8 @@ s32 LearnMove(const struct MoveLearnUI *ui, u8 taskId)
             return LEARN_MOVE_END;
         }
     case LEARN_MOVE:
+        if (ASCENSION_MOVE_LIST && Ascension_TalentBranchCount(GetBoxMonData(boxmon, MON_DATA_SPECIES)) > 0)
+            return AscTutorTeach(boxmon, partyIndex, move, ui);
         if (GiveMoveToBoxMon(boxmon, move) != MON_HAS_MAX_MOVES)
             return LEARNED_MOVE_1;
         else

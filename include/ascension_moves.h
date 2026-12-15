@@ -72,7 +72,13 @@ enum TalentTeachResult
     TALENT_TEACH_NO_ROOM,       // would join a chain but has no free join slot
     TALENT_TEACH_CANNOT,        // move is in no tree or chain
     TALENT_TEACH_NEEDS_SLOT,    // would join a chain but the list is full: ask which move it replaces
+    TALENT_TEACH_OTHER_PATH,    // F050: on a fork option the branch did not take: refused
 };
+// F050 (D098): requirement moves tracked for "learned vs skipped" (MON_DATA_ASC_SKIPPED bits).
+#define ASC_MAX_TRACKED 10
+s32 Ascension_TrackedMoveIndex(u32 species, u16 move);   // -1 when the species does not track it
+// F050: an egg's inherited moves (those beyond its starting level-up moves) are granted like a TM.
+void Ascension_GrantInheritedEggMoves(struct Pokemon *egg);
 #define TALENT_MAX_JOINS 2
 #define TALENT_SLOT_ASK 0xFF
 // replaceSlot: when joining with a full list, the source (from BuildTalentList) of the move the
