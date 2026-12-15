@@ -3,6 +3,10 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**PC storage is one list (F053, D099-3, D100-5):**
+- The PC now holds 270 Pokémon in one list instead of boxes: no box names or numbers. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, L/R, or Left/Right on the title bar jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
+- **Old saves:** Pokémon in the old 10th box move into free places when the save loads (nothing is lost; if the PC is full they wait until there is room).
+
 **Full talent roster (F050, D098):**
 - Every Pokémon and form now has every level-up move on its talent tree: 1,644 moves that were in no tree (and often unobtainable) were placed, most on a branch of their own so a build can keep them together; stronger moves of the same kind extend a branch as upgrades. TMs, HMs, tutors and egg moves still teach everything else, as before.
 - Teaching a later move on a branch (TM Flamethrower to a Charmander) jumps straight to it: it replaces the earlier move, earlier moves on that branch close, and the fork on the way is decided. A move that was actually learned still counts for requirements; one that was jumped over does not. A TM for the path a Pokémon did not take is refused and not used up.

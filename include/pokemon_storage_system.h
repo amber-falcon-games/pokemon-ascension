@@ -1,12 +1,21 @@
 #ifndef GUARD_POKEMON_STORAGE_SYSTEM_H
 #define GUARD_POKEMON_STORAGE_SYSTEM_H
 
-#define TOTAL_BOXES_COUNT       10 // Pokémon Ascension: reduced from 14 (decision D011)
+// Pokémon Ascension: reduced from 14 (decision D011), then to 9 boxes' worth (270 places) shown as one
+// scrolling list (F053, D099-3 / D100-5). The save keeps D011's 10-box layout: the 10th box's bytes are
+// ascRetiredBox (emptied into free places on load, reserved for F055 mastery storage).
+#define TOTAL_BOXES_COUNT       9
+#define ASC_SAVED_BOXES_COUNT   10
 #define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
 #define IN_BOX_COLUMNS          6 // Number of columns, 5 Pokémon per column
 #define IN_BOX_COUNT            (IN_BOX_ROWS * IN_BOX_COLUMNS)
 #define BOX_NAME_LENGTH         8
 #define MAX_FUSION_STORAGE      4
+
+// F053: the PC is one list of TOTAL_BOXES_COUNT * IN_BOX_COUNT places, IN_BOX_COLUMNS wide. The screen
+// shows IN_BOX_ROWS rows starting at a "view" row; currentBox in the save holds that row.
+#define ASC_PC_TOTAL_ROWS       (TOTAL_BOXES_COUNT * IN_BOX_ROWS)
+#define ASC_PC_VIEW_COUNT       (ASC_PC_TOTAL_ROWS - IN_BOX_ROWS + 1)
 
 /*
             COLUMNS
@@ -19,10 +28,11 @@ ROWS        0   1   2   3   4   5
 
 struct PokemonStorage
 {
-    /*0x0000*/ u8 currentBox;
+    /*0x0000*/ u8 currentBox; // F053: the first row on screen (0 to ASC_PC_VIEW_COUNT - 1)
     /*0x0001*/ struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
-    /*0x8344*/ u8 boxNames[TOTAL_BOXES_COUNT][BOX_NAME_LENGTH + 1];
-    /*0x83C2*/ u8 boxWallpapers[TOTAL_BOXES_COUNT];
+               struct BoxPokemon ascRetiredBox[(ASC_SAVED_BOXES_COUNT - TOTAL_BOXES_COUNT) * IN_BOX_COUNT];
+    /*0x8344*/ u8 boxNames[ASC_SAVED_BOXES_COUNT][BOX_NAME_LENGTH + 1];
+    /*0x83C2*/ u8 boxWallpapers[ASC_SAVED_BOXES_COUNT];
     /*0x8432*/ struct Pokemon fusions[MAX_FUSION_STORAGE];
 };
 
@@ -39,6 +49,8 @@ void ShowPokemonStorageSystemPC(void);
 void ResetPokemonStorageSystem(void);
 s16 CompactPartySlots(void);
 u8 StorageGetCurrentBox(void);
+void StorageGetViewMonLocation(u8 viewPosition, u16 *boxId, u16 *boxPosition);
+u32 Ascension_PcRehomeRetiredBox(void);
 u32 GetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request);
 void SetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, const void *value);
 u32 GetCurrentBoxMonData(u8 boxPosition, s32 request);

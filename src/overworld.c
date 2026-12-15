@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ascension_montage.h"
 #include "ascension_progression.h"
+#include "pokemon_storage_system.h"
 #include "overworld.h"
 #include "battle_pyramid.h"
 #include "battle_setup.h"
@@ -2132,6 +2133,7 @@ void CB2_ContinueSavedGame(void)
 
     LoadSaveblockMapHeader();
     ClearDiveAndHoleWarps();
+    Ascension_PcRehomeRetiredBox();    // Pokémon Ascension F053: empty the no-longer-shown 10th box
     Ascension_MigrateSaveIfNeeded();   // Pokémon Ascension F027: old EVs and contest data, once
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
