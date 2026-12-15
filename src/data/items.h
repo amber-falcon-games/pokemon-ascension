@@ -16205,8 +16205,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_CUT,
-        .iconPic = gItemIcon_RazorClaw,
-        .iconPalette = gItemIconPalette_RazorClaw,
+        .iconPic = gItemIcon_AscShears,
+        .iconPalette = gItemIconPalette_AscShears,
     },
 
     [ITEM_LANTERN] =
@@ -16222,8 +16222,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_FLASH,
-        .iconPic = gItemIcon_FlameOrb,
-        .iconPalette = gItemIconPalette_FlameOrb,
+        .iconPic = gItemIcon_AscLantern,
+        .iconPalette = gItemIconPalette_AscLantern,
     },
 
     [ITEM_PICKAXE] =
@@ -16239,8 +16239,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_ROCK_SMASH,
-        .iconPic = gItemIcon_HardStone,
-        .iconPalette = gItemIconPalette_HardStone,
+        .iconPic = gItemIcon_AscPickaxe,
+        .iconPalette = gItemIconPalette_AscPickaxe,
     },
 
     [ITEM_HAND_TRUCK] =
@@ -16256,8 +16256,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_STRENGTH,
-        .iconPic = gItemIcon_PunchingGlove,
-        .iconPalette = gItemIconPalette_PunchingGlove,
+        .iconPic = gItemIcon_AscHandTruck,
+        .iconPalette = gItemIconPalette_AscHandTruck,
     },
 
     [ITEM_SURFBOARD] =
@@ -16273,8 +16273,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_SURF,
-        .iconPic = gItemIcon_WaveIncense,
-        .iconPalette = gItemIconPalette_WaveIncense,
+        .iconPic = gItemIcon_AscSurfboard,
+        .iconPalette = gItemIconPalette_AscSurfboard,
     },
 
     [ITEM_TELEPORTER] =
@@ -16290,8 +16290,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_FLY,
-        .iconPic = gItemIcon_Scanner,
-        .iconPalette = gItemIconPalette_Scanner,
+        .iconPic = gItemIcon_AscTeleporter,
+        .iconPalette = gItemIconPalette_AscTeleporter,
     },
 
     [ITEM_SCUBA_GEAR] =
@@ -16307,8 +16307,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_DIVE,
-        .iconPic = gItemIcon_GoGoggles,
-        .iconPalette = gItemIconPalette_GoGoggles,
+        .iconPic = gItemIcon_AscScubaGear,
+        .iconPalette = gItemIconPalette_AscScubaGear,
     },
 
     [ITEM_JETPACK] =
@@ -16324,8 +16324,8 @@ const struct ItemInfo gItemsInfo[] =
         .type = ITEM_USE_FIELD,
         .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
         .secondaryId = FIELD_MOVE_WATERFALL,
-        .iconPic = gItemIcon_PowerBand,
-        .iconPalette = gItemIconPalette_PowerBand,
+        .iconPic = gItemIcon_AscJetpack,
+        .iconPalette = gItemIconPalette_AscJetpack,
     },
 };
 
