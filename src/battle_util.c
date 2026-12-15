@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_solarush.h"
 #include "ascension_relic_quest.h"
 #include "ascension_moves.h"
@@ -481,6 +482,10 @@ static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler)
 // Functions
 void HandleAction_UseMove(void)
 {
+    // Pokémon Ascension F054b (G6): an empty first gear slot takes the second slot's item, so Knock Off, Trick
+    // and the like act on the first occupied slot.
+    for (enum BattlerId b = 0; b < gBattlersCount; b++)
+        AscGear_BattleCompact(b);
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     if (!IsBattlerAlive(gBattlerAttacker)
      || gBattleStruct->battlerState[gBattlerAttacker].commandingDondozo)

@@ -432,6 +432,12 @@ static bool32 HandleEndTurnFirstEventBlock(enum BattlerId battler)
     case FIRST_EVENT_BLOCK_HEAL_ITEMS:
         if (ItemBattleEffects(battler, 0, GetBattlerHoldEffect(battler), IsLeftoversActivation))
             effect = TRUE;
+        gBattleStruct->eventState.endTurnBlock++;
+        break;
+    case FIRST_EVENT_BLOCK_HEAL_ITEMS_SECOND_SLOT:
+        // Pokémon Ascension F054b (D101-3): the second gear slot heals too (Leftovers + Leftovers twice).
+        if (AscGear_ItemBattleEffectsSecond(battler, 0, IsLeftoversActivation))
+            effect = TRUE;
         gBattleStruct->eventState.endTurnBlock = 0;
         gBattleStruct->eventState.endTurnBattler++;
         break;

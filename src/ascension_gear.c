@@ -2,10 +2,13 @@
 // See include/ascension_gear.h and docs/features/F054-battle-gear.md.
 #include "global.h"
 #include "ascension_gear.h"
+#include "battle.h"
+#include "battle_controllers.h"
 #include "event_data.h"
 #include "item.h"
 #include "pokemon.h"
 #include "pokemon_storage_system.h"
+#include "test_runner.h"
 #include "constants/items.h"
 #include "constants/pokemon.h"
 
@@ -295,6 +298,24 @@ void AscGear_ClearMon(struct Pokemon *mon)
         memset(e, 0, sizeof(*e));
 }
 
+bool32 AscGear_SetEntry(u32 personality, enum AscGear gear, u16 item2)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
+        if (!EntryInUse(e) || e->personality == personality)
+        {
+            e->personality = personality;
+            e->checkByte = CHECK_BYTE(personality);
+            e->gear = gear;
+            e->item2 = item2;
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 static void ReturnItem(u16 item)
 {
     if (item == ITEM_NONE)
@@ -406,4 +427,113 @@ void AscGear_OnLoad(void)
             SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         }
     }
+}
+
+//------------------------------------------------------------------------------
+// F054b: the second slot in battle
+//------------------------------------------------------------------------------
+
+static EWRAM_DATA bool8 sBattleActive = FALSE;
+static EWRAM_DATA u16 sBattleItem2[PARTY_SIZE] = {0};
+static EWRAM_DATA u16 sOrigItem1[PARTY_SIZE] = {0};
+static EWRAM_DATA u16 sOrigItem2[PARTY_SIZE] = {0};
+
+static bool32 GearBattleAllowed(void)
+{
+    if (gTestRunnerEnabled)
+        return TRUE;   // battle tests run as recorded link battles
+    return !(gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED_LINK | BATTLE_TYPE_FRONTIER
+                                | BATTLE_TYPE_EREADER_TRAINER | BATTLE_TYPE_SECRET_BASE));
+}
+
+void AscGear_BattleStart(void)
+{
+    u32 i;
+    sBattleActive = GearBattleAllowed();
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        sOrigItem1[i] = GetMonData(mon, MON_DATA_HELD_ITEM);
+        sOrigItem2[i] = sBattleActive ? AscGear_GetItem(mon, 1) : ITEM_NONE;
+        sBattleItem2[i] = sOrigItem2[i];
+    }
+}
+
+static s32 PlayerPartySlot(u32 battler)
+{
+    if (!sBattleActive || battler >= MAX_BATTLERS_COUNT || GetBattlerSide(battler) != B_SIDE_PLAYER)
+        return -1;
+    if (GetBattlerTrainer(battler) != B_TRAINER_PLAYER)
+        return -1;   // a partner's Pokémon
+    if (gBattlerPartyIndexes[battler] >= PARTY_SIZE)
+        return -1;
+    return gBattlerPartyIndexes[battler];
+}
+
+bool32 AscGear_BattleHasSecond(u32 battler)
+{
+    s32 slot = PlayerPartySlot(battler);
+    return slot >= 0 && sBattleItem2[slot] != ITEM_NONE;
+}
+
+u16 AscGear_BattleSecondItem(u32 battler)
+{
+    s32 slot = PlayerPartySlot(battler);
+    return slot >= 0 ? sBattleItem2[slot] : ITEM_NONE;
+}
+
+void AscGear_BattleSwap(u32 battler)
+{
+    s32 slot = PlayerPartySlot(battler);
+    u16 first;
+    if (slot < 0)
+        return;
+    first = gBattleMons[battler].item;
+    gBattleMons[battler].item = sBattleItem2[slot];
+    sBattleItem2[slot] = first;
+    SetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_HELD_ITEM, &gBattleMons[battler].item);
+}
+
+void AscGear_BattleCompact(u32 battler)
+{
+    if (gBattleMons[battler].item == ITEM_NONE && AscGear_BattleHasSecond(battler))
+        AscGear_BattleSwap(battler);
+}
+
+// Gen 9 rule: an item comes back after battle unless it was a berry that was eaten.
+static u16 FinalItem(u16 orig, u16 *have, u32 haveCount)
+{
+    u32 i;
+    if (orig == ITEM_NONE)
+        return ITEM_NONE;
+    for (i = 0; i < haveCount; i++)
+    {
+        if (have[i] == orig)
+        {
+            have[i] = ITEM_NONE;
+            return orig;
+        }
+    }
+    return GetItemPocket(orig) == POCKET_BERRIES ? ITEM_NONE : orig;
+}
+
+void AscGear_BattleEnd(void)
+{
+    u32 i;
+    if (!sBattleActive)
+        return;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        u16 have[2], final1, final2;
+        if (sOrigItem2[i] == ITEM_NONE && sBattleItem2[i] == ITEM_NONE)
+            continue;   // nothing in the second slot: the engine's own rule handles the first
+        have[0] = GetMonData(mon, MON_DATA_HELD_ITEM);
+        have[1] = sBattleItem2[i];
+        final1 = FinalItem(sOrigItem1[i], have, 2);
+        final2 = FinalItem(sOrigItem2[i], have, 2);
+        SetMonData(mon, MON_DATA_HELD_ITEM, &final1);
+        AscGear_SetItem(mon, 1, final2);
+    }
+    sBattleActive = FALSE;
 }

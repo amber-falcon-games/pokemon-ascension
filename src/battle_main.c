@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_relic_quest.h"
 #include "ascension_tips.h"
 #include "ascension_battle_dex.h"
@@ -2870,6 +2871,7 @@ static void BattleStartClearSetData(void)
         }
         gPartyCriticalHits[partySlot] = 0;
     }
+    AscGear_BattleStart();   // Pokémon Ascension F054b: the second gear slot
 
     ClearPursuitValues();
     gSelectedMonPartyId = PARTY_SIZE; // Revival Blessing
@@ -5345,6 +5347,7 @@ static void HandleEndTurn_FinishBattle(void)
 
         BeginFastPaletteFade(3);
         FadeOutMapMusic(5);
+        AscGear_BattleEnd();   // Pokémon Ascension F054b: both gear slots get their items back
         TryRestoreHeldItems();
 
         for (u32 i = 0; i < PARTY_SIZE; i++)

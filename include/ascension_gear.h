@@ -48,7 +48,9 @@ bool32 AscGear_SetGear(struct Pokemon *mon, enum AscGear gear);
 bool32 AscGear_SetItem(struct Pokemon *mon, u32 slot, u16 item);
 u32 AscGear_FreeSlots(struct Pokemon *mon);
 bool32 AscGear_GiveItem(struct Pokemon *mon, u16 item);   // first free slot
-void AscGear_ClearMon(struct Pokemon *mon);   // forget the entry (does not touch the held item)
+void AscGear_ClearMon(struct Pokemon *mon);
+// Writes a table entry for a Pokémon by personality (battle tests set up parties outside gParties).
+bool32 AscGear_SetEntry(u32 personality, enum AscGear gear, u16 item2);   // forget the entry (does not touch the held item)
 void AscGear_Prune(void);                     // drop entries whose Pokémon left the party
 
 // Returns gear and both items to the Bag (or the PC's item storage when the Bag is full) and
@@ -70,5 +72,17 @@ void AscGear_OnCaughtIntoParty(struct Pokemon *mon);
 void AscGear_OnLoad(void);
 
 extern const u8 gText_AscGearReturned[];
+
+// F054b: the second slot in battle. Only the player's own Pokémon wear 2-slot gear (D101-5), so the battle keeps
+// the second item per player party slot. Both slots work (D101-3); the engine reads one item, so when the first
+// slot's item does nothing for an event the slots swap and the second is tried (the swap sticks, which is
+// harmless: both work). The party Pokémon's held item follows the first slot. At battle end every slot gets its
+// item back, except berries that were eaten (Gen 9 rule, as the engine does for the first slot).
+void AscGear_BattleStart(void);
+void AscGear_BattleEnd(void);   // before TryRestoreHeldItems
+bool32 AscGear_BattleHasSecond(u32 battler);
+u16 AscGear_BattleSecondItem(u32 battler);
+void AscGear_BattleSwap(u32 battler);
+void AscGear_BattleCompact(u32 battler);   // an empty first slot takes the second slot's item
 
 #endif // GUARD_ASCENSION_GEAR_H

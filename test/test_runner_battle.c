@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_tips.h"
 #include "battle.h"
 #include "ascension_moves.h"
@@ -65,7 +66,10 @@ const struct Trainer gTrainers[DIFFICULTY_COUNT][TRAINERS_COUNT] =
 const struct Trainer gBattlePartners[DIFFICULTY_COUNT][PARTNER_COUNT] =
 {
     #include "battle/partner_control.h"
+
 };
+
+static EWRAM_DATA u16 sAscTestItem2[PARTY_SIZE] = {0};   // Pokémon Ascension F054b: AscItem2 requests
 
 // Alias sBackupMapData to avoid using heap.
 struct BattleTestRunnerState *const gBattleTestRunnerState = (void *)sBackupMapData;
@@ -609,6 +613,15 @@ static void BattleTest_Run(void *data)
     else
     {
         SetImplicitSpeeds();
+    }
+
+    // Pokémon Ascension F054b: second gear slots asked for with AscItem2 (personalities are final now).
+    memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (sAscTestItem2[i] != ITEM_NONE)
+            AscGear_SetEntry(GetMonData(&DATA.recordedBattle.parties[B_TRAINER_PLAYER][i], MON_DATA_PERSONALITY), ASC_GEAR_CROWN, sAscTestItem2[i]);
+        sAscTestItem2[i] = ITEM_NONE;
     }
 
     StartBattle();
@@ -2067,6 +2080,7 @@ static const char *const sEventTypeMacros[] =
 
 static void TearDownBattle(void)
 {
+    memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));   // Pokémon Ascension F054b
     // Zero out the parties, data in them could potentially carry over
     for (enum BattleTrainer trainer = B_TRAINER_PLAYER; trainer < MAX_BATTLE_TRAINERS; trainer++)
     {
@@ -2669,6 +2683,14 @@ void SpeedIV_(u32 sourceLine, u32 speedIV)
     INVALID_IF(!DATA.currentMon, "Speed IV outside of PLAYER/OPPONENT");
     INVALID_IF(speedIV > MAX_PER_STAT_IVS, "Illegal speed IV: %d", speedIV);
     SetMonData(DATA.currentMon, MON_DATA_SPEED_IV, &speedIV);
+}
+
+void AscItem2_(u32 sourceLine, u32 item)
+{
+    INVALID_IF(!DATA.currentMon, "AscItem2 outside of PLAYER");
+    INVALID_IF(item >= ITEMS_COUNT, "Illegal item: %d", item);
+    INVALID_IF(DATA.battlerParty != B_TRAINER_PLAYER, "AscItem2 is for the player's Pokémon");
+    sAscTestItem2[DATA.currentPartyIndex] = item;
 }
 
 void Item_(u32 sourceLine, u32 item)
