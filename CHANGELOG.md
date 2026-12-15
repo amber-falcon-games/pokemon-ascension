@@ -3,6 +3,11 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**PC storage is one list (F053, D099-3, D100-5):**
+- The PC now holds 270 Pokémon in one list instead of boxes: no box names, numbers or title bar; ▲/▼ arrows show when the list can scroll that way, and the button says CLOSE. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, or L/R, jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
+- **Storage from anywhere (owner request):** the first time you finish using a PC, a Storage System aide walks over and gives you the {PKMN} Box Link. While you have it, the Start menu has STORAGE (under BAG), which opens the PC menu wherever you are. No need to register or use the item.
+- **Old saves:** Pokémon in the old 10th box move into free places when the save loads (nothing is lost; if the PC is full they wait until there is room).
+
 **HMs become key items (F052, D100):**
 - Cut, Flash, Rock Smash, Strength, Surf, Fly, Dive and Waterfall are done with reusable key items named after Pokémon Infinite Fusion's: Shears, Lantern, Pickaxe, Hand Truck, Surfboard, Teleporter, Scuba Gear and Jetpack. You get each where the HM used to be given, and it needs the same badge as before. No Pokémon has to know the move, and none pops out.
 - Face the obstacle and press A, or use the item from the Bag or with SELECT. The Teleporter opens the fly map.

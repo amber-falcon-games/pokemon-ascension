@@ -1,4 +1,5 @@
 #include "global.h"
+#include "list_menu.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
 #include "bg.h"
@@ -556,6 +557,16 @@ EWRAM_DATA static s8 sCursorArea = 0;
 EWRAM_DATA static s8 sCursorPosition = 0;
 EWRAM_DATA static bool8 sIsMonBeingMoved = 0;
 EWRAM_DATA static u8 sMovingMonOrigBoxId = 0;
+// F053: a requested scroll in rows (+-1 scrolls a row, +-IN_BOX_ROWS jumps a screen), whether the scroll
+// under way is a single row (redrawn in place, no slide), and the box place of a Pokémon being shifted.
+EWRAM_DATA static s8 sPendingScroll = 0;
+EWRAM_DATA static bool8 sRowScroll = FALSE;
+EWRAM_DATA static u8 sShiftBoxPos = 0;
+// F053 (owner 2026-12-15): up/down arrows show when the list can scroll that way.
+EWRAM_DATA static u16 sArrowView = 0;
+EWRAM_DATA static bool8 sListArrowsActive = FALSE;
+EWRAM_DATA static u8 sListArrowsTaskId = 0;
+#define TAG_PC_LIST_ARROWS 0x6A53
 EWRAM_DATA static u8 sMovingMonOrigBoxPos = 0;
 EWRAM_DATA static bool8 sAutoActionOn = 0;
 EWRAM_DATA static bool8 sJustOpenedBag = 0;
@@ -803,6 +814,12 @@ static void SetUpScrollToBox(u8);
 static bool8 ScrollToBox(void);
 static s8 DetermineBoxScrollDirection(u8);
 static void SetCurrentBox(u8);
+static u8 RequestScroll(s8 rows);
+static bool8 TryStorePartyMonInPc(void);
+static u8 PssView(void);
+static struct BoxPokemon *ViewMonPtr(u8 view, u8 viewPosition);
+static void ViewToBox(u8 view, u8 viewPosition, u8 *boxId, u8 *boxPosition);
+static s16 ViewPositionOf(u8 boxId, u8 boxPosition);
 static struct BoxPokemon *GetCursorBoxMon(void);
 
 // Misc
@@ -871,10 +888,10 @@ struct {
     const u8 *desc;
 } static const sMainMenuTexts[OPTIONS_COUNT] =
 {
-    [OPTION_WITHDRAW]   = {COMPOUND_STRING("WITHDRAW POKéMON"), COMPOUND_STRING("Move POKéMON stored in BOXES to\nyour party.")},
-    [OPTION_DEPOSIT]    = {COMPOUND_STRING("DEPOSIT POKéMON"),  COMPOUND_STRING("Store POKéMON in your party in BOXES.")},
-    [OPTION_MOVE_MONS]  = {COMPOUND_STRING("MOVE POKéMON"),     COMPOUND_STRING("Organize the POKéMON in BOXES and\nin your party.")},
-    [OPTION_MOVE_ITEMS] = {COMPOUND_STRING("MOVE ITEMS"),       COMPOUND_STRING("Move items held by any POKéMON\nin a BOX or your party.")},
+    [OPTION_WITHDRAW]   = {COMPOUND_STRING("WITHDRAW POKéMON"), COMPOUND_STRING("Move POKéMON stored in the PC to\nyour party.")},
+    [OPTION_DEPOSIT]    = {COMPOUND_STRING("DEPOSIT POKéMON"),  COMPOUND_STRING("Store POKéMON in your party in the PC.")},
+    [OPTION_MOVE_MONS]  = {COMPOUND_STRING("MOVE POKéMON"),     COMPOUND_STRING("Organize the POKéMON in the PC and\nin your party.")},
+    [OPTION_MOVE_ITEMS] = {COMPOUND_STRING("MOVE ITEMS"),       COMPOUND_STRING("Move items held by any POKéMON\nin the PC or your party.")},
     [OPTION_EXIT]       = {COMPOUND_STRING("SEE YA!"),          COMPOUND_STRING("Return to the previous menu.")}
 };
 
@@ -1052,7 +1069,7 @@ static const u8 gText_PkmnIsSelected[] = _("{DYNAMIC 0} is selected.");
 
 static const struct StorageMessage sMessages[] =
 {
-    [MSG_EXIT_BOX]             = {COMPOUND_STRING("Exit from the BOX?"),         MSG_VAR_NONE},
+    [MSG_EXIT_BOX]             = {COMPOUND_STRING("Exit from the PC?"),         MSG_VAR_NONE},
     [MSG_WHAT_YOU_DO]          = {COMPOUND_STRING("What do you want to do?"),    MSG_VAR_NONE},
     [MSG_PICK_A_THEME]         = {COMPOUND_STRING("Please pick a theme."),       MSG_VAR_NONE},
     [MSG_PICK_A_WALLPAPER]     = {COMPOUND_STRING("Pick the wallpaper."),        MSG_VAR_NONE},
@@ -1060,7 +1077,7 @@ static const struct StorageMessage sMessages[] =
     [MSG_JUMP_TO_WHICH_BOX]    = {COMPOUND_STRING("Jump to which BOX?"),         MSG_VAR_NONE},
     [MSG_DEPOSIT_IN_WHICH_BOX] = {COMPOUND_STRING("Deposit in which BOX?"),      MSG_VAR_NONE},
     [MSG_WAS_DEPOSITED]        = {COMPOUND_STRING("{DYNAMIC 0} was deposited."), MSG_VAR_MON_NAME_1},
-    [MSG_BOX_IS_FULL]          = {COMPOUND_STRING("The BOX is full."),           MSG_VAR_NONE},
+    [MSG_BOX_IS_FULL]          = {COMPOUND_STRING("The PC is full."),           MSG_VAR_NONE},
     [MSG_RELEASE_POKE]         = {COMPOUND_STRING("Release this POKéMON?"),      MSG_VAR_NONE},
     [MSG_WAS_RELEASED]         = {COMPOUND_STRING("{DYNAMIC 0} was released."),  MSG_VAR_RELEASE_MON_1},
     [MSG_BYE_BYE]              = {COMPOUND_STRING("Bye-bye, {DYNAMIC 0}!"),      MSG_VAR_RELEASE_MON_3},
@@ -1070,7 +1087,7 @@ static const struct StorageMessage sMessages[] =
     [MSG_HOLDING_POKE]         = {COMPOUND_STRING("You're holding a POKéMON!"),  MSG_VAR_NONE},
     [MSG_WHICH_ONE_WILL_TAKE]  = {COMPOUND_STRING("Which one will you take?"),   MSG_VAR_NONE},
     [MSG_CANT_RELEASE_EGG]     = {COMPOUND_STRING("You can't release an EGG."),  MSG_VAR_NONE},
-    [MSG_CONTINUE_BOX]         = {COMPOUND_STRING("Continue BOX operations?"),   MSG_VAR_NONE},
+    [MSG_CONTINUE_BOX]         = {COMPOUND_STRING("Continue PC operations?"),   MSG_VAR_NONE},
     [MSG_CAME_BACK]            = {COMPOUND_STRING("{DYNAMIC 0} came back!"),     MSG_VAR_MON_NAME_1},
     [MSG_WORRIED]              = {COMPOUND_STRING("Was it worried about you?"),  MSG_VAR_NONE},
     [MSG_SURPRISE]             = {COMPOUND_STRING("… … … … !"),                  MSG_VAR_NONE},
@@ -1712,6 +1729,8 @@ void ResetPokemonStorageSystem(void)
         for (boxPosition = 0; boxPosition < IN_BOX_COUNT; boxPosition++)
             ZeroBoxMonAt(boxId, boxPosition);
     }
+    for (boxPosition = 0; boxPosition < ARRAY_COUNT(gPokemonStoragePtr->ascRetiredBox); boxPosition++)
+        ZeroBoxMonData(&gPokemonStoragePtr->ascRetiredBox[boxPosition]);
     for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
     {
         u8 *dest = StringCopy(GetBoxNamePtr(boxId), gText_Box);
@@ -1976,6 +1995,7 @@ static void CB2_PokeStorage(void)
 static void EnterPokeStorage(u8 boxOption)
 {
     ResetTasks();
+    sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sCurrentBoxOption = boxOption;
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
@@ -2000,6 +2020,7 @@ static void EnterPokeStorage(u8 boxOption)
 static void CB2_ReturnToPokeStorage(void)
 {
     ResetTasks();
+    sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
@@ -2139,7 +2160,11 @@ static void Task_InitPokeStorage(u8 taskId)
         InitSupplementalTilemaps();
         break;
     case 8:
-        CreateInitBoxTask(StorageGetCurrentBox());
+        CreateInitBoxTask(PssView());
+        sArrowView = PssView();
+        sListArrowsActive = TRUE;
+        sListArrowsTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 160, 20, 152,
+                                ASC_PC_VIEW_COUNT - 1, TAG_PC_LIST_ARROWS, TAG_PC_LIST_ARROWS, &sArrowView);
         break;
     case 9:
         if (IsInitBoxActive())
@@ -2297,26 +2322,19 @@ static void Task_PokeStorageMain(u8 taskId)
             SetPokeStorageTask(Task_OnSelectedMon);
             break;
         case INPUT_SCROLL_RIGHT:
-            PlaySE(SE_SELECT);
-            sStorage->newCurrBoxId = StorageGetCurrentBox() + 1;
-            if (sStorage->newCurrBoxId >= TOTAL_BOXES_COUNT)
-                sStorage->newCurrBoxId = 0;
-            if (sStorage->boxOption != OPTION_MOVE_ITEMS)
-            {
-                SetUpScrollToBox(sStorage->newCurrBoxId);
-                sStorage->state = MSTATE_SCROLL_BOX;
-            }
-            else
-            {
-                TryHideItemAtCursor();
-                sStorage->state = MSTATE_SCROLL_BOX_ITEM;
-            }
-            break;
         case INPUT_SCROLL_LEFT:
-            PlaySE(SE_SELECT);
-            sStorage->newCurrBoxId = StorageGetCurrentBox() - 1;
+            // F053: one list. Scroll by the rows the input asked for, stopping at either end.
+            sStorage->newCurrBoxId = PssView() + sPendingScroll;
             if (sStorage->newCurrBoxId < 0)
-                sStorage->newCurrBoxId = TOTAL_BOXES_COUNT - 1;
+                sStorage->newCurrBoxId = 0;
+            if (sStorage->newCurrBoxId >= ASC_PC_VIEW_COUNT)
+                sStorage->newCurrBoxId = ASC_PC_VIEW_COUNT - 1;
+            if (sStorage->newCurrBoxId == PssView())
+                break;
+            // Owner 2026-12-15: no header, same wallpaper: every scroll redraws the icons in place.
+            sRowScroll = TRUE;
+            if (sPendingScroll != 1 && sPendingScroll != -1)
+                PlaySE(SE_SELECT);
             if (sStorage->boxOption != OPTION_MOVE_ITEMS)
             {
                 SetUpScrollToBox(sStorage->newCurrBoxId);
@@ -2701,8 +2719,7 @@ static void Task_OnSelectedMon(u8 taskId)
             else
             {
                 gSpecialVar_0x8004 = PC_MON_CHOSEN;
-                gSpecialVar_MonBoxPos = sCursorPosition;
-                gSpecialVar_MonBoxId = StorageGetCurrentBox();
+                StorageGetViewMonLocation(sCursorPosition, &gSpecialVar_MonBoxId, &gSpecialVar_MonBoxPos);
             }
             if (IsBoxMonExcluded(boxmon))
                 gSpecialVar_Result = FALSE;
@@ -2855,10 +2872,16 @@ static void Task_DepositMenu(u8 taskId)
     switch (sStorage->state)
     {
     case 0:
-        PrintMessage(MSG_DEPOSIT_IN_WHICH_BOX);
-        LoadChooseBoxMenuGfx(&sStorage->chooseBoxMenu, GFXTAG_CHOOSE_BOX_MENU, PALTAG_MISC_1, 3, FALSE);
-        CreateChooseBoxMenuSprites(sDepositBoxId);
-        sStorage->state++;
+        // F053: one list, so a deposited Pokémon goes to the first free place; no box to choose.
+        if (TryStorePartyMonInPc())
+        {
+            sStorage->state = 2;
+        }
+        else
+        {
+            PrintMessage(MSG_BOX_IS_FULL);
+            sStorage->state = 4;
+        }
         break;
     case 1:
         boxId = HandleChooseBoxMenuInput();
@@ -2906,8 +2929,9 @@ static void Task_DepositMenu(u8 taskId)
     case 4:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            PrintMessage(MSG_DEPOSIT_IN_WHICH_BOX);
-            sStorage->state = 1;
+            // F053: no box chooser to go back to after "The PC is full."
+            ClearBottomWindow();
+            SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
     }
@@ -3846,7 +3870,7 @@ static void GiveChosenBagItem(void)
         else
         {
             SetCurrentBoxMonData(pos, MON_DATA_HELD_ITEM, &itemId);
-            SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][pos]);
+            SetMonFormPSS_ItemHold(ViewMonPtr(PssView(), pos));
         }
 
         RemoveBagItem(itemId, 1);
@@ -3855,6 +3879,11 @@ static void GiveChosenBagItem(void)
 
 static void FreePokeStorageData(void)
 {
+    if (sListArrowsActive)
+    {
+        RemoveScrollIndicatorArrowPair(sListArrowsTaskId);
+        sListArrowsActive = FALSE;
+    }
     TilemapUtil_Free();
     MultiMove_Free();
     FREE_AND_SET_NULL(sStorage);
@@ -4497,13 +4526,17 @@ static void CreateMovingMonIcon(void)
     sStorage->movingMonSprite->callback = SpriteCB_HeldMon;
 }
 
+// F053: boxId is a view row here.
 static bool32 ShouldBoxmonSpriteBeTransparent(u32 boxId, u32 boxPosition)
 {
+    struct BoxPokemon *mon = ViewMonPtr(boxId, boxPosition);
+    if (mon == NULL)
+        return FALSE;
     if (sStorage->boxOption == OPTION_MOVE_ITEMS
-     && GetBoxMonDataAt(boxId, boxPosition, MON_DATA_HELD_ITEM) == ITEM_NONE)
+     && GetBoxMonData(mon, MON_DATA_HELD_ITEM) == ITEM_NONE)
         return TRUE;
     if (sStorage->boxOption == OPTION_SELECT_MON
-     && IsBoxMonExcluded(GetBoxedMonPtr(boxId, boxPosition)))
+     && IsBoxMonExcluded(mon))
         return TRUE;
     return FALSE;
 }
@@ -4523,12 +4556,13 @@ static void InitBoxMonSprites(u8 boxId)
     {
         for (j = 0; j < IN_BOX_COLUMNS; j++)
         {
-            species = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_SPECIES);
-            bool32 isEgg = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_IS_EGG);
+            struct BoxPokemon *mon = ViewMonPtr(boxId, boxPosition); // F053: boxId is a view row
+            species = GetBoxMonData(mon, MON_DATA_SPECIES);
+            bool32 isEgg = GetBoxMonData(mon, MON_DATA_IS_EGG);
             if (species != SPECIES_NONE)
             {
-                personality = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_PERSONALITY);
-                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44, 2, 19 - j, isEgg);
+                personality = GetBoxMonData(mon, MON_DATA_PERSONALITY);
+                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44 - 16, 2, 19 - j, isEgg); // F053: list 16 px higher
 
                 if (ShouldBoxmonSpriteBeTransparent(boxId, boxPosition))
                     sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
@@ -4551,11 +4585,11 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
     if (species != SPECIES_NONE)
     {
         s16 x = 8 * (3 * (boxPosition % IN_BOX_COLUMNS)) + 100;
-        s16 y = 8 * (3 * (boxPosition / IN_BOX_COLUMNS)) + 44;
+        s16 y = 8 * (3 * (boxPosition / IN_BOX_COLUMNS)) + 44 - 16; // F053
         u32 personality = GetCurrentBoxMonData(boxPosition, MON_DATA_PERSONALITY);
 
         sStorage->boxMonsSprites[boxPosition] = CreateMonIconSprite(species, personality, x, y, 2, 19 - (boxPosition % IN_BOX_COLUMNS), isEgg);
-        if (ShouldBoxmonSpriteBeTransparent(StorageGetCurrentBox(), boxPosition))
+        if (ShouldBoxmonSpriteBeTransparent(PssView(), boxPosition))
             sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
     }
 }
@@ -4638,7 +4672,7 @@ static void DestroyBoxMonIconsInColumn(u8 column)
 static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
 {
     s32 i;
-    u16 y = 44;
+    u16 y = 44 - 16; // F053
     s16 xDest = 8 * (3 * column) + 100;
     u16 x = xDest - ((distance + 1) * speed);
     u8 subpriority = 19 - column;
@@ -4753,10 +4787,11 @@ static void GetIncomingBoxMonData(u8 boxId)
     {
         for (j = 0; j < IN_BOX_COLUMNS; j++)
         {
-            sStorage->boxSpecies[boxPosition] = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_SPECIES);
-            sStorage->boxIsEgg[boxPosition] = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_IS_EGG);
+            struct BoxPokemon *mon = ViewMonPtr(boxId, boxPosition); // F053: boxId is a view row
+            sStorage->boxSpecies[boxPosition] = GetBoxMonData(mon, MON_DATA_SPECIES);
+            sStorage->boxIsEgg[boxPosition] = GetBoxMonData(mon, MON_DATA_IS_EGG);
             if (sStorage->boxSpecies[boxPosition] != SPECIES_NONE)
-                sStorage->boxPersonalities[boxPosition] = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_PERSONALITY);
+                sStorage->boxPersonalities[boxPosition] = GetBoxMonData(mon, MON_DATA_PERSONALITY);
             boxPosition++;
         }
     }
@@ -5381,6 +5416,16 @@ static bool8 ScrollToBox(void)
     switch (sStorage->scrollState)
     {
     case 0:
+        if (sRowScroll)
+        {
+            // F053: one row up or down. Same wallpaper and title, so just redraw the icons.
+            u32 i;
+            for (i = 0; i < IN_BOX_COUNT; i++)
+                DestroyBoxMonIconAtPosition(i);
+            InitBoxMonSprites(sStorage->scrollToBoxId);
+            sRowScroll = FALSE;
+            return FALSE;
+        }
         LoadWallpaperGfx(sStorage->scrollToBoxId, sStorage->scrollDirection);
         sStorage->scrollState++;
     case 1:
@@ -5410,17 +5455,7 @@ static bool8 ScrollToBox(void)
 
 static s8 DetermineBoxScrollDirection(u8 boxId)
 {
-    u8 i;
-    u8 currentBox = StorageGetCurrentBox();
-
-    for (i = 0; currentBox != boxId; i++)
-    {
-        currentBox++;
-        if (currentBox >= TOTAL_BOXES_COUNT)
-            currentBox = 0;
-    }
-
-    return (i < TOTAL_BOXES_COUNT / 2) ? 1 : -1;
+    return (boxId > PssView()) ? 1 : -1; // F053: the list does not wrap
 }
 
 
@@ -5542,7 +5577,10 @@ static void DrawWallpaper(const void *tilemap, s8 direction, u8 offset)
     s16 paletteNum = (offset * 2) + 3;
     s16 x = ((sStorage->bg2_X / 8 + 10) + (direction * 24)) & 0x3F;
 
-    CopyRectToBgTilemapBufferRect(2, tilemap, 0, 0, 20, 18, x, 2, 20, 18, 17, tileOffset, paletteNum);
+    CopyRectToBgTilemapBufferRect(2, tilemap, 0, 0, 20, 18, x, 0, 20, 18, 17, tileOffset, paletteNum); // F053: y 2 -> 0
+    // F053 (owner 2026-12-15): no header band above the list (wallpaper rows 0-2).
+    if (direction == 0)
+        FillBgTilemapBufferRect(2, 0, x, 0, 20, 3, 17);
 
     if (direction == 0)
         return;
@@ -5551,7 +5589,7 @@ static void DrawWallpaper(const void *tilemap, s8 direction, u8 offset)
     else
         x -= 4;
 
-    FillBgTilemapBufferRect(2, 0, x, 2, 4, 0x12, 17);
+    FillBgTilemapBufferRect(2, 0, x, 0, 4, 0x12, 17);
 }
 
 static void TrimOldWallpaper(void *tilemap)
@@ -5581,6 +5619,9 @@ static void TrimOldWallpaper(void *tilemap)
 //  SECTION: Box Title
 //------------------------------------------------------------------------------
 
+
+// F053: one list, no box names or page numbers: the title is fixed.
+static const u8 sText_AscStorageTitle[] = _("STORAGE");
 
 static void InitBoxTitle(u8 boxId)
 {
@@ -5613,10 +5654,10 @@ static void InitBoxTitle(u8 boxId)
     sStorage->boxTitleAltPalOffset = OBJ_PLTT_ID(tagIndex) + 14;
     sStorage->wallpaperPalBits |= (1 << 16) << tagIndex;
 
-    StringCopyPadded(sStorage->boxTitleText, GetBoxNamePtr(boxId), 0, BOX_NAME_LENGTH);
+    StringCopyPadded(sStorage->boxTitleText, sText_AscStorageTitle, 0, BOX_NAME_LENGTH);
     DrawTextWindowAndBufferTiles(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 2);
     LoadSpriteSheet(&spriteSheet);
-    x = GetBoxTitleBaseX(GetBoxNamePtr(boxId));
+    x = GetBoxTitleBaseX(sText_AscStorageTitle);
 
     // Title is split across two sprites
     for (i = 0; i < 2; i++)
@@ -5624,6 +5665,7 @@ static void InitBoxTitle(u8 boxId)
         u8 spriteId = CreateSprite(&sSpriteTemplate_BoxTitle, x + i * 32, 28, 24);
         sStorage->curBoxTitleSprites[i] = &gSprites[spriteId];
         StartSpriteAnim(sStorage->curBoxTitleSprites[i], i);
+        sStorage->curBoxTitleSprites[i]->invisible = TRUE; // F053: no header (owner 2026-12-15)
     }
     sStorage->boxTitleCycleId = 0;
 }
@@ -5658,11 +5700,11 @@ static void CreateIncomingBoxTitle(u8 boxId, s8 direction)
         template.paletteTag = PALTAG_BOX_TITLE;
     }
 
-    StringCopyPadded(sStorage->boxTitleText, GetBoxNamePtr(boxId), 0, BOX_NAME_LENGTH);
+    StringCopyPadded(sStorage->boxTitleText, sText_AscStorageTitle, 0, BOX_NAME_LENGTH);
     DrawTextWindowAndBufferTiles(sStorage->boxTitleText, sStorage->boxTitleTiles, 0, 0, 2);
     LoadSpriteSheet(&spriteSheet);
     LoadPalette(sBoxTitleColors[GetBoxWallpaper(boxId)], palOffset, sizeof(sBoxTitleColors[0]));
-    x = GetBoxTitleBaseX(GetBoxNamePtr(boxId));
+    x = GetBoxTitleBaseX(sText_AscStorageTitle);
     adjustedX = x;
     adjustedX += direction * 192;
 
@@ -5763,6 +5805,7 @@ static void CreateBoxScrollArrows(void)
             struct Sprite *sprite = &gSprites[spriteId];
             StartSpriteAnim(sprite, i);
             sprite->sSpeed = (i == 0) ? -1 : 1;
+            sprite->invisible = TRUE; // F053: no left/right box arrows (owner 2026-12-15)
             sStorage->arrowSprites[i] = sprite;
         }
     }
@@ -5807,7 +5850,7 @@ static void StopBoxScrollArrowsSlide(void)
     {
         sStorage->arrowSprites[i]->x = 136 * i + 92;
         sStorage->arrowSprites[i]->x2 = 0;
-        sStorage->arrowSprites[i]->invisible = FALSE;
+        sStorage->arrowSprites[i]->invisible = TRUE;
     }
     AnimateBoxScrollArrows(TRUE);
 }
@@ -5939,7 +5982,7 @@ static void GetCursorCoordsByPos(u8 cursorArea, u8 cursorPosition, u16 *x, u16 *
     {
     case CURSOR_AREA_IN_BOX:
         *x = (cursorPosition % IN_BOX_COLUMNS) * 24 + 100;
-        *y = (cursorPosition / IN_BOX_COLUMNS) * 24 +  32;
+        *y = (cursorPosition / IN_BOX_COLUMNS) * 24 +  32 - 16; // F053
         break;
     case CURSOR_AREA_IN_PARTY:
         if (cursorPosition == 0)
@@ -6342,7 +6385,7 @@ static bool8 MonPlaceChange_Shift(void)
             sStorage->shiftBoxId = TOTAL_BOXES_COUNT;
             break;
         case CURSOR_AREA_IN_BOX:
-            sStorage->shiftBoxId = StorageGetCurrentBox();
+            ViewToBox(PssView(), sCursorPosition, &sStorage->shiftBoxId, &sShiftBoxPos);
             break;
         default:
             return FALSE;
@@ -6355,7 +6398,7 @@ static bool8 MonPlaceChange_Shift(void)
         if (!MoveShiftingMons())
         {
             StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_FIST);
-            SetShiftedMonData(sStorage->shiftBoxId, sCursorPosition);
+            SetShiftedMonData(sStorage->shiftBoxId, sStorage->shiftBoxId == TOTAL_BOXES_COUNT ? sCursorPosition : sShiftBoxPos);
             sStorage->monPlaceChangeState++;
         }
         break;
@@ -6428,7 +6471,9 @@ static void MoveMon(void)
     case CURSOR_AREA_IN_BOX:
         if (sStorage->inBoxMovingMode == MOVE_MODE_NORMAL)
         {
-            SetMovingMonData(StorageGetCurrentBox(), sCursorPosition);
+            u8 boxId, boxPosition;
+            ViewToBox(PssView(), sCursorPosition, &boxId, &boxPosition);
+            SetMovingMonData(boxId, boxPosition);
             SetMovingMonSprite(MODE_BOX, sCursorPosition);
         }
         break;
@@ -6452,10 +6497,13 @@ static void PlaceMon(void)
         UpdateSpeciesSpritePSS(&mon->box);
         break;
     case CURSOR_AREA_IN_BOX:
-        boxId = StorageGetCurrentBox();
-        SetPlacedMonData(boxId, sCursorPosition);
+    {
+        u8 boxPosition;
+        ViewToBox(PssView(), sCursorPosition, &boxId, &boxPosition);
+        SetPlacedMonData(boxId, boxPosition);
         SetPlacedMonSprite(boxId, sCursorPosition);
-        UpdateSpeciesSpritePSS(&gPokemonStoragePtr->boxes[boxId][sCursorPosition]);
+        UpdateSpeciesSpritePSS(ViewMonPtr(PssView(), sCursorPosition));
+    }
         break;
     default:
         return;
@@ -6529,8 +6577,21 @@ static void SetShiftedMonData(u8 boxId, u8 position)
     sMovingMonOrigBoxPos = position;
 }
 
+// F053: the first free place anywhere in the list.
+static bool8 TryStorePartyMonInPc(void)
+{
+    u8 boxId;
+    for (boxId = 0; boxId < TOTAL_BOXES_COUNT; boxId++)
+    {
+        if (GetFirstFreeBoxSpot(boxId) != -1)
+            return TryStorePartyMonInBox(boxId);
+    }
+    return FALSE;
+}
+
 static bool8 TryStorePartyMonInBox(u8 boxId)
 {
+    s16 viewPosition;
     s16 boxPosition = GetFirstFreeBoxSpot(boxId);
     if (boxPosition == -1)
         return FALSE;
@@ -6548,8 +6609,9 @@ static bool8 TryStorePartyMonInBox(u8 boxId)
         DestroyPartyMonIcon(sCursorPosition);
     }
 
-    if (boxId == StorageGetCurrentBox())
-        CreateBoxMonIconAtPos(boxPosition);
+    viewPosition = ViewPositionOf(boxId, boxPosition);
+    if (viewPosition >= 0)
+        CreateBoxMonIconAtPos(viewPosition);
 
     StartSpriteAnim(sStorage->cursorSprite, CURSOR_ANIM_STILL);
     return TRUE;
@@ -6591,7 +6653,7 @@ static bool8 TryHideReleaseMon(void)
 
 static void ReleaseMon(void)
 {
-    u8 boxId;
+    u8 boxId, boxPosition = 0;
     enum Item item = ITEM_NONE;
 
     DestroyReleaseMonIcon();
@@ -6609,12 +6671,12 @@ static void ReleaseMon(void)
         }
         else
         {
-            boxId = StorageGetCurrentBox();
+            ViewToBox(PssView(), sCursorPosition, &boxId, &boxPosition);
             if (OW_PC_RELEASE_ITEM >= GEN_8)
-                item = GetBoxMonDataAt(boxId, sCursorPosition, MON_DATA_HELD_ITEM);
+                item = GetBoxMonDataAt(boxId, boxPosition, MON_DATA_HELD_ITEM);
         }
 
-        PurgeMonOrBoxMon(boxId, sCursorPosition);
+        PurgeMonOrBoxMon(boxId, boxId == TOTAL_BOXES_COUNT ? sCursorPosition : boxPosition);
         if (item != ITEM_NONE)
             AddBagItem(item, 1);
     }
@@ -6689,10 +6751,14 @@ static void InitCanReleaseMonVars(void)
         }
         else
         {
-            BoxMonAtToMon(StorageGetCurrentBox(), sCursorPosition, &sStorage->tempMon);
-            sStorage->releaseBoxId = StorageGetCurrentBox();
+            u8 boxId, boxPosition;
+            ViewToBox(PssView(), sCursorPosition, &boxId, &boxPosition);
+            BoxMonAtToMon(boxId, boxPosition, &sStorage->tempMon);
+            sStorage->releaseBoxId = boxId;
+            sStorage->releaseBoxPos = boxPosition;
         }
-        sStorage->releaseBoxPos = sCursorPosition;
+        if (sCursorArea == CURSOR_AREA_IN_PARTY)
+            sStorage->releaseBoxPos = sCursorPosition;
     }
 
     GetRestrictedReleaseMoves(sStorage->restrictedMoveList);
@@ -6859,7 +6925,7 @@ static void InitSummaryScreenData(void)
     }
     else
     {
-        sStorage->summaryMon.box = GetBoxedMonPtr(StorageGetCurrentBox(), 0);
+        sStorage->summaryMon.box = ViewMonPtr(PssView(), 0);
         sStorage->summaryStartPos = sCursorPosition;
         sStorage->summaryMaxPos = IN_BOX_COUNT - 1;
         sStorage->summaryScreenMode = SUMMARY_MODE_BOX;
@@ -6929,7 +6995,7 @@ static bool8 CanPlaceMon(void)
     {
         if (sCursorArea == CURSOR_AREA_IN_PARTY && GetMonData(&gParties[B_TRAINER_PLAYER][sCursorPosition], MON_DATA_SPECIES) == SPECIES_NONE)
             return TRUE;
-        else if (sCursorArea == CURSOR_AREA_IN_BOX && GetBoxMonDataAt(StorageGetCurrentBox(), sCursorPosition, MON_DATA_SPECIES_OR_EGG) == SPECIES_NONE)
+        else if (sCursorArea == CURSOR_AREA_IN_BOX && GetCurrentBoxMonData(sCursorPosition, MON_DATA_SPECIES_OR_EGG) == SPECIES_NONE)
             return TRUE;
         else
             return FALSE;
@@ -6994,7 +7060,7 @@ static void TryRefreshDisplayMon(void)
             SetDisplayMonData(NULL, MODE_MOVE);
             break;
         case CURSOR_AREA_IN_BOX:
-            SetDisplayMonData(GetBoxedMonPtr(StorageGetCurrentBox(), sCursorPosition), MODE_BOX);
+            SetDisplayMonData(ViewMonPtr(PssView(), sCursorPosition), MODE_BOX);
             break;
         }
     }
@@ -7170,6 +7236,12 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
 //------------------------------------------------------------------------------
 
 
+static u8 RequestScroll(s8 rows)
+{
+    sPendingScroll = rows;
+    return rows > 0 ? INPUT_SCROLL_RIGHT : INPUT_SCROLL_LEFT;
+}
+
 static u8 HandleInput_InBox(void)
 {
     switch (sStorage->inBoxMovingMode)
@@ -7205,10 +7277,16 @@ static u8 InBoxInput_Normal(void)
             {
                 cursorPosition -= IN_BOX_COLUMNS;
             }
+            else if (PssView() > 0)
+            {
+                return RequestScroll(-1); // F053: scroll the list up a row
+            }
             else
             {
-                cursorArea = CURSOR_AREA_BOX_TITLE;
-                cursorPosition = 0;
+                // F053: no title bar; the buttons sit above the list
+                cursorArea = CURSOR_AREA_BUTTONS;
+                cursorPosition = (sCursorPosition < IN_BOX_COLUMNS / 2) ? 0 : 1;
+                sStorage->cursorFlipTimer = 1;
             }
             break;
         }
@@ -7216,7 +7294,11 @@ static u8 InBoxInput_Normal(void)
         {
             retVal = INPUT_MOVE_CURSOR;
             cursorPosition += IN_BOX_COLUMNS;
-            if (cursorPosition >= IN_BOX_COUNT)
+            if (cursorPosition >= IN_BOX_COUNT && PssView() < ASC_PC_VIEW_COUNT - 1)
+            {
+                return RequestScroll(1); // F053: scroll the list down a row
+            }
+            else if (cursorPosition >= IN_BOX_COUNT)
             {
                 cursorArea = CURSOR_AREA_BUTTONS;
                 cursorPosition -= IN_BOX_COUNT;
@@ -7233,6 +7315,10 @@ static u8 InBoxInput_Normal(void)
             {
                 cursorPosition--;
             }
+            else if (PssView() > 0)
+            {
+                return RequestScroll(-IN_BOX_ROWS); // F053: jump back a screen
+            }
             else
             {
                 sStorage->cursorHorizontalWrap = -1;
@@ -7247,6 +7333,10 @@ static u8 InBoxInput_Normal(void)
             {
                 cursorPosition++;
             }
+            else if (PssView() < ASC_PC_VIEW_COUNT - 1)
+            {
+                return RequestScroll(IN_BOX_ROWS); // F053: jump forward a screen
+            }
             else
             {
                 sStorage->cursorHorizontalWrap = 1;
@@ -7257,8 +7347,9 @@ static u8 InBoxInput_Normal(void)
         else if (JOY_NEW(START_BUTTON))
         {
             retVal = INPUT_MOVE_CURSOR;
-            cursorArea = CURSOR_AREA_BOX_TITLE;
+            cursorArea = CURSOR_AREA_BUTTONS; // F053: no title bar
             cursorPosition = 0;
+            sStorage->cursorFlipTimer = 1;
             break;
         }
 
@@ -7301,12 +7392,12 @@ static u8 InBoxInput_Normal(void)
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
 
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlock2Ptr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A)
         {
             if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
+                return RequestScroll(-IN_BOX_ROWS);
             if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
+                return RequestScroll(IN_BOX_ROWS);
         }
 
         if (JOY_NEW(SELECT_BUTTON))
@@ -7410,6 +7501,10 @@ static u8 InBoxInput_MovingMultiple(void)
             SetCursorPosition(CURSOR_AREA_IN_BOX, sCursorPosition - IN_BOX_COLUMNS);
             return INPUT_MULTIMOVE_MOVE_MONS;
         }
+        else if (PssView() > 0)
+        {
+            return RequestScroll(-1);
+        }
         else
         {
             return INPUT_MULTIMOVE_UNABLE;
@@ -7421,6 +7516,10 @@ static u8 InBoxInput_MovingMultiple(void)
         {
             SetCursorPosition(CURSOR_AREA_IN_BOX, sCursorPosition + IN_BOX_COLUMNS);
             return INPUT_MULTIMOVE_MOVE_MONS;
+        }
+        else if (PssView() < ASC_PC_VIEW_COUNT - 1)
+        {
+            return RequestScroll(1);
         }
         else
         {
@@ -7436,7 +7535,7 @@ static u8 InBoxInput_MovingMultiple(void)
         }
         else
         {
-            return INPUT_SCROLL_LEFT;
+            return RequestScroll(-IN_BOX_ROWS);
         }
     }
     else if (JOY_REPEAT(DPAD_RIGHT))
@@ -7448,7 +7547,7 @@ static u8 InBoxInput_MovingMultiple(void)
         }
         else
         {
-            return INPUT_SCROLL_RIGHT;
+            return RequestScroll(IN_BOX_ROWS);
         }
     }
     else if (JOY_NEW(A_BUTTON))
@@ -7470,12 +7569,12 @@ static u8 InBoxInput_MovingMultiple(void)
     }
     else
     {
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlock2Ptr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A)
         {
             if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
+                return RequestScroll(-IN_BOX_ROWS);
             if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
+                return RequestScroll(IN_BOX_ROWS);
         }
 
         return INPUT_NONE;
@@ -7636,24 +7735,19 @@ static u8 HandleInput_OnBox(void)
         }
 
         if (JOY_HELD(DPAD_LEFT))
-            return INPUT_SCROLL_LEFT;
+            return RequestScroll(-IN_BOX_ROWS);
         if (JOY_HELD(DPAD_RIGHT))
-            return INPUT_SCROLL_RIGHT;
+            return RequestScroll(IN_BOX_ROWS);
 
-        if (gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR)
+        if (gSaveBlock2Ptr->optionsButtonMode != OPTIONS_BUTTON_MODE_L_EQUALS_A)
         {
             if (JOY_HELD(L_BUTTON))
-                return INPUT_SCROLL_LEFT;
+                return RequestScroll(-IN_BOX_ROWS);
             if (JOY_HELD(R_BUTTON))
-                return INPUT_SCROLL_RIGHT;
+                return RequestScroll(IN_BOX_ROWS);
         }
 
-        if (JOY_NEW(A_BUTTON))
-        {
-            AnimateBoxScrollArrows(FALSE);
-            AddBoxOptionsMenu();
-            return INPUT_BOX_OPTIONS;
-        }
+        // F053: no box options (jump, wallpaper, name): the list has no boxes to name or jump to.
 
         if (JOY_NEW(B_BUTTON))
             return INPUT_PRESSED_B;
@@ -7708,8 +7802,8 @@ static u8 HandleInput_OnButtons(void)
         if (JOY_REPEAT(DPAD_DOWN | START_BUTTON))
         {
             retVal = INPUT_MOVE_CURSOR;
-            cursorArea = CURSOR_AREA_BOX_TITLE;
-            cursorPosition = 0;
+            cursorArea = CURSOR_AREA_IN_BOX; // F053: no title bar; straight into the list
+            cursorPosition = (sCursorPosition == 0) ? 1 : 4;
             sStorage->cursorFlipTimer = 1;
             break;
         }
@@ -7777,7 +7871,7 @@ static u8 HandleInput(void)
     return INPUT_NONE;
 }
 
-static void AddBoxOptionsMenu(void)
+static void UNUSED AddBoxOptionsMenu(void) // F053: no box options
 {
     InitMenu();
     SetMenuText(MENU_JUMP);
@@ -8257,7 +8351,7 @@ static const struct WindowTemplate sWindowTemplate_MultiMove =
 {
     .bg = 0,
     .tilemapLeft = 10,
-    .tilemapTop = 3,
+    .tilemapTop = 1, // F053: list 16 px higher (was 3)
     .width = 20,
     .height = 18,
     .paletteNum = 9,
@@ -8682,7 +8776,7 @@ static void MultiMove_GetMonsFromSelection(void)
     sMultiMove->minRow = min(sMultiMove->fromRow, sMultiMove->toRow);
     sMultiMove->columnsTotal = abs(sMultiMove->fromColumn - sMultiMove->toColumn) + 1;
     sMultiMove->rowsTotal = abs(sMultiMove->fromRow - sMultiMove->toRow) + 1;
-    boxId = StorageGetCurrentBox();
+    boxId = PssView(); // F053: a view row
     monArrayId = 0;
     columnCount = sMultiMove->minColumn + sMultiMove->columnsTotal;
     rowCount = sMultiMove->minRow + sMultiMove->rowsTotal;
@@ -8691,7 +8785,7 @@ static void MultiMove_GetMonsFromSelection(void)
         u8 boxPosition = (IN_BOX_COLUMNS * i) + sMultiMove->minColumn;
         for (j = sMultiMove->minColumn; j < columnCount; j++)
         {
-            struct BoxPokemon *boxMon = GetBoxedMonPtr(boxId, boxPosition);
+            struct BoxPokemon *boxMon = ViewMonPtr(boxId, boxPosition);
             // UB: possible null dereference
 #ifdef UBFIX
             if (boxMon != NULL)
@@ -8711,7 +8805,7 @@ static void MultiMove_RemoveMonsFromBox(void)
     s32 i, j;
     s32 columnCount = sMultiMove->minColumn + sMultiMove->columnsTotal;
     s32 rowCount = sMultiMove->minRow + sMultiMove->rowsTotal;
-    u8 boxId = StorageGetCurrentBox();
+    u8 boxId = PssView(); // F053: a view row
 
     for (i = sMultiMove->minRow; i < rowCount; i++)
     {
@@ -8719,7 +8813,7 @@ static void MultiMove_RemoveMonsFromBox(void)
         for (j = sMultiMove->minColumn; j < columnCount; j++)
         {
             DestroyBoxMonIconAtPosition(boxPosition);
-            ZeroBoxMonAt(boxId, boxPosition);
+            ZeroBoxMonData(ViewMonPtr(boxId, boxPosition));
             boxPosition++;
         }
     }
@@ -8750,7 +8844,7 @@ static void MultiMove_SetPlacedMonData(void)
     s32 i, j;
     s32 columnCount = sMultiMove->minColumn + sMultiMove->columnsTotal;
     s32 rowCount = sMultiMove->minRow + sMultiMove->rowsTotal;
-    u8 boxId = StorageGetCurrentBox();
+    u8 boxId = PssView(); // F053: a view row
     u8 monArrayId = 0;
 
     for (i = sMultiMove->minRow; i < rowCount; i++)
@@ -8761,7 +8855,7 @@ static void MultiMove_SetPlacedMonData(void)
             if (OW_PC_HEAL <= GEN_7)
                 HealBoxPokemon(&sMultiMove->boxMons[monArrayId]);
             if (GetBoxMonData(&sMultiMove->boxMons[monArrayId], MON_DATA_SANITY_HAS_SPECIES))
-                SetBoxMonAt(boxId, boxPosition, &sMultiMove->boxMons[monArrayId]);
+                *ViewMonPtr(boxId, boxPosition) = sMultiMove->boxMons[monArrayId];
             boxPosition++;
             monArrayId++;
         }
@@ -9001,7 +9095,7 @@ static void TakeItemFromMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS_ItemHold(ViewMonPtr(PssView(), cursorPos));
     }
     else
     {
@@ -9043,7 +9137,7 @@ static void SwapItemsWithMon(u8 cursorArea, u8 cursorPos)
         itemId = GetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM);
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         sStorage->movingItemId = itemId;
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS_ItemHold(ViewMonPtr(PssView(), cursorPos));
     }
     else
     {
@@ -9073,7 +9167,7 @@ static void GiveItemToMon(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &sStorage->movingItemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_NORMAL);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS_ItemHold(ViewMonPtr(PssView(), cursorPos));
     }
     else
     {
@@ -9100,7 +9194,7 @@ static void MoveItemFromMonToBag(u8 cursorArea, u8 cursorPos)
     {
         SetCurrentBoxMonData(cursorPos, MON_DATA_HELD_ITEM, &itemId);
         SetBoxMonIconObjMode(cursorPos, ST_OAM_OBJ_BLEND);
-        SetMonFormPSS_ItemHold(&gPokemonStoragePtr->boxes[StorageGetCurrentBox()][cursorPos]);
+        SetMonFormPSS_ItemHold(ViewMonPtr(PssView(), cursorPos));
     }
     else
     {
@@ -9253,7 +9347,7 @@ static void SetItemIconPosition(u8 id, u8 cursorArea, u8 cursorPos)
         x = cursorPos % IN_BOX_COLUMNS;
         y = cursorPos / IN_BOX_COLUMNS;
         sStorage->itemIcons[id].sprite->x = (24 * x) + 112;
-        sStorage->itemIcons[id].sprite->y = (24 * y) + 56;
+        sStorage->itemIcons[id].sprite->y = (24 * y) + 56 - 16; // F053
         sStorage->itemIcons[id].sprite->oam.priority = 2;
         break;
     case CURSOR_AREA_IN_PARTY:
@@ -9567,15 +9661,96 @@ static void SpriteCB_ItemIcon_HideParty(struct Sprite *sprite)
 //------------------------------------------------------------------------------
 
 // Functions here are general utility functions.
+// F053: currentBox holds the first row on screen. Outside the PC screen "the current box" is the box
+// that row falls in (new Pokémon are sent there first, as before).
 u8 StorageGetCurrentBox(void)
 {
+    return PssView() / IN_BOX_ROWS;
+}
+
+static u8 PssView(void)
+{
+    if (gPokemonStoragePtr->currentBox >= ASC_PC_VIEW_COUNT)
+        return ASC_PC_VIEW_COUNT - 1;
     return gPokemonStoragePtr->currentBox;
 }
 
-static void SetCurrentBox(u8 boxId)
+static void SetCurrentBox(u8 view)
 {
-    if (boxId < TOTAL_BOXES_COUNT)
-        gPokemonStoragePtr->currentBox = boxId;
+    if (view < ASC_PC_VIEW_COUNT)
+        gPokemonStoragePtr->currentBox = view;
+    sArrowView = PssView();
+}
+
+// The list is contiguous in memory: place n of the list is boxes[n / 30][n % 30].
+static struct BoxPokemon *ViewMonPtr(u8 view, u8 viewPosition)
+{
+    u32 n = view * IN_BOX_COLUMNS + viewPosition;
+    if (n >= TOTAL_BOXES_COUNT * IN_BOX_COUNT)
+        return NULL;
+    return &gPokemonStoragePtr->boxes[n / IN_BOX_COUNT][n % IN_BOX_COUNT];
+}
+
+static void ViewToBox(u8 view, u8 viewPosition, u8 *boxId, u8 *boxPosition)
+{
+    u32 n = view * IN_BOX_COLUMNS + viewPosition;
+    *boxId = n / IN_BOX_COUNT;
+    *boxPosition = n % IN_BOX_COUNT;
+}
+
+// Where a box place shows on the current screen, or -1 if it is scrolled off.
+static s16 ViewPositionOf(u8 boxId, u8 boxPosition)
+{
+    s32 n = boxId * IN_BOX_COUNT + boxPosition - PssView() * IN_BOX_COLUMNS;
+    if (n < 0 || n >= IN_BOX_COUNT)
+        return -1;
+    return n;
+}
+
+void StorageGetViewMonLocation(u8 viewPosition, u16 *boxId, u16 *boxPosition)
+{
+    u8 box, pos;
+    ViewToBox(PssView(), viewPosition, &box, &pos);
+    *boxId = box;
+    *boxPosition = pos;
+}
+
+// The box and place of a Pokémon in the list, from its address (whatever list or box a screen started from).
+void StorageGetMonLocation(const struct BoxPokemon *mon, u16 *boxId, u16 *boxPosition)
+{
+    u32 n = mon - &gPokemonStoragePtr->boxes[0][0];
+    *boxId = n / IN_BOX_COUNT;
+    *boxPosition = n % IN_BOX_COUNT;
+}
+
+// F053: the 10th box of D011's layout is no longer shown. Move anything left in it into the first free
+// places of the list. Returns how many Pokémon are still waiting there because the list is full.
+u32 Ascension_PcRehomeRetiredBox(void)
+{
+    u32 i, box, pos, left = 0;
+    for (i = 0; i < ARRAY_COUNT(gPokemonStoragePtr->ascRetiredBox); i++)
+    {
+        struct BoxPokemon *mon = &gPokemonStoragePtr->ascRetiredBox[i];
+        bool32 placed = FALSE;
+        if (GetBoxMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+            continue;
+        for (box = 0; box < TOTAL_BOXES_COUNT && !placed; box++)
+        {
+            for (pos = 0; pos < IN_BOX_COUNT; pos++)
+            {
+                if (GetBoxMonData(&gPokemonStoragePtr->boxes[box][pos], MON_DATA_SPECIES) == SPECIES_NONE)
+                {
+                    gPokemonStoragePtr->boxes[box][pos] = *mon;
+                    ZeroBoxMonData(mon);
+                    placed = TRUE;
+                    break;
+                }
+            }
+        }
+        if (!placed)
+            left++;
+    }
+    return left;
 }
 
 static struct BoxPokemon *GetCursorBoxMon(void)
@@ -9584,7 +9759,7 @@ static struct BoxPokemon *GetCursorBoxMon(void)
     if (sInPartyMenu)
         boxmon = &(gParties[B_TRAINER_PLAYER][sCursorPosition].box);
     else
-        boxmon = GetBoxedMonPtr(StorageGetCurrentBox(), sCursorPosition);
+        boxmon = ViewMonPtr(PssView(), sCursorPosition);
     return boxmon;
 }
 
@@ -9602,14 +9777,18 @@ void SetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, const void *value)
         SetBoxMonData(&gPokemonStoragePtr->boxes[boxId][boxPosition], request, value);
 }
 
+// F053: positions on the PC screen (0 to 29 from the view row), not box positions.
 u32 GetCurrentBoxMonData(u8 boxPosition, s32 request)
 {
-    return GetBoxMonDataAt(gPokemonStoragePtr->currentBox, boxPosition, request);
+    struct BoxPokemon *mon = ViewMonPtr(PssView(), boxPosition);
+    return mon != NULL ? GetBoxMonData(mon, request) : 0;
 }
 
 void SetCurrentBoxMonData(u8 boxPosition, s32 request, const void *value)
 {
-    SetBoxMonDataAt(gPokemonStoragePtr->currentBox, boxPosition, request, value);
+    struct BoxPokemon *mon = ViewMonPtr(PssView(), boxPosition);
+    if (mon != NULL)
+        SetBoxMonData(mon, request, value);
 }
 
 u32 GetAndCopyBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, void *dst)
@@ -9654,12 +9833,10 @@ u8 *GetBoxNamePtr(u8 boxId)
         return NULL;
 }
 
+// F053: one list, one wallpaper (the first box's).
 static u8 GetBoxWallpaper(u8 boxId)
 {
-    if (boxId < TOTAL_BOXES_COUNT)
-        return gPokemonStoragePtr->boxWallpapers[boxId];
-    else
-        return 0;
+    return gPokemonStoragePtr->boxWallpapers[0];
 }
 
 static void SetBoxWallpaper(u8 boxId, u8 wallpaperId)

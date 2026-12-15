@@ -659,3 +659,7 @@ gSpecials::
 	def_special Ascension_RQ_BoxChosenPartyMon
 	def_special Ascension_RQ_DebugFillStorage
 	def_special Ascension_RQ_KeepObjectsBlack
+	def_special Ascension_BoxLinkGiverApproach
+	def_special Ascension_BoxLinkPlayerFaceGiver
+	def_special Ascension_BoxLinkGiverLeave
+	def_special Ascension_BoxLinkGiverRemove

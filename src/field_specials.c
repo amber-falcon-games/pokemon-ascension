@@ -3469,6 +3469,8 @@ u16 GetPCBoxToSendMon(void)
 
 bool8 ShouldShowBoxWasFullMessage(void)
 {
+    if (TRUE) // Pokémon Ascension F053: one list, so no "BOX was full" message
+        return FALSE;
     if (!FlagGet(FLAG_SHOWN_BOX_WAS_FULL_MESSAGE))
     {
         if (StorageGetCurrentBox() != VarGet(VAR_PC_BOX_TO_SEND_MON))
