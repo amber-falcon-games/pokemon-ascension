@@ -123,6 +123,11 @@ party-only slot items, or one slot). Replacing TMs entirely (step 5) also needs 
 cap.
 
 ## Evidence and acceptance
-- Spike tests: 8/8 (above). `./scripts/build.sh` with the spike in the tree: ok (SHA-1 c42cf989d2,
-  `BoxPokemon` still 112 B in the ROM build). Full suite: in the evidence of the spike PR.
+- Spike tests: 8/8 (above). `./scripts/build.sh` with the spike in the tree: ok (SHA-1 c42cf989d2;
+  `BoxPokemon` 112 B in the ROM build, 116 B in the test build, measured with `sizeof`).
+- Full `./scripts/test.sh` with the spike: 5,698 passed, 2 failed, 19 known-failing, 9 expect-failing
+  (515 s). The two failures were `test/save.c`'s layout guards seeing the test build's spike record
+  (SaveBlock1 +32, PokemonStorage +1,216, exactly the measured cost); the guards now add the spike's
+  bytes only when `ASCENSION_GEAR_SPIKE_STORAGE` is on, so they still pin the ROM's layout, and
+  `./scripts/test.sh test/save.c` passes 4/4.
 - Owner review pending: none of this is live.
