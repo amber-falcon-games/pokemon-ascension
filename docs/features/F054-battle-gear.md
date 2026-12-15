@@ -267,12 +267,16 @@ the game's own window frames, fonts and item icons, and were checked from emulat
 - **Gym 7 dev checkpoint:** `AscGear_DevEquipParty` gives the lead its first themed gear (else a Strap) with
   Leftovers + Sitrus Berry, and party slot 2 a Strap with a Quick Claw, so both screens have something to show.
 
+Review fixes (Codex, PR #102): giving mail from a panel row keeps the vanilla flow (the letter editor opens);
+TAKE on an empty SLOT 1 says the Pokémon holds nothing and never removes the gear.
+
 ### Evidence (F054d)
 - `./scripts/build.sh` ok.
 - Headless (gbashot, Gym 7 checkpoint): summary GEAR "Fin Band", ITEMS "1 Leftovers" then "2 Sitrus Berry";
   party GEAR panel with Fin Band / Leftovers / Sitrus Berry icons, cursor moves, row menu GIVE/TAKE/CANCEL;
   SLOT 1 TAKE ("Received the Leftovers", Sitrus Berry moves up); GEAR TAKE refused while items are on;
-  SLOT 2 GIVE from the Bag swaps ("The Sitrus Berry was taken and replaced with the Swampertite.").
+  SLOT 2 GIVE from the Bag swaps ("The Sitrus Berry was taken and replaced with the Swampertite.");
+  after the review fix, SLOT 1 TAKE three times leaves the Fin Band on with both slots Empty.
 - Full `./scripts/test.sh` on 80b3f344: 5,745 passed, 0 failed, 19 known-failing, 9 expect-failing (740 s).
 
 ### Manual test (owner, later checklist)

@@ -3571,7 +3571,8 @@ static void CB2_GiveHoldItem(void)
         sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
 
         // Pokémon Ascension F054d: a gear panel row chose where the item goes
-        if (AscGearPanel_GiveTarget())
+        // (mail keeps the vanilla flow below, which opens the letter editor)
+        if (AscGearPanel_GiveTarget() && !ItemIsMail(gSpecialVar_ItemId))
         {
             InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscGearGiveToRow, gPartyMenu.exitCallback);
         }
@@ -6042,12 +6043,6 @@ static void Task_AscGearGiveToRow(u8 taskId)
         AscGear_ShowFailure(taskId, sText_AscNotGear, mon, item);
         return;
     }
-    if (ItemIsMail(item))
-    {
-        // mail keeps the vanilla flow (first slot), which writes the letter
-        gTasks[taskId].func = (sPartyMenuItemId != ITEM_NONE) ? Task_SwitchHoldItemsPrompt : Task_GiveHoldItem;
-        return;
-    }
     if (sAscGiveRow == ASC_ROW_SLOT1 || GetMonData(mon, MON_DATA_HELD_ITEM) == ITEM_NONE)
     {
         // the first slot: the vanilla give / switch flow
@@ -6089,8 +6084,10 @@ static u32 AscGearPanel_TakeTarget(u8 taskId)
     u16 item;
 
     sAscPanelChosenRow = ASC_ROW_NONE;
-    if (row == ASC_ROW_NONE || row == ASC_ROW_SLOT1)
-        return FALSE;   // the first slot is the vanilla take (the second slot's item moves up)
+    if (row == ASC_ROW_NONE)
+        return FALSE;
+    if (row == ASC_ROW_SLOT1 && GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
+        return FALSE;   // the vanilla take (the second slot's item moves up); never the gear's fallback
 
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
@@ -6125,7 +6122,7 @@ static u32 AscGearPanel_TakeTarget(u8 taskId)
     }
     else
     {
-        item = AscGear_GetItem(mon, 1);
+        item = (row == ASC_ROW_SLOT1) ? ITEM_NONE : AscGear_GetItem(mon, 1);
         if (item == ITEM_NONE)
         {
             GetMonNickname(mon, gStringVar1);
