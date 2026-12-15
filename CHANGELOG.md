@@ -3,6 +3,12 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Full talent roster (F050, D098):**
+- Every Pokémon and form now has every level-up move on its talent tree: 1,644 moves that were in no tree (and often unobtainable) were placed, most on a branch of their own so a build can keep them together; stronger moves of the same kind extend a branch as upgrades. TMs, HMs, tutors and egg moves still teach everything else, as before.
+- Teaching a later move on a branch (TM Flamethrower to a Charmander) jumps straight to it: it replaces the earlier move, earlier moves on that branch close, and the fork on the way is decided. A move that was actually learned still counts for requirements; one that was jumped over does not. A TM for the path a Pokémon did not take is refused and not used up.
+- Move tutors and inherited egg moves now teach through the talent tree (before, the move was lost after the next battle). A hatched Pokémon starts on the branch of the egg move it inherited.
+- Debug: Give X… → Talent grant kit.
+
 **Battle list of up to 32 moves (F049, D096-1/D096-2):**
 - A Pokémon's battle list can now hold up to 32 moves, one per talent branch (was 8), so hand-made trees in the talent editor can have more than 8 branches. The editor warns above 16 branches (trees aim for about 16, leaving room for taught moves) and refuses more than 32; auto-populate fills up to 16. Today's trees still have at most 8 branches, so a taught (TM) move always finds a free place.
 - The opponent's AI now weighs every move in its list; before, moves past the 4th were only picked when something else raised them.

@@ -94,13 +94,20 @@ Two parts, both on the current acquisition routes (TMs, HMs, tutors, eggs as the
 
 ## Manual playtest
 Dev ROM (`./scripts/build.sh`, then `./scripts/play.sh`). R+START → Give X… → **Talent grant kit**:
-Charmander Lv 10 (Ember active), Charmander Lv 2, an Egg with Inferno inherited (where eligible),
-TM Flamethrower ×3.
-1. Teach Flamethrower to the Lv 10 Charmander: "learned" message; Summary → TALENTS: Ember branch shows
-   Flamethrower; the TM count drops by one.
-2. Teach it again: "already knows"; count unchanged.
-3. Teach it to the Lv 2 Charmander: Ember branch shows Flamethrower (Ember never appears).
-4. Fight one battle with each: Flamethrower is in the move list.
+Charmander Lv 10 (Ember learned at Lv 4), Charmander Lv 2 (no Ember), a Charmander Egg that inherited
+Flare Blitz, TM Flamethrower ×3, Rare Candy ×30.
+1. Bag → TM Flamethrower → the Lv 10 Charmander: "jumped ahead on its talent tree to Flamethrower";
+   Summary → TALENTS: the Ember branch shows Flamethrower; the TM count drops by one.
+2. Teach it again: "already knows"; the count is unchanged.
+3. Teach it to the Lv 2 Charmander: its Ember branch shows Flamethrower; Ember never appears, also
+   after Rare Candies past Lv 4.
+4. Hatch the Egg (walk, or put it first and use the debug hatch): Summary → TALENTS: the Ember branch
+   shows Flare Blitz at Lv 1; a TM Flamethrower is refused ("has already grown past"); at Lv 40 no
+   fork prompt for Inferno appears (the fork is committed).
+5. Rare Candy the Lv 10 Charmander to Charmeleon (Lv 16): Flamethrower is still its Ember-branch move.
+6. Fight one battle with each Charmander: Flamethrower is in the move list, and still there after.
+7. HM progression on a normal campaign save: Cut, Surf, Strength, Rock Smash, Flash, Waterfall, Dive
+   still work with a Pokémon taught the HM, after it levels up.
 
 ## Resource budgets and save compatibility
 No save growth (10 spare bits). Generated trees change branch order for some evolutions (new branches

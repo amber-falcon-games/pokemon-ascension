@@ -234,4 +234,6 @@
         - [F046 A TM move steps aside](./features/F046-tm-steps-aside.md)
         - [F048 Talent tree editor](./features/F048-talent-editor.md)
         - [F049 Battle list capacity 32](./features/F049-battle-list-32.md)
+        - [F050 Full talent roster and direct grants](./features/F050-full-roster.md)
+            - [F050 roster coverage report](./reports/F050-roster.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

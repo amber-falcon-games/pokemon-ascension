@@ -7,10 +7,13 @@
 // - Solarush kit (F044): the Day Care parents for the Rapidash x Zebstrika cross, or an eligible
 //   (Spark Kindler) Rapidash and Zebstrika at Lv 49 with Rare Candies.
 // - Gorochu kit (F045): Raichu at Lv 30 and 60, Alolan Raichu, Mega Raichu X, Pikachu, Fire Stones.
+// - Talent grant kit (F050): Charmanders with and without Ember, an Egg that inherited Flare Blitz,
+//   Flamethrower TMs and Rare Candies, to playtest direct grants.
 #include "global.h"
 #include "ascension_debug_give.h"
 #include "ascension_moves.h"
 #include "ascension_solarush.h"
+#include "daycare.h"
 #include "debug.h"
 #include "event_data.h"
 #include "item.h"
@@ -271,4 +274,24 @@ void Ascension_DebugGorochuKit(struct ScriptContext *ctx)
     AddBagItem(ITEM_THUNDER_STONE, 1);
     AddBagItem(ITEM_RAICHUNITE_X, 1);
     AddBagItem(ITEM_TM_RAIN_DANCE, 1);   // F046: teach Raichu, then evolve: the TM move steps aside
+}
+
+// Pokémon Ascension F050 (D098): the talent grant kit. Charmander Lv 10 (it learned Ember at Lv 4)
+// and Lv 2 (no Ember yet), to teach Flamethrower with and without Ember; a Charmander Egg that
+// inherited Flare Blitz (a Lv 40 fork option: it hatches on that path, Ember and Flamethrower
+// skipped, the fork committed); 3 Flamethrower TMs and 30 Rare Candies (to evolve after a grant).
+void Ascension_DebugTalentGrantKit(struct ScriptContext *ctx)
+{
+    u16 move = MOVE_FLARE_BLITZ;
+    struct Pokemon *mon = &sKitMon;
+    bool32 ok = GiveKitMon(SPECIES_CHARMANDER, 10, Random() & 1 ? MON_MALE : MON_FEMALE, FALSE);
+    ok &= GiveKitMon(SPECIES_CHARMANDER, 2, Random() & 1 ? MON_MALE : MON_FEMALE, FALSE);
+    ZeroMonData(mon);
+    CreateEgg(mon, SPECIES_CHARMANDER, FALSE);
+    SetMonData(mon, MON_DATA_MOVE2, &move);   // what the Day Care leaves for an inherited egg move
+    Ascension_GrantInheritedEggMoves(mon);
+    ok &= GiveCapturedMonToPlayer(mon) != MON_CANT_GIVE;
+    AddBagItem(ITEM_TM_FLAMETHROWER, 3);
+    AddBagItem(ITEM_RARE_CANDY, 30);
+    gSpecialVar_Result = ok;
 }
