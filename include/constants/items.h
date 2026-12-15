@@ -1061,6 +1061,16 @@ enum __attribute__((packed)) Item
     // Pokémon Ascension F044 (D089): Mega Rapidash's stone
     ITEM_RAPIDASHITE = 878,
 
+    // Pokémon Ascension F052 (D100): HM field actions as reusable key items (Infinite Fusion names)
+    ITEM_SHEARS = 879,
+    ITEM_LANTERN = 880,
+    ITEM_PICKAXE = 881,
+    ITEM_HAND_TRUCK = 882,
+    ITEM_SURFBOARD = 883,
+    ITEM_TELEPORTER = 884,
+    ITEM_SCUBA_GEAR = 885,
+    ITEM_JETPACK = 886,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

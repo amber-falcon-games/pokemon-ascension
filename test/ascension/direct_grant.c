@@ -183,16 +183,15 @@ TEST("Direct grant (F050): evolving keeps the granted move and what was skipped"
     Done();
 }
 
-TEST("Direct grant (F050): an HM learned once stays usable in the field after its branch moves past it")
+TEST("Direct grant (F050, F052): an HM move grown past leaves the list; no per-Pokémon field record is kept")
 {
     struct Pokemon mon;
     Setup(&mon, 5);
     EXPECT(ListHas(&mon, MOVE_CUT));
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_CUT, TALENT_SLOT_ASK), TALENT_TEACH_ALREADY_KNOWN);
-    Ascension_MarkHmKnown(&mon, MOVE_CUT);   // what the party menu does for an HM
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_NIGHT_SLASH, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);
     EXPECT(!ListHas(&mon, MOVE_CUT));
-    EXPECT(Ascension_MonKnowsFieldMove(&mon, MOVE_CUT));
+    EXPECT(!Ascension_MonKnowsFieldMove(&mon, MOVE_CUT));   // D100: the Shears cut trees, not the Pokémon
     Done();
 }
 

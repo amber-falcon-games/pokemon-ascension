@@ -244,10 +244,7 @@ static s32 AscTutorTeach(struct BoxPokemon *boxmon, u8 partyIndex, u16 move, con
     }
     result = Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
     if (result == TALENT_TEACH_JUMPED || result == TALENT_TEACH_JOINED || result == TALENT_TEACH_ALREADY_KNOWN)
-    {
-        Ascension_MarkHmKnown(mon, move);
         Ascension_RefreshMoveCache(mon);
-    }
     if (partyIndex == PC_MON_CHOSEN)
         *boxmon = temp.box;
     GetBoxMonNickname(boxmon, gStringVar1);

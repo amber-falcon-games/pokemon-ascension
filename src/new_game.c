@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "ascension_montage.h"
 #include "ascension_tips.h"
 #include "ascension_starters.h"
@@ -286,6 +287,7 @@ void NewGameInitData(void)
     ResetDexNav();
     ClearFollowerNPCData();
     Ascension_MarkSaveMigrated();   // Pokémon Ascension F027: a new game has nothing to convert (after the flags are cleared)
+    Ascension_FieldItemsNewGame();  // Pokémon Ascension F052: the bag already has the new pocket sizes
     Ascension_SetDifficulty(ascDifficulty);   // F032e: kept through the cleared variables
     Ascension_SetTipsOn(ascTipsOn);
 }

@@ -2126,3 +2126,21 @@ const u16 gItemIconPalette_BlankSeal[] = INCGFX_U16("graphics/items/icon_palette
 // Pokémon Ascension F044 (D089): Rapidashite. PLACEHOLDER icon (Charizardite X recoloured) until the owner's art.
 const u32 gItemIcon_Rapidashite[] = INCGFX_U32("graphics/items/icons/rapidashite.png", ".4bpp.smol");
 const u16 gItemIconPalette_Rapidashite[] = INCGFX_U16("graphics/items/icon_palettes/rapidashite.pal", ".gbapal");
+
+// Pokémon Ascension F052: HM key item icons (owner-supplied art, 2026-12-15)
+const u32 gItemIcon_AscShears[] = INCGFX_U32("graphics/items/icons/asc_shears.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscShears[] = INCGFX_U16("graphics/items/icon_palettes/asc_shears.pal", ".gbapal");
+const u32 gItemIcon_AscLantern[] = INCGFX_U32("graphics/items/icons/asc_lantern.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscLantern[] = INCGFX_U16("graphics/items/icon_palettes/asc_lantern.pal", ".gbapal");
+const u32 gItemIcon_AscPickaxe[] = INCGFX_U32("graphics/items/icons/asc_pickaxe.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscPickaxe[] = INCGFX_U16("graphics/items/icon_palettes/asc_pickaxe.pal", ".gbapal");
+const u32 gItemIcon_AscHandTruck[] = INCGFX_U32("graphics/items/icons/asc_hand_truck.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscHandTruck[] = INCGFX_U16("graphics/items/icon_palettes/asc_hand_truck.pal", ".gbapal");
+const u32 gItemIcon_AscSurfboard[] = INCGFX_U32("graphics/items/icons/asc_surfboard.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscSurfboard[] = INCGFX_U16("graphics/items/icon_palettes/asc_surfboard.pal", ".gbapal");
+const u32 gItemIcon_AscTeleporter[] = INCGFX_U32("graphics/items/icons/asc_teleporter.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscTeleporter[] = INCGFX_U16("graphics/items/icon_palettes/asc_teleporter.pal", ".gbapal");
+const u32 gItemIcon_AscScubaGear[] = INCGFX_U32("graphics/items/icons/asc_scuba_gear.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscScubaGear[] = INCGFX_U16("graphics/items/icon_palettes/asc_scuba_gear.pal", ".gbapal");
+const u32 gItemIcon_AscJetpack[] = INCGFX_U32("graphics/items/icons/asc_jetpack.png", ".4bpp.smol");
+const u16 gItemIconPalette_AscJetpack[] = INCGFX_U16("graphics/items/icon_palettes/asc_jetpack.pal", ".gbapal");

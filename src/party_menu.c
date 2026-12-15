@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "ascension_solarush.h"
 #include "ascension_progression.h"
 #include "ascension_talent_screen.h"
@@ -2998,6 +2999,8 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
                                 || j == FIELD_MOVE_ROCK_CLIMB);
                 if (obstacle != (pass == 1))
                     continue;
+                if (Ascension_FieldItemForMove(j) != ITEM_NONE)
+                    continue;   // F052 (D100): HM actions are key items now
                 if (FieldMove_IsVisible(j) && Ascension_MonKnowsFieldMove(&mons[slotId], FieldMove_GetMoveId(j)))
                 {
                     AppendToList(sPartyMenuInternal->actions, &sPartyMenuInternal->numActions, j + MENU_FIELD_MOVES);
@@ -3011,7 +3014,7 @@ static void SetPartyMonFieldSelectionActions(struct Pokemon *mons, u8 slotId)
     {
         for (j = 0; j != FIELD_MOVES_COUNT; j++)
         {
-            if (!FieldMove_IsVisible(j))
+            if (!FieldMove_IsVisible(j) || Ascension_FieldItemForMove(j) != ITEM_NONE)   // F052 (D100)
                 continue;
 
             if (GetMonData(&mons[slotId], i + MON_DATA_MOVE1) == FieldMove_GetMoveId(j))
@@ -4172,6 +4175,7 @@ static void CursorCb_FieldMove(u8 taskId)
     PlaySE(SE_SELECT);
     if (gFieldMoveInfo[fieldMove].fieldMoveFunc == NULL)
         return;
+    gSkipShowMonAnim = FALSE;   // Pokémon Ascension F052: a Pokémon's own field move shows it
 
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[1]);
@@ -5780,7 +5784,6 @@ static const u8 sText_AscJoined[] = _("{STR_VAR_1} started a new talent\npath wi
 static const u8 sText_AscGrownPast[] = _("{STR_VAR_1} has already grown\npast {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscOtherPath[] = _("{STR_VAR_1} took another path\nand can't learn {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscNoRoom[] = _("{STR_VAR_1} can't follow any more\nnew talent paths.{PAUSE_UNTIL_PRESS}");
-static const u8 sText_AscHmFieldOnly[] = _("{STR_VAR_1} learned {STR_VAR_2}\nfor use outside battle!");
 static const u8 sText_AscListFull[] = _("{STR_VAR_1}'s moves are full. Pick\na move for {STR_VAR_2} to replace.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscDidNotLearn[] = _("{STR_VAR_1} did not learn\n{STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 
@@ -5814,30 +5817,20 @@ static void AscTeachFromItem(u8 taskId, u32 replaceSlot)
     {
     case TALENT_TEACH_JUMPED:
     case TALENT_TEACH_JOINED:
-        Ascension_MarkHmKnown(mon, move);
         Ascension_RefreshMoveCache(mon);
         sAscLearnedText = (result == TALENT_TEACH_JUMPED) ? sText_AscJumped : sText_AscJoined;
         gTasks[taskId].func = Task_LearnedMove;
         break;
     case TALENT_TEACH_ALREADY_KNOWN:
-        Ascension_MarkHmKnown(mon, move);
         DisplayLearnMoveMessageAndClose(taskId, gText_PkmnAlreadyKnows);
         break;
     case TALENT_TEACH_GROWN_PAST:
     case TALENT_TEACH_NO_ROOM:
     case TALENT_TEACH_OTHER_PATH:
-        if (IsMoveHM(move))
-        {
-            // D080: an HM is learned for the field even when its list has no place for it.
-            Ascension_MarkHmKnown(mon, move);
-            sAscLearnedText = sText_AscHmFieldOnly;
-            gTasks[taskId].func = Task_LearnedMove;
-        }
-        else
-        {
-            DisplayLearnMoveMessageAndClose(taskId, result == TALENT_TEACH_GROWN_PAST ? sText_AscGrownPast
-                                                  : result == TALENT_TEACH_OTHER_PATH ? sText_AscOtherPath : sText_AscNoRoom);
-        }
+        // F052 (D100): HM field actions are key items, so an HM disc is refused like a TM here
+        // (D080's "learned for use outside battle" is gone).
+        DisplayLearnMoveMessageAndClose(taskId, result == TALENT_TEACH_GROWN_PAST ? sText_AscGrownPast
+                                              : result == TALENT_TEACH_OTHER_PATH ? sText_AscOtherPath : sText_AscNoRoom);
         break;
     case TALENT_TEACH_NEEDS_SLOT:
         StringExpandPlaceholders(gStringVar4, sText_AscListFull);

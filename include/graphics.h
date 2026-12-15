@@ -1217,6 +1217,24 @@ extern const u16 gItemIconPalette_TwistedSpoon[];
 extern const u32 gItemIcon_SilverPowder[];
 extern const u16 gItemIconPalette_SilverPowder[];
 extern const u32 gItemIcon_HardStone[];
+// Pokémon Ascension F052: HM key item icons
+extern const u32 gItemIcon_AscShears[];
+extern const u16 gItemIconPalette_AscShears[];
+extern const u32 gItemIcon_AscLantern[];
+extern const u16 gItemIconPalette_AscLantern[];
+extern const u32 gItemIcon_AscPickaxe[];
+extern const u16 gItemIconPalette_AscPickaxe[];
+extern const u32 gItemIcon_AscHandTruck[];
+extern const u16 gItemIconPalette_AscHandTruck[];
+extern const u32 gItemIcon_AscSurfboard[];
+extern const u16 gItemIconPalette_AscSurfboard[];
+extern const u32 gItemIcon_AscTeleporter[];
+extern const u16 gItemIconPalette_AscTeleporter[];
+extern const u32 gItemIcon_AscScubaGear[];
+extern const u16 gItemIconPalette_AscScubaGear[];
+extern const u32 gItemIcon_AscJetpack[];
+extern const u16 gItemIconPalette_AscJetpack[];
+
 extern const u16 gItemIconPalette_HardStone[];
 extern const u32 gItemIcon_SpellTag[];
 extern const u16 gItemIconPalette_SpellTag[];

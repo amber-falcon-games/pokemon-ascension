@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "ascension_moves.h"
 #include "frontier_util.h"
 #include "battle_setup.h"
@@ -2301,8 +2302,23 @@ bool8 ScrCmd_checkfieldmove(struct ScriptContext *ctx)
     Script_RequestEffects(SCREFF_V1);
 
     gSpecialVar_Result = PARTY_SIZE;
+    gSkipShowMonAnim = FALSE;
     if (doUnlockedCheck && !IsFieldMoveUnlocked(fieldMove))
         return FALSE;
+
+    // Pokémon Ascension F052 (D100): HM actions need their key item, not a Pokémon that knows the
+    // move. The result is the lead Pokémon's slot so field effects read a real Pokémon; its
+    // "used X" pop-out is skipped.
+    if (Ascension_FieldItemForMove(fieldMove) != ITEM_NONE)
+    {
+        if (Ascension_HasFieldItem(fieldMove))
+        {
+            Ascension_PrepareFieldItemUse();
+            gSpecialVar_Result = Ascension_FieldItemUser();
+            gSpecialVar_0x8004 = GetMonData(&gParties[B_TRAINER_PLAYER][gSpecialVar_Result], MON_DATA_SPECIES);
+        }
+        return FALSE;
+    }
 
     move = FieldMove_GetMoveId(fieldMove);
     for (u32 i = 0; i < PARTY_SIZE; i++)

@@ -16189,6 +16189,144 @@ const struct ItemInfo gItemsInfo[] =
         .iconPic = gItemIcon_Rapidashite,
         .iconPalette = gItemIconPalette_Rapidashite,
     },
+
+    // Pokémon Ascension F052 (D100): HM field actions as key items. Icons are placeholders.
+
+    [ITEM_SHEARS] =
+    {
+        .name = ITEM_NAME("Shears"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Sturdy garden\n"
+            "shears. Cuts down\n"
+            "thin trees."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_CUT,
+        .iconPic = gItemIcon_AscShears,
+        .iconPalette = gItemIconPalette_AscShears,
+    },
+
+    [ITEM_LANTERN] =
+    {
+        .name = ITEM_NAME("Lantern"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A bright lantern\n"
+            "that lights up\n"
+            "dark caves."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_FLASH,
+        .iconPic = gItemIcon_AscLantern,
+        .iconPalette = gItemIconPalette_AscLantern,
+    },
+
+    [ITEM_PICKAXE] =
+    {
+        .name = ITEM_NAME("Pickaxe"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A tough pickaxe\n"
+            "that breaks\n"
+            "cracked rocks."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_ROCK_SMASH,
+        .iconPic = gItemIcon_AscPickaxe,
+        .iconPalette = gItemIconPalette_AscPickaxe,
+    },
+
+    [ITEM_HAND_TRUCK] =
+    {
+        .name = ITEM_NAME("Hand Truck"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A hand truck for\n"
+            "moving big\n"
+            "boulders around."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_STRENGTH,
+        .iconPic = gItemIcon_AscHandTruck,
+        .iconPalette = gItemIconPalette_AscHandTruck,
+    },
+
+    [ITEM_SURFBOARD] =
+    {
+        .name = ITEM_NAME("Surfboard"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A surfboard for\n"
+            "crossing water\n"
+            "without a Pokémon."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_SURF,
+        .iconPic = gItemIcon_AscSurfboard,
+        .iconPalette = gItemIconPalette_AscSurfboard,
+    },
+
+    [ITEM_TELEPORTER] =
+    {
+        .name = ITEM_NAME("Teleporter"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Warps you to any\n"
+            "town you have\n"
+            "visited."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_FLY,
+        .iconPic = gItemIcon_AscTeleporter,
+        .iconPalette = gItemIconPalette_AscTeleporter,
+    },
+
+    [ITEM_SCUBA_GEAR] =
+    {
+        .name = ITEM_NAME("Scuba Gear"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Diving gear for\n"
+            "going deep under\n"
+            "the sea."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_DIVE,
+        .iconPic = gItemIcon_AscScubaGear,
+        .iconPalette = gItemIconPalette_AscScubaGear,
+    },
+
+    [ITEM_JETPACK] =
+    {
+        .name = ITEM_NAME("Jetpack"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "A jetpack strong\n"
+            "enough to climb\n"
+            "up waterfalls."),
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_AscFieldItem,
+        .secondaryId = FIELD_MOVE_WATERFALL,
+        .iconPic = gItemIcon_AscJetpack,
+        .iconPalette = gItemIconPalette_AscJetpack,
+    },
 };
 
 #undef ITEM_NAME

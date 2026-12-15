@@ -6,14 +6,18 @@ RustboroCity_CuttersHouse_EventScript_Cutter::
 	faceplayer
 	goto_if_set FLAG_RECEIVED_HM_CUT, RustboroCity_CuttersHouse_EventScript_ExplainCut
 	msgbox RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse, MSGBOX_DEFAULT
-	giveitem ITEM_HM_CUT
+	giveitem ITEM_SHEARS   @ Pokémon Ascension F052 (D100): was HM01 Cut
 	setflag FLAG_RECEIVED_HM_CUT
 	msgbox RustboroCity_CuttersHouse_Text_ExplainCut, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_CUT
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	release
 	end
 
 RustboroCity_CuttersHouse_EventScript_ExplainCut::
 	msgbox RustboroCity_CuttersHouse_Text_ExplainCut, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_CUT
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	release
 	end
 
@@ -28,21 +32,17 @@ RustboroCity_CuttersHouse_Text_YouCanPutThisHMToGoodUse:
 	.string "You're obviously a skilled TRAINER!\p"
 	.string "No, wait, don't say a word.\n"
 	.string "I can tell just by looking at you.\p"
-	.string "I'm sure that you can put this\n"
-	.string "HIDDEN MACHINE to good use.\p"
+	.string "I'm sure that you can put these\n"
+	.string "SHEARS to good use.\p"
 	.string "No need to be modest or shy.\n"
 	.string "Go on, take it!$"
 
 RustboroCity_CuttersHouse_Text_ExplainCut:
-	.string "That HIDDEN MACHINE, or HM for\n"
-	.string "short, is CUT.\p"
-	.string "An HM move is one that can be used\n"
-	.string "by POKéMON outside of battle.\p"
-	.string "Any POKéMON that's learned CUT can\n"
-	.string "chop down thin trees if the TRAINER\l"
-	.string "has earned the STONE BADGE.\p"
-	.string "And, unlike a TM, an HM can be used\n"
-	.string "more than once.$"
+	.string "With those SHEARS, you can chop\n"
+	.string "down thin trees once you've earned\l"
+	.string "the STONE BADGE.\p"
+	.string "You don't need a POKéMON for it,\n"
+	.string "and they never wear out.$"
 
 RustboroCity_CuttersHouse_Text_DadHelpedClearLandOfTrees:
 	.string "When they were expanding the city of\n"
