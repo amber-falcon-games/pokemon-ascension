@@ -129,7 +129,7 @@ static struct AscGearEntry *FindEntry(struct Pokemon *mon)
     if (!IsPlayerPartyMon(mon) || !GetMonData(mon, MON_DATA_SANITY_HAS_SPECIES))
         return NULL;
     personality = GetMonData(mon, MON_DATA_PERSONALITY);
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < ASC_GEAR_ENTRIES; i++)
     {
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (EntryInUse(e) && e->personality == personality)
@@ -141,7 +141,7 @@ static struct AscGearEntry *FindEntry(struct Pokemon *mon)
 void AscGear_Prune(void)
 {
     u32 i, j;
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < ASC_GEAR_ENTRIES; i++)
     {
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         bool32 found = FALSE;
@@ -160,6 +160,14 @@ void AscGear_Prune(void)
                 break;
             }
         }
+        // The Day Care keeps its Pokémon's gear (breeding items such as an Everstone stay held).
+        for (j = 0; j < DAYCARE_MON_COUNT && !found; j++)
+        {
+            struct BoxPokemon *boxMon = &gSaveBlock1Ptr->daycare.mons[j].mon;
+            if (GetBoxMonData(boxMon, MON_DATA_SANITY_HAS_SPECIES)
+             && GetBoxMonData(boxMon, MON_DATA_PERSONALITY) == e->personality)
+                found = TRUE;
+        }
         if (!found)
             memset(e, 0, sizeof(*e));
     }
@@ -173,7 +181,7 @@ static struct AscGearEntry *FindOrMakeEntry(struct Pokemon *mon)
         return e;
     for (pass = 0; pass < 2; pass++)
     {
-        for (i = 0; i < PARTY_SIZE; i++)
+        for (i = 0; i < ASC_GEAR_ENTRIES; i++)
         {
             e = &gSaveBlock1Ptr->ascGear[i];
             if (!EntryInUse(e))
@@ -339,7 +347,7 @@ bool32 AscGear_StripLeavingMon(struct BoxPokemon *boxMon)
         SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         returned = TRUE;
     }
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < ASC_GEAR_ENTRIES; i++)
     {
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (!EntryInUse(e) || e->personality != personality)
@@ -374,7 +382,7 @@ void AscGear_OnLoad(void)
     u32 i, box, pos;
 
     // Entries that do not check out (stale bytes from an older save) are cleared.
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < ASC_GEAR_ENTRIES; i++)
     {
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (!EntryInUse(e) || e->gear >= ASC_GEAR_COUNT)

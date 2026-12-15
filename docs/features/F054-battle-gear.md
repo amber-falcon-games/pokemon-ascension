@@ -77,7 +77,7 @@ TM gear and mastery (F055), AI choosing gear, new item graphics until assets arr
 ## Technical approach and risks
 **Storage (changed from the first draft):** slot 1 stays the Pokémon's ordinary held item, so every existing item
 path (battle, Bag, trades) keeps working. The gear id and slot 2 live in a 6-entry table appended to the end of
-SaveBlock1 (`ascGear[6]`: personality 4 B, gear 1 B, flags 1 B, slot-2 item 2 B = 48 B), keyed by personality, so
+SaveBlock1 (`ascGear[8]`, party 6 + Day Care 2: personality 4 B, gear 1 B, check byte 1 B, slot-2 item 2 B = 64 B), keyed by personality, so
 reordering the party needs nothing; entries whose Pokémon left the party are cleared. Putting the fields in
 `struct Pokemon` would shift every SaveBlock1 field after the party and break old saves; appending does not.
 - **Increment A (F054a), outside battle:** gear items (Items pocket), the data table, party
@@ -96,8 +96,9 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
 
 ## Acceptance criteria
 - [x] A: a party Pokémon without gear cannot be given an item; with a Gear Strap it holds one, with themed gear two.
-- [x] A: depositing (PC, Day Care) returns gear and items to the Bag with "This Pokémon's gear has been returned to
-      the Bag." (message in the PC; the Day Care returns them silently for now); the Pokémon arrives with nothing.
+- [x] A: depositing in the PC returns gear and items to the Bag with "This Pokémon's gear has been returned to
+      the Bag."; the Pokémon arrives with nothing. The Day Care keeps gear and items (breeding items must stay
+      held: the upstream breeding tests failed when the Day Care stripped them). Owner may revisit.
 - [x] A: evolving keeps gear the new species can wear, otherwise returns it to the Bag (silently for now).
 - [x] A: an old save loses no item (party → Gear Strap + item; boxed items → Bag).
 - [ ] B: both slots' effects apply in battle (Leftovers + Leftovers heals twice); G6 rules; restore at battle end.
@@ -113,9 +114,10 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
 - GIVE: no gear → "X needs gear to hold an item."; a free second slot takes the item without a switch prompt;
   both full → the usual switch (first slot). TAKE: the first slot's item (the second moves up); with no items
   left, TAKE takes the gear itself.
-- Leaving the party: the PC (storage screen and anything that sends to the PC, e.g. a catch with a full party) and
-  the Day Care return gear and items to the Bag (PC item storage if the Bag is full). The storage screen shows
-  the message. The PC menu no longer offers MOVE ITEMS (boxed Pokémon hold nothing).
+- Leaving the party: the PC (storage screen and anything that sends to the PC, e.g. a catch with a full party)
+  returns gear and items to the Bag (PC item storage if the Bag is full). The storage screen shows the message.
+  The Day Care keeps them: Everstone, Destiny Knot and power items must stay held for breeding, so its two
+  Pokémon keep their gear-table entries (the table has 8 entries). The PC menu no longer offers MOVE ITEMS (boxed Pokémon hold nothing).
 - Catch/gift into the party holding an item → Gear Strap (D101-5). Evolution → `AscGear_OnSpeciesChanged`.
 - Load: bad entries cleared, entries of Pokémon not in the party dropped; once per save
   (`FLAG_ASCENSION_F054_GEAR`, was unused 0x1DF) holding party Pokémon get a Gear Strap and boxed items go to the
@@ -126,13 +128,14 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
 
 ### Evidence
 - `./scripts/build.sh`: ok.
-- `./scripts/test.sh test/ascension/gear.c`: 12/12 passed. `./scripts/test.sh test/save.c`: 4/4 passed
-  (SaveBlock1 14,416 → 14,464 B).
+- `./scripts/test.sh test/ascension/gear.c`: 13/13 passed. `./scripts/test.sh test/save.c`: 4/4 passed
+  (SaveBlock1 14,416 → 14,480 B). After CI's first run: `test/daycare.c` 38/38, `test/ascension/relic_quest.c`
+  12/12, `test/text.c` 39/39 (descriptions shortened).
 - Headless (gbashot, Gym 7 checkpoint): Bag lists the gear with descriptions; Fin Band → Swampert "Swampert put
   on the Fin Band."; Leftovers ×2 to Swampert: the second went to slot 2 with "was given … to hold" and no switch
   prompt; Charm Cord → Swellow "Swellow can't wear the Charm Cord."; Leftovers → Swellow without gear
   "Swellow needs gear to hold an item."
-- Not checked headless: the PC deposit message on screen, the Day Care, evolution, the load migration on a real
+- Not checked headless: the PC deposit message on screen, evolution, the load migration on a real
   old save (covered by unit tests only).
 
 ### Manual test (owner, later checklist)

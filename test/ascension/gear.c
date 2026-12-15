@@ -4,6 +4,7 @@
 #include "event_data.h"
 #include "item.h"
 #include "pokemon.h"
+#include "daycare.h"
 #include "pokemon_storage_system.h"
 #include "constants/items.h"
 #include "constants/species.h"
@@ -209,4 +210,21 @@ TEST("F054: CopyMonToPC leaves the boxed Pokémon empty-handed")
     EXPECT_EQ(GetBoxMonData(GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos), MON_DATA_HELD_ITEM), ITEM_NONE);
     EXPECT(CheckBagHasItem(ITEM_ORAN_BERRY, 1));
     ZeroBoxMonData(GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos));
+}
+
+TEST("F054: the Day Care keeps a Pokémon's item and gear until it comes back")
+{
+    struct Pokemon *a = &gParties[B_TRAINER_PLAYER][0];
+    u16 everstone = ITEM_EVERSTONE;
+    Setup();
+    memset(&gSaveBlock1Ptr->daycare, 0, sizeof(gSaveBlock1Ptr->daycare));
+    AscGear_SetGear(a, ASC_GEAR_SADDLE);
+    SetMonData(a, MON_DATA_HELD_ITEM, &everstone);
+    AscGear_SetItem(a, 1, ITEM_LEFTOVERS);
+    StorePokemonInDaycare(a, &gSaveBlock1Ptr->daycare.mons[0]);
+    EXPECT_EQ(GetBoxMonData(&gSaveBlock1Ptr->daycare.mons[0].mon, MON_DATA_HELD_ITEM), ITEM_EVERSTONE);
+    AscGear_Prune();
+    EXPECT_EQ(gSaveBlock1Ptr->ascGear[0].gear, ASC_GEAR_SADDLE);
+    EXPECT_EQ(gSaveBlock1Ptr->ascGear[0].item2, ITEM_LEFTOVERS);
+    memset(&gSaveBlock1Ptr->daycare, 0, sizeof(gSaveBlock1Ptr->daycare));
 }
