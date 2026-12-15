@@ -3988,7 +3988,7 @@ static void HandleTurnActionSelectionState(void)
                     gBattleStruct->battlerPartyIndexes[battler] = gBattlerPartyIndexes[battler];
                     if (gBattleTypeFlags & BATTLE_TYPE_ARENA
                         || gBattleStruct->battlerState[battler].commanderSpecies != SPECIES_NONE
-                        || (!CanBattlerEscape(battler) && GetBattlerHoldEffect(battler) != HOLD_EFFECT_SHED_SHELL))
+                        || (!CanBattlerEscape(battler) && !AscGear_BattlerHasHoldEffect(battler, HOLD_EFFECT_SHED_SHELL)))
                     {
                         BtlController_EmitChoosePokemon(battler, B_COMM_TO_CONTROLLER, PARTY_ACTION_CANT_SWITCH, PARTY_SIZE, ABILITY_NONE, 0, gBattleStruct->battlerPartyOrders[battler]);
                     }
@@ -4166,7 +4166,7 @@ static void HandleTurnActionSelectionState(void)
                             BattleLab_AiChooseBoost(battler);   // Pokémon Ascension F021: the AI may Boost
                             if (IsBattleMoveStatus(gChosenMoveByBattler[battler]) && GetBattlerAbility(battler) == ABILITY_MYCELIUM_MIGHT)
                                 gProtectStructs[battler].myceliumMight = TRUE;
-                            if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_LAGGING_TAIL)
+                            if (AscGear_BattlerHasHoldEffect(battler, HOLD_EFFECT_LAGGING_TAIL))
                                 gProtectStructs[battler].laggingTail = TRUE;
 
                             // Check to see if any gimmicks need to be prepared.
@@ -4414,6 +4414,20 @@ void SwapTurnOrder(u8 id1, u8 id2)
 }
 
 // For AI, so it doesn't 'cheat' by knowing player's ability
+// Pokémon Ascension F054b: one gear slot's item effect on speed.
+static u32 ApplySpeedItem(enum BattlerId battler, enum HoldEffect holdEffect, u32 speed)
+{
+    if (holdEffect == HOLD_EFFECT_MACHO_BRACE || holdEffect == HOLD_EFFECT_POWER_ITEM)
+        speed /= 2;
+    else if (holdEffect == HOLD_EFFECT_IRON_BALL)
+        speed /= 2;
+    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
+        speed = (speed * 150) / 100;
+    else if (holdEffect == HOLD_EFFECT_QUICK_POWDER && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
+        speed *= 2;
+    return speed;
+}
+
 u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
     u32 speed = gBattleMons[battler].speed;
@@ -4456,14 +4470,13 @@ u32 GetBattlerTotalSpeedStat(enum BattlerId battler, enum Ability ability, enum 
     }
 
     // item effects
-    if (holdEffect == HOLD_EFFECT_MACHO_BRACE || holdEffect == HOLD_EFFECT_POWER_ITEM)
-        speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_IRON_BALL)
-        speed /= 2;
-    else if (holdEffect == HOLD_EFFECT_CHOICE_SCARF && GetActiveGimmick(battler) != GIMMICK_DYNAMAX)
-        speed = (speed * 150) / 100;
-    else if (holdEffect == HOLD_EFFECT_QUICK_POWDER && gBattleMons[battler].species == SPECIES_DITTO && !(gBattleMons[battler].volatiles.transformed))
-        speed *= 2;
+    speed = ApplySpeedItem(battler, holdEffect, speed);
+    if (AscGear_BattleHasSecond(battler))   // Pokémon Ascension F054b: both gear slots (D101-3)
+    {
+        AscGear_BattlePeek(battler);
+        speed = ApplySpeedItem(battler, GetBattlerHoldEffect(battler), speed);
+        AscGear_BattlePeek(battler);
+    }
 
     // various effects
     if (gSideStatuses[GetBattlerSide(battler)] & SIDE_STATUS_TAILWIND)
@@ -4991,7 +5004,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler1].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler1].quickDraw
-     && ((holdEffectBattler1 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler1])
+     && (((holdEffectBattler1 == HOLD_EFFECT_QUICK_CLAW || AscGear_SecondHoldEffect(battler1) == HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler1])
      || (holdEffectBattler1 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler1, ability1, 4, gBattleMons[battler1].item))))
         gProtectStructs[battler1].usedCustapBerry = TRUE;
 
@@ -5001,7 +5014,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler2].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler2].quickDraw
-     && ((holdEffectBattler2 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler2])
+     && (((holdEffectBattler2 == HOLD_EFFECT_QUICK_CLAW || AscGear_SecondHoldEffect(battler2) == HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler2])
      || (holdEffectBattler2 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler2, ability2, 4, gBattleMons[battler2].item))))
         gProtectStructs[battler2].usedCustapBerry = TRUE;
 }

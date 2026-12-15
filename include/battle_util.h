@@ -126,6 +126,8 @@ u32 GetBattleMoveTarget(enum Move move, enum MoveTarget moveTarget);
 enum Obedience GetAttackerObedienceForAction(void);
 enum HoldEffect GetBattlerHoldEffect(enum BattlerId battler);
 enum HoldEffect GetBattlerHoldEffectIgnoreAbility(enum BattlerId battler);
+enum HoldEffect AscGear_SecondHoldEffect(enum BattlerId battler);   // Pokémon Ascension F054b
+bool32 AscGear_BattlerHasHoldEffect(enum BattlerId battler, enum HoldEffect holdEffect);
 enum HoldEffect GetBattlerHoldEffectIgnoreNegation(enum BattlerId battler);
 enum HoldEffect GetBattlerHoldEffectInternal(enum BattlerId battler, enum Ability ability);
 u32 GetBattlerHoldEffectParam(enum BattlerId battler);

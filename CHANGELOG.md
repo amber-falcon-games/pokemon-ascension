@@ -8,7 +8,12 @@
 - Put gear on from the Bag (USE or GIVE). GIVE fills a free second slot without asking; TAKE takes items one at a time, then the gear.
 - Pokémon going into the PC give their gear and items back to the Bag ("This Pokémon's gear has been returned to the Bag."). The PC menu no longer has MOVE ITEMS. The Day Care keeps a Pokémon's gear and items (an Everstone or Destiny Knot still works for breeding).
 - Wild and gift Pokémon holding an item come with a Gear Strap. Evolving into a Pokémon that cannot wear its gear returns the gear.
-- In battle only the first slot works for now (the second comes in part 2). Shops and the smithy come in part 3; the Gym 7 dev checkpoint gives gear to try.
+- Shops and the smithy come in part 3; the Gym 7 dev checkpoint gives gear to try.
+
+**Battle gear, part 2 (F054b, D101):**
+- Both slots work in battle. Two of the same item both count (two Leftovers heal twice, two Life Orbs stack). Berries, Focus Sash, Choice items, Mega Stones and most other held items work from either slot (Eject Button, Red Card, Blunder Policy and a few others still need the first slot).
+- Knock Off, Thief, Trick and similar moves take the first slot's item; the second item then moves up.
+- After battle each slot gets its item back, except berries that were eaten. Opponents' Pokémon have one slot.
 - Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
 
 **PC storage is one list (F053, D099-3, D100-5):**

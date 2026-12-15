@@ -83,6 +83,8 @@ void AscGear_BattleEnd(void);   // before TryRestoreHeldItems
 bool32 AscGear_BattleHasSecond(u32 battler);
 u16 AscGear_BattleSecondItem(u32 battler);
 void AscGear_BattleSwap(u32 battler);
+// Swaps the two slots for a calculation only (call it again to undo): no party write.
+void AscGear_BattlePeek(u32 battler);
 void AscGear_BattleCompact(u32 battler);   // an empty first slot takes the second slot's item
 
 #endif // GUARD_ASCENSION_GEAR_H

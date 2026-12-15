@@ -309,7 +309,7 @@ void AscGear_ClearMon(struct Pokemon *mon)
 bool32 AscGear_SetEntry(u32 personality, enum AscGear gear, u16 item2)
 {
     u32 i;
-    for (i = 0; i < PARTY_SIZE; i++)
+    for (i = 0; i < ASC_GEAR_ENTRIES; i++)
     {
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (!EntryInUse(e) || e->personality == personality)
@@ -500,6 +500,17 @@ void AscGear_BattleSwap(u32 battler)
     gBattleMons[battler].item = sBattleItem2[slot];
     sBattleItem2[slot] = first;
     SetMonData(&gParties[B_TRAINER_PLAYER][slot], MON_DATA_HELD_ITEM, &gBattleMons[battler].item);
+}
+
+void AscGear_BattlePeek(u32 battler)
+{
+    s32 slot = PlayerPartySlot(battler);
+    u16 first;
+    if (slot < 0)
+        return;
+    first = gBattleMons[battler].item;
+    gBattleMons[battler].item = sBattleItem2[slot];
+    sBattleItem2[slot] = first;
 }
 
 void AscGear_BattleCompact(u32 battler)

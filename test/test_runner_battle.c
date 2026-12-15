@@ -3105,6 +3105,15 @@ void MoveGetIdAndSlot(enum BattlerId battlerId, struct MoveContext *ctx, u32 *mo
         enum HoldEffect holdEffect = GetItemHoldEffect(item);
         enum Species species = GetMonData(mon, MON_DATA_SPECIES);
 
+        // Pokémon Ascension F054b: a gimmick item may sit in the gear's second slot.
+        if (Test_GetBattlerTrainer(battlerId) == B_TRAINER_PLAYER
+         && sAscTestItem2[DATA.currentMonIndexes[battlerId]] != ITEM_NONE
+         && GetItemHoldEffect(sAscTestItem2[DATA.currentMonIndexes[battlerId]]) == (ctx->gimmick == GIMMICK_MEGA ? HOLD_EFFECT_MEGA_STONE : HOLD_EFFECT_Z_CRYSTAL))
+        {
+            item = sAscTestItem2[DATA.currentMonIndexes[battlerId]];
+            holdEffect = GetItemHoldEffect(item);
+        }
+
         // Check invalid item usage.
         INVALID_IF(ctx->gimmick == GIMMICK_MEGA && holdEffect != HOLD_EFFECT_MEGA_STONE && species != SPECIES_RAYQUAZA, "Cannot Mega Evolve without a Mega Stone");
         INVALID_IF(ctx->gimmick == GIMMICK_Z_MOVE && holdEffect != HOLD_EFFECT_Z_CRYSTAL, "Cannot use a Z-Move without a Z-Crystal");

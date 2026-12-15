@@ -1056,7 +1056,7 @@ static void HandleSetEffectAuroraVeil(struct BattleCalcValues *cv, struct SetEff
     if (!(gSideStatuses[side] & SIDE_STATUS_AURORA_VEIL))
     {
         gSideStatuses[side] |= SIDE_STATUS_AURORA_VEIL;
-        if (GetBattlerHoldEffect(se->effectBattler) == HOLD_EFFECT_LIGHT_CLAY)
+        if (AscGear_BattlerHasHoldEffect(se->effectBattler, HOLD_EFFECT_LIGHT_CLAY))
             gSideTimers[side].auroraVeilTimer = 8;
         else
             gSideTimers[side].auroraVeilTimer = 5;
