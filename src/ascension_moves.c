@@ -899,38 +899,14 @@ bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest)
     return FALSE;
 }
 
-// D080: HMs a Pokémon has learned stay usable in the field after its list grows past them.
-static s32 HmBit(u16 move)
-{
-    s32 bit = 0;
-#define HM_BIT_IF(id) if (move == MOVE_##id) return bit; bit++;
-    FOREACH_HM(HM_BIT_IF)
-#undef HM_BIT_IF
-    return -1;
-}
-
-void Ascension_MarkHmKnown(struct Pokemon *mon, u16 move)
-{
-    s32 bit = HmBit(move);
-    u32 known;
-    if (bit < 0)
-        return;
-    known = GetMonData(mon, MON_DATA_ASC_HM_KNOWN) | (1u << bit);
-    SetMonData(mon, MON_DATA_ASC_HM_KNOWN, &known);
-}
-
 bool32 Ascension_MonKnowsFieldMove(struct Pokemon *mon, u16 move)
 {
     u16 list[MAX_BATTLE_MOVES];
     u32 i, count;
-    s32 bit;
     if (MonKnowsMove(mon, move))
         return TRUE;
     if (!Ascension_UsesTalentTree(mon))
         return FALSE;
-    bit = HmBit(move);
-    if (bit >= 0 && (GetMonData(mon, MON_DATA_ASC_HM_KNOWN) & (1u << bit)))
-        return TRUE;
     count = Ascension_BuildTalentList(mon, list, NULL);
     for (i = 0; i < count; i++)
     {
@@ -998,8 +974,6 @@ void Ascension_RefreshMoveCache(struct Pokemon *mon)
     if (!Ascension_UsesTalentTree(mon))
         return;
     Ascension_BuildTalentList(mon, list, NULL);
-    for (i = 0; i < MAX_BATTLE_MOVES; i++)
-        Ascension_MarkHmKnown(mon, list[i]);
     for (i = 0; i < MAX_MON_MOVES; i++)
     {
         u32 move = list[i], pp;

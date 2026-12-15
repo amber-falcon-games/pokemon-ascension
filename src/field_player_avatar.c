@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "ascension_moves.h"
 #include "main.h"
 #include "bike.h"
@@ -1617,19 +1618,8 @@ enum Gender GetPlayerAvatarGenderByGraphicsId(u16 gfxId)
 
 bool8 PartyHasMonWithSurf(void)
 {
-    u8 i;
-
-    if (!TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING))
-    {
-        for (i = 0; i < PARTY_SIZE; i++)
-        {
-            if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) == SPECIES_NONE)
-                break;
-            if (Ascension_MonKnowsFieldMove(&gParties[B_TRAINER_PLAYER][i], MOVE_SURF))  // Pokémon Ascension D080
-                return TRUE;
-        }
-    }
-    return FALSE;
+    // Pokémon Ascension F052 (D100): the Surfboard, not a party Pokémon.
+    return !TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING) && Ascension_HasFieldItem(FIELD_MOVE_SURF);
 }
 
 bool8 IsPlayerSurfingNorth(void)

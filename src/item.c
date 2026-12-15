@@ -17,6 +17,7 @@
 #include "graphics.h"
 #include "shop_criteria.h"
 #include "constants/battle.h"
+#include "constants/field_move.h"
 #include "constants/items.h"
 #include "constants/moves.h"
 #include "constants/item_effects.h"

@@ -8,6 +8,13 @@
 - **Storage from anywhere (owner request):** the first time you finish using a PC, a Storage System aide walks over and gives you the {PKMN} Box Link. While you have it, the Start menu has STORAGE (under BAG), which opens the PC menu wherever you are. No need to register or use the item.
 - **Old saves:** Pokémon in the old 10th box move into free places when the save loads (nothing is lost; if the PC is full they wait until there is room).
 
+**HMs become key items (F052, D100):**
+- Cut, Flash, Rock Smash, Strength, Surf, Fly, Dive and Waterfall are done with reusable key items named after Pokémon Infinite Fusion's: Shears, Lantern, Pickaxe, Hand Truck, Surfboard, Teleporter, Scuba Gear and Jetpack. You get each where the HM used to be given, and it needs the same badge as before. No Pokémon has to know the move, and none pops out.
+- Face the obstacle and press A, or use the item from the Bag or with SELECT. The Teleporter opens the fly map.
+- Whoever gives an item also teaches its move for battle, free, and again whenever you talk to them (where they stay around).
+- HM moves are ordinary moves now: they can be forgotten, and the party menu no longer lists them as field moves.
+- Old saves: the Bag is rearranged once (more Key Items room, the TM case loses its HM slots) and the key items for HMs you already received are added.
+
 **Full talent roster (F050, D098):**
 - Every Pokémon and form now has every level-up move on its talent tree: 1,644 moves that were in no tree (and often unobtainable) were placed, most on a branch of their own so a build can keep them together; stronger moves of the same kind extend a branch as upgrades. TMs, HMs, tutors and egg moves still teach everything else, as before.
 - Teaching a later move on a branch (TM Flamethrower to a Charmander) jumps straight to it: it replaces the earlier move, earlier moves on that branch close, and the fork on the way is decided. A move that was actually learned still counts for requirements; one that was jumped over does not. A TM for the path a Pokémon did not take is refused and not used up.

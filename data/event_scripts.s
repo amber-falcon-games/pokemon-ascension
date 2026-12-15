@@ -1073,6 +1073,7 @@ gStdScripts_End::
 	.include "data/scripts/ascension_relic_quest.inc"  @ Pokémon Ascension F035b-g: Echoes of the Forgotten
 	.include "data/scripts/ascension_lati.inc"  @ Pokémon Ascension F039c: the roaming Lati appears
 	.include "data/scripts/ascension_mega_stones.inc"  @ Pokémon Ascension F039d: Mega Stone gates
+	.include "data/scripts/ascension_field_items.inc"  @ Pokémon Ascension F052: HM key items, their givers teach the move
 #if !defined(RELEASE)
 	.include "data/scripts/ascension_checkpoints.inc"  @ Pokémon Ascension dev checkpoints (F007b), dev builds only
 #endif

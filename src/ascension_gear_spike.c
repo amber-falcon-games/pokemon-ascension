@@ -99,7 +99,6 @@ enum TalentTeachResult AscGear_TryMaster(struct Pokemon *mon, bool32 *mastered)
     result = Ascension_TeachMove(mon, TRAIN_MOVE(r), TALENT_SLOT_ASK);
     if (result == TALENT_TEACH_JUMPED || result == TALENT_TEACH_JOINED || result == TALENT_TEACH_ALREADY_KNOWN)
     {
-        Ascension_MarkHmKnown(mon, TRAIN_MOVE(r));
         SetRecord(mon, 0);
         Ascension_RefreshMoveCache(mon);
         *mastered = TRUE;
