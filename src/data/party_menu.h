@@ -534,6 +534,19 @@ static const struct WindowTemplate sDoWhatWithMonMsgWindowTemplate =
     .baseBlock = 0x279,
 };
 
+// Pokémon Ascension F054d: the gear panel, left of the party list (uses the actions window's tiles,
+// which are free while the panel is up).
+static const struct WindowTemplate sAscGearPanelWindowTemplate =
+{
+    .bg = 2,
+    .tilemapLeft = 1,
+    .tilemapTop = 1,
+    .width = 10,
+    .height = 13,
+    .paletteNum = 14,
+    .baseBlock = 0x2E9,
+};
+
 static const struct WindowTemplate sDoWhatWithItemMsgWindowTemplate =
 {
     .bg = 2,
@@ -759,6 +772,7 @@ static const u8 *const sActionStringTable[] =
     [PARTY_MSG_CHOOSE_MON_FOR_BOX]     = gText_SendWhichMonToPC,
     [PARTY_MSG_MOVE_ITEM_WHERE]        = gText_MoveItemWhere,
     [PARTY_MSG_ASC_REPLACE_WHICH_MOVE] = COMPOUND_STRING("Replace which move?"),
+    [PARTY_MSG_ASC_GEAR_WHICH_ROW]     = COMPOUND_STRING("Choose the gear or a slot."),
 };
 
 static const u8 *const sDescriptionStringTable[] =
@@ -797,7 +811,7 @@ struct
     [MENU_SUMMARY]         = {COMPOUND_STRING("SUMMARY"),         CursorCb_Summary},
     [MENU_SWITCH]          = {COMPOUND_STRING("SWITCH"),          CursorCb_Switch},
     [MENU_CANCEL1]         = {gText_Cancel2,                      CursorCb_Cancel1},
-    [MENU_ITEM]            = {COMPOUND_STRING("ITEM"),            CursorCb_Item},
+    [MENU_ITEM]            = {COMPOUND_STRING("GEAR"),            CursorCb_Item},   // Pokémon Ascension F054d: opens the gear panel
     [MENU_GIVE]            = {gMenuText_Give,                     CursorCb_Give},
     [MENU_TAKE_ITEM]       = {COMPOUND_STRING("TAKE"),            CursorCb_TakeItem},
     [MENU_MOVE_ITEM]       = {COMPOUND_STRING("MOVE"),            CursorCb_MoveItem},
@@ -825,6 +839,7 @@ struct
     [MENU_ASC_GUARD_IN]    = {COMPOUND_STRING("GUARD IN"),        CursorCb_AscGuardIn},
     [MENU_ASC_COUNTER_IN]  = {COMPOUND_STRING("COUNTER IN"),      CursorCb_AscCounterIn},
     [MENU_ASC_TALENTS]     = {COMPOUND_STRING("TALENTS"),         CursorCb_AscTalents},
+    [MENU_ASC_GEAR_BACK]   = {gText_Cancel2,                      CursorCb_AscGearBack},
 };
 
 static const u8 sPartyMenuAction_SummarySwitchCancel[] = {MENU_SUMMARY, MENU_SWITCH, MENU_CANCEL1};
@@ -843,6 +858,7 @@ static const u8 sPartyMenuAction_TradeSummaryCancel2[] = {MENU_TRADE2, MENU_SUMM
 static const u8 sPartyMenuAction_TakeItemTossCancel[] = {MENU_TAKE_ITEM, MENU_TOSS, MENU_CANCEL1};
 static const u8 sPartyMenuAction_RotomCatalog[] = {MENU_CATALOG_BULB, MENU_CATALOG_OVEN, MENU_CATALOG_WASHING, MENU_CATALOG_FRIDGE, MENU_CATALOG_FAN, MENU_CATALOG_MOWER, MENU_CANCEL1};
 static const u8 sPartyMenuAction_ZygardeCube[] = {MENU_CHANGE_FORM, MENU_CHANGE_ABILITY, MENU_CANCEL1};
+static const u8 sPartyMenuAction_AscGearRow[] = {MENU_GIVE, MENU_TAKE_ITEM, MENU_ASC_GEAR_BACK};   // Pokémon Ascension F054d
 
 
 
@@ -865,6 +881,7 @@ static const u8 *const sPartyMenuActions[] =
     [ACTIONS_ROTOM_CATALOG] = sPartyMenuAction_RotomCatalog,
     [ACTIONS_ZYGARDE_CUBE]  = sPartyMenuAction_ZygardeCube,
     [ACTIONS_ASC_SHIFT_READY] = sPartyMenuAction_AscShiftReady,
+    [ACTIONS_ASC_GEAR_ROW]  = sPartyMenuAction_AscGearRow,
 };
 
 static const u8 sPartyMenuActionCounts[] =
@@ -886,6 +903,7 @@ static const u8 sPartyMenuActionCounts[] =
     [ACTIONS_ROTOM_CATALOG] = ARRAY_COUNT(sPartyMenuAction_RotomCatalog),
     [ACTIONS_ZYGARDE_CUBE]  = ARRAY_COUNT(sPartyMenuAction_ZygardeCube),
     [ACTIONS_ASC_SHIFT_READY] = ARRAY_COUNT(sPartyMenuAction_AscShiftReady),
+    [ACTIONS_ASC_GEAR_ROW]  = ARRAY_COUNT(sPartyMenuAction_AscGearRow),
 };
 
 static const u8 *const sUnionRoomTradeMessages[] =

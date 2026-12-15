@@ -22,6 +22,10 @@
 - Gear can be found: Gear Straps on Routes 102, 104, 109 and 116, and each themed gear once somewhere in Hoenn.
 - Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
 
+**Battle gear, part 4: gear screens (F054d, D101):**
+- Party menu: ITEM is now GEAR. It opens a panel with the gear and each slot, with item icons; pick a row to GIVE or TAKE just that one. Gear comes off once its items are taken.
+- Summary: the SKILLS page shows GEAR and ITEMS (two items take turns in the box).
+
 **PC storage is one list (F053, D099-3, D100-5):**
 - The PC now holds 270 Pokémon in one list instead of boxes: no box names, numbers or title bar; ▲/▼ arrows show when the list can scroll that way, and the button says CLOSE. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, or L/R, jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
 - **Storage from anywhere (owner request):** the first time you finish using a PC, a Storage System aide walks over and gives you the {PKMN} Box Link. While you have it, the Start menu has STORAGE (under BAG), which opens the PC menu wherever you are. No need to register or use the item.

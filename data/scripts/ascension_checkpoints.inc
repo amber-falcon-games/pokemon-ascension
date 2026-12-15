@@ -669,6 +669,7 @@ Ascension_CPTeam_Gym7::
 	call Ascension_CPGear
 	addmoney 28000
 	special Ascension_SeasonCheckpointParty
+	special AscGear_DevEquipParty   @ F054: lead wears themed gear + Leftovers + Sitrus Berry; second a Gear Strap + Quick Claw
 	return
 
 @ F054: gear for testing (Gear Straps and one of each themed gear).

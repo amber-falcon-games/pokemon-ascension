@@ -65,6 +65,7 @@
 #define PARTY_MSG_CHOOSE_MON_FOR_BOX        30
 #define PARTY_MSG_MOVE_ITEM_WHERE           31
 #define PARTY_MSG_ASC_REPLACE_WHICH_MOVE    32 // Pokémon Ascension F015
+#define PARTY_MSG_ASC_GEAR_WHICH_ROW        33 // Pokémon Ascension F054d
 
 #define PARTY_MSG_NONE                      127
 

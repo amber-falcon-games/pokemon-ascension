@@ -615,3 +615,25 @@ void AscGear_SmithyForgeSpecial(void)
 {
     gSpecialVar_Result = AscGear_SmithyForge(gSpecialVar_0x8004);
 }
+
+// Dev checkpoint (Gym 7): show gear on the screens without menu work. The lead wears its first themed gear with
+// Leftovers and a Sitrus Berry; the second Pokémon wears a Gear Strap with a Quick Claw.
+void AscGear_DevEquipParty(void)
+{
+    enum AscGear themed[ASC_GEAR_MAX_SLOTS];
+    struct Pokemon *lead = &gParties[B_TRAINER_PLAYER][0], *second = &gParties[B_TRAINER_PLAYER][1];
+    u16 item;
+    if (GetMonData(lead, MON_DATA_SPECIES) != SPECIES_NONE)
+    {
+        AscGear_SetGear(lead, AscGear_ThemedGearFor(GetMonData(lead, MON_DATA_SPECIES), themed) ? themed[0] : ASC_GEAR_STRAP);
+        item = ITEM_LEFTOVERS;
+        SetMonData(lead, MON_DATA_HELD_ITEM, &item);
+        AscGear_SetItem(lead, 1, ITEM_SITRUS_BERRY);
+    }
+    if (GetMonData(second, MON_DATA_SPECIES) != SPECIES_NONE)
+    {
+        AscGear_SetGear(second, ASC_GEAR_STRAP);
+        item = ITEM_QUICK_CLAW;
+        SetMonData(second, MON_DATA_HELD_ITEM, &item);
+    }
+}
