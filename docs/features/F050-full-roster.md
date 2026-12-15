@@ -1,5 +1,5 @@
 # F050 — Full talent roster and direct-grant rules
-Status: IN PROGRESS
+Status: BUILT, awaiting owner playtest
 Dependencies: F015/F027 (talent trees, gates), F046 (TM steps aside), F048 (talent editor), F049 (32-branch talent block)
 Owner decision IDs: D096 owner clarification (2026-12-13), D098 (engineering choices made here)
 Branch / commit: `claude/nice-pascal-w0z549`
@@ -119,4 +119,23 @@ Revert the F050 commits: the runtime rules are self-contained in `ascension_move
 `daycare.c`, and the roster is data (`talent_editor.json`, `talent_trees.json`, the header).
 
 ## Evidence and acceptance
-(filled in when built)
+Built on `claude/nice-pascal-w0z549` (2026-12-15).
+- `python3 tools/ascension/talent_editor/roster.py --write`: 1,644 moves placed (77 appended as upgrades,
+  1,567 new branches), 0 blocked families; a second run places 0 (idempotent). Level-up coverage of the
+  in-scope species: 18,503 moves, 18,476 on a tree, 12 teach-only, 15 excluded, 0 unaccounted. Report:
+  [F050 roster](../reports/F050-roster.md).
+- Exceptions: Agility for Blitzle and Zebstrika (Solarush's hand-mapped slots, D098-6). Branches per
+  in-scope species: at most 19; 3 over 16. 81 evolutions' later branches move back a place (D098-6).
+  New warnings: 10 "move on two branches" in evolutions that carried a pre-evolution's new branch
+  (Machoke, Machamp, Mr. Mime, Galarian Mr. Mime, Mr. Rime, Togekiss); 3 over the design target.
+- Hand-authored mappings: byte-for-byte unchanged (checked against the previous commit).
+- `python3 tools/ascension/talent_trees.py check`: ok, 1337 species, 0 errors.
+- `./scripts/build.sh`: ok, SHA-1 bdc83227e4, ROM 81.67%, EWRAM 90.70%, IWRAM 86.56%.
+- `./scripts/test.sh` (full): 5,691 passed, 1 failed, 19 known-failing, 9 expect-failing, 419 to-do
+  (516 s). The failure was `tm_step_aside.c` asserting Rufflet's and Braviary's old branch counts (6/7,
+  now 7/8: Hone Claws and Superpower); updated, and `./scripts/test.sh test/ascension/tm_step_aside.c`
+  8/8 passed. The AI thinking-time test passes with the new trees.
+- `test/ascension/direct_grant.c` 8/8; Python tool tests (talent trees 8, editor 18 including 4 roster
+  tests, lab scenario 8) pass.
+- Not checked in a running ROM: the tutor and relearner screens, the Talent grant kit, a real hatch.
+  Those are the manual playtest above.
