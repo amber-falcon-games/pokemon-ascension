@@ -101,7 +101,7 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
       held: the upstream breeding tests failed when the Day Care stripped them). Owner may revisit.
 - [x] A: evolving keeps gear the new species can wear, otherwise returns it to the Bag (silently for now).
 - [x] A: an old save loses no item (party → Gear Strap + item; boxed items → Bag).
-- [ ] B: both slots' effects apply in battle (Leftovers + Leftovers heals twice); G6 rules; restore at battle end.
+- [x] B: both slots' effects apply in battle (Leftovers + Leftovers heals twice); G6 rules; restore at battle end.
 - [ ] C: Marts sell Gear Straps; the smithy upgrades; legendaries come with a Crown.
 - [ ] Owner playtest with the full checklist once all current work is in main (D101-11).
 
@@ -144,3 +144,49 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
 3. Leftovers to Swellow (no gear): refused. Saddle on Swampert: refused.
 4. Party → Swampert → ITEM → TAKE three times: Leftovers, Leftovers, then the Fin Band.
 5. Put gear and an item on a Pokémon, open a PC, move it into the list: the message shows; Bag has both back.
+
+## F054b as built (2026-12-15)
+Branch `claude/f054b-battle-gear`. The second item is copied per player party slot into battle memory at battle
+start; slot 1 stays the engine's held item, so upstream code is unchanged where only slot 1 matters.
+- **Triggered effects** (berries, Leftovers, Black Sludge, Shell Bell, Life Orb recoil, Rocky Helmet, Sticky
+  Barb, Focus Sash/Band, resist berries, Weakness Policy, Air Balloon, White Herb, Mental Herb, Throat Spray,
+  terrain seeds, … — everything upstream runs through `ItemBattleEffects`): slot 1 is tried first; if it does nothing, slot 2 is
+  tried (the two items swap places for the check; they stay swapped if slot 2's item was used, so a consumed
+  item leaves the first slot empty and the next move moves the other up). End of turn: slot 2's heal runs as
+  its own step after slot 1's (Leftovers in both slots heals twice).
+- **Passive effects** (either slot counts; the same item twice stacks where it is a multiplier, G3): Choice
+  Band/Specs/Scarf (and the choice lock), Life Orb, Expert Belt, Muscle Band, Wise Glasses, type boosters and
+  plates, Metronome, Assault Vest, Eviolite, Light Ball, Thick Club, Deep Sea items, Quick Claw, Iron Ball,
+  Lagging Tail, Macho Brace and power items (Speed), Scope Lens / Razor Claw / Leek / Lucky Punch (crit),
+  Wide Lens / Zoom Lens / BrightPowder / Lax Incense (accuracy), Light Clay, Utility Umbrella, Shed Shell,
+  Safety Goggles, Terrain Extender, Covert Cloak, Smoke Ball, Big Root, Heavy-Duty Boots, Protective Pads, Air Balloon (floating).
+- **Mega Stones:** a Mega Stone in slot 2 moves to slot 1 when the Pokémon Mega Evolves.
+- **G6 (Knock Off, Thief, Trick, Bug Bite, Incinerate, Fling, Covet …):** they act on slot 1 as before. Before
+  each move, an empty slot 1 takes slot 2's item, so the next steal or knock takes that one.
+- **Opponents** have no second slot (G5: their gear is basic, one slot). Link, Frontier, e-Reader and Secret Base
+  battles use slot 1 only.
+- **After battle:** each slot gets its original item back (the upstream "restore held items" rule), except a
+  berry that was eaten.
+- Slot 1 only for now (upstream checks these outside `ItemBattleEffects`): Eject Button, Eject Pack, Red Card,
+  Room Service, Blunder Policy, Adrenaline Orb, Z-Crystals, Booster Energy, Ability Shield; Pickup, Harvest
+  and Recycle refill slot 1. A later pass can add any of them if the owner wants.
+
+### Evidence (F054b)
+- `./scripts/build.sh`: ok (ROM 81.72%).
+- `./scripts/test.sh test/ascension/gear_battle.c`: 11/11 passed (Leftovers ×2, slot-2 Sitrus, slot-2-only
+  Leftovers, Choice Scarf and Choice Band in slot 2, Life Orb ×2 stacks, Focus Sash in slot 2, Mega Stone in
+  slot 2, Knock Off moves slot 2 up and both restore after battle, eaten berry not restored, opponent has no
+  second slot).
+- `./scripts/test.sh` (full suite): 5,738 passed, 0 failed (19 known failing, 419 to do, 9 expect failing,
+  6,185 total — upstream counts). The full run first exposed a gear.c test that failed when earlier tests left
+  the PC full; it now clears a box place first.
+- The battle test runner gained `AscItem2(item)` for the player's Pokémon.
+- Not checked headless in the ROM; the unit tests run the real battle engine.
+
+### Manual test (owner, later checklist)
+1. Debug → Checkpoints → Gym 7. Put the Fin Band on Swampert and give it two Leftovers.
+2. Fight a wild Pokémon, take some damage: at the end of each turn Swampert's Leftovers heals twice.
+3. Give a Pokémon with themed gear Leftovers + Sitrus Berry; drop below half HP: the Sitrus Berry is eaten.
+   After the battle it holds Leftovers only.
+4. Let an opponent use Knock Off (or Thief) on a Pokémon with two items: the first goes, the second moves up.
+   After the battle both are back (unless one was a berry that was eaten).

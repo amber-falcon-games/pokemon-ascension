@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_solarush.h"
 #include "ascension_relic_quest.h"
 #include "ascension_moves.h"
@@ -481,6 +482,10 @@ static bool32 IsUnnerveAbilityOnOpposingSide(enum BattlerId battler)
 // Functions
 void HandleAction_UseMove(void)
 {
+    // Pokémon Ascension F054b (G6): an empty first gear slot takes the second slot's item, so Knock Off, Trick
+    // and the like act on the first occupied slot.
+    for (enum BattlerId b = 0; b < gBattlersCount; b++)
+        AscGear_BattleCompact(b);
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     if (!IsBattlerAlive(gBattlerAttacker)
      || gBattleStruct->battlerState[gBattlerAttacker].commandingDondozo)
@@ -784,7 +789,7 @@ void HandleAction_Run(void)
         }
         else
         {
-            if (GetBattlerHoldEffect(gBattlerAttacker) != HOLD_EFFECT_CAN_ALWAYS_RUN
+            if (!AscGear_BattlerHasHoldEffect(gBattlerAttacker, HOLD_EFFECT_CAN_ALWAYS_RUN)
              && GetBattlerAbility(gBattlerAttacker) != ABILITY_RUN_AWAY
              && !CanBattlerEscape(gBattlerAttacker))
             {
@@ -1573,7 +1578,7 @@ u32 TrySetCantSelectMoveBattleScript(enum BattlerId battler)
     }
 
     gPotentialItemEffectBattler = battler;
-    if (dynamaxBypassCheck && IsHoldEffectChoice(holdEffect) && *choicedMove != MOVE_NONE && *choicedMove != MOVE_UNAVAILABLE && *choicedMove != move)
+    if (dynamaxBypassCheck && (IsHoldEffectChoice(holdEffect) || IsHoldEffectChoice(AscGear_SecondHoldEffect(battler))) && *choicedMove != MOVE_NONE && *choicedMove != MOVE_UNAVAILABLE && *choicedMove != move)
     {
         gCurrentMove = *choicedMove;
         gLastUsedItem = gBattleMons[battler].item;
@@ -1678,10 +1683,10 @@ u32 CheckMoveLimitations(enum BattlerId battler, u32 unusableMoves, u32 check)
         else if (check & MOVE_LIMITATION_ENCORE && gBattleMons[battler].volatiles.encoreTimer && gBattleMons[battler].volatiles.encoredMove != move)
             unusableMoves |= 1u << i;
         // Choice Items
-        else if (check & MOVE_LIMITATION_CHOICE_ITEM && IsHoldEffectChoice(holdEffect) && *choicedMove != MOVE_NONE && *choicedMove != MOVE_UNAVAILABLE && *choicedMove != move)
+        else if (check & MOVE_LIMITATION_CHOICE_ITEM && (IsHoldEffectChoice(holdEffect) || IsHoldEffectChoice(AscGear_SecondHoldEffect(battler))) && *choicedMove != MOVE_NONE && *choicedMove != MOVE_UNAVAILABLE && *choicedMove != move)
             unusableMoves |= 1u << i;
         // Assault Vest
-        else if (check & MOVE_LIMITATION_ASSAULT_VEST && holdEffect == HOLD_EFFECT_ASSAULT_VEST && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
+        else if (check & MOVE_LIMITATION_ASSAULT_VEST && (holdEffect == HOLD_EFFECT_ASSAULT_VEST || AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_ASSAULT_VEST) && IsBattleMoveStatus(move) && moveEffect != EFFECT_ME_FIRST)
             unusableMoves |= 1u << i;
         // Gravity
         else if (check & MOVE_LIMITATION_GRAVITY && IsGravityPreventingMove(move))
@@ -1823,7 +1828,7 @@ void TryToRevertMimicryAndFlags(void)
 // Ingrain, Leech Seed, Strength Sap and Aqua Ring
 s32 GetDrainedBigRootHp(enum BattlerId battler, s32 hp)
 {
-    if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_BIG_ROOT)
+    if (AscGear_BattlerHasHoldEffect(battler, HOLD_EFFECT_BIG_ROOT))
         hp = (hp * 1300) / 1000;
     if (hp == 0)
         hp = 1;
@@ -2151,7 +2156,7 @@ bool32 TryChangeBattleTerrain(enum BattlerId battler, enum BattleTerrain terrain
             gBattleMons[i].volatiles.terrainAbilityDone = FALSE;
             ResetParadoxTerrainStat(i);
         }
-        if (GetBattlerHoldEffect(battler) == HOLD_EFFECT_TERRAIN_EXTENDER)
+        if (AscGear_BattlerHasHoldEffect(battler, HOLD_EFFECT_TERRAIN_EXTENDER))
             gFieldTimers.terrainTimer = 8;
         else
             gFieldTimers.terrainTimer = 5;
@@ -5750,6 +5755,24 @@ enum HoldEffect GetBattlerHoldEffect(enum BattlerId battler)
     return GetBattlerHoldEffectInternal(battler, GetBattlerAbility(battler));
 }
 
+// Pokémon Ascension F054b: the second gear slot's hold effect (HOLD_EFFECT_NONE without one), under the same
+// rules (Klutz, Embargo, Magic Room) as the first.
+enum HoldEffect AscGear_SecondHoldEffect(enum BattlerId battler)
+{
+    enum HoldEffect holdEffect;
+    if (!AscGear_BattleHasSecond(battler))
+        return HOLD_EFFECT_NONE;
+    AscGear_BattlePeek(battler);
+    holdEffect = GetBattlerHoldEffect(battler);
+    AscGear_BattlePeek(battler);
+    return holdEffect;
+}
+
+bool32 AscGear_BattlerHasHoldEffect(enum BattlerId battler, enum HoldEffect holdEffect)
+{
+    return GetBattlerHoldEffect(battler) == holdEffect || AscGear_SecondHoldEffect(battler) == holdEffect;
+}
+
 enum HoldEffect GetBattlerHoldEffectIgnoreAbility(enum BattlerId battler)
 {
     return GetBattlerHoldEffectInternal(battler, ABILITY_NONE);
@@ -5812,6 +5835,8 @@ u32 GetBattlerHoldEffectParam(enum BattlerId battler)
 
 bool32 CanBattlerAvoidContactEffects(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Ability abilityAtk, enum HoldEffect holdEffectAtk, enum Move move)
 {
+    if (holdEffectAtk != HOLD_EFFECT_PROTECTIVE_PADS && AscGear_SecondHoldEffect(battlerAtk) == HOLD_EFFECT_PROTECTIVE_PADS)   // Pokémon Ascension F054b: second gear slot
+        holdEffectAtk = HOLD_EFFECT_PROTECTIVE_PADS;
     if (holdEffectAtk == HOLD_EFFECT_PROTECTIVE_PADS)
     {
         RecordItemEffectBattle(battlerAtk, HOLD_EFFECT_PROTECTIVE_PADS);
@@ -5970,6 +5995,8 @@ enum IronBallCheck
 
 static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
+    if (holdEffect != HOLD_EFFECT_AIR_BALLOON && AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_AIR_BALLOON)   // Pokémon Ascension F054b: second gear slot
+        holdEffect = HOLD_EFFECT_AIR_BALLOON;
     if (gBattleMons[battler].volatiles.telekinesis)
         return TRUE;
     if (gBattleMons[battler].volatiles.magnetRiseTimer > 0)
@@ -5983,6 +6010,8 @@ static bool32 IsBattlerUngroundedByAbilityItemOrEffect(enum BattlerId battler, e
 
 static bool32 IsBattlerGroundedInverseCheck(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect, enum InverseBattleCheck checkInverse, bool32 isAnticipation)
 {
+    if (holdEffect != HOLD_EFFECT_IRON_BALL && AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_IRON_BALL)   // Pokémon Ascension F054b: second gear slot
+        holdEffect = HOLD_EFFECT_IRON_BALL;
     if (holdEffect == HOLD_EFFECT_IRON_BALL)
         return TRUE;
     if (gFieldStatuses & STATUS_FIELD_GRAVITY && isAnticipation == FALSE)
@@ -6495,9 +6524,73 @@ static bool32 DmgCalc_IsAbilityOnField(enum Ability ability, enum Ability abilit
     return FALSE;
 }
 
-static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
+// Pokémon Ascension F054b: the attacker's item part of the base power, for one gear slot.
+static uq4_12_t BasePowerItemModifier(struct DamageContext *ctx)
 {
     u32 holdEffectParamAtk;
+    uq4_12_t holdEffectModifier;
+    uq4_12_t modifier = UQ_4_12(1.0);
+    enum BattlerId battlerAtk = ctx->battlerAtk;
+    enum Move move = ctx->move;
+    enum Type moveType = ctx->moveType;
+
+    holdEffectParamAtk = GetBattlerHoldEffectParam(battlerAtk);
+    if (holdEffectParamAtk > 100)
+        holdEffectParamAtk = 100;
+
+    holdEffectModifier = uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12(holdEffectParamAtk));
+
+    // attacker's hold effect
+    switch (ctx->holdEffects[ctx->battlerAtk])
+    {
+    case HOLD_EFFECT_MUSCLE_BAND:
+        if (IsBattleMovePhysical(move))
+            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
+        break;
+    case HOLD_EFFECT_WISE_GLASSES:
+        if (IsBattleMoveSpecial(move))
+            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
+        break;
+    case HOLD_EFFECT_LUSTROUS_ORB:
+        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_PALKIA && (moveType == TYPE_WATER || moveType == TYPE_DRAGON))
+            modifier = uq4_12_multiply(modifier, holdEffectModifier);
+        break;
+    case HOLD_EFFECT_ADAMANT_ORB:
+        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_DIALGA && (moveType == TYPE_STEEL || moveType == TYPE_DRAGON))
+            modifier = uq4_12_multiply(modifier, holdEffectModifier);
+        break;
+    case HOLD_EFFECT_GRISEOUS_ORB:
+        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_GIRATINA && (moveType == TYPE_GHOST || moveType == TYPE_DRAGON))
+            modifier = uq4_12_multiply(modifier, holdEffectModifier);
+        break;
+    case HOLD_EFFECT_SOUL_DEW:
+        if ((gBattleMons[battlerAtk].species == SPECIES_LATIAS || gBattleMons[battlerAtk].species == SPECIES_LATIOS)
+            && ((B_SOUL_DEW_BOOST >= GEN_7 && (moveType == TYPE_PSYCHIC || moveType == TYPE_DRAGON))
+             || (B_SOUL_DEW_BOOST < GEN_7 && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER) && IsBattleMoveSpecial(move))))
+            modifier = uq4_12_multiply(modifier, holdEffectModifier);
+        break;
+    case HOLD_EFFECT_TYPE_POWER:
+    case HOLD_EFFECT_PLATE:
+        if (moveType == GetItemSecondaryId(gBattleMons[battlerAtk].item))
+            modifier = uq4_12_multiply(modifier, holdEffectModifier);
+        break;
+    case HOLD_EFFECT_PUNCHING_GLOVE:
+        if (IsPunchingMove(move))
+           modifier = uq4_12_multiply(modifier, UQ_4_12(1.1));
+        break;
+    case HOLD_EFFECT_OGERPON_MASK:
+        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_OGERPON)
+           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
+        break;
+    default:
+        break;
+    }
+
+    return modifier;
+}
+
+static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
+{
     u32 basePower = CalcMoveBasePower(ctx);
     enum BattlerId battlerAtk = ctx->battlerAtk;
     enum BattlerId battlerDef = ctx->battlerDef;
@@ -6505,7 +6598,6 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
     enum Type moveType = ctx->moveType;
     enum BattleMoveEffects moveEffect = GetMoveEffect(move);
 
-    uq4_12_t holdEffectModifier;
     uq4_12_t modifier = UQ_4_12(1.0);
     u32 atkSide = GetBattlerSide(battlerAtk);
 
@@ -6751,56 +6843,15 @@ static inline u32 CalcMoveBasePowerAfterModifiers(struct DamageContext *ctx)
         break;
     }
 
-    holdEffectParamAtk = GetBattlerHoldEffectParam(battlerAtk);
-    if (holdEffectParamAtk > 100)
-        holdEffectParamAtk = 100;
-
-    holdEffectModifier = uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12(holdEffectParamAtk));
-
-    // attacker's hold effect
-    switch (ctx->holdEffects[ctx->battlerAtk])
+    modifier = uq4_12_multiply(modifier, BasePowerItemModifier(ctx));
+    if (AscGear_BattleHasSecond(battlerAtk))   // Pokémon Ascension F054b: both gear slots (D101-3)
     {
-    case HOLD_EFFECT_MUSCLE_BAND:
-        if (IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
-        break;
-    case HOLD_EFFECT_WISE_GLASSES:
-        if (IsBattleMoveSpecial(move))
-            modifier = uq4_12_multiply(modifier, uq4_12_add(UQ_4_12(1.0), PercentToUQ4_12_Floored(holdEffectParamAtk)));
-        break;
-    case HOLD_EFFECT_LUSTROUS_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_PALKIA && (moveType == TYPE_WATER || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_ADAMANT_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_DIALGA && (moveType == TYPE_STEEL || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_GRISEOUS_ORB:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_GIRATINA && (moveType == TYPE_GHOST || moveType == TYPE_DRAGON))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_SOUL_DEW:
-        if ((gBattleMons[battlerAtk].species == SPECIES_LATIAS || gBattleMons[battlerAtk].species == SPECIES_LATIOS)
-            && ((B_SOUL_DEW_BOOST >= GEN_7 && (moveType == TYPE_PSYCHIC || moveType == TYPE_DRAGON))
-             || (B_SOUL_DEW_BOOST < GEN_7 && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER) && IsBattleMoveSpecial(move))))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_TYPE_POWER:
-    case HOLD_EFFECT_PLATE:
-        if (moveType == GetItemSecondaryId(gBattleMons[battlerAtk].item))
-            modifier = uq4_12_multiply(modifier, holdEffectModifier);
-        break;
-    case HOLD_EFFECT_PUNCHING_GLOVE:
-        if (IsPunchingMove(move))
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.1));
-        break;
-    case HOLD_EFFECT_OGERPON_MASK:
-        if (GET_BASE_SPECIES_ID(gBattleMons[battlerAtk].species) == SPECIES_OGERPON)
-           modifier = uq4_12_multiply(modifier, UQ_4_12(1.2));
-        break;
-    default:
-        break;
+        enum HoldEffect saved = ctx->holdEffects[battlerAtk];
+        AscGear_BattlePeek(battlerAtk);
+        ctx->holdEffects[battlerAtk] = GetBattlerHoldEffect(battlerAtk);
+        modifier = uq4_12_multiply(modifier, BasePowerItemModifier(ctx));
+        ctx->holdEffects[battlerAtk] = saved;
+        AscGear_BattlePeek(battlerAtk);
     }
 
     // Terastallization boosts weak, non-priority, non-multi hit moves after modifiers to 60 BP.
@@ -6871,6 +6922,38 @@ static inline uq4_12_t ApplyDefensiveBadgeBoost(uq4_12_t modifier, enum BattlerI
         modifier = uq4_12_multiply_half_down(modifier, GetBadgeBoostModifier());
     if (ShouldGetStatBadgeBoost(B_FLAG_BADGE_BOOST_SPDEF, battler) && IsBattleMoveSpecial(move))
         modifier = uq4_12_multiply_half_down(modifier, GetBadgeBoostModifier());
+    return modifier;
+}
+
+// Pokémon Ascension F054b: the attacker's item part of the attack stat, for one gear slot.
+static uq4_12_t AttackStatItemModifier(struct DamageContext *ctx, enum Species atkBaseSpeciesId, enum Move move, enum BattlerId battlerAtk)
+{
+    uq4_12_t modifier = UQ_4_12(1.0);
+    switch (ctx->holdEffects[ctx->battlerAtk])
+    {
+    case HOLD_EFFECT_THICK_CLUB:
+        if ((atkBaseSpeciesId == SPECIES_CUBONE || atkBaseSpeciesId == SPECIES_MAROWAK) && IsBattleMovePhysical(move))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+        break;
+    case HOLD_EFFECT_DEEP_SEA_TOOTH:
+        if (gBattleMons[battlerAtk].species == SPECIES_CLAMPERL && IsBattleMoveSpecial(move))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+        break;
+    case HOLD_EFFECT_LIGHT_BALL:
+        if (atkBaseSpeciesId == SPECIES_PIKACHU && (GetConfig(B_LIGHT_BALL_ATTACK_BOOST) >= GEN_4 || IsBattleMoveSpecial(move)))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+        break;
+    case HOLD_EFFECT_CHOICE_BAND:
+        if (IsBattleMovePhysical(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        break;
+    case HOLD_EFFECT_CHOICE_SPECS:
+        if (IsBattleMoveSpecial(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        break;
+    default:
+        break;
+    }
     return modifier;
 }
 
@@ -7113,30 +7196,15 @@ static inline u32 CalcAttackStat(struct DamageContext *ctx)
         modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.75));
 
     // attacker's hold effect
-    switch (ctx->holdEffects[ctx->battlerAtk])
+    modifier = uq4_12_multiply_half_down(modifier, AttackStatItemModifier(ctx, atkBaseSpeciesId, move, battlerAtk));
+    if (AscGear_BattleHasSecond(battlerAtk))   // Pokémon Ascension F054b: both gear slots (D101-3)
     {
-    case HOLD_EFFECT_THICK_CLUB:
-        if ((atkBaseSpeciesId == SPECIES_CUBONE || atkBaseSpeciesId == SPECIES_MAROWAK) && IsBattleMovePhysical(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_DEEP_SEA_TOOTH:
-        if (gBattleMons[battlerAtk].species == SPECIES_CLAMPERL && IsBattleMoveSpecial(move))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_LIGHT_BALL:
-        if (atkBaseSpeciesId == SPECIES_PIKACHU && (GetConfig(B_LIGHT_BALL_ATTACK_BOOST) >= GEN_4 || IsBattleMoveSpecial(move)))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_CHOICE_BAND:
-        if (IsBattleMovePhysical(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case HOLD_EFFECT_CHOICE_SPECS:
-        if (IsBattleMoveSpecial(move) && GetActiveGimmick(battlerAtk) != GIMMICK_DYNAMAX)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    default:
-        break;
+        enum HoldEffect saved = ctx->holdEffects[battlerAtk];
+        AscGear_BattlePeek(battlerAtk);
+        ctx->holdEffects[battlerAtk] = GetBattlerHoldEffect(battlerAtk);
+        modifier = uq4_12_multiply_half_down(modifier, AttackStatItemModifier(ctx, atkBaseSpeciesId, move, battlerAtk));
+        ctx->holdEffects[battlerAtk] = saved;
+        AscGear_BattlePeek(battlerAtk);
     }
 
     modifier = ApplyOffensiveBadgeBoost(modifier, battlerAtk, move);
@@ -7159,6 +7227,46 @@ static bool32 CanEvolve(enum Species species)
         }
     }
     return FALSE;
+}
+
+// Pokémon Ascension F054b: the target's item part of the defense stat, for one gear slot.
+static uq4_12_t DefenseStatItemModifier(struct DamageContext *ctx, bool32 usesDefStat, enum BattlerId battlerDef)
+{
+    uq4_12_t modifier = UQ_4_12(1.0);
+    switch (ctx->holdEffects[ctx->battlerDef])
+    {
+    case HOLD_EFFECT_DEEP_SEA_SCALE:
+        if (gBattleMons[battlerDef].species == SPECIES_CLAMPERL && !usesDefStat)
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+        break;
+    case HOLD_EFFECT_METAL_POWDER:
+        if (gBattleMons[battlerDef].species == SPECIES_DITTO && usesDefStat && !(gBattleMons[battlerDef].volatiles.transformed))
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
+        break;
+    case HOLD_EFFECT_EVIOLITE:
+        {
+            enum Species species = gBattleMons[battlerDef].species;
+            if (gBattleMons[battlerDef].volatiles.transformed && gBattleMons[battlerDef].volatiles.transformedMonSpecies != SPECIES_NONE)
+                species = gBattleMons[battlerDef].volatiles.transformedMonSpecies;
+            if (CanEvolve(species))
+                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        }
+        break;
+    case HOLD_EFFECT_ASSAULT_VEST:
+        if (!usesDefStat)
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        break;
+    case HOLD_EFFECT_SOUL_DEW:
+        if (B_SOUL_DEW_BOOST < GEN_7
+         && (gBattleMons[battlerDef].species == SPECIES_LATIAS || gBattleMons[battlerDef].species == SPECIES_LATIOS)
+         && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
+         && !usesDefStat)
+            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
+        break;
+    default:
+        break;
+    }
+    return modifier;
 }
 
 static inline u32 CalcDefenseStat(struct DamageContext *ctx)
@@ -7288,38 +7396,15 @@ static inline u32 CalcDefenseStat(struct DamageContext *ctx)
         modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(0.75));
 
     // target's hold effects
-    switch (ctx->holdEffects[ctx->battlerDef])
+    modifier = uq4_12_multiply_half_down(modifier, DefenseStatItemModifier(ctx, usesDefStat, battlerDef));
+    if (AscGear_BattleHasSecond(battlerDef))   // Pokémon Ascension F054b: both gear slots (D101-3)
     {
-    case HOLD_EFFECT_DEEP_SEA_SCALE:
-        if (gBattleMons[battlerDef].species == SPECIES_CLAMPERL && !usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_METAL_POWDER:
-        if (gBattleMons[battlerDef].species == SPECIES_DITTO && usesDefStat && !(gBattleMons[battlerDef].volatiles.transformed))
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(2.0));
-        break;
-    case HOLD_EFFECT_EVIOLITE:
-        {
-            enum Species species = gBattleMons[battlerDef].species;
-            if (gBattleMons[battlerDef].volatiles.transformed && gBattleMons[battlerDef].volatiles.transformedMonSpecies != SPECIES_NONE)
-                species = gBattleMons[battlerDef].volatiles.transformedMonSpecies;
-            if (CanEvolve(species))
-                modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        }
-        break;
-    case HOLD_EFFECT_ASSAULT_VEST:
-        if (!usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    case HOLD_EFFECT_SOUL_DEW:
-        if (B_SOUL_DEW_BOOST < GEN_7
-         && (gBattleMons[battlerDef].species == SPECIES_LATIAS || gBattleMons[battlerDef].species == SPECIES_LATIOS)
-         && !(gBattleTypeFlags & BATTLE_TYPE_FRONTIER)
-         && !usesDefStat)
-            modifier = uq4_12_multiply_half_down(modifier, UQ_4_12(1.5));
-        break;
-    default:
-        break;
+        enum HoldEffect saved = ctx->holdEffects[battlerDef];
+        AscGear_BattlePeek(battlerDef);
+        ctx->holdEffects[battlerDef] = GetBattlerHoldEffect(battlerDef);
+        modifier = uq4_12_multiply_half_down(modifier, DefenseStatItemModifier(ctx, usesDefStat, battlerDef));
+        ctx->holdEffects[battlerDef] = saved;
+        AscGear_BattlePeek(battlerDef);
     }
 
     u32 attackerWeather = GetAttackerWeather(ctx->holdEffects[ctx->battlerAtk], ctx->abilities[ctx->battlerAtk], ctx->weather);
@@ -7670,6 +7755,40 @@ static inline uq4_12_t GetDefenderItemsModifier(struct DamageContext *ctx)
     return UQ_4_12(1.0);
 }
 
+// Pokémon Ascension F054b: the "other" item modifiers for both gear slots (D101-3).
+static uq4_12_t AscAttackerItemsModifier(struct DamageContext *ctx)
+{
+    enum BattlerId battlerAtk = ctx->battlerAtk;
+    uq4_12_t modifier = GetAttackerItemsModifier(battlerAtk, ctx->typeEffectivenessModifier, ctx->holdEffects[battlerAtk]);
+    if (AscGear_BattleHasSecond(battlerAtk))
+    {
+        AscGear_BattlePeek(battlerAtk);
+        modifier = uq4_12_multiply_half_down(GetAttackerItemsModifier(battlerAtk, ctx->typeEffectivenessModifier, GetBattlerHoldEffect(battlerAtk)), modifier);
+        AscGear_BattlePeek(battlerAtk);
+    }
+    return modifier;
+}
+
+static uq4_12_t AscDefenderItemsModifier(struct DamageContext *ctx)
+{
+    enum BattlerId battlerDef = ctx->battlerDef;
+    uq4_12_t modifier = GetDefenderItemsModifier(ctx);
+    if (AscGear_BattleHasSecond(battlerDef))
+    {
+        enum HoldEffect saved = ctx->holdEffects[battlerDef];
+        bool32 wasReduced = gSpecialStatuses[battlerDef].berryReduced;
+        AscGear_BattlePeek(battlerDef);
+        ctx->holdEffects[battlerDef] = GetBattlerHoldEffect(battlerDef);
+        modifier = uq4_12_multiply_half_down(GetDefenderItemsModifier(ctx), modifier);
+        ctx->holdEffects[battlerDef] = saved;
+        AscGear_BattlePeek(battlerDef);
+        // A resist berry in the second slot is eaten after the hit: move it to the first slot for that.
+        if (!wasReduced && gSpecialStatuses[battlerDef].berryReduced)
+            AscGear_BattleSwap(battlerDef);
+    }
+    return modifier;
+}
+
 #define DAMAGE_MULTIPLY_MODIFIER(modifier) do {                     \
     finalModifier = uq4_12_multiply_half_down(modifier, finalModifier); \
 } while (0)
@@ -7699,16 +7818,16 @@ static inline uq4_12_t GetOtherModifiers(struct DamageContext *ctx)
         DAMAGE_MULTIPLY_MODIFIER(GetAttackerAbilitiesModifier(ctx->battlerAtk, ctx->typeEffectivenessModifier, ctx->isCrit, ctx->abilities[ctx->battlerAtk], ctx->moveType));
         DAMAGE_MULTIPLY_MODIFIER(GetDefenderAbilitiesModifier(ctx));
         DAMAGE_MULTIPLY_MODIFIER(GetDefenderPartnerAbilitiesModifier(ctx));
-        DAMAGE_MULTIPLY_MODIFIER(GetAttackerItemsModifier(ctx->battlerAtk, ctx->typeEffectivenessModifier, ctx->holdEffects[ctx->battlerAtk]));
-        DAMAGE_MULTIPLY_MODIFIER(GetDefenderItemsModifier(ctx));
+        DAMAGE_MULTIPLY_MODIFIER(AscAttackerItemsModifier(ctx));
+        DAMAGE_MULTIPLY_MODIFIER(AscDefenderItemsModifier(ctx));
     }
     else
     {
         DAMAGE_MULTIPLY_MODIFIER(GetDefenderAbilitiesModifier(ctx));
         DAMAGE_MULTIPLY_MODIFIER(GetDefenderPartnerAbilitiesModifier(ctx));
         DAMAGE_MULTIPLY_MODIFIER(GetAttackerAbilitiesModifier(ctx->battlerAtk, ctx->typeEffectivenessModifier, ctx->isCrit, ctx->abilities[ctx->battlerAtk], ctx->moveType));
-        DAMAGE_MULTIPLY_MODIFIER(GetDefenderItemsModifier(ctx));
-        DAMAGE_MULTIPLY_MODIFIER(GetAttackerItemsModifier(ctx->battlerAtk, ctx->typeEffectivenessModifier, ctx->holdEffects[ctx->battlerAtk]));
+        DAMAGE_MULTIPLY_MODIFIER(AscDefenderItemsModifier(ctx));
+        DAMAGE_MULTIPLY_MODIFIER(AscAttackerItemsModifier(ctx));
     }
     return finalModifier;
 }
@@ -7971,6 +8090,18 @@ static inline u32 GetHoldEffectCritChanceIncrease(enum BattlerId battler, enum H
     return critStageIncrease;
 }
 
+// Pokémon Ascension F054b: the second gear slot's crit stages (Scope Lens, Razor Claw...).
+static s32 AscSecondSlotCritChanceIncrease(enum BattlerId battler)
+{
+    s32 stages;
+    if (!AscGear_BattleHasSecond(battler))
+        return 0;
+    AscGear_BattlePeek(battler);
+    stages = GetHoldEffectCritChanceIncrease(battler, GetBattlerHoldEffect(battler));
+    AscGear_BattlePeek(battler);
+    return stages;
+}
+
 s32 CalcCritChanceStage(struct DamageContext *ctx)
 {
     s32 critChance = 0;
@@ -7991,6 +8122,7 @@ s32 CalcCritChanceStage(struct DamageContext *ctx)
                     + (gBattleMons[ctx->battlerAtk].volatiles.dragonCheer != 0 ? 1 : 0)
                     + GetMoveCriticalHitStage(ctx->move)
                     + GetHoldEffectCritChanceIncrease(ctx->battlerAtk, ctx->holdEffects[ctx->battlerAtk])
+                    + AscSecondSlotCritChanceIncrease(ctx->battlerAtk)
                     + ((B_AFFECTION_MECHANICS == TRUE && GetBattlerAffectionHearts(ctx->battlerAtk) == AFFECTION_FIVE_HEARTS) ? 2 : 0)
                     + (ctx->abilities[ctx->battlerAtk] == ABILITY_SUPER_LUCK ? 1 : 0)
                     + gBattleMons[ctx->battlerAtk].volatiles.bonusCritStages;
@@ -8119,6 +8251,24 @@ s32 GetAdjustedDamage(struct DamageContext *ctx, s32 damage)
     bool32 enduredHit = FALSE;
     u32 rand = Random() % 100;
     u32 affectionScore = GetBattlerAffectionHearts(ctx->battlerDef);
+
+    // Pokémon Ascension F054b: a Focus Sash or Focus Band in the second gear slot (it moves to the first, where
+    // the hit uses it up).
+    if (AscGear_BattleHasSecond(ctx->battlerDef)
+     && ctx->holdEffects[ctx->battlerDef] != HOLD_EFFECT_FOCUS_BAND
+     && ctx->holdEffects[ctx->battlerDef] != HOLD_EFFECT_FOCUS_SASH)
+    {
+        enum HoldEffect second;
+        AscGear_BattlePeek(ctx->battlerDef);
+        second = GetBattlerHoldEffect(ctx->battlerDef);
+        AscGear_BattlePeek(ctx->battlerDef);
+        if ((second == HOLD_EFFECT_FOCUS_SASH && IsBattlerAtMaxHp(ctx->battlerDef))
+         || (second == HOLD_EFFECT_FOCUS_BAND && rand < GetItemHoldEffectParam(AscGear_BattleSecondItem(ctx->battlerDef))))
+        {
+            AscGear_BattleSwap(ctx->battlerDef);
+            ctx->holdEffects[ctx->battlerDef] = second;
+        }
+    }
 
     if (gBattleMons[ctx->battlerDef].volatiles.endured)
     {
@@ -8593,6 +8743,10 @@ bool32 DoesSpeciesUseHoldItemToChangeForm(enum Species species, enum Item heldIt
 
 bool32 CanMegaEvolve(enum BattlerId battler)
 {
+    // Pokémon Ascension F054b: a Mega Stone in the second gear slot moves to the first (stones are never used up).
+    if (GetItemHoldEffect(AscGear_BattleSecondItem(battler)) == HOLD_EFFECT_MEGA_STONE
+     && GetItemHoldEffect(gBattleMons[battler].item) != HOLD_EFFECT_MEGA_STONE)
+        AscGear_BattleSwap(battler);
     enum HoldEffect holdEffect = GetBattlerHoldEffectIgnoreNegation(battler);
     enum BattlerPosition position = GetBattlerPosition(battler);
 
@@ -9462,6 +9616,8 @@ void TrySaveExchangedItem(enum BattlerId battler, enum Item stolenItem)
 
 bool32 IsBattlerAffectedByHazards(enum BattlerId battler, enum HoldEffect holdEffect, bool32 toxicSpikes)
 {
+    if (holdEffect != HOLD_EFFECT_HEAVY_DUTY_BOOTS && AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_HEAVY_DUTY_BOOTS)   // Pokémon Ascension F054b: second gear slot
+        holdEffect = HOLD_EFFECT_HEAVY_DUTY_BOOTS;
     bool32 ret = TRUE;
     if (!IsBattlerAlive(battler))
     {
@@ -10091,7 +10247,7 @@ bool32 IsMoveEffectBlockedByTarget(enum Ability ability)
         RecordAbilityBattle(gBattlerTarget, ability);
         return TRUE;
     }
-    else if (GetBattlerHoldEffect(gBattlerTarget) == HOLD_EFFECT_COVERT_CLOAK)
+    else if (AscGear_BattlerHasHoldEffect(gBattlerTarget, HOLD_EFFECT_COVERT_CLOAK))
     {
         RecordItemEffectBattle(gBattlerTarget, HOLD_EFFECT_COVERT_CLOAK);
         return TRUE;
@@ -10498,6 +10654,35 @@ bool32 CanMoveSkipAccuracyCalc(struct BattleCalcValues *cv, u32 weather, enum Re
     return effect;
 }
 
+// Pokémon Ascension F054b: the accuracy items of one gear slot each.
+static u32 AccuracyItems(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum HoldEffect holdEffectAtk, enum HoldEffect holdEffectDef, u32 atkParam, u32 defParam, u32 calc)
+{
+    // Attacker's hold effect
+    switch (holdEffectAtk)
+    {
+    case HOLD_EFFECT_WIDE_LENS:
+        calc = (calc * (100 + atkParam)) / 100;
+        break;
+    case HOLD_EFFECT_ZOOM_LENS:
+        if (HasBattlerActedThisTurn(battlerDef) && !BattlerJustSwitchedIn(battlerDef))
+            calc = (calc * (100 + atkParam)) / 100;
+        break;
+    default:
+        break;
+    }
+
+    // Target's hold effect
+    switch (holdEffectDef)
+    {
+    case HOLD_EFFECT_EVASION_UP:
+        calc = (calc * (100 - defParam)) / 100;
+        break;
+    default:
+        break;
+    }
+    return calc;
+}
+
 u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
 {
     s32 buff, accStage, evasionStage;
@@ -10603,28 +10788,19 @@ u32 GetTotalAccuracy(struct BattleCalcValues *cv, u32 weather)
     if (MoveDecreasesAccIfUserNotSameType(cv->move) && !IS_BATTLER_OF_TYPE(battlerAtk, GetBattleMoveType(cv->move)))
         calc = (calc * 90) / 100;
 
-    // Attacker's hold effect
-    switch (cv->holdEffects[battlerAtk])
+    calc = AccuracyItems(battlerAtk, battlerDef, cv->holdEffects[battlerAtk], cv->holdEffects[battlerDef], atkParam, defParam, calc);
+    // Pokémon Ascension F054b: both gear slots (D101-3)
+    if (AscGear_BattleHasSecond(battlerAtk))
     {
-    case HOLD_EFFECT_WIDE_LENS:
-        calc = (calc * (100 + atkParam)) / 100;
-        break;
-    case HOLD_EFFECT_ZOOM_LENS:
-        if (HasBattlerActedThisTurn(battlerDef) && !BattlerJustSwitchedIn(battlerDef))
-            calc = (calc * (100 + atkParam)) / 100;
-        break;
-    default:
-        break;
+        AscGear_BattlePeek(battlerAtk);
+        calc = AccuracyItems(battlerAtk, battlerDef, GetBattlerHoldEffect(battlerAtk), HOLD_EFFECT_NONE, GetBattlerHoldEffectParam(battlerAtk), 0, calc);
+        AscGear_BattlePeek(battlerAtk);
     }
-
-    // Target's hold effect
-    switch (cv->holdEffects[battlerDef])
+    if (AscGear_BattleHasSecond(battlerDef))
     {
-    case HOLD_EFFECT_EVASION_UP:
-        calc = (calc * (100 - defParam)) / 100;
-        break;
-    default:
-        break;
+        AscGear_BattlePeek(battlerDef);
+        calc = AccuracyItems(battlerAtk, battlerDef, HOLD_EFFECT_NONE, GetBattlerHoldEffect(battlerDef), 0, GetBattlerHoldEffectParam(battlerDef), calc);
+        AscGear_BattlePeek(battlerDef);
     }
 
     if (gBattleStruct->battlerState[battlerAtk].usedMicleBerry)
@@ -10806,6 +10982,8 @@ static bool32 IsOpposingSideEmpty(enum BattlerId battler)
 
 bool32 IsAffectedByPowderMove(enum BattlerId battler, enum Ability ability, enum HoldEffect holdEffect)
 {
+    if (holdEffect != HOLD_EFFECT_SAFETY_GOGGLES && AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_SAFETY_GOGGLES)   // Pokémon Ascension F054b: second gear slot
+        holdEffect = HOLD_EFFECT_SAFETY_GOGGLES;
     if (GetConfig(B_POWDER_OVERCOAT) >= GEN_6 && ability == ABILITY_OVERCOAT)
         return FALSE;
     if (GetConfig(B_POWDER_GRASS) >= GEN_6 && IS_BATTLER_OF_TYPE(battler, TYPE_GRASS))

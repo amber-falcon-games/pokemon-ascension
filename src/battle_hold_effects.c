@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "battle_lab.h"
 #include "battle.h"
 #include "battle_anim.h"
@@ -1025,7 +1026,45 @@ static enum ItemEffect TrySetMicleBerry(enum BattlerId battler, enum Item itemId
     return effect;
 }
 
+static enum ItemEffect ItemBattleEffectsSlot(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing);
+
+// Pokémon Ascension F054b (D101-3): both gear slots work. When the first slot's item does nothing for this event,
+// the slots swap and the second slot's item is tried; the swap sticks if it did something.
 enum ItemEffect ItemBattleEffects(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing)
+{
+    enum ItemEffect effect;
+
+    if (timing == IsOnBerryActivation || timing == IsOnFlingActivation || !AscGear_BattleHasSecond(itemBattler))
+        return ItemBattleEffectsSlot(itemBattler, battler, holdEffect, timing);
+    if (gBattleMons[itemBattler].item == ITEM_NONE)
+    {
+        AscGear_BattleSwap(itemBattler);
+        return ItemBattleEffectsSlot(itemBattler, battler, GetBattlerHoldEffect(itemBattler), timing);
+    }
+    effect = ItemBattleEffectsSlot(itemBattler, battler, holdEffect, timing);
+    if (effect != ITEM_NO_EFFECT)
+        return effect;
+    AscGear_BattleSwap(itemBattler);
+    effect = ItemBattleEffectsSlot(itemBattler, battler, GetBattlerHoldEffect(itemBattler), timing);
+    if (effect == ITEM_NO_EFFECT)
+        AscGear_BattleSwap(itemBattler);
+    return effect;
+}
+
+// Pokémon Ascension F054b: the second slot only (end-of-turn healing, so Leftovers + Leftovers heal twice).
+enum ItemEffect AscGear_ItemBattleEffectsSecond(enum BattlerId itemBattler, enum BattlerId battler, ActivationTiming timing)
+{
+    enum ItemEffect effect;
+    if (!AscGear_BattleHasSecond(itemBattler))
+        return ITEM_NO_EFFECT;
+    AscGear_BattleSwap(itemBattler);
+    effect = ItemBattleEffectsSlot(itemBattler, battler, GetBattlerHoldEffect(itemBattler), timing);
+    if (effect == ITEM_NO_EFFECT)
+        AscGear_BattleSwap(itemBattler);
+    return effect;
+}
+
+static enum ItemEffect ItemBattleEffectsSlot(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing)
 {
     enum ItemEffect effect = ITEM_NO_EFFECT;
     enum Item item;

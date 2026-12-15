@@ -206,6 +206,8 @@ TEST("F054: CopyMonToPC leaves the boxed Pokémon empty-handed")
     Setup();
     CreateMon(&mon, SPECIES_ZIGZAGOON, 5, 0x44444444, OTID_STRUCT_PRESET(0));
     SetMonData(&mon, MON_DATA_HELD_ITEM, &item);
+    gPokemonStoragePtr->currentBox = 0;   // earlier tests in the same run can leave the boxes full
+    ZeroBoxMonAt(0, 0);
     EXPECT_EQ(CopyMonToPC(&mon), MON_GIVEN_TO_PC);
     EXPECT_EQ(GetBoxMonData(GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos), MON_DATA_HELD_ITEM), ITEM_NONE);
     EXPECT(CheckBagHasItem(ITEM_ORAN_BERRY, 1));

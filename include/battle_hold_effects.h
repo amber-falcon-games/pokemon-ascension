@@ -27,6 +27,7 @@ extern const struct HoldEffectInfo gHoldEffectsInfo[];
 
 typedef bool32 (*ActivationTiming)(enum HoldEffect holdEffect);
 enum ItemEffect ItemBattleEffects(enum BattlerId itemBattler, enum BattlerId battler, enum HoldEffect holdEffect, ActivationTiming timing);
+enum ItemEffect AscGear_ItemBattleEffectsSecond(enum BattlerId itemBattler, enum BattlerId battler, ActivationTiming timing);   // Pokémon Ascension F054b
 
 bool32 IsOnSwitchInActivation(enum HoldEffect holdEffect);
 bool32 IsMirrorHerbActivation(enum HoldEffect holdEffect);
