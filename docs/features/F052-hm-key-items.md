@@ -155,7 +155,7 @@ build would read its Poké Balls and TMs shifted by 8 slots, so keep a pre-F052 
 you care about while testing.
 
 ## Evidence and acceptance
-- `./scripts/build.sh` ok, SHA-1 db9456c580 (dev ROM).
+- `./scripts/build.sh` ok, SHA-1 db9456c580 (dev ROM); after the review fixes 6756c93ac7 (registered Surfboard re-checked headless; hm_key_items 9/9, checkpoints 10/10).
 - `./scripts/test.sh test/ascension/hm_key_items.c`: 9/9 passed.
 - Full `./scripts/test.sh`: 5,705 passed, 0 failed, 19 known-failing, 9 expect-failing (6,152 total).
 - `python3 tools/ascension/talent_trees.py check`: 1337 species, 0 errors.

@@ -134,7 +134,12 @@ MossdeepCity_StevensHouse_EventScript_RockDisplay::
 	end
 
 MossdeepCity_StevensHouse_EventScript_Steven::
-	msgbox MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis, MSGBOX_NPC
+	lock
+	faceplayer
+	msgbox MossdeepCity_StevensHouse_Text_UnderwateCavernBetweenMossdeepSootopolis, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_DIVE
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1): Steven repeats the Dive offer
+	release
 	end
 
 MossdeepCity_StevensHouse_EventScript_Letter::

@@ -1588,6 +1588,12 @@ void ItemUseOutOfBattle_TownMap(u8 taskId)
 // waterfall, dive spot or a braille wall (Regirock's Pickaxe, Registeel's Lantern) works as before.
 static void Task_AscFieldItemOnField(u8 taskId)
 {
+    // SELECT froze the field and gave the player a held "face" movement (UseRegisteredKeyItemOnField);
+    // return to the state the party menu leaves, which the field callbacks expect (a held movement
+    // left in place would stall Waterfall's effect, which waits for it to clear).
+    ObjectEventClearHeldMovementIfFinished(&gObjectEvents[gPlayerAvatar.objectEventId]);
+    UnfreezeObjectEvents();
+    UnlockPlayerFieldControls();
     gFieldCallback2 = NULL;
     gFieldEffectArguments[0] = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_SPECIES);
     gPostMenuFieldCallback();
