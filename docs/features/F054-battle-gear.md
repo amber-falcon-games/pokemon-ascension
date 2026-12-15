@@ -1,8 +1,8 @@
 # F054 — Battle gear with item slots (owner step 4)
-Status: SPEC, owner decisions open (G1–G6 below); no code yet
+Status: IN PROGRESS: increment A (F054a) BUILT, PR open; B (battle) and C (economy) next
 Dependencies: F051 (spike, storage), F053 (PC list; gear does not go into the PC)
-Owner decision IDs: GAME_DESIGN "Battle gear" (approved design), D099-1 (1–2 slots, PC strips gear), order 3 → 4 → 5
-Branch / commit: `claude/f054-battle-gear` (to be created from main)
+Owner decision IDs: GAME_DESIGN "Battle gear" (approved design), D099-1 (1–2 slots, PC strips gear), D101-1..7, order 3 → 4 → 5
+Branch / commit: `claude/f054-battle-gear` (from main d06cd624)
 
 ## Objective and scope
 GAME_DESIGN "Battle gear": gear replaces the single held-item slot. Each gear type says which species can wear
@@ -51,18 +51,96 @@ Fling and Natural Gift consume; Pickup and Harvest fill an empty slot.
 Also open for step 5 (F055), asked now because it changes this design: **does a TM sit in a gear slot**
 (competing with Leftovers), or is a TM a gear piece of its own? F051 prototyped "TM worn as the item".
 
+## Owner answers (D101, 2026-12-15)
+G1 (b) for now. G2: basic gear bought in shops and found as item drops; some rare and species-specific gear bought
+or found; some gifted (legendary gear for legendaries); a **smithy, the second clerk in Poké Marts**, upgrades basic
+gear into two-slot themed gear. G3: both slots work, **duplicates allowed**. G4: no gear = no items. G5: an opponent
+or wild Pokémon holding an item comes with basic gear; not all have gear; never anything but basic gear. G6: as
+recommended. Step 5: a taught move's item takes a gear slot and is not called a TM.
+
+## Proposal for owner approval (G1 b: "Claude proposes names and species lists")
+Provisional until the owner approves; all data-driven (`src/data/ascension_gear.h`), so renaming or re-assigning is
+a table edit.
+- **Gear Strap** (basic, 1 slot): every species. Poké Mart ₽1,000. Wild Pokémon holding an item wear one; catching
+  such a Pokémon into the party keeps it (into the PC: gear and item go to the Bag).
+- **Themed gear** (2 slots), made by the smithy from a Gear Strap worn by the Pokémon (₽3,000), by egg group (a
+  Pokémon in two groups chooses): Field → **Saddle**; Flying → **Harness**; Water 1/2/3 → **Fin Band**; Bug →
+  **Shell Clasp**; Human-Like → **Belt**; Monster, Dragon → **Scale Collar**; Grass, Fairy → **Garland**; Mineral,
+  Amorphous, Ditto → **Charm Cord**. Babies (Undiscovered) use their first evolution's groups.
+- **Crown** (2 slots): restricted/sub-legendaries, mythicals, Ultra Beasts; gifted with the legendary (Groudon,
+  Kyogre, Rayquaza, the Regis, Latios/Latias, …), not sold.
+- Rare/species-specific gear (later, with owner content): e.g. GAME_DESIGN's saddle example as a named variant.
+
 ## Explicit exclusions
 TM gear and mastery (F055), AI choosing gear, new item graphics until assets arrive.
 
-## Technical approach and risks (draft, pending G1–G6)
-- Increment A: gear items, species compatibility table, party table, Bag "Equip" and party-menu Gear
-  screen (choose slot order), strip on deposit/Day Care, evolution rule, migration (old held items: party
-  Pokémon get basic gear with the item in slot 1; boxed Pokémon's items go to the Bag).
-- Increment B (battle): a second item per battler. `GetBattlerHoldEffect` and the damage-calc hold-effect
-  inputs become "has this effect in either slot"; item-triggered effects run per slot; Knock Off/Thief/
-  Pickpocket pick the first eligible slot; battle-end restore. Risk: large engine change; every expansion
-  item test must still pass, and new tests per interaction.
-- Rollback: off behind a flag until owner acceptance.
+## Technical approach and risks
+**Storage (changed from the first draft):** slot 1 stays the Pokémon's ordinary held item, so every existing item
+path (battle, Bag, trades) keeps working. The gear id and slot 2 live in a 6-entry table appended to the end of
+SaveBlock1 (`ascGear[8]`, party 6 + Day Care 2: personality 4 B, gear 1 B, check byte 1 B, slot-2 item 2 B = 64 B), keyed by personality, so
+reordering the party needs nothing; entries whose Pokémon left the party are cleared. Putting the fields in
+`struct Pokemon` would shift every SaveBlock1 field after the party and break old saves; appending does not.
+- **Increment A (F054a), outside battle:** gear items (Items pocket), the data table, party
+  menu GEAR (equip from the Bag, remove, give/take per slot, swap slot order), summary line, "no gear = no items"
+  (Give needs a free gear slot), deposit/Day Care strip with the D099 message, evolution rule, catch rule (G5),
+  one-time migration (party Pokémon holding an item get a Gear Strap; boxed Pokémon's items go to the Bag/PC).
+  Battle: slot 1 only (today's behaviour).
+- **Increment B (F054b), battle:** slot 2 works. `ascItem2[battler]` loaded at battle start; passive checks become
+  "either slot has the effect" (`BattlerHasHoldEffect`), triggered item effects run per slot, damage-calc
+  modifiers apply per slot (duplicates stack, G3); Knock Off/Thief/Trick/… act on the first occupied eligible slot
+  (G6); battle-end restore. Risk: large engine change (~280 sites); every expansion item test must pass, plus new
+  tests per interaction.
+- **Increment C (F054c), economy:** Mart stock (Gear Strap), the smithy clerk in each Poké Mart (upgrade to the
+  themed gear), Crown gifts with legendaries, drops.
+- Rollback: revert per increment; the table is ignored by older builds.
 
 ## Acceptance criteria
-To be written once G1–G6 are answered.
+- [x] A: a party Pokémon without gear cannot be given an item; with a Gear Strap it holds one, with themed gear two.
+- [x] A: depositing in the PC returns gear and items to the Bag with "This Pokémon's gear has been returned to
+      the Bag."; the Pokémon arrives with nothing. The Day Care keeps gear and items (breeding items must stay
+      held: the upstream breeding tests failed when the Day Care stripped them). Owner may revisit.
+- [x] A: evolving keeps gear the new species can wear, otherwise returns it to the Bag (silently for now).
+- [x] A: an old save loses no item (party → Gear Strap + item; boxed items → Bag).
+- [ ] B: both slots' effects apply in battle (Leftovers + Leftovers heals twice); G6 rules; restore at battle end.
+- [ ] C: Marts sell Gear Straps; the smithy upgrades; legendaries come with a Crown.
+- [ ] Owner playtest with the full checklist once all current work is in main (D101-11).
+
+## F054a as built (2026-12-15)
+- Items 887–896 (Items pocket, placeholder icons from upstream held items until art is supplied): Gear Strap
+  ₽1,000; Saddle, Harness, Fin Band, Shell Clasp, Belt, Scale Collar, Garland, Charm Cord ₽3,000; Crown (gift).
+- `src/ascension_gear.c`, `include/ascension_gear.h`: table, rules, party table (`gSaveBlock1Ptr->ascGear`).
+- Bag → gear → USE (or GIVE) → Pokémon: puts it on; the old gear goes back to the Bag, and a second item if the
+  new gear has one slot. "X can't wear the Y." for the wrong species.
+- GIVE: no gear → "X needs gear to hold an item."; a free second slot takes the item without a switch prompt;
+  both full → the usual switch (first slot). TAKE: the first slot's item (the second moves up); with no items
+  left, TAKE takes the gear itself.
+- Leaving the party: the PC (storage screen and anything that sends to the PC, e.g. a catch with a full party)
+  returns gear and items to the Bag (PC item storage if the Bag is full). The storage screen shows the message.
+  The Day Care keeps them: Everstone, Destiny Knot and power items must stay held for breeding, so its two
+  Pokémon keep their gear-table entries (the table has 8 entries). The PC menu no longer offers MOVE ITEMS (boxed Pokémon hold nothing).
+- Catch/gift into the party holding an item → Gear Strap (D101-5). Evolution → `AscGear_OnSpeciesChanged`.
+- Load: bad entries cleared, entries of Pokémon not in the party dropped; once per save
+  (`FLAG_ASCENSION_F054_GEAR`, was unused 0x1DF) holding party Pokémon get a Gear Strap and boxed items go to the
+  Bag. New games are marked done.
+- Dev: the Gym 7 checkpoint adds 6 Gear Straps, one of each themed gear and 2 Leftovers.
+- Not in F054a (UI pass / later increments): a summary-screen gear line and second-slot item display, a
+  per-slot party menu, messages for the Day Care and evolution, slot 2 in battle (F054b), shops/smithy (F054c).
+
+### Evidence
+- `./scripts/build.sh`: ok.
+- `./scripts/test.sh test/ascension/gear.c`: 13/13 passed. `./scripts/test.sh test/save.c`: 4/4 passed
+  (SaveBlock1 14,416 → 14,480 B). After CI's first run: `test/daycare.c` 38/38, `test/ascension/relic_quest.c`
+  12/12, `test/text.c` 39/39 (descriptions shortened).
+- Headless (gbashot, Gym 7 checkpoint): Bag lists the gear with descriptions; Fin Band → Swampert "Swampert put
+  on the Fin Band."; Leftovers ×2 to Swampert: the second went to slot 2 with "was given … to hold" and no switch
+  prompt; Charm Cord → Swellow "Swellow can't wear the Charm Cord."; Leftovers → Swellow without gear
+  "Swellow needs gear to hold an item."
+- Not checked headless: the PC deposit message on screen, evolution, the load migration on a real
+  old save (covered by unit tests only).
+
+### Manual test (owner, later checklist)
+1. Debug → Checkpoints → Gym 7. Bag → Items: gear is listed.
+2. Fin Band → USE → Swampert: put on. Leftovers → GIVE → Swampert twice: both held, no switch prompt.
+3. Leftovers to Swellow (no gear): refused. Saddle on Swampert: refused.
+4. Party → Swampert → ITEM → TAKE three times: Leftovers, Leftovers, then the Fin Band.
+5. Put gear and an item on a Pokémon, open a PC, move it into the list: the message shows; Bag has both back.

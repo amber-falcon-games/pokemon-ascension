@@ -1071,6 +1071,18 @@ enum __attribute__((packed)) Item
     ITEM_SCUBA_GEAR = 885,
     ITEM_JETPACK = 886,
 
+    // Pokémon Ascension F054 (D101): battle gear (worn by party Pokémon; holds 1 or 2 items)
+    ITEM_GEAR_STRAP = 887,
+    ITEM_SADDLE = 888,
+    ITEM_HARNESS = 889,
+    ITEM_FIN_BAND = 890,
+    ITEM_SHELL_CLASP = 891,
+    ITEM_BELT = 892,
+    ITEM_SCALE_COLLAR = 893,
+    ITEM_GARLAND = 894,
+    ITEM_CHARM_CORD = 895,
+    ITEM_CROWN = 896,
+
     ITEMS_COUNT,
     ITEM_FIELD_ARROW = ITEMS_COUNT,
 };

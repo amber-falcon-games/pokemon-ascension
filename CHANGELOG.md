@@ -3,6 +3,14 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Battle gear, part 1 (F054a, D101):**
+- A Pokémon needs gear to hold items. A Gear Strap (any Pokémon) holds one item; themed gear holds two and suits Pokémon by egg group: Saddle (Field), Harness (Flying), Fin Band (Water), Shell Clasp (Bug), Belt (Human-Like), Scale Collar (Monster, Dragon), Garland (Grass, Fairy), Charm Cord (Mineral, Amorphous, Ditto). Legendaries wear a Crown. Names are provisional (owner approval).
+- Put gear on from the Bag (USE or GIVE). GIVE fills a free second slot without asking; TAKE takes items one at a time, then the gear.
+- Pokémon going into the PC give their gear and items back to the Bag ("This Pokémon's gear has been returned to the Bag."). The PC menu no longer has MOVE ITEMS. The Day Care keeps a Pokémon's gear and items (an Everstone or Destiny Knot still works for breeding).
+- Wild and gift Pokémon holding an item come with a Gear Strap. Evolving into a Pokémon that cannot wear its gear returns the gear.
+- In battle only the first slot works for now (the second comes in part 2). Shops and the smithy come in part 3; the Gym 7 dev checkpoint gives gear to try.
+- Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
+
 **PC storage is one list (F053, D099-3, D100-5):**
 - The PC now holds 270 Pokémon in one list instead of boxes: no box names, numbers or title bar; ▲/▼ arrows show when the list can scroll that way, and the button says CLOSE. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, or L/R, jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
 - **Storage from anywhere (owner request):** the first time you finish using a PC, a Storage System aide walks over and gives you the {PKMN} Box Link. While you have it, the Start menu has STORAGE (under BAG), which opens the PC menu wherever you are. No need to register or use the item.

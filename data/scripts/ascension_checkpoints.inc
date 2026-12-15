@@ -666,8 +666,23 @@ Ascension_CPTeam_Gym7::
 	additem ITEM_FULL_HEAL, 4
 	additem ITEM_REVIVE, 2
 	additem ITEM_ULTRA_BALL, 10
+	call Ascension_CPGear
 	addmoney 28000
 	special Ascension_SeasonCheckpointParty
+	return
+
+@ F054: gear for testing (Gear Straps and one of each themed gear).
+Ascension_CPGear::
+	additem ITEM_GEAR_STRAP, 6
+	additem ITEM_SADDLE
+	additem ITEM_HARNESS
+	additem ITEM_FIN_BAND
+	additem ITEM_SHELL_CLASP
+	additem ITEM_BELT
+	additem ITEM_SCALE_COLLAR
+	additem ITEM_GARLAND
+	additem ITEM_CHARM_CORD
+	additem ITEM_LEFTOVERS, 2
 	return
 
 @ F034d: Juan beaten (Rain Badge, TM Water Pulse, HM Waterfall), Victory Road done, at Ever Grande.

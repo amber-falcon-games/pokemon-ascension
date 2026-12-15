@@ -1116,6 +1116,13 @@ void ItemUseOutOfBattle_EscapeRope(u8 taskId)
     }
 }
 
+// Pokémon Ascension F054 (D101): gear is put on from the Bag through the party menu.
+void ItemUseOutOfBattle_AscGear(u8 taskId)
+{
+    gItemUseCB = ItemUseCB_AscGear;
+    SetUpItemUseCallback(taskId);
+}
+
 void ItemUseOutOfBattle_EvolutionStone(u8 taskId)
 {
     gItemUseCB = ItemUseCB_EvolutionStone;

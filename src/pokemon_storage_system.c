@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "list_menu.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
@@ -72,9 +73,9 @@ enum {
     OPTION_DEPOSIT,
     OPTION_WITHDRAW,
 #endif
-    OPTION_MOVE_ITEMS,
     OPTION_EXIT,
     OPTIONS_COUNT,
+    OPTION_MOVE_ITEMS,   // Pokémon Ascension F054: off the PC menu (boxed Pokémon hold nothing; party items go on gear)
     OPTION_SELECT_MON
 };
 
@@ -111,6 +112,7 @@ enum {
     MSG_ITEM_IS_HELD,
     MSG_CHANGED_TO_ITEM,
     MSG_CANT_STORE_MAIL,
+    MSG_ASC_GEAR_RETURNED,   // Pokémon Ascension F054
 };
 
 // IDs for how to resolve variables in the above messages
@@ -605,6 +607,7 @@ static void Task_HandleWallpapers(u8);
 static void Task_NameBox(u8);
 static void Task_PrintCantStoreMail(u8);
 static void Task_HandleMovingMonFromParty(u8);
+static void Task_AscGearReturned(u8);
 
 // Input handlers
 static u8 InBoxInput_Normal(void);
@@ -891,7 +894,6 @@ struct {
     [OPTION_WITHDRAW]   = {COMPOUND_STRING("WITHDRAW POKéMON"), COMPOUND_STRING("Move POKéMON stored in the PC to\nyour party.")},
     [OPTION_DEPOSIT]    = {COMPOUND_STRING("DEPOSIT POKéMON"),  COMPOUND_STRING("Store POKéMON in your party in the PC.")},
     [OPTION_MOVE_MONS]  = {COMPOUND_STRING("MOVE POKéMON"),     COMPOUND_STRING("Organize the POKéMON in the PC and\nin your party.")},
-    [OPTION_MOVE_ITEMS] = {COMPOUND_STRING("MOVE ITEMS"),       COMPOUND_STRING("Move items held by any POKéMON\nin the PC or your party.")},
     [OPTION_EXIT]       = {COMPOUND_STRING("SEE YA!"),          COMPOUND_STRING("Return to the previous menu.")}
 };
 
@@ -1100,6 +1102,7 @@ static const struct StorageMessage sMessages[] =
     [MSG_ITEM_IS_HELD]         = {COMPOUND_STRING("{DYNAMIC 0} is now held."),   MSG_VAR_ITEM_NAME},
     [MSG_CHANGED_TO_ITEM]      = {COMPOUND_STRING("Changed to {DYNAMIC 0}."),    MSG_VAR_ITEM_NAME},
     [MSG_CANT_STORE_MAIL]      = {COMPOUND_STRING("MAIL can't be stored!"),      MSG_VAR_NONE},
+    [MSG_ASC_GEAR_RETURNED]    = {gText_AscGearReturned,                         MSG_VAR_NONE},
 };
 
 static const struct WindowTemplate sYesNoWindowTemplate =
@@ -1997,6 +2000,7 @@ static void EnterPokeStorage(u8 boxOption)
     ResetTasks();
     sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sCurrentBoxOption = boxOption;
+    gAscGearReturnedPending = FALSE;   // Pokémon Ascension F054: only deposits made here are reported
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
@@ -2272,8 +2276,49 @@ enum {
     MSTATE_WAIT_ITEM_ANIM,
 };
 
+static TaskFunc sAscGearReturnTask;
+
+// Pokémon Ascension F054 (D099-1): a Pokémon put in a box gave its gear and items back.
+static void Task_AscGearReturned(u8 taskId)
+{
+    switch (sStorage->state)
+    {
+    case 0:
+        PrintMessage(MSG_ASC_GEAR_RETURNED);
+        sStorage->state++;
+        break;
+    case 1:
+        if (!IsDma3ManagerBusyWithBgCopy())
+            sStorage->state++;
+        break;
+    case 2:
+        if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
+        {
+            ClearBottomWindow();
+            sStorage->state++;
+        }
+        break;
+    case 3:
+        if (!IsDma3ManagerBusyWithBgCopy())
+            SetPokeStorageTask(sAscGearReturnTask);
+        break;
+    }
+}
+
+static bool32 TryShowAscGearReturned(TaskFunc returnTo)
+{
+    if (!gAscGearReturnedPending)
+        return FALSE;
+    gAscGearReturnedPending = FALSE;
+    sAscGearReturnTask = returnTo;
+    SetPokeStorageTask(Task_AscGearReturned);
+    return TRUE;
+}
+
 static void Task_PokeStorageMain(u8 taskId)
 {
+    if (sStorage->state == MSTATE_HANDLE_INPUT && TryShowAscGearReturned(Task_PokeStorageMain))
+        return;
     switch (sStorage->state)
     {
     case MSTATE_HANDLE_INPUT:
@@ -6550,6 +6595,7 @@ static void SetPlacedMonData(u8 boxId, u8 position)
     }
     else
     {
+        AscGear_StripLeavingMon(&sStorage->movingMon.box);   // Pokémon Ascension F054 (D099-1)
         SetBoxMonAt(boxId, position, &sStorage->movingMon.box);
         SetMonFormPSS(&gPokemonStoragePtr->boxes[boxId][position], FORM_CHANGE_DEPOSIT);
     }

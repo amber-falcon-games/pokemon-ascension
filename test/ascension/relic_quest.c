@@ -120,7 +120,7 @@ TEST("Jirachi preflight: party room, PC room, or no room at all")
     ResetPokemonStorageSystem();
 }
 
-TEST("Jirachi gift: the Pokémon sent to the PC keeps everything")
+TEST("Jirachi gift: the Pokémon sent to the PC keeps everything but its item (F054: to the Bag)")
 {
     struct Pokemon *mon;
     struct BoxPokemon *boxed;
@@ -142,7 +142,8 @@ TEST("Jirachi gift: the Pokémon sent to the PC keeps everything")
     EXPECT_EQ(gPartiesCount[B_TRAINER_PLAYER], 5);
     boxed = GetBoxedMonPtr(gSpecialVar_MonBoxId, gSpecialVar_MonBoxPos);
     EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_PERSONALITY), personality);
-    EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_HELD_ITEM), ITEM_ORAN_BERRY);
+    EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_HELD_ITEM), ITEM_NONE);   // F054 (D099-1): boxed Pokémon hold nothing
+    EXPECT(CheckBagHasItem(ITEM_ORAN_BERRY, 1));                        // the item went to the Bag
     EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_MOVE2), MOVE_SURF);
     EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_ASC_AFFINITY), affinity);
     EXPECT_EQ(GetBoxMonData(boxed, MON_DATA_ASC_MASTERY), mastery);
