@@ -1282,10 +1282,12 @@ SootopolisCity_EventScript_Wallace::
 
 SootopolisCity_EventScript_GiveWaterfall::
 	msgbox SootopolisCity_Text_ThankYouForHelpAcceptThis, MSGBOX_DEFAULT
-	giveitem ITEM_HM_WATERFALL
+	giveitem ITEM_JETPACK   @ Pokémon Ascension F052 (D100): was HM07 Waterfall
 	setflag FLAG_RECEIVED_HM_WATERFALL
 	call Ascension_EventScript_ShowLateMegaStones   @ F039d: ORAS's after-Primal stones
 	msgbox SootopolisCity_Text_ExplainWaterfallGoToGym, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_WATERFALL
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	closemessage
 	call_if_eq VAR_FACING, DIR_NORTH, SootopolisCity_EventScript_WallaceMoveFromGym
 	call_if_eq VAR_FACING, DIR_EAST, SootopolisCity_EventScript_WallaceMoveFromGym
@@ -1314,6 +1316,8 @@ SootopolisCity_EventScript_GoToSkyPillar::
 
 SootopolisCity_EventScript_GoToGym::
 	msgbox SootopolisCity_Text_DazzledByMentor, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_WATERFALL
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	release
 	end
 
@@ -1683,11 +1687,9 @@ SootopolisCity_Text_ThankYouForHelpAcceptThis:
 	.string "Please accept it.$"
 
 SootopolisCity_Text_ExplainWaterfallGoToGym:
-	.string "That HIDDEN MACHINE contains\n"
-	.string "WATERFALL.\p"
-	.string "If you have the RAIN BADGE, a POKéMON\n"
-	.string "that has learned that HM move can\l"
-	.string "force its way up waterfalls.\p"
+	.string "That JETPACK is strong enough to\n"
+	.string "climb up waterfalls, once you have\l"
+	.string "the RAIN BADGE.\p"
 	.string "And where does one get the RAIN BADGE?\n"
 	.string "You know, don't you?\p"
 	.string "That's right! You have to beat\n"

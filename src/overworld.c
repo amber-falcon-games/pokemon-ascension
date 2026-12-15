@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "ascension_montage.h"
 #include "ascension_progression.h"
 #include "overworld.h"
@@ -2133,6 +2134,7 @@ void CB2_ContinueSavedGame(void)
     LoadSaveblockMapHeader();
     ClearDiveAndHoleWarps();
     Ascension_MigrateSaveIfNeeded();   // Pokémon Ascension F027: old EVs and contest data, once
+    Ascension_FieldItemsOnLoad();      // Pokémon Ascension F052: bag pockets once, HM key items from flags
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         LoadBattlePyramidFloorObjectEventScripts();

@@ -89,7 +89,6 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
 u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], u8 *sources);
 void Ascension_RefreshMoveCache(struct Pokemon *mon);
 // D080: an HM learned once stays usable in the field (with its badge) even after the list grows past it.
-void Ascension_MarkHmKnown(struct Pokemon *mon, u16 move);
 // F042: evolution condition IF_KNOWS_MOVE_LINE. With a talent tree: a line it is using holds `move`
 // and is at that node or later (an upgrade), or a joined chain grew through it. Classic: one of its
 // four moves is `move`.

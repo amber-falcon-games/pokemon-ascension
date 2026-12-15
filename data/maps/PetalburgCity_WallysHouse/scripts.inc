@@ -19,9 +19,11 @@ PetalburgCity_WallysHouse_OnFrame:
 PetalburgCity_WallysHouse_EventScript_GiveHMSurf::
 	lockall
 	msgbox PetalburgCity_WallysHouse_Text_PleaseExcuseUs, MSGBOX_DEFAULT
-	giveitem ITEM_HM_SURF
+	giveitem ITEM_SURFBOARD   @ Pokémon Ascension F052 (D100): was HM03 Surf
 	setflag FLAG_RECEIVED_HM_SURF
 	msgbox PetalburgCity_WallysHouse_Text_SurfGoAllSortsOfPlaces, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_SURF
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	setvar VAR_PETALBURG_CITY_STATE, 5
 	releaseall
 	end
@@ -39,6 +41,8 @@ PetalburgCity_WallysHouse_EventScript_WallysDad::
 
 PetalburgCity_WallysHouse_EventScript_ReceievedHMSurf::
 	msgbox PetalburgCity_WallysHouse_Text_WallyIsComingHomeSoon, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_SURF
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	release
 	end
 
@@ -102,8 +106,8 @@ PetalburgCity_WallysHouse_Text_PleaseExcuseUs:
 	.string "I'd really like you to have this.$"
 
 PetalburgCity_WallysHouse_Text_SurfGoAllSortsOfPlaces:
-	.string "If your POKéMON can SURF, you'll be\n"
-	.string "able to go to all sorts of places.$"
+	.string "With that SURFBOARD, you'll be able\n"
+	.string "to go to all sorts of places.$"
 
 PetalburgCity_WallysHouse_Text_WallyIsComingHomeSoon:
 	.string "WALLY's coming home soon.\n"

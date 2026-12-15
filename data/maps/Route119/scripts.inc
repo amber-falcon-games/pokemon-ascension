@@ -128,8 +128,10 @@ Route119_EventScript_DefeatedBrendan::
 	end
 
 Route119_EventScript_GiveFlyHM::
-	giveitem ITEM_HM_FLY
+	giveitem ITEM_TELEPORTER   @ Pokémon Ascension F052 (D100): was HM02 Fly
 	setflag FLAG_RECEIVED_HM_FLY
+	setvar VAR_0x8009, MOVE_FLY
+	call Ascension_EventScript_FieldMoveTutor   @ F052 (D100-1)
 	return
 
 Route119_EventScript_RivalExitScottArrive::
@@ -495,10 +497,10 @@ Route119_Text_MayPresentForYou:
 	.string "And, here! I have a present for you.$"
 
 Route119_Text_MayExplainFly:
-	.string "MAY: Use FLY, and your POKéMON will\n"
+	.string "MAY: Use the TELEPORTER, and it will\n"
 	.string "instantly carry you to any town you've\l"
 	.string "already visited.\p"
-	.string "But, to use FLY, you have to get\n"
+	.string "But, to use it, you have to get\n"
 	.string "the GYM BADGE from FORTREE CITY.\l"
 	.string "That's important, so don't forget.\p"
 	.string "You should FLY home and visit\n"
@@ -526,7 +528,7 @@ Route119_Text_BrendanIllGiveYouThis:
 	.string "Try it out.$"
 
 Route119_Text_BrendanExplainFly:
-	.string "BRENDAN: Use FLY, and your POKéMON\n"
+	.string "BRENDAN: Use the TELEPORTER, and it\n"
 	.string "instantly carries you to any town\l"
 	.string "you've already visited.\p"
 	.string "But you need the FORTREE GYM BADGE \n"

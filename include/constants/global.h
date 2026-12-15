@@ -111,9 +111,9 @@ enum Language
 
 // Bag constants
 #define BAG_ITEMS_COUNT 30
-#define BAG_KEYITEMS_COUNT 30
+#define BAG_KEYITEMS_COUNT 38 // Pokémon Ascension F052: +8 HM key items (was 30)
 #define BAG_POKEBALLS_COUNT 16
-#define BAG_TMHM_COUNT 64
+#define BAG_TMHM_COUNT 56 // Pokémon Ascension F052: HM discs are no longer given (was 64; 50 TMs)
 #define BAG_BERRIES_COUNT 46
 
 // Number of facilities for Ranking Hall.

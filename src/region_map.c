@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_field_items.h"
 #include "main.h"
 #include "text.h"
 #include "menu.h"
@@ -2486,7 +2487,13 @@ static void CB_ExitFlyMap(void)
                 struct RegionMap* tempRegionMap = &sFlyMap->regionMap;
 
                 SetFlyDestination(tempRegionMap);
+                gAscFlyMapFromItem = FALSE;
                 ReturnToFieldFromFlyMapSelect();
+            }
+            else if (gAscFlyMapFromItem)   // Pokémon Ascension F052: opened by the Teleporter
+            {
+                gAscFlyMapFromItem = FALSE;
+                SetMainCallback2(CB2_ReturnToField);
             }
             else
             {
