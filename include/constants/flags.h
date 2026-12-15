@@ -525,7 +525,7 @@
 #define FLAG_DEFEATED_LUGIA                  0x1DD
 
 #define FLAG_ASCENSION_BOX_LINK_GIVEN        0x1DE // Pokémon Ascension F053: the Storage aide gave the Box Link (was unused)
-#define FLAG_UNUSED_0x1DF                    0x1DF // Unused Flag
+#define FLAG_ASCENSION_F054_GEAR             0x1DF // Pokémon Ascension F054: one-time gear migration done (was unused)
 #define FLAG_UNUSED_0x1E0                    0x1E0 // Unused Flag
 #define FLAG_UNUSED_0x1E1                    0x1E1 // Unused Flag
 #define FLAG_UNUSED_0x1E2                    0x1E2 // Unused Flag

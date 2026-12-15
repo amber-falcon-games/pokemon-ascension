@@ -86,6 +86,7 @@
 #include "constants/party_menu.h"
 #include "constants/rgb.h"
 #include "constants/songs.h"
+#include "ascension_gear.h"
 
 enum {
     MENU_SUMMARY,
@@ -356,6 +357,9 @@ static void CB2_WriteMailToGiveMon(void);
 static void Task_SwitchHoldItemsPrompt(u8);
 static void Task_GiveHoldItem(u8);
 static void Task_SwitchItemsYesNo(u8);
+static bool32 AscGear_GiveNeedsSpecial(struct Pokemon *mon, enum Item item);   // Pokémon Ascension F054
+static void AscGear_Give(u8 taskId, enum Item item, TaskFunc next);
+static void Task_AscGearGiveFromParty(u8 taskId);
 static void Task_HandleSwitchItemsYesNoInput(u8);
 static void Task_WriteMailToGiveMonAfterText(u8);
 static void CB2_ReturnToPartyMenuFromWritingMail(void);
@@ -2156,8 +2160,10 @@ static enum TryTakeMonItemResult TryTakeMonItem(struct Pokemon *mon)
     if (!AddBagItem(item, 1))
         return TAKE_NO_BAG_SPACE;
 
-    item = ITEM_NONE;
+    // Pokémon Ascension F054: the second slot's item moves up into the first.
+    item = AscGear_GetItem(mon, 1);
     SetMonData(mon, MON_DATA_HELD_ITEM, &item);
+    AscGear_SetItem(mon, 1, ITEM_NONE);
     TryItemHoldFormChange(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gPartyMenu.slotId, B_TRAINER_PLAYER);
     return TAKE_OK;
 }
@@ -3557,8 +3563,13 @@ static void CB2_GiveHoldItem(void)
     {
         sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
 
+        // Pokémon Ascension F054: gear rules
+        if (AscGear_GiveNeedsSpecial(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gSpecialVar_ItemId))
+        {
+            InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscGearGiveFromParty, gPartyMenu.exitCallback);
+        }
         // Already holding item
-        if (sPartyMenuItemId != ITEM_NONE)
+        else if (sPartyMenuItemId != ITEM_NONE)
         {
             InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_SwitchHoldItemsPrompt, gPartyMenu.exitCallback);
         }
@@ -3733,6 +3744,20 @@ static void CursorCb_TakeItem(u8 taskId)
     switch (TryTakeMonItem(mon))
     {
     case TAKE_NO_ITEM:
+        // Pokémon Ascension F054: with its items taken, TAKE takes the gear itself.
+        if (AscGear_GetGear(mon) != ASC_GEAR_NONE)
+        {
+            item = gAscGearInfo[AscGear_GetGear(mon)].item;
+            if (!AddBagItem(item, 1))
+            {
+                BufferBagFullCantTakeItemMessage();
+                DisplayPartyMenuMessage(gStringVar4, TRUE);
+                break;
+            }
+            AscGear_SetGear(mon, ASC_GEAR_NONE);
+            DisplayTookHeldItemMessage(mon, item, TRUE);
+            break;
+        }
         GetMonNickname(mon, gStringVar1);
         StringExpandPlaceholders(gStringVar4, gText_PkmnNotHolding);
         DisplayPartyMenuMessage(gStringVar4, TRUE);
@@ -5676,6 +5701,100 @@ static void TryUseItemOnMove(u8 taskId)
     }
 }
 
+// Pokémon Ascension F054 (D101): put a gear item on a party Pokémon from the Bag. The old gear
+// goes back to the Bag; an item in a slot the new gear lacks goes back too.
+static const u8 sText_AscGearCantWear[] = _("{STR_VAR_1} can't wear\nthe {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscGearAlreadyWearing[] = _("{STR_VAR_1} is already wearing\nthe {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscGearPutOn[] = _("{STR_VAR_1} put on\nthe {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscGearNeeded[] = _("{STR_VAR_1} needs gear\nto hold an item.{PAUSE_UNTIL_PRESS}");
+
+static void AscGear_Equip(u8 taskId, enum Item gearItem, TaskFunc next)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    enum AscGear gear = AscGear_FromItem(gearItem);
+    enum AscGear old = AscGear_GetGear(mon);
+    const u8 *str;
+
+    GetMonNickname(mon, gStringVar1);
+    CopyItemName(gearItem, gStringVar2);
+    if (GetMonData(mon, MON_DATA_IS_EGG) || !AscGear_CanWear(GetMonData(mon, MON_DATA_SPECIES), gear))
+    {
+        PlaySE(SE_FAILURE);
+        str = sText_AscGearCantWear;
+    }
+    else if (old == gear)
+    {
+        PlaySE(SE_FAILURE);
+        str = sText_AscGearAlreadyWearing;
+    }
+    else
+    {
+        u16 item2 = AscGear_GetItem(mon, 1);
+        PlaySE(SE_SELECT);
+        RemoveBagItem(gearItem, 1);
+        if (old != ASC_GEAR_NONE)
+            ReturnGiveItemToBagOrPC(gAscGearInfo[old].item);
+        if (AscGear_Slots(gear) < 2 && item2 != ITEM_NONE)
+        {
+            ReturnGiveItemToBagOrPC(item2);
+            AscGear_SetItem(mon, 1, ITEM_NONE);
+        }
+        AscGear_SetGear(mon, gear);
+        str = sText_AscGearPutOn;
+    }
+    StringExpandPlaceholders(gStringVar4, str);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = next;
+}
+
+void ItemUseCB_AscGear(u8 taskId, TaskFunc task)
+{
+    AscGear_Equip(taskId, gSpecialVar_ItemId, Task_ClosePartyMenuAfterText);
+}
+
+// Giving an item (D101): no gear, no item; a free second slot takes the item without a switch;
+// giving a gear item puts it on. FALSE: the vanilla give flow handles it (the first slot).
+static bool32 AscGear_GiveNeedsSpecial(struct Pokemon *mon, enum Item item)
+{
+    if (AscGear_IsGearItem(item) || AscGear_GetGear(mon) == ASC_GEAR_NONE)
+        return TRUE;
+    return GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE && AscGear_GetItem(mon, 1) == ITEM_NONE
+        && AscGear_Slots(AscGear_GetGear(mon)) >= 2;
+}
+
+static void AscGear_Give(u8 taskId, enum Item item, TaskFunc next)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+
+    if (AscGear_IsGearItem(item))
+    {
+        AscGear_Equip(taskId, item, next);
+        return;
+    }
+    GetMonNickname(mon, gStringVar1);
+    if (AscGear_GetGear(mon) == ASC_GEAR_NONE)
+    {
+        PlaySE(SE_FAILURE);
+        StringExpandPlaceholders(gStringVar4, sText_AscGearNeeded);
+        DisplayPartyMenuMessage(gStringVar4, TRUE);
+    }
+    else
+    {
+        AscGear_SetItem(mon, 1, item);
+        RemoveBagItem(item, 1);
+        DisplayGaveHeldItemMessage(mon, item, TRUE, 0);
+    }
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = next;
+}
+
+static void Task_AscGearGiveFromParty(u8 taskId)
+{
+    if (!gPaletteFade.active)
+        AscGear_Give(taskId, gSpecialVar_ItemId, Task_UpdateHeldItemSprite);
+}
+
 void ItemUseCB_PPUp(u8 taskId, TaskFunc task)
 {
     if (TryAscensionEconomyItem(taskId, task))   // Pokémon Ascension F034b: energy, no move to pick
@@ -7493,7 +7612,11 @@ void CB2_ChooseMonToGiveItem(void)
 static void TryGiveItemOrMailToSelectedMon(u8 taskId)
 {
     sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
-    if (sPartyMenuItemId == ITEM_NONE)
+    if (AscGear_GiveNeedsSpecial(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gPartyMenu.bagItem))
+    {
+        AscGear_Give(taskId, gPartyMenu.bagItem, Task_UpdateHeldItemSpriteAndClosePartyMenu);   // Pokémon Ascension F054
+    }
+    else if (sPartyMenuItemId == ITEM_NONE)
     {
         GiveItemOrMailToSelectedMon(taskId);
     }

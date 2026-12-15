@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "daycare.h"
@@ -236,6 +237,7 @@ void StorePokemonInDaycare(struct Pokemon *mon, struct DaycareMon *daycareMon)
     }
 
     TryFormChange(mon, FORM_CHANGE_DEPOSIT, B_TRAINER_PLAYER);
+    AscGear_StripLeavingMon(&mon->box);   // Pokémon Ascension F054 (D099-1)
 
     daycareMon->mon = mon->box;
     daycareMon->steps = 0;

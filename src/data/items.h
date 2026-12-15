@@ -16327,6 +16327,177 @@ const struct ItemInfo gItemsInfo[] =
         .iconPic = gItemIcon_AscJetpack,
         .iconPalette = gItemIconPalette_AscJetpack,
     },
+
+    // Pokémon Ascension F054 (D101): battle gear. Placeholder icons.
+    [ITEM_GEAR_STRAP] =
+    {
+        .name = ITEM_NAME("Gear Strap"),
+        .price = 1000,
+        .description = COMPOUND_STRING(
+            "A simple strap any\n"
+            "Pokémon can wear.\n"
+            "Holds one item."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerBand,
+        .iconPalette = gItemIconPalette_PowerBand,
+    },
+
+    [ITEM_SADDLE] =
+    {
+        .name = ITEM_NAME("Saddle"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Field\n"
+            "Pokémon. Holds\n"
+            "two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerBracer,
+        .iconPalette = gItemIconPalette_PowerBracer,
+    },
+
+    [ITEM_HARNESS] =
+    {
+        .name = ITEM_NAME("Harness"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Flying\n"
+            "Pokémon. Holds\n"
+            "two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerBelt,
+        .iconPalette = gItemIconPalette_PowerBelt,
+    },
+
+    [ITEM_FIN_BAND] =
+    {
+        .name = ITEM_NAME("Fin Band"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Water\n"
+            "Pokémon. Holds\n"
+            "two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerLens,
+        .iconPalette = gItemIconPalette_PowerLens,
+    },
+
+    [ITEM_SHELL_CLASP] =
+    {
+        .name = ITEM_NAME("Shell Clasp"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Bug\n"
+            "Pokémon. Holds\n"
+            "two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerWeight,
+        .iconPalette = gItemIconPalette_PowerWeight,
+    },
+
+    [ITEM_BELT] =
+    {
+        .name = ITEM_NAME("Belt"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Human-Like\n"
+            "Pokémon. Holds\n"
+            "two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_ExpertBelt,
+        .iconPalette = gItemIconPalette_ExpertBelt,
+    },
+
+    [ITEM_SCALE_COLLAR] =
+    {
+        .name = ITEM_NAME("Scale Collar"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Monster\n"
+            "and Dragon Pokémon.\n"
+            "Holds two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_PowerAnklet,
+        .iconPalette = gItemIconPalette_PowerAnklet,
+    },
+
+    [ITEM_GARLAND] =
+    {
+        .name = ITEM_NAME("Garland"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Grass and\n"
+            "Fairy Pokémon.\n"
+            "Holds two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_MiracleSeed,
+        .iconPalette = gItemIconPalette_MiracleSeed,
+    },
+
+    [ITEM_CHARM_CORD] =
+    {
+        .name = ITEM_NAME("Charm Cord"),
+        .price = 3000,
+        .description = COMPOUND_STRING(
+            "Gear for Mineral and\n"
+            "Amorphous Pokémon.\n"
+            "Holds two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_CleanseTag,
+        .iconPalette = gItemIconPalette_CleanseTag,
+    },
+
+    [ITEM_CROWN] =
+    {
+        .name = ITEM_NAME("Crown"),
+        .price = 0,
+        .description = COMPOUND_STRING(
+            "Gear worn only by\n"
+            "legendary Pokémon.\n"
+            "Holds two items."
+        ),
+        .pocket = POCKET_ITEMS,
+        .sortType = ITEM_TYPE_HELD_ITEM,
+        .type = ITEM_USE_PARTY_MENU,
+        .fieldUseFunc = ItemUseOutOfBattle_AscGear,
+        .iconPic = gItemIcon_KingsRock,
+        .iconPalette = gItemIconPalette_KingsRock,
+    },
 };
 
 #undef ITEM_NAME

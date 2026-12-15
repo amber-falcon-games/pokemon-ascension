@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_field_items.h"
 #include "ascension_montage.h"
 #include "ascension_progression.h"
@@ -2137,6 +2138,7 @@ void CB2_ContinueSavedGame(void)
     Ascension_PcRehomeRetiredBox();    // Pokémon Ascension F053: empty the no-longer-shown 10th box
     Ascension_MigrateSaveIfNeeded();   // Pokémon Ascension F027: old EVs and contest data, once
     Ascension_FieldItemsOnLoad();      // Pokémon Ascension F052: bag pockets once, HM key items from flags
+    AscGear_OnLoad();                  // Pokémon Ascension F054: validate gear; one-time migration
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         LoadBattlePyramidFloorObjectEventScripts();

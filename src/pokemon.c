@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "ascension_solarush.h"
@@ -3106,6 +3107,7 @@ u8 GiveCapturedMonToPlayer(struct Pokemon *mon)
 
     CopyMon(&gParties[B_TRAINER_PLAYER][i], mon, sizeof(*mon));
     gPartiesCount[B_TRAINER_PLAYER] = i + 1;
+    AscGear_OnCaughtIntoParty(&gParties[B_TRAINER_PLAYER][i]);   // Pokémon Ascension F054 (D101-5)
     return MON_GIVEN_TO_PARTY;
 }
 
@@ -3125,6 +3127,7 @@ u8 CopyMonToPC(struct Pokemon *mon)
             if (GetBoxMonData(checkingMon, MON_DATA_SPECIES) == SPECIES_NONE)
             {
                 MonRestorePP(mon);
+                AscGear_StripLeavingMon(&mon->box);   // Pokémon Ascension F054: boxed Pokémon hold nothing
                 CopyMon(checkingMon, &mon->box, sizeof(mon->box));
                 gSpecialVar_MonBoxId = boxNo;
                 gSpecialVar_MonBoxPos = boxPos;

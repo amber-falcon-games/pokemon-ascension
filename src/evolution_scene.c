@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_gear.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
 #include "malloc.h"
@@ -788,6 +789,7 @@ static void Task_EvolutionScene(u8 taskId)
             PlayBGM(MUS_EVOLVED);
             gTasks[taskId].tState++;
             SetMonData(mon, MON_DATA_SPECIES, (void *)(&gTasks[taskId].tPostEvoSpecies));
+            AscGear_OnSpeciesChanged(mon);   // Pokémon Ascension F054
             Ascension_OnEvolve(mon, gTasks[taskId].tPreEvoSpecies);
             SetMonData(mon, MON_DATA_EVOLUTION_TRACKER, &zero);
             CalculateMonStats(mon);
@@ -1222,6 +1224,7 @@ static void Task_TradeEvolutionScene(u8 taskId)
             PlayFanfare(MUS_EVOLVED);
             gTasks[taskId].tState++;
             SetMonData(mon, MON_DATA_SPECIES, (&gTasks[taskId].tPostEvoSpecies));
+            AscGear_OnSpeciesChanged(mon);   // Pokémon Ascension F054
             Ascension_OnEvolve(mon, gTasks[taskId].tPreEvoSpecies);
             SetMonData(mon, MON_DATA_EVOLUTION_TRACKER, &zero);
             CalculateMonStats(mon);

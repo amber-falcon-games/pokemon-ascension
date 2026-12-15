@@ -1092,6 +1092,15 @@ struct Bag
     struct ItemSlot berries[BAG_BERRIES_COUNT];
 };
 
+// Pokémon Ascension F054: one party Pokémon's gear (see ascension_gear.h).
+struct AscGearEntry
+{
+    u32 personality;
+    u8 gear;
+    u8 checkByte;    // personality's low byte ^ 0xA5 when the entry is in use (rejects stale bytes)
+    u16 item2;
+};
+
 struct SaveBlock1
 {
     /*0x00*/ struct Coords16 pos;
@@ -1210,6 +1219,9 @@ struct SaveBlock1
     u8 rivalName[PLAYER_NAME_LENGTH + 1];
     struct DaycareMon route5DayCareMon;
 #endif
+    // Pokémon Ascension F054 (D101): the party's gear and second item slots, keyed by personality.
+    // Appended at the end so no earlier field moves (old saves read zeros or are validated on load).
+    struct AscGearEntry ascGear[PARTY_SIZE];
     // sizeof: 0x3???
 };
 
