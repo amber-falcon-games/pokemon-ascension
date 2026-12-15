@@ -4,7 +4,7 @@
 
 ## 0.11.0 (unreleased)
 **PC storage is one list (F053, D099-3, D100-5):**
-- The PC now holds 270 Pokémon in one list instead of boxes: no box names or numbers. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, L/R, or Left/Right on the title bar jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
+- The PC now holds 270 Pokémon in one list instead of boxes: no box names, numbers or title bar; ▲/▼ arrows show when the list can scroll that way, and the button says CLOSE. Up/Down scroll a row at a time past the top or bottom row; Left/Right past the edge column, or L/R, jump a screen (5 rows). Depositing puts a Pokémon in the first free place, with no box to choose. Messages say "the PC" instead of a box.
 - **Old saves:** Pokémon in the old 10th box move into free places when the save loads (nothing is lost; if the PC is full they wait until there is room).
 
 **Full talent roster (F050, D098):**

@@ -13,13 +13,18 @@ visual page numbers. Similar to the Pokédex."
 1. The PC holds 270 Pokémon (9 boxes' worth, D099-3) and shows them as one list, 6 wide and 45 rows long,
    5 rows on screen.
 2. No boxes for the player: no box names, no page numbers, no box choice when depositing, no Jump, Wallpaper
-   or Name menu. The title bar reads "STORAGE".
+   or Name menu. Owner, 2026-12-15 (after the first build): "The STORAGE header with left and right arrows can
+   be removed. Up/down arrows should be displayed on the screen when scrolling is available. Rename the CLOSE
+   BOX button to simply CLOSE." So there is no title bar; the list sits 16 px higher, with a bouncing ▲ above
+   it and ▼ below it, each shown only while the list can scroll that way; the button reads CLOSE.
 3. Controls (in "Move Pokémon", "Withdraw", "Move Items" and the script chooser):
    - Up/Down move the cursor; past the top or bottom row they scroll the list one row.
    - Left/Right move the cursor; past the left or right column they jump a screen (5 rows) back or forward.
-   - L/R (except in the "L=A" button mode) and Left/Right on the title bar jump a screen.
-   - At the very top, Up goes to the title bar as before; at the very bottom, Down goes to the Party/Close
-     buttons; at either end, Left/Right at the edge wrap within the row as before.
+   - L/R (except in the "L=A" button mode) jump a screen.
+   - At the very top, Up goes to the Party Pokémon / Close buttons above the list; at the very bottom, Down
+     goes to them too (as before); Down or START from the buttons goes back into the list; START in the list
+     goes to Party Pokémon. At either end, Left/Right at the edge wrap within the row as before.
+   - Every scroll redraws the list in place (no sideways slide: there are no boxes to slide between).
 4. Depositing puts the Pokémon in the first free place of the list.
 5. Messages say "the PC" instead of a box: "The PC is full.", "Continue PC operations?", a caught or gift
    Pokémon "was transferred to SOMEONE'S PC." (no box named, no "BOX was full" message).
@@ -28,15 +33,15 @@ visual page numbers. Similar to the Pokédex."
    places of the list; if the list is full they wait there and move once room is made.
 
 ## Explicit exclusions
-Gear (F054), mastery storage in the freed 10th box's bytes (F055), new PC graphics (the "CLOSE BOX" button art
-and the scroll arrows beside the title are unchanged), a "jump to top/bottom" shortcut, sorting.
+Gear (F054), mastery storage in the freed 10th box's bytes (F055), a "jump to top/bottom" shortcut, sorting.
 
 ## Acceptance criteria
 - [x] 270 places, one list; the screen shows any 5 consecutive rows.
 - [x] Up/Down past the edge scroll a row; Left/Right past the edge and L/R jump a screen; no wrap at the ends.
 - [x] A Pokémon picked up on one screen can be placed or shifted on another (data lands at the right place).
 - [x] Deposit goes to the first free place without asking for a box.
-- [x] No box names, numbers or box menu are shown.
+- [x] No box names, numbers, box menu or title bar are shown; ▲/▼ show only when the list can scroll that way;
+      the button reads CLOSE.
 - [x] An old save's 10th-box Pokémon move into free places on load and nothing is lost.
 - [ ] Owner playtest: the controls feel right.
 
@@ -50,7 +55,12 @@ and the scroll arrows beside the title are unchanged), a "jump to top/bottom" sh
   cursor use screen places; data goes through `ViewMonPtr` / `ViewToBox` (real box and place). Changed:
   icon loading, the scroll (a one-row scroll redraws the icons in place; a screen jump uses the old slide),
   move/place/shift, release, deposit, the summary screen's list, multi-move, Move Items, and the chooser
-  used by scripts (`gSpecialVar_MonBoxId/Pos` are real box and place). `pokemon_summary_screen.c` does the same
+  used by scripts (`gSpecialVar_MonBoxId/Pos` are real box and place).
+- Header: the title and side-arrow sprites are created invisible (other code still updates them); the
+  wallpaper's header rows (0–2) are left blank; the wallpaper, icons, cursor, item icons and the multi-move
+  layer all move up 16 px. ▲/▼ are the standard list-menu scroll arrows (`AddScrollIndicatorArrowPairParameterized`,
+  tag 0x6A53) on the first row on screen, 0 to 40. "CLOSE" is redrawn in `graphics/pokemon_storage/menu.png`
+  (both the normal and the flashing button tiles). `pokemon_summary_screen.c` does the same
   for rename and relearn from the PC.
 - `Ascension_PcRehomeRetiredBox()` runs on every load (`overworld.c`, before the F027 migration so moved
   Pokémon are migrated too); it is a no-op once the 10th box is empty.
@@ -67,17 +77,17 @@ with the list full they wait and are counted. `test/save.c` layout guards unchan
 ## Manual playtest
 `./scripts/play.sh`, any save with Pokémon in the PC (or debug menu R+START → PC/Bag… → Fill… → Fill PC Boxes
 Fast, then PC/Bag… → Access PC).
-1. Someone's PC → Move Pokémon. Title says STORAGE; no box name or number.
+1. Someone's PC → Move Pokémon. No title bar, box name or number; ▼ below the list; button says CLOSE.
 2. Hold Down: the cursor reaches the bottom row, then the list scrolls a row at a time to the end
    (row 45), then Down goes to Party Pokémon / Close Box. Hold Up back to the top.
 3. Press R (or Right past the right-hand column) to jump 5 rows; L (or Left past the left-hand column) to jump
-   back. At the ends it stops.
+   back. At the ends it stops, and ▲ or ▼ disappears.
 4. Pick up a Pokémon, scroll a few rows, Shift with another, scroll back and Place in the empty spot: both are
    where you put them (also after leaving and re-entering the PC).
 5. Deposit Pokémon: choose a party Pokémon → Store: it goes straight in, no box question.
 6. With all 270 places full, depositing says "The PC is full."
 Feedback wanted: do Left/Right at the edge jumping a screen feel right, or should they wrap within the row
-and leave screen jumps to L/R and the title bar only?
+and leave screen jumps to L/R only?
 
 ## Resource budgets and save compatibility
 No size change (`PokemonStorage` 34,232 B, SaveBlock1/2 unchanged). `currentBox` changes meaning (box →
@@ -94,12 +104,17 @@ Revert the F053 merge commit. No data is lost either way.
 - `./scripts/build.sh`: ok (SHA-1 b3f9ade2f0 before the docs).
 - `./scripts/test.sh test/ascension/pc_list.c`: 4/4 passed.
 - Full `./scripts/test.sh`: see PROJECT_STATUS / PR.
-- Headless (gbashot, Gym 7 checkpoint, PC filled by the debug menu): STORAGE title; 4 Downs then 3 more scroll
+- After the owner's header change: build ok (SHA-1 ba6df769b0); `pc_list.c` 4/4 again; headless: no header,
+  CLOSE button, only ▼ at the top of the list, ▲ and ▼ in the middle, only ▲ at the end (after R ×10); Up at the
+  top row goes to Party Pokémon; move/shift across a scroll and deposit re-checked with the list 16 px higher
+  (icons and hand line up).
+- Headless (first build, gbashot, Gym 7 checkpoint, PC filled by the debug menu): STORAGE title; 4 Downs then 3 more scroll
   one row each (Pikachu #25 at row 4, Nidoqueen #31 then Oddish #43 at the bottom row); R jumps 5 rows
   (Tentacruel #73); Left at column 1 jumps back (Oddish); Right past column 6 jumps forward (Rapidash #78).
   Bulbasaur moved and shifted with Nidoqueen across a one-row scroll, Nidoqueen placed in Bulbasaur's old
   place: both shown where expected. Empty PC: Deposit stores Swellow with no box question, then Move Pokémon
   shows it in the first place. "Continue PC operations?" and the new menu descriptions shown.
-- Not checked headless: Move Items across a scroll, multi-select (SELECT then hold A) across a scroll, the
+- Not checked headless: Move Items across a scroll, multi-select (SELECT then hold A) across a scroll (its
+  layer moved up 16 px with the list, not seen on screen), the
   script chooser (`chooseboxmon`), a real pre-F053 save with Pokémon in box 10 (covered by the unit test).
 - Owner approval: pending.

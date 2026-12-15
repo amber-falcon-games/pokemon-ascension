@@ -1,4 +1,5 @@
 #include "global.h"
+#include "list_menu.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
 #include "bg.h"
@@ -561,6 +562,11 @@ EWRAM_DATA static u8 sMovingMonOrigBoxId = 0;
 EWRAM_DATA static s8 sPendingScroll = 0;
 EWRAM_DATA static bool8 sRowScroll = FALSE;
 EWRAM_DATA static u8 sShiftBoxPos = 0;
+// F053 (owner 2026-12-15): up/down arrows show when the list can scroll that way.
+EWRAM_DATA static u16 sArrowView = 0;
+EWRAM_DATA static bool8 sListArrowsActive = FALSE;
+EWRAM_DATA static u8 sListArrowsTaskId = 0;
+#define TAG_PC_LIST_ARROWS 0x6A53
 EWRAM_DATA static u8 sMovingMonOrigBoxPos = 0;
 EWRAM_DATA static bool8 sAutoActionOn = 0;
 EWRAM_DATA static bool8 sJustOpenedBag = 0;
@@ -1989,6 +1995,7 @@ static void CB2_PokeStorage(void)
 static void EnterPokeStorage(u8 boxOption)
 {
     ResetTasks();
+    sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sCurrentBoxOption = boxOption;
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
@@ -2013,6 +2020,7 @@ static void EnterPokeStorage(u8 boxOption)
 static void CB2_ReturnToPokeStorage(void)
 {
     ResetTasks();
+    sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
@@ -2153,6 +2161,10 @@ static void Task_InitPokeStorage(u8 taskId)
         break;
     case 8:
         CreateInitBoxTask(PssView());
+        sArrowView = PssView();
+        sListArrowsActive = TRUE;
+        sListArrowsTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 160, 20, 152,
+                                ASC_PC_VIEW_COUNT - 1, TAG_PC_LIST_ARROWS, TAG_PC_LIST_ARROWS, &sArrowView);
         break;
     case 9:
         if (IsInitBoxActive())
@@ -2319,8 +2331,9 @@ static void Task_PokeStorageMain(u8 taskId)
                 sStorage->newCurrBoxId = ASC_PC_VIEW_COUNT - 1;
             if (sStorage->newCurrBoxId == PssView())
                 break;
-            sRowScroll = (sPendingScroll == 1 || sPendingScroll == -1);
-            if (!sRowScroll)
+            // Owner 2026-12-15: no header, same wallpaper: every scroll redraws the icons in place.
+            sRowScroll = TRUE;
+            if (sPendingScroll != 1 && sPendingScroll != -1)
                 PlaySE(SE_SELECT);
             if (sStorage->boxOption != OPTION_MOVE_ITEMS)
             {
@@ -3865,6 +3878,11 @@ static void GiveChosenBagItem(void)
 
 static void FreePokeStorageData(void)
 {
+    if (sListArrowsActive)
+    {
+        RemoveScrollIndicatorArrowPair(sListArrowsTaskId);
+        sListArrowsActive = FALSE;
+    }
     TilemapUtil_Free();
     MultiMove_Free();
     FREE_AND_SET_NULL(sStorage);
@@ -4543,7 +4561,7 @@ static void InitBoxMonSprites(u8 boxId)
             if (species != SPECIES_NONE)
             {
                 personality = GetBoxMonData(mon, MON_DATA_PERSONALITY);
-                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44, 2, 19 - j, isEgg);
+                sStorage->boxMonsSprites[count] = CreateMonIconSprite(species, personality, 8 * (3 * j) + 100, 8 * (3 * i) + 44 - 16, 2, 19 - j, isEgg); // F053: list 16 px higher
 
                 if (ShouldBoxmonSpriteBeTransparent(boxId, boxPosition))
                     sStorage->boxMonsSprites[boxPosition]->oam.objMode = ST_OAM_OBJ_BLEND;
@@ -4566,7 +4584,7 @@ static void CreateBoxMonIconAtPos(u8 boxPosition)
     if (species != SPECIES_NONE)
     {
         s16 x = 8 * (3 * (boxPosition % IN_BOX_COLUMNS)) + 100;
-        s16 y = 8 * (3 * (boxPosition / IN_BOX_COLUMNS)) + 44;
+        s16 y = 8 * (3 * (boxPosition / IN_BOX_COLUMNS)) + 44 - 16; // F053
         u32 personality = GetCurrentBoxMonData(boxPosition, MON_DATA_PERSONALITY);
 
         sStorage->boxMonsSprites[boxPosition] = CreateMonIconSprite(species, personality, x, y, 2, 19 - (boxPosition % IN_BOX_COLUMNS), isEgg);
@@ -4653,7 +4671,7 @@ static void DestroyBoxMonIconsInColumn(u8 column)
 static u8 CreateBoxMonIconsInColumn(u8 column, u16 distance, s16 speed)
 {
     s32 i;
-    u16 y = 44;
+    u16 y = 44 - 16; // F053
     s16 xDest = 8 * (3 * column) + 100;
     u16 x = xDest - ((distance + 1) * speed);
     u8 subpriority = 19 - column;
@@ -5558,7 +5576,10 @@ static void DrawWallpaper(const void *tilemap, s8 direction, u8 offset)
     s16 paletteNum = (offset * 2) + 3;
     s16 x = ((sStorage->bg2_X / 8 + 10) + (direction * 24)) & 0x3F;
 
-    CopyRectToBgTilemapBufferRect(2, tilemap, 0, 0, 20, 18, x, 2, 20, 18, 17, tileOffset, paletteNum);
+    CopyRectToBgTilemapBufferRect(2, tilemap, 0, 0, 20, 18, x, 0, 20, 18, 17, tileOffset, paletteNum); // F053: y 2 -> 0
+    // F053 (owner 2026-12-15): no header band above the list (wallpaper rows 0-2).
+    if (direction == 0)
+        FillBgTilemapBufferRect(2, 0, x, 0, 20, 3, 17);
 
     if (direction == 0)
         return;
@@ -5567,7 +5588,7 @@ static void DrawWallpaper(const void *tilemap, s8 direction, u8 offset)
     else
         x -= 4;
 
-    FillBgTilemapBufferRect(2, 0, x, 2, 4, 0x12, 17);
+    FillBgTilemapBufferRect(2, 0, x, 0, 4, 0x12, 17);
 }
 
 static void TrimOldWallpaper(void *tilemap)
@@ -5643,6 +5664,7 @@ static void InitBoxTitle(u8 boxId)
         u8 spriteId = CreateSprite(&sSpriteTemplate_BoxTitle, x + i * 32, 28, 24);
         sStorage->curBoxTitleSprites[i] = &gSprites[spriteId];
         StartSpriteAnim(sStorage->curBoxTitleSprites[i], i);
+        sStorage->curBoxTitleSprites[i]->invisible = TRUE; // F053: no header (owner 2026-12-15)
     }
     sStorage->boxTitleCycleId = 0;
 }
@@ -5782,6 +5804,7 @@ static void CreateBoxScrollArrows(void)
             struct Sprite *sprite = &gSprites[spriteId];
             StartSpriteAnim(sprite, i);
             sprite->sSpeed = (i == 0) ? -1 : 1;
+            sprite->invisible = TRUE; // F053: no left/right box arrows (owner 2026-12-15)
             sStorage->arrowSprites[i] = sprite;
         }
     }
@@ -5826,7 +5849,7 @@ static void StopBoxScrollArrowsSlide(void)
     {
         sStorage->arrowSprites[i]->x = 136 * i + 92;
         sStorage->arrowSprites[i]->x2 = 0;
-        sStorage->arrowSprites[i]->invisible = FALSE;
+        sStorage->arrowSprites[i]->invisible = TRUE;
     }
     AnimateBoxScrollArrows(TRUE);
 }
@@ -5958,7 +5981,7 @@ static void GetCursorCoordsByPos(u8 cursorArea, u8 cursorPosition, u16 *x, u16 *
     {
     case CURSOR_AREA_IN_BOX:
         *x = (cursorPosition % IN_BOX_COLUMNS) * 24 + 100;
-        *y = (cursorPosition / IN_BOX_COLUMNS) * 24 +  32;
+        *y = (cursorPosition / IN_BOX_COLUMNS) * 24 +  32 - 16; // F053
         break;
     case CURSOR_AREA_IN_PARTY:
         if (cursorPosition == 0)
@@ -7259,8 +7282,10 @@ static u8 InBoxInput_Normal(void)
             }
             else
             {
-                cursorArea = CURSOR_AREA_BOX_TITLE;
-                cursorPosition = 0;
+                // F053: no title bar; the buttons sit above the list
+                cursorArea = CURSOR_AREA_BUTTONS;
+                cursorPosition = (sCursorPosition < IN_BOX_COLUMNS / 2) ? 0 : 1;
+                sStorage->cursorFlipTimer = 1;
             }
             break;
         }
@@ -7321,8 +7346,9 @@ static u8 InBoxInput_Normal(void)
         else if (JOY_NEW(START_BUTTON))
         {
             retVal = INPUT_MOVE_CURSOR;
-            cursorArea = CURSOR_AREA_BOX_TITLE;
+            cursorArea = CURSOR_AREA_BUTTONS; // F053: no title bar
             cursorPosition = 0;
+            sStorage->cursorFlipTimer = 1;
             break;
         }
 
@@ -7775,8 +7801,8 @@ static u8 HandleInput_OnButtons(void)
         if (JOY_REPEAT(DPAD_DOWN | START_BUTTON))
         {
             retVal = INPUT_MOVE_CURSOR;
-            cursorArea = CURSOR_AREA_BOX_TITLE;
-            cursorPosition = 0;
+            cursorArea = CURSOR_AREA_IN_BOX; // F053: no title bar; straight into the list
+            cursorPosition = (sCursorPosition == 0) ? 1 : 4;
             sStorage->cursorFlipTimer = 1;
             break;
         }
@@ -7844,7 +7870,7 @@ static u8 HandleInput(void)
     return INPUT_NONE;
 }
 
-static void AddBoxOptionsMenu(void)
+static void UNUSED AddBoxOptionsMenu(void) // F053: no box options
 {
     InitMenu();
     SetMenuText(MENU_JUMP);
@@ -8324,7 +8350,7 @@ static const struct WindowTemplate sWindowTemplate_MultiMove =
 {
     .bg = 0,
     .tilemapLeft = 10,
-    .tilemapTop = 3,
+    .tilemapTop = 1, // F053: list 16 px higher (was 3)
     .width = 20,
     .height = 18,
     .paletteNum = 9,
@@ -9320,7 +9346,7 @@ static void SetItemIconPosition(u8 id, u8 cursorArea, u8 cursorPos)
         x = cursorPos % IN_BOX_COLUMNS;
         y = cursorPos / IN_BOX_COLUMNS;
         sStorage->itemIcons[id].sprite->x = (24 * x) + 112;
-        sStorage->itemIcons[id].sprite->y = (24 * y) + 56;
+        sStorage->itemIcons[id].sprite->y = (24 * y) + 56 - 16; // F053
         sStorage->itemIcons[id].sprite->oam.priority = 2;
         break;
     case CURSOR_AREA_IN_PARTY:
@@ -9652,6 +9678,7 @@ static void SetCurrentBox(u8 view)
 {
     if (view < ASC_PC_VIEW_COUNT)
         gPokemonStoragePtr->currentBox = view;
+    sArrowView = PssView();
 }
 
 // The list is contiguous in memory: place n of the list is boxes[n / 30][n % 30].
