@@ -103,7 +103,14 @@ Revert the F053 merge commit. No data is lost either way.
 ## Evidence and acceptance
 - `./scripts/build.sh`: ok (SHA-1 b3f9ade2f0 before the docs).
 - `./scripts/test.sh test/ascension/pc_list.c`: 4/4 passed.
-- Full `./scripts/test.sh`: see PROJECT_STATUS / PR.
+- Full `./scripts/test.sh` on 38f85cb7 (first build): 5,704 passed, 0 failed, 19 known-failing, 9 expect-failing,
+  419 to-do (6,151 total, 617 s). The later commits change only PC screen layout, the summary screen's
+  location lookup and the full-PC deposit path; `pc_list.c` re-run: 5/5.
+- Review fixes (Codex on 38f85cb): rename/relearn from a summary reopened after a rename took the wrong place
+  (the summary's list then starts at a box, not the view): the location now comes from the Pokémon's address
+  (`StorageGetMonLocation`, tested). "The PC is full." then went back to the removed box chooser (crash on input):
+  it now returns to the PC screen (headless: message, then A opens the Pokémon's menu normally).
+- CI on 38f85cb failed on `AddBoxOptionsMenu` unused (`-Werror`); marked `UNUSED` in 797ccebe.
 - After the owner's header change: build ok (SHA-1 ba6df769b0); `pc_list.c` 4/4 again; headless: no header,
   CLOSE button, only ▼ at the top of the list, ▲ and ▼ in the middle, only ▲ at the end (after R ×10); Up at the
   top row goes to Party Pokémon; move/shift across a scroll and deposit re-checked with the list 16 px higher

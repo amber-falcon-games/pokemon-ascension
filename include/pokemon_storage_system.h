@@ -50,6 +50,7 @@ void ResetPokemonStorageSystem(void);
 s16 CompactPartySlots(void);
 u8 StorageGetCurrentBox(void);
 void StorageGetViewMonLocation(u8 viewPosition, u16 *boxId, u16 *boxPosition);
+void StorageGetMonLocation(const struct BoxPokemon *mon, u16 *boxId, u16 *boxPosition);
 u32 Ascension_PcRehomeRetiredBox(void);
 u32 GetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request);
 void SetBoxMonDataAt(u8 boxId, u8 boxPosition, s32 request, const void *value);

@@ -2929,8 +2929,9 @@ static void Task_DepositMenu(u8 taskId)
     case 4:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            PrintMessage(MSG_DEPOSIT_IN_WHICH_BOX);
-            sStorage->state = 1;
+            // F053: no box chooser to go back to after "The PC is full."
+            ClearBottomWindow();
+            SetPokeStorageTask(Task_PokeStorageMain);
         }
         break;
     }
@@ -9712,6 +9713,14 @@ void StorageGetViewMonLocation(u8 viewPosition, u16 *boxId, u16 *boxPosition)
     ViewToBox(PssView(), viewPosition, &box, &pos);
     *boxId = box;
     *boxPosition = pos;
+}
+
+// The box and place of a Pokémon in the list, from its address (whatever list or box a screen started from).
+void StorageGetMonLocation(const struct BoxPokemon *mon, u16 *boxId, u16 *boxPosition)
+{
+    u32 n = mon - &gPokemonStoragePtr->boxes[0][0];
+    *boxId = n / IN_BOX_COUNT;
+    *boxPosition = n % IN_BOX_COUNT;
 }
 
 // F053: the 10th box of D011's layout is no longer shown. Move anything left in it into the first free

@@ -73,3 +73,14 @@ TEST("F053: with the list full, the 10th box's Pokémon wait there and are count
     ResetPokemonStorageSystem();
     EXPECT_EQ(GetBoxMonData(&gPokemonStoragePtr->ascRetiredBox[4], MON_DATA_SPECIES), SPECIES_NONE);
 }
+
+TEST("F053: a Pokémon's box and place come from its address, whatever screen it was opened from")
+{
+    u16 box, pos;
+    StorageGetMonLocation(&gPokemonStoragePtr->boxes[1][12], &box, &pos);
+    EXPECT_EQ(box, 1);
+    EXPECT_EQ(pos, 12);
+    StorageGetMonLocation(&gPokemonStoragePtr->boxes[0][0] + 269, &box, &pos);
+    EXPECT_EQ(box, 8);
+    EXPECT_EQ(pos, 29);
+}
