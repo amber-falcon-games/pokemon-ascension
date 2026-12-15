@@ -273,7 +273,7 @@ the game's own window frames, fonts and item icons, and were checked from emulat
   party GEAR panel with Fin Band / Leftovers / Sitrus Berry icons, cursor moves, row menu GIVE/TAKE/CANCEL;
   SLOT 1 TAKE ("Received the Leftovers", Sitrus Berry moves up); GEAR TAKE refused while items are on;
   SLOT 2 GIVE from the Bag swaps ("The Sitrus Berry was taken and replaced with the Swampertite.").
-- Full `./scripts/test.sh`: see PROJECT_STATUS.
+- Full `./scripts/test.sh` on 80b3f344: 5,745 passed, 0 failed, 19 known-failing, 9 expect-failing (740 s).
 
 ### Manual test (owner, later checklist)
 1. Gym 7 checkpoint → party → Swampert → GEAR: the panel shows Fin Band, Leftovers, Sitrus Berry with icons.
