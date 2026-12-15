@@ -69,7 +69,7 @@ bits used the last spare choice bits.
 ## Options compared
 | Option | Bytes per Pokémon | Total save cost | Limits | Save compatibility | Gear moving between Pokémon |
 |---|---|---|---|---|---|
-| A. Reuse existing bits (7 never-distributed ribbons + `isShadow`) | 0 | 0 | 8 bits: a 4-bit index into a gear catalogue of at most 16 moves + 4-bit uses; ribbon screens must mask them | none | progress stays with the Pokémon |
+| A. Reuse existing bits | 0 | 0 | **Correction:** the 7 never-distributed ribbons and the spare header bit already hold D080's HM-known bits; they free up only once HMs become key items (owner step 3). Then 8 bits: a 4-bit gear index (≤ 16 moves) + 4-bit uses | none | progress stays with the Pokémon |
 | A2. Reuse the talent block (pips or jump 7) | 0 | 0 | breaks native mastery (pips) or holds no progress (jump 7) | none | — |
 | **B. Training record (prototyped)**: move 11 + uses 5 bits, plus a spare half-word | 4 | 1,216 storage + 32 SaveBlock1 + Recorded Battle record shrink | one training at a time (two with the spare half-word); leaves 264 B in storage for any later per-Pokémon growth | new game (D096-2) | progress stays with the Pokémon (tested); the next wearer starts at 0 |
 | C. Per-move progress for all 58 TMs/HMs (4 bits each) | 29 | ~8.8 KB storage | does not fit (1,480 free) | — | — |
@@ -121,6 +121,25 @@ Not tested: a real flash save and reload (the test runner has no flash), a battl
 and for up to 2 off-tree moves, with 4 bytes per Pokémon. Multi-slot gear needs a decision first (9 boxes,
 party-only slot items, or one slot). Replacing TMs entirely (step 5) also needs a decision on the 2-join
 cap.
+
+## Owner answers (2026-12-15, D099) and what they cost
+1. **1 or 2 gear slots; strip gear in the PC** with "This Pokémon's gear has been returned to the Bag."
+   Boxed Pokémon then store no gear at all: the gear and its slot items exist only for the party (and the
+   Day Care, which would strip too). Cost: a party table in SaveBlock1, 6 × (gear 2 + 2 slots × 2) =
+   36 bytes of 1,456 free. The held-item field stays the gear id for party Pokémon. Fits.
+2. **Mastered moves share the 32-move list** (no 2-move cap). Today's cap comes from storage, not the
+   list: off-tree TM moves are stored as "joins" (2 × 18 bits in contest fields). Replacing that for
+   gear moves with one "mastered" bit per TM/HM move (50 TMs + 8 HMs = 58 bits, indexed by TM number,
+   so evolution needs no remapping; a move the new species cannot use is just hidden) lets a Pokémon
+   keep every gear move it masters. They fill the list's free places after its branches (trees have at
+   most 19 branches, so at least 13 places); past 32 the player picks which to show (as F046's
+   step-aside). The 2 joins stay for tutor moves off the tree.
+   - Storage per boxed Pokémon: 58 mastered bits + training (TM index 6 + uses 5 = 11 bits) = 69 bits;
+     the 8 HM bits free up after step 3 → 61 bits → **8 bytes** (structures are 4-byte aligned) →
+     2,432 bytes for the PC: **does not fit** the 1,480 free at 10 boxes.
+   - **9 boxes** (270 Pokémon): about 33,000 of 35,712 bytes, fits with ~2.7 KB to spare. Or, at 10
+     boxes and 4 bytes, store mastered moves as a short list (6 bits each): training 11 + 3 entries
+     + the 8 freed bits → about **5 mastered off-tree moves per Pokémon** instead of all.
 
 ## Evidence and acceptance
 - Spike tests: 8/8 (above). `./scripts/build.sh` with the spike in the tree: ok (SHA-1 c42cf989d2;
