@@ -31,6 +31,19 @@ visual page numbers. Similar to the Pokédex."
 6. The PC remembers where the list was scrolled to.
 7. Old saves: the 10th box of D011's layout is no longer shown. On load its Pokémon move to the first free
    places of the list; if the list is full they wait there and move once room is made.
+8. Remote access (owner, 2026-12-15: "add an NPC that once the player has interacted with the pc for the first
+   time, the NPC approaches them and gives them a device (key item) that allows them to manage and access the
+   pc remotely. This adds a menu item for storage (they don't have to explicitly register the key item or use
+   it)"). When the player turns off a PC for the first time, a Storage System aide walks in from the map's
+   entrance (warp 0; in a Pokémon Center, the door), stops next to the player (behind them if free), gives the
+   existing key item {PKMN} Box Link, explains it, walks back out and disappears. The aide is created at run
+   time, so no map gains an object; its route is a breadth-first search over the map's collision and the
+   people standing in it (maps up to 24×24, routes up to 40 steps; if there is no route the aide comes at a
+   later PC visit). While the Box Link is in the Bag, the Start menu lists STORAGE under BAG; it opens the same
+   PC menu (Move / Deposit / Withdraw / Move Items / See ya) as a PC, with no "Accessed…" messages. Using the
+   Box Link from the Bag still works too. A save that already has the Box Link never sees the aide.
+   Provisional (owner to confirm): the aide is an unnamed scientist ("I help look after the System") rather
+   than Lanette, so her later introduction in Fallarbor is unchanged; the item keeps its existing name.
 
 ## Explicit exclusions
 Gear (F054), mastery storage in the freed 10th box's bytes (F055), a "jump to top/bottom" shortcut, sorting.
@@ -43,7 +56,9 @@ Gear (F054), mastery storage in the freed 10th box's bytes (F055), a "jump to to
 - [x] No box names, numbers, box menu or title bar are shown; ▲/▼ show only when the list can scroll that way;
       the button reads CLOSE.
 - [x] An old save's 10th-box Pokémon move into free places on load and nothing is lost.
-- [ ] Owner playtest: the controls feel right.
+- [x] After the first PC use an aide walks to the player, gives the {PKMN} Box Link and leaves; once only.
+- [x] With the Box Link, the Start menu shows STORAGE and it opens the PC menu; without it, no STORAGE.
+- [ ] Owner playtest: the controls feel right; the aide and the STORAGE entry are what was asked for.
 
 ## Technical approach and risks
 - `TOTAL_BOXES_COUNT` 10 → 9. `struct PokemonStorage` keeps D011's byte layout: the 10th box becomes
@@ -72,7 +87,9 @@ Gear (F054), mastery storage in the freed 10th box's bytes (F055), a "jump to to
 ## Automated tests and regression
 `test/ascension/pc_list.c` (4): sizes and layout; screen place → list place mapping (incl. last screen and
 an out-of-range saved row); 10th-box Pokémon move to the first free places and a second run changes nothing;
-with the list full they wait and are counted. `test/save.c` layout guards unchanged. Full suite.
+with the list full they wait and are counted. `test/ascension/pc_link.c` (4): the aide's route from a
+Center's door to behind the player (8 steps), around people standing in the way, no route / walled goal /
+too long / map too large; STORAGE only with the Box Link. `test/save.c` layout guards unchanged. Full suite.
 
 ## Manual playtest
 `./scripts/play.sh`, any save with Pokémon in the PC (or debug menu R+START → PC/Bag… → Fill… → Fill PC Boxes
@@ -86,11 +103,19 @@ Fast, then PC/Bag… → Access PC).
    where you put them (also after leaving and re-entering the PC).
 5. Deposit Pokémon: choose a party Pokémon → Store: it goes straight in, no box question.
 6. With all 270 places full, depositing says "The PC is full."
+7. New game or a save without the Box Link: in any Pokémon Center use the PC (e.g. Someone's PC → See ya →
+   Log off). The aide walks in from the door, stops behind you, you turn to face them, they give the
+   {PKMN} Box Link, then walk back out. Use the PC again: no aide.
+8. START: STORAGE is under BAG. Choose it: the PC menu opens at once; Move Pokémon shows the list; leaving
+   returns to the field.
+Debug shortcut: R+START → Utilities… → Warp to map warp… → 2, 2, 0 (Oldale Pokémon Center); walk Up 4,
+Right 3, Up 2 to the PC.
 Feedback wanted: do Left/Right at the edge jumping a screen feel right, or should they wrap within the row
 and leave screen jumps to L/R only?
 
 ## Resource budgets and save compatibility
-No size change (`PokemonStorage` 34,232 B, SaveBlock1/2 unchanged). `currentBox` changes meaning (box →
+No size change (`PokemonStorage` 34,232 B, SaveBlock1/2 unchanged). Remote access uses flag 0x1DE
+(`FLAG_ASCENSION_BOX_LINK_GIVEN`, was unused) and 3.3 KB of EWRAM for the route search (EWRAM 92.3% used). `currentBox` changes meaning (box →
 first row): an old save opens the PC at row 0–9 instead of that box, harmless. The 10th box's Pokémon move
 into the list on load; if the list is full they stay in the 10th box's bytes until there is room. Box names
 and wallpapers stay in the save but are not shown (the first box's wallpaper is used).
@@ -124,4 +149,12 @@ Revert the F053 merge commit. No data is lost either way.
 - Not checked headless: Move Items across a scroll, multi-select (SELECT then hold A) across a scroll (its
   layer moved up 16 px with the list, not seen on screen), the
   script chooser (`chooseboxmon`), a real pre-F053 save with Pokémon in box 10 (covered by the unit test).
+- Remote access (owner request, 2026-12-15): build ok (SHA-1 eb654d6f91); `pc_link.c` 4/4, `pc_list.c` 5/5.
+  Headless (Gym 7 checkpoint, debug warp to Oldale Pokémon Center 1F, Up 4 / Right 3 / Up 2, PC → Someone's PC
+  → See ya → Log off): the aide appears at the door, walks up and across (around the Center's NPCs) to the tile
+  behind the player; the player turns; the two lines, "Obtained the {PKMN} Box Link!" and "put away … in the KEY
+  ITEMS POCKET" show; the aide walks back down to the door and disappears. START then lists POKéDEX, POKéMON,
+  BAG, STORAGE, POKéNAV, …; STORAGE opens the PC menu, Move Pokémon opens the list, B → "Continue PC
+  operations?" → back to the menu → B returns to the field with normal control. First run found the "Which
+  PC should be accessed?" box left on screen during the walk; fixed with `closemessage`.
 - Owner approval: pending.
