@@ -56,6 +56,7 @@ void AscGear_Prune(void);                     // drop entries whose Pokémon lef
 // Returns gear and both items to the Bag (or the PC's item storage when the Bag is full) and
 // clears them. TRUE if anything was returned.
 bool32 AscGear_StripToBag(struct Pokemon *mon);
+void AscGear_ReturnItem(u16 item);   // to the Bag, or the PC's item storage when the Bag is full
 
 // A Pokémon leaving the party for the PC or the Day Care (possibly a copy no longer in
 // gParties): its held item, second item and gear go to the Bag. TRUE if anything was returned.
@@ -94,6 +95,9 @@ u16 AscGear_BattleSecondItem(u32 battler);
 void AscGear_BattleSwap(u32 battler);
 // Swaps the two slots for a calculation only (call it again to undo): no party write.
 void AscGear_BattlePeek(u32 battler);
-void AscGear_BattleCompact(u32 battler);   // an empty first slot takes the second slot's item
+void AscGear_BattleCompact(u32 battler);
+// Outside battle: an empty first slot takes the second slot's item (after battle, before TAKE).
+void AscGear_CompactMon(struct Pokemon *mon);
+void AscGear_CompactParty(void);   // an empty first slot takes the second slot's item
 
 #endif // GUARD_ASCENSION_GEAR_H

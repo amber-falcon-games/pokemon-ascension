@@ -198,7 +198,7 @@ checklist.
   Fallarbor, Lavaridge, Fortree, Mossdeep, Sootopolis; all their stock lists) sells the Gear Strap (₽1,000). Some
   also sell one themed gear (₽3,000) that suits the town: Slateport Fin Band, Mauville Belt, Verdanturf Garland,
   Fallarbor Saddle, Lavaridge Charm Cord, Fortree Harness, Mossdeep Shell Clasp, Sootopolis Scale Collar.
-  The Battle Frontier Mart is unchanged.
+  The Battle Frontier Mart sells the Gear Strap too (its smithy needs one).
 - **Smithy (D101-2):** a second person behind each Hoenn Mart counter (and the Battle Frontier Mart), above the clerk. "I'm the
   smithy…" → choose one of the eight themed gear → a Gear Strap and ₽2,000 become that gear. Refuses with no
   Gear Strap, too little money, or a full Bag (nothing is taken). Script `data/scripts/ascension_smithy.inc`,
@@ -228,3 +228,19 @@ checklist.
 3. Catch or receive a legendary with room in the party: it wears a Crown (party → ITEM → its gear). With a full
    party: the Crown is in the Bag.
 4. Route 102's item ball (west of Oldale) holds a Gear Strap.
+
+### Review fixes (Codex findings on PRs #99, #100, #101; fixed in #101)
+- An item left alone in the second slot (e.g. a first-slot berry eaten in battle) moves up to the first slot after
+  battle and before TAKE, so TAKE never removes the gear while an item is still on it.
+- Scripted gifts (`givemon`, e.g. Castform with Mystic Water, Jirachi, the Lati) get the same gear as catches:
+  a Gear Strap when holding an item, a Crown for a legendary (in the Bag if it goes to the PC).
+- Replacing gear returns the old gear (and a second item that no longer fits) to the Bag first, the PC only if
+  the Bag is full (it used to go straight to the PC from Bag → USE and Party → GIVE).
+- Quick Claw or Custap Berry in the second slot moves to the first at turn order, so its own chance, message and
+  use apply (it used the first slot's item's number before).
+- Two resist berries: one hit is halved once and only one berry is eaten (both used to apply).
+- The Battle Frontier Mart sells Gear Straps for its smithy.
+- Test runner: `AscItem2` now holds for every trial of a `PASSES_RANDOMLY` test (later trials replay the
+  recorded parties without GIVEN).
+- Evidence: `gear.c` 18/18, `gear_battle.c` 13/13 (new: Quick Claw in slot 2, two resist berries, compaction,
+  scripted gifts); full `./scripts/test.sh` 5,745 passed, 0 failed.

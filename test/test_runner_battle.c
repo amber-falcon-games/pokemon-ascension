@@ -421,6 +421,19 @@ static void StartBattle(void)
     PrintTestName();
 }
 
+// Pokémon Ascension F054b: second gear slots asked for with AscItem2. Applied before each trial: later
+// trials (PASSES_RANDOMLY) replay the recorded parties without running GIVEN again.
+static void ApplyAscTestItem2(void)
+{
+    u32 i;
+    memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (sAscTestItem2[i] != ITEM_NONE)
+            AscGear_SetEntry(GetMonData(&DATA.recordedBattle.parties[B_TRAINER_PLAYER][i], MON_DATA_PERSONALITY), ASC_GEAR_CROWN, sAscTestItem2[i]);
+    }
+}
+
 static void BattleTest_Run(void *data)
 {
     s32 i;
@@ -429,6 +442,7 @@ static void BattleTest_Run(void *data)
     const struct BattleTest *test = data;
 
     memset(&DATA, 0, sizeof(DATA));
+    memset(sAscTestItem2, 0, sizeof(sAscTestItem2));   // Pokémon Ascension F054b: GIVEN sets them again
     InitTestBattlers(test);
     TestInitConfigData();
 
@@ -615,15 +629,7 @@ static void BattleTest_Run(void *data)
         SetImplicitSpeeds();
     }
 
-    // Pokémon Ascension F054b: second gear slots asked for with AscItem2 (personalities are final now).
-    memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));
-    for (i = 0; i < PARTY_SIZE; i++)
-    {
-        if (sAscTestItem2[i] != ITEM_NONE)
-            AscGear_SetEntry(GetMonData(&DATA.recordedBattle.parties[B_TRAINER_PLAYER][i], MON_DATA_PERSONALITY), ASC_GEAR_CROWN, sAscTestItem2[i]);
-        sAscTestItem2[i] = ITEM_NONE;
-    }
-
+    ApplyAscTestItem2();   // Pokémon Ascension F054b (personalities are final now)
     StartBattle();
 }
 
@@ -2228,6 +2234,7 @@ static void CB2_BattleTest_NextTrial(void)
         memset(&DATA.trial, 0, sizeof(DATA.trial));
         ResetTestInventory();
         SetVariablesForRecordedBattle(&DATA.recordedBattle);
+        ApplyAscTestItem2();   // Pokémon Ascension F054b
         SetMainCallback2(CB2_InitBattle);
     }
     else

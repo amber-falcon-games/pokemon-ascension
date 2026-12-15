@@ -6,6 +6,7 @@
 #include "money.h"
 #include "pokemon.h"
 #include "daycare.h"
+#include "script_pokemon_util.h"
 #include "pokemon_storage_system.h"
 #include "constants/items.h"
 #include "constants/species.h"
@@ -274,4 +275,28 @@ TEST("F054c: a legendary joining the party wears a Crown; one sent to the PC lea
     EXPECT(CheckBagHasItem(ITEM_CROWN, 1));
     AscGear_OnCaughtIntoPC(SPECIES_ZIGZAGOON);
     EXPECT(!CheckBagHasItem(ITEM_CROWN, 2));
+}
+
+// --- Review fixes (Codex on PR #99) ------------------------------------------------------------
+
+TEST("F054: an empty first slot takes the second slot's item")
+{
+    struct Pokemon *a = &gParties[B_TRAINER_PLAYER][0];
+    Setup();
+    AscGear_SetGear(a, ASC_GEAR_SADDLE);
+    AscGear_SetItem(a, 1, ITEM_LEFTOVERS);
+    AscGear_CompactMon(a);
+    EXPECT_EQ(GetMonData(a, MON_DATA_HELD_ITEM), ITEM_LEFTOVERS);
+    EXPECT_EQ(AscGear_GetItem(a, 1), ITEM_NONE);
+}
+
+TEST("F054: a scripted gift holding an item wears a Gear Strap; a legendary gift wears a Crown")
+{
+    Setup();
+    ZeroPlayerPartyMons();
+    CalculatePlayerPartyCount();
+    EXPECT_EQ(ScriptGiveMon(SPECIES_CASTFORM, 25, ITEM_MYSTIC_WATER), MON_GIVEN_TO_PARTY);
+    EXPECT_EQ(AscGear_GetGear(&gParties[B_TRAINER_PLAYER][0]), ASC_GEAR_STRAP);
+    EXPECT_EQ(ScriptGiveMon(SPECIES_JIRACHI, 5, ITEM_NONE), MON_GIVEN_TO_PARTY);
+    EXPECT_EQ(AscGear_GetGear(&gParties[B_TRAINER_PLAYER][1]), ASC_GEAR_CROWN);
 }

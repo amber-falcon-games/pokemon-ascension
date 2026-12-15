@@ -326,7 +326,7 @@ bool32 AscGear_SetEntry(u32 personality, enum AscGear gear, u16 item2)
     return FALSE;
 }
 
-static void ReturnItem(u16 item)
+void AscGear_ReturnItem(u16 item)
 {
     if (item == ITEM_NONE)
         return;
@@ -343,10 +343,10 @@ bool32 AscGear_StripToBag(struct Pokemon *mon)
 
     if (gear == ASC_GEAR_NONE && held == ITEM_NONE && item2 == ITEM_NONE)
         return FALSE;
-    ReturnItem(held);
-    ReturnItem(item2);
+    AscGear_ReturnItem(held);
+    AscGear_ReturnItem(item2);
     if (gear != ASC_GEAR_NONE)
-        ReturnItem(gAscGearInfo[gear].item);
+        AscGear_ReturnItem(gAscGearInfo[gear].item);
     SetMonData(mon, MON_DATA_HELD_ITEM, &none);
     AscGear_ClearMon(mon);
     return TRUE;
@@ -366,7 +366,7 @@ bool32 AscGear_StripLeavingMon(struct BoxPokemon *boxMon)
     held = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM);
     if (held != ITEM_NONE)
     {
-        ReturnItem(held);
+        AscGear_ReturnItem(held);
         SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         returned = TRUE;
     }
@@ -375,9 +375,9 @@ bool32 AscGear_StripLeavingMon(struct BoxPokemon *boxMon)
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (!EntryInUse(e) || e->personality != personality)
             continue;
-        ReturnItem(e->item2);
+        AscGear_ReturnItem(e->item2);
         if (e->gear != ASC_GEAR_NONE && e->gear < ASC_GEAR_COUNT)
-            ReturnItem(gAscGearInfo[e->gear].item);
+            AscGear_ReturnItem(gAscGearInfo[e->gear].item);
         memset(e, 0, sizeof(*e));
         returned = TRUE;
     }
@@ -408,7 +408,7 @@ void AscGear_OnCaughtIntoParty(struct Pokemon *mon)
 void AscGear_OnCaughtIntoPC(u16 species)
 {
     if (IsLegendarySpecies(species))
-        ReturnItem(ITEM_CROWN);   // boxed Pokémon wear nothing: the Crown waits in the Bag
+        AscGear_ReturnItem(ITEM_CROWN);   // boxed Pokémon wear nothing: the Crown waits in the Bag
 }
 
 void AscGear_OnLoad(void)
@@ -444,7 +444,7 @@ void AscGear_OnLoad(void)
             item = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM);
             if (item == ITEM_NONE)
                 continue;
-            ReturnItem(item);
+            AscGear_ReturnItem(item);
             SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         }
     }
@@ -568,6 +568,23 @@ void AscGear_BattleEnd(void)
         AscGear_SetItem(mon, 1, final2);
     }
     sBattleActive = FALSE;
+}
+
+// An empty first slot takes the second slot's item (e.g. a berry eaten in battle from slot 1).
+void AscGear_CompactMon(struct Pokemon *mon)
+{
+    u16 item2 = AscGear_GetItem(mon, 1);
+    if (item2 == ITEM_NONE || GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
+        return;
+    SetMonData(mon, MON_DATA_HELD_ITEM, &item2);
+    AscGear_SetItem(mon, 1, ITEM_NONE);
+}
+
+void AscGear_CompactParty(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+        AscGear_CompactMon(&gParties[B_TRAINER_PLAYER][i]);
 }
 
 //------------------------------------------------------------------------------

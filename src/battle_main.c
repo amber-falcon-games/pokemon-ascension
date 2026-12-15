@@ -4765,6 +4765,11 @@ static void SetActionsAndBattlersTurnOrder(void)
                 {
                     gActionsByTurnOrder[turnOrderId] = gChosenActionByBattler[battler];
                     gBattlerByTurnOrder[turnOrderId] = battler;
+                    // Pokémon Ascension F054: a turn-order item in the second gear slot moves to the first, so its own
+                    // activation chance, message and consumption apply.
+                    if (GetBattlerHoldEffect(battler) != HOLD_EFFECT_QUICK_CLAW && GetBattlerHoldEffect(battler) != HOLD_EFFECT_CUSTAP_BERRY
+                     && (AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_QUICK_CLAW || AscGear_SecondHoldEffect(battler) == HOLD_EFFECT_CUSTAP_BERRY))
+                        AscGear_BattleSwap(battler);
                     quickClawRandom[battler] = RandomPercentage(RNG_QUICK_CLAW, GetBattlerHoldEffectParam(battler));
                     quickDrawRandom[battler] = RandomPercentage(RNG_QUICK_DRAW, 30);
                     turnOrderId++;
@@ -5004,7 +5009,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler1].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler1].quickDraw
-     && (((holdEffectBattler1 == HOLD_EFFECT_QUICK_CLAW || AscGear_SecondHoldEffect(battler1) == HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler1])
+     && ((holdEffectBattler1 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler1])
      || (holdEffectBattler1 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler1, ability1, 4, gBattleMons[battler1].item))))
         gProtectStructs[battler1].usedCustapBerry = TRUE;
 
@@ -5014,7 +5019,7 @@ static void TryChangingTurnOrderEffects(struct BattleCalcValues *calcValues, u32
         gProtectStructs[battler2].quickDraw = TRUE;
     // Quick Claw and Custap Berry
     if (!gProtectStructs[battler2].quickDraw
-     && (((holdEffectBattler2 == HOLD_EFFECT_QUICK_CLAW || AscGear_SecondHoldEffect(battler2) == HOLD_EFFECT_QUICK_CLAW) && quickClawRandom[battler2])
+     && ((holdEffectBattler2 == HOLD_EFFECT_QUICK_CLAW && quickClawRandom[battler2])
      || (holdEffectBattler2 == HOLD_EFFECT_CUSTAP_BERRY && HasEnoughHpToEatBerry(battler2, ability2, 4, gBattleMons[battler2].item))))
         gProtectStructs[battler2].usedCustapBerry = TRUE;
 }
@@ -5362,6 +5367,7 @@ static void HandleEndTurn_FinishBattle(void)
         FadeOutMapMusic(5);
         AscGear_BattleEnd();   // Pokémon Ascension F054b: both gear slots get their items back
         TryRestoreHeldItems();
+        AscGear_CompactParty();   // Pokémon Ascension F054: no item left alone in the second slot
 
         for (u32 i = 0; i < PARTY_SIZE; i++)
         {
