@@ -73,6 +73,7 @@ MAX_BRANCHES = 32      # F049 (D096-1): the battle list holds one move per branc
 DESIGN_BRANCHES = 16   # D096-1: hand-made trees aim for about 16, leaving room for taught moves
 GENERATED_BRANCHES = 8 # the generator keeps its F015 size (generated trees are unchanged)
 MAX_NODES = 6
+MAX_TRACKED = 10   # F050: requirement moves per species with a saved "skipped" bit (ASC_MAX_TRACKED)
 MAX_CHOICES = 4
 CHOICE_WINDOW = 3   # moves of one chain unlocking within this many levels become a choice
 
@@ -433,6 +434,10 @@ def check(path=JSON_OUT):
         for a in tree.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
                 errors.append(f"{sp}: bad ability node {a}")
+        # F050 (D098): requirement moves are tracked for "learned vs skipped" in 10 saved bits.
+        tracked = list(dict.fromkeys(m for b in br for n in b["nodes"] for r in n.get("rules", []) for m in r.get("moves", [])))
+        if len(tracked) > MAX_TRACKED:
+            errors.append(f"{sp}: its requirements name {len(tracked)} different moves (max {MAX_TRACKED})")
     # Evolving keeps branch slots: an evolution's tree starts with its pre-evolution's branches
     # (or, with "evolves_from", a new line that takes over that slot on evolving, F042).
     for sp, info in parse_species().items():
