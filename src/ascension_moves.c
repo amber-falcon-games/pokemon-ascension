@@ -110,13 +110,14 @@ struct AscJumps { u8 node[ASC_MAX_BRANCHES]; };
 
 // F048 (D097): editor node rules need the Pokémon's saved choices and TM jumps (prerequisites look
 // at its other branches). Set by every caller that has a Pokémon before it asks for a branch node.
-struct TalentRuleCtx { u8 talent[ASC_MAX_BRANCHES]; u8 depth; bool8 valid; };
+struct TalentRuleCtx { u8 talent[ASC_MAX_BRANCHES]; u16 skipped; u8 depth; bool8 valid; };
 static EWRAM_DATA struct TalentRuleCtx sRuleCtx = {0};
 static s32 TalentBranchNodeG(u32 species, u32 branch, const struct AscGate *gate, s32 minNode);
 
 static void SetRuleCtx(struct Pokemon *mon)
 {
     memcpy(sRuleCtx.talent, mon->box.ascTalent, sizeof(sRuleCtx.talent));
+    sRuleCtx.skipped = GetMonData(mon, MON_DATA_ASC_SKIPPED);
     sRuleCtx.valid = TRUE;
 }
 
@@ -139,8 +140,61 @@ bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node)
     return FALSE;
 }
 
+// F050 (D098): the moves a species' requirements name, in the order they first appear in its rules
+// (at most ASC_MAX_TRACKED). A direct grant that jumps over one of them marks it skipped
+// (MON_DATA_ASC_SKIPPED, one bit per tracked move): a skipped move does not count as learned.
+static u32 TrackedMoves(u32 species, u16 out[ASC_MAX_TRACKED])
+{
+    const struct TalentTree *tree;
+    u32 i, k, j, n = 0;
+    if (species >= NUM_SPECIES)
+        return 0;
+    tree = &(*ASC_TREE(species));
+    for (i = 0; i < tree->ruleCount && n < ASC_MAX_TRACKED; i++)
+    {
+        for (k = 0; k < TALENT_RULE_MAX_PREREQS && tree->rules[i].prereqs[k] != MOVE_NONE && n < ASC_MAX_TRACKED; k++)
+        {
+            u16 m = tree->rules[i].prereqs[k];
+            for (j = 0; j < n && out[j] != m; j++)
+                ;
+            if (j == n)
+                out[n++] = m;
+        }
+    }
+    return n;
+}
+
+s32 Ascension_TrackedMoveIndex(u32 species, u16 move)
+{
+    u16 tracked[ASC_MAX_TRACKED];
+    u32 n, i;
+    if (move == MOVE_NONE)
+        return -1;
+    n = TrackedMoves(species, tracked);
+    for (i = 0; i < n; i++)
+        if (tracked[i] == move)
+            return i;
+    return -1;
+}
+
+// F050: the option a node shows on a path that took `choice` at the branch's fork.
+static u16 NodeMoveOnPath(const struct TalentNode *nd, u32 choice)
+{
+    return nd->moves[choice % nd->count];
+}
+
+// F050: the first node of a branch with options (its fork), or -1.
+static s32 BranchForkNode(const struct TalentBranch *br)
+{
+    s32 i;
+    for (i = 0; i < br->nodeCount; i++)
+        if (br->nodes[i].count > 1)
+            return i;
+    return -1;
+}
+
 // F048: a move "unlocked": a node holding it on the option the branch took has been reached (later
-// upgrades of that branch keep it unlocked).
+// upgrades of that branch keep it unlocked). F050: not a node a direct grant jumped over.
 static bool32 TalentMoveUnlocked(u32 species, u16 move, const struct AscGate *gate)
 {
     const struct TalentTree *tree = &(*ASC_TREE(species));
@@ -164,6 +218,12 @@ static bool32 TalentMoveUnlocked(u32 species, u16 move, const struct AscGate *ga
                     continue;
                 if (cur == -2)
                     cur = TalentBranchNodeG(species, b, gate, (s32)ASC_TALENT_JUMP(sRuleCtx.talent[b]) - 1);
+                if (cur >= k && k < (s32)ASC_TALENT_JUMP(sRuleCtx.talent[b]) - 1)
+                {
+                    s32 t = Ascension_TrackedMoveIndex(species, move);
+                    if (t >= 0 && (sRuleCtx.skipped & (1u << t)))
+                        continue;   // jumped over, never learned
+                }
                 found = (cur >= k);
             }
         }
@@ -396,8 +456,8 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     struct AscJumps jumps = GetJumps(mon);
-    u32 n = Ascension_TalentBranchCount(species), b, k, c;
-    s32 node, cur;
+    u32 n = Ascension_TalentBranchCount(species), b, k, c, choice;
+    s32 node, cur, fork;
 
     // 1. In its own tree?
     for (b = 0; b < n; b++)
@@ -410,14 +470,30 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
                 if (br->nodes[node].moves[c] != move)
                     continue;
                 cur = MonBranchNode(mon, species, b, &jumps);
+                fork = BranchForkNode(br);
+                choice = Ascension_GetTalentChoice(mon, b);
+                // F050 (D098): past its fork, the branch keeps the option it took.
+                if (fork >= 0 && cur >= fork && node >= fork && br->nodes[node].count > 1
+                 && choice % br->nodes[node].count != c)
+                    return TALENT_TEACH_OTHER_PATH;
                 if (node > cur)
                 {
+                    u32 skipped = GetMonData(mon, MON_DATA_ASC_SKIPPED);
+                    s32 k;
+                    // The nodes between the active one and the grant are skipped, on the granted path.
+                    for (k = cur + 1; k < node; k++)
+                    {
+                        s32 t = Ascension_TrackedMoveIndex(species, NodeMoveOnPath(&br->nodes[k], c));
+                        if (t >= 0)
+                            skipped |= 1u << t;
+                    }
+                    SetMonData(mon, MON_DATA_ASC_SKIPPED, &skipped);
                     jumps.node[b] = node + 1;
                     SetJumps(mon, &jumps);
-                    Ascension_SetTalentChoice(mon, b, c);
+                    Ascension_SetTalentChoice(mon, b, c);   // commits the fork on its path
                     return TALENT_TEACH_JUMPED;
                 }
-                if (node == cur && Ascension_GetTalentChoice(mon, b) % br->nodes[node].count == c)
+                if (node == cur && choice % br->nodes[node].count == c)
                     return TALENT_TEACH_ALREADY_KNOWN;
                 return TALENT_TEACH_GROWN_PAST;
             }
@@ -724,6 +800,17 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
     }
     for (; b < MAX_BATTLE_MOVES; b++)
         Ascension_SetTalentChoice(mon, b, 0);
+    {   // F050: skipped moves keep their meaning by move in the new species' list
+        u16 tracked[ASC_MAX_TRACKED];
+        u32 nt = TrackedMoves(oldSpecies, tracked), oldBits = GetMonData(mon, MON_DATA_ASC_SKIPPED), newBits = 0, t;
+        for (t = 0; t < nt; t++)
+        {
+            s32 to = Ascension_TrackedMoveIndex(newSpecies, tracked[t]);
+            if ((oldBits & (1u << t)) && to >= 0)
+                newBits |= 1u << to;
+        }
+        SetMonData(mon, MON_DATA_ASC_SKIPPED, &newBits);
+    }
     SetJumps(mon, &newJumps);
     SetAsideJoins(mon, nOld, nNew, giveBack);
     Ascension_RefreshMoveCache(mon);
@@ -732,6 +819,30 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
 void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
 {
     Ascension_OnEvolveEx(mon, oldSpecies, TRUE);
+}
+
+// F050 (D098): a move the egg inherited (in its moves but not among the level-up moves it starts
+// with) is granted like a TM: on its tree the hatchling starts at that node, skipping and committing
+// as a TM would; otherwise it joins the move's global chain. Eligibility and inheritance are
+// unchanged (daycare.c decides which moves the egg has).
+void Ascension_GrantInheritedEggMoves(struct Pokemon *egg)
+{
+    u32 species = GetMonData(egg, MON_DATA_SPECIES), level = GetMonData(egg, MON_DATA_LEVEL), i, j;
+    const struct LevelUpMove *learnset;
+    if (!ASCENSION_MOVE_LIST || Ascension_TalentBranchCount(species) == 0)
+        return;
+    learnset = GetSpeciesLevelUpLearnset(species);
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        u16 move = GetMonData(egg, MON_DATA_MOVE1 + i);
+        bool32 starting = FALSE;
+        if (move == MOVE_NONE)
+            continue;
+        for (j = 0; learnset[j].move != LEVEL_UP_MOVE_END && !starting; j++)
+            starting = (learnset[j].move == move && learnset[j].level <= level);
+        if (!starting)
+            Ascension_TeachMove(egg, move, TALENT_SLOT_ASK);
+    }
 }
 
 bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest)

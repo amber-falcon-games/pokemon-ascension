@@ -5778,6 +5778,7 @@ void ItemUseCB_TMHM(u8 taskId, TaskFunc task)
 static const u8 sText_AscJumped[] = _("{STR_VAR_1}'s talent jumped\nahead to {STR_VAR_2}!");
 static const u8 sText_AscJoined[] = _("{STR_VAR_1} started a new talent\npath with {STR_VAR_2}!");
 static const u8 sText_AscGrownPast[] = _("{STR_VAR_1} has already grown\npast {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_AscOtherPath[] = _("{STR_VAR_1} took another path\nand can't learn {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscNoRoom[] = _("{STR_VAR_1} can't follow any more\nnew talent paths.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscHmFieldOnly[] = _("{STR_VAR_1} learned {STR_VAR_2}\nfor use outside battle!");
 static const u8 sText_AscListFull[] = _("{STR_VAR_1}'s moves are full. Pick\na move for {STR_VAR_2} to replace.{PAUSE_UNTIL_PRESS}");
@@ -5824,6 +5825,7 @@ static void AscTeachFromItem(u8 taskId, u32 replaceSlot)
         break;
     case TALENT_TEACH_GROWN_PAST:
     case TALENT_TEACH_NO_ROOM:
+    case TALENT_TEACH_OTHER_PATH:
         if (IsMoveHM(move))
         {
             // D080: an HM is learned for the field even when its list has no place for it.
@@ -5833,7 +5835,8 @@ static void AscTeachFromItem(u8 taskId, u32 replaceSlot)
         }
         else
         {
-            DisplayLearnMoveMessageAndClose(taskId, result == TALENT_TEACH_GROWN_PAST ? sText_AscGrownPast : sText_AscNoRoom);
+            DisplayLearnMoveMessageAndClose(taskId, result == TALENT_TEACH_GROWN_PAST ? sText_AscGrownPast
+                                                  : result == TALENT_TEACH_OTHER_PATH ? sText_AscOtherPath : sText_AscNoRoom);
         }
         break;
     case TALENT_TEACH_NEEDS_SLOT:
@@ -7449,6 +7452,16 @@ static void TryTutorSelectedMon(u8 taskId)
         gPartyMenu.data1 = gSpecialVar_0x8005;
         StringCopy(gStringVar2, GetMoveName(gPartyMenu.data1));
         gPartyMenu.learnMoveState = 2;
+        // F050 (D098): with a talent tree a tutor teaches like a TM (its move used to go into the
+        // 4-slot cache, which the next battle rebuilt from the tree).
+        if (Ascension_UsesTalentTree(mon))
+        {
+            if (CanTeachMove(mon, gPartyMenu.data1) == CANNOT_LEARN_MOVE || CanTeachMove(mon, gPartyMenu.data1) == CANNOT_LEARN_MOVE_IS_EGG)
+                DisplayLearnMoveMessageAndClose(taskId, gText_PkmnCantLearnMove);
+            else
+                AscTeachFromItem(taskId, TALENT_SLOT_ASK);
+            return;
+        }
         switch (CanTeachMove(mon, gPartyMenu.data1))
         {
         case CANNOT_LEARN_MOVE:

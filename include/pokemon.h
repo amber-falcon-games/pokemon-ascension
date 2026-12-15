@@ -82,6 +82,7 @@ enum MonData {
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, branches 1-8 (F049: a packed view of ascTalent)
     MON_DATA_ASC_JOIN_HI,      // Pokémon Ascension F049: high bits of the two TM joins' slots (2 x 2 bits, spare bits that held choices)
     MON_DATA_ASC_OLD_EVS,      // Pokémon Ascension F049: the raw Speed/Sp. Atk/Sp. Def EV bytes (save migration only)
+    MON_DATA_ASC_SKIPPED,      // Pokémon Ascension F050: tracked moves a direct grant jumped over (10 bits, spare bits that held choices)
     MON_DATA_HP_IV,
     MON_DATA_ATK_IV,
     MON_DATA_DEF_IV,

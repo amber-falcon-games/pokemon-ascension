@@ -3,6 +3,7 @@
 #include "battle.h"
 #include "daycare.h"
 #include "ascension_solarush.h"
+#include "ascension_moves.h"
 #include "string_util.h"
 #include "caps.h"
 #include "mail.h"
@@ -1011,6 +1012,7 @@ static void _GiveEggFromDaycare(struct DayCare *daycare)
     InheritIVs(&egg, daycare);
     InheritPokeball(&egg, daycare);
     BuildEggMoveset(&egg, &daycare->mons[parentSlots[1]].mon, &daycare->mons[parentSlots[0]].mon);
+    Ascension_GrantInheritedEggMoves(&egg);   // Pokémon Ascension F050: inherited moves enter its talent tree
     InheritAbility(&egg, daycare);
     Ascension_DaycareApplyToEgg(daycare, &egg);   // Pokémon Ascension F044: Spark Kindler and its hatch move
 
