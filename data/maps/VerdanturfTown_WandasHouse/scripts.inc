@@ -35,7 +35,13 @@ VerdanturfTown_WandasHouse_EventScript_WallysUncleEverGrande::
 	end
 
 VerdanturfTown_WandasHouse_EventScript_WandasBoyfriend::
-	msgbox VerdanturfTown_WandasHouse_Text_CanSeeGirlfriendEveryDay, MSGBOX_NPC
+	lock
+	faceplayer
+	msgbox VerdanturfTown_WandasHouse_Text_CanSeeGirlfriendEveryDay, MSGBOX_DEFAULT
+	setvar VAR_0x8009, MOVE_STRENGTH   @ Pokémon Ascension F052b (D101): he repeats the Strength tutor here
+	checkitem ITEM_HAND_TRUCK
+	call_if_eq VAR_RESULT, TRUE, Ascension_EventScript_FieldMoveTutor
+	release
 	end
 
 VerdanturfTown_WandasHouse_EventScript_Wanda::
