@@ -3736,7 +3736,10 @@ static void Task_UpdateHeldItemSprite(u8 taskId)
 static void CursorCb_TakeItem(u8 taskId)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
-    enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+    enum Item item;
+
+    AscGear_CompactMon(mon);   // Pokémon Ascension F054: never take the gear while the second slot holds an item
+    item = GetMonData(mon, MON_DATA_HELD_ITEM);
 
     PlaySE(SE_SELECT);
     PartyMenuRemoveWindow(&sPartyMenuInternal->windowId[0]);
@@ -5733,10 +5736,10 @@ static void AscGear_Equip(u8 taskId, enum Item gearItem, TaskFunc next)
         PlaySE(SE_SELECT);
         RemoveBagItem(gearItem, 1);
         if (old != ASC_GEAR_NONE)
-            ReturnGiveItemToBagOrPC(gAscGearInfo[old].item);
+            AscGear_ReturnItem(gAscGearInfo[old].item);   // Bag first, else the PC
         if (AscGear_Slots(gear) < 2 && item2 != ITEM_NONE)
         {
-            ReturnGiveItemToBagOrPC(item2);
+            AscGear_ReturnItem(item2);
             AscGear_SetItem(mon, 1, ITEM_NONE);
         }
         AscGear_SetGear(mon, gear);

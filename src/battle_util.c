@@ -7773,7 +7773,8 @@ static uq4_12_t AscDefenderItemsModifier(struct DamageContext *ctx)
 {
     enum BattlerId battlerDef = ctx->battlerDef;
     uq4_12_t modifier = GetDefenderItemsModifier(ctx);
-    if (AscGear_BattleHasSecond(battlerDef))
+    // Only one resist berry is eaten per hit, so the second slot counts only when the first did nothing.
+    if (AscGear_BattleHasSecond(battlerDef) && modifier == UQ_4_12(1.0))
     {
         enum HoldEffect saved = ctx->holdEffects[battlerDef];
         bool32 wasReduced = gSpecialStatuses[battlerDef].berryReduced;

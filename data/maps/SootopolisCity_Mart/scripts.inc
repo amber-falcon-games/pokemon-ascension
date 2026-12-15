@@ -22,6 +22,8 @@ SootopolisCity_Mart_Pokemart:
 	.2byte ITEM_X_ATTACK
 	.2byte ITEM_X_DEFENSE
 	.2byte ITEM_SHADOW_MAIL
+	.2byte ITEM_GEAR_STRAP
+	.2byte ITEM_SCALE_COLLAR
 	pokemartlistend
 
 SootopolisCity_Mart_EventScript_FatMan::

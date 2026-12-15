@@ -178,3 +178,41 @@ SINGLE_BATTLE_TEST("F054b: a Mega Stone in the second slot lets the Pokémon Meg
         EXPECT_EQ(gBattleMons[0].species, SPECIES_CHARIZARD_MEGA_X);
     }
 }
+
+// --- Review fixes (Codex on PR #99/#100) ---------------------------------------------------
+
+SINGLE_BATTLE_TEST("F054b: a second-slot Quick Claw uses its own activation chance")
+{
+    PASSES_RANDOMLY(2, 10, RNG_QUICK_CLAW);
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); Item(ITEM_LEFTOVERS); AscItem2(ITEM_QUICK_CLAW); }
+        OPPONENT(SPECIES_WOBBUFFET) { Speed(100); }
+    } WHEN {
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        MESSAGE("Wobbuffet used Scratch!");
+        MESSAGE("The opposing Wobbuffet used Celebrate!");
+    }
+}
+
+SINGLE_BATTLE_TEST("F054b: two resist berries halve one hit once and only one is eaten")
+{
+    s16 damage[2];
+    GIVEN {
+        PLAYER(SPECIES_WOBBUFFET) { Nature(NATURE_DOCILE); Speed(1); }
+        PLAYER(SPECIES_WOBBUFFET) { Speed(1); Item(ITEM_CHILAN_BERRY); AscItem2(ITEM_CHILAN_BERRY); }
+        OPPONENT(SPECIES_WOBBUFFET) { HP(1); Speed(100); }
+    } WHEN {
+        TURN { MOVE(opponent, MOVE_SCRATCH, WITH_RNG(RNG_DAMAGE_MODIFIER, 0)); }
+        TURN { SWITCH(player, 1); MOVE(opponent, MOVE_SCRATCH, WITH_RNG(RNG_DAMAGE_MODIFIER, 0)); }
+        TURN { MOVE(player, MOVE_SCRATCH); }
+    } SCENE {
+        HP_BAR(player, captureDamage: &damage[0]);
+        HP_BAR(player, captureDamage: &damage[1]);
+    } THEN {
+        EXPECT_MUL_EQ(damage[0], Q_4_12(0.5), damage[1]);
+        // One berry eaten; the other moved up to the first slot after battle.
+        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][1], MON_DATA_HELD_ITEM), ITEM_CHILAN_BERRY);
+        EXPECT_EQ(AscGear_GetItem(&gParties[B_TRAINER_PLAYER][1], 1), ITEM_NONE);
+    }
+}

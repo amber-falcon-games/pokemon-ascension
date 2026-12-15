@@ -102,7 +102,7 @@ reordering the party needs nothing; entries whose Pokémon left the party are cl
 - [x] A: evolving keeps gear the new species can wear, otherwise returns it to the Bag (silently for now).
 - [x] A: an old save loses no item (party → Gear Strap + item; boxed items → Bag).
 - [x] B: both slots' effects apply in battle (Leftovers + Leftovers heals twice); G6 rules; restore at battle end.
-- [ ] C: Marts sell Gear Straps; the smithy upgrades; legendaries come with a Crown.
+- [x] C: Marts sell Gear Straps; the smithy upgrades; legendaries come with a Crown.
 - [ ] Owner playtest with the full checklist once all current work is in main (D101-11).
 
 ## F054a as built (2026-12-15)
@@ -190,3 +190,57 @@ start; slot 1 stays the engine's held item, so upstream code is unchanged where 
    After the battle it holds Leftovers only.
 4. Let an opponent use Knock Off (or Thief) on a Pokémon with two items: the first goes, the second moves up.
    After the battle both are back (unless one was a berry that was eaten).
+
+## F054c as built (2026-12-15)
+Branch `claude/f054c-gear-economy` (from F054b). All numbers and places below are provisional, for the owner's
+checklist.
+- **Shops:** every Hoenn Poké Mart clerk (Oldale, Petalburg, Rustboro, Slateport, Mauville, Verdanturf,
+  Fallarbor, Lavaridge, Fortree, Mossdeep, Sootopolis; all their stock lists) sells the Gear Strap (₽1,000). Some
+  also sell one themed gear (₽3,000) that suits the town: Slateport Fin Band, Mauville Belt, Verdanturf Garland,
+  Fallarbor Saddle, Lavaridge Charm Cord, Fortree Harness, Mossdeep Shell Clasp, Sootopolis Scale Collar.
+  The Battle Frontier Mart sells the Gear Strap too (its smithy needs one).
+- **Smithy (D101-2):** a second person behind each Hoenn Mart counter (and the Battle Frontier Mart), above the clerk. "I'm the
+  smithy…" → choose one of the eight themed gear → a Gear Strap and ₽2,000 become that gear. Refuses with no
+  Gear Strap, too little money, or a full Bag (nothing is taken). Script `data/scripts/ascension_smithy.inc`,
+  special `AscGear_SmithyForgeSpecial`.
+- **Crown gifts:** a legendary (restricted, sub-legendary, mythical, Ultra Beast) caught or given into the party
+  wears a Crown; one sent to the PC puts its Crown in the Bag.
+- **Found gear:** twelve item balls changed (their flags kept): Gear Straps on Routes 102, 104, 109 and 116
+  (were Potions); Shell Clasp in Petalburg Woods (Paralyze Heal), Saddle on Route 111 (Stardust), Charm Cord on
+  Mt. Pyre 3F (Super Repel), Garland on Route 119 (Hyper Potion), Harness on Route 120 (Full Heal), Fin Band on
+  Route 125 (Big Pearl), Scale Collar in Meteor Falls 1F (Full Heal), Belt in Victory Road B2F (Full Heal).
+- **Opponents (G5):** wild and trainer Pokémon holding an item use one slot (F054b); caught ones holding an item
+  arrive on a Gear Strap (F054a). Nothing else to build.
+- Save: no format change. A save that already picked up one of the changed item balls keeps the old item.
+
+### Evidence (F054c)
+- `./scripts/build.sh`: ok.
+- `./scripts/test.sh test/ascension/gear.c`: 16/16 passed (3 new: smithy rules, smithy choices, Crown).
+- `./scripts/test.sh` (full): 5,741 passed, 0 failed (19 known failing, 419 to do, 9 expect failing; 6,188 total).
+- Headless (gbashot; scratch ROM with the Gym 7 checkpoint warping into Mossdeep's Mart, not committed): the
+  smithy's intro and gear menu show; choosing Saddle gives "There you go: one Saddle!"; Mossdeep's clerk lists
+  Gear Strap ₽1,000 and Shell Clasp ₽3,000.
+
+### Manual test (owner, later checklist)
+1. Any Hoenn Mart: the clerk sells Gear Straps; the person above the clerk is the smithy.
+2. Smithy with a Gear Strap and ₽2,000: pick a gear, it is in the Bag; the Strap and money are gone. Without a
+   Strap or money: refused.
+3. Catch or receive a legendary with room in the party: it wears a Crown (party → ITEM → its gear). With a full
+   party: the Crown is in the Bag.
+4. Route 102's item ball (west of Oldale) holds a Gear Strap.
+
+### Review fixes (Codex findings on PRs #99, #100, #101; fixed in #101)
+- An item left alone in the second slot (e.g. a first-slot berry eaten in battle) moves up to the first slot after
+  battle and before TAKE, so TAKE never removes the gear while an item is still on it.
+- Scripted gifts (`givemon`, e.g. Castform with Mystic Water, Jirachi, the Lati) get the same gear as catches:
+  a Gear Strap when holding an item, a Crown for a legendary (in the Bag if it goes to the PC).
+- Replacing gear returns the old gear (and a second item that no longer fits) to the Bag first, the PC only if
+  the Bag is full (it used to go straight to the PC from Bag → USE and Party → GIVE).
+- Quick Claw or Custap Berry in the second slot moves to the first at turn order, so its own chance, message and
+  use apply (it used the first slot's item's number before).
+- Two resist berries: one hit is halved once and only one berry is eaten (both used to apply).
+- The Battle Frontier Mart sells Gear Straps for its smithy.
+- Test runner: `AscItem2` now holds for every trial of a `PASSES_RANDOMLY` test (later trials replay the
+  recorded parties without GIVEN).
+- Evidence: `gear.c` 18/18, `gear_battle.c` 13/13 (new: Quick Claw in slot 2, two resist berries, compaction,
+  scripted gifts); full `./scripts/test.sh` 5,745 passed, 0 failed.

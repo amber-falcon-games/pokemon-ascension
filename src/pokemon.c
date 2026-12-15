@@ -3103,7 +3103,12 @@ u8 GiveCapturedMonToPlayer(struct Pokemon *mon)
     }
 
     if (i >= PARTY_SIZE)
-        return CopyMonToPC(mon);
+    {
+        u8 result = CopyMonToPC(mon);
+        if (result == MON_GIVEN_TO_PC)
+            AscGear_OnCaughtIntoPC(GetMonData(mon, MON_DATA_SPECIES));   // Pokémon Ascension F054c
+        return result;
+    }
 
     CopyMon(&gParties[B_TRAINER_PLAYER][i], mon, sizeof(*mon));
     gPartiesCount[B_TRAINER_PLAYER] = i + 1;
@@ -6949,6 +6954,11 @@ u32 GiveScriptedMonToPlayer(struct Pokemon *mon, u8 slot)
         HandleSetPokedexFlagFromMon(mon, FLAG_SET_SEEN);
         HandleSetPokedexFlagFromMon(mon, FLAG_SET_CAUGHT);
     }
+    // Pokémon Ascension F054: gifts get gear like catches (Gear Strap for a held item, Crown for a legendary).
+    if (sentToPc == MON_GIVEN_TO_PARTY)
+        AscGear_OnCaughtIntoParty(&gParties[B_TRAINER_PLAYER][slot < PARTY_SIZE ? slot : i]);
+    else if (sentToPc == MON_GIVEN_TO_PC)
+        AscGear_OnCaughtIntoPC(GetMonData(mon, MON_DATA_SPECIES));
     CalculatePlayerPartyCount();
     return sentToPc;
 }

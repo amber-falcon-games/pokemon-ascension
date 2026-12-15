@@ -6,6 +6,8 @@
 #include "battle_controllers.h"
 #include "event_data.h"
 #include "item.h"
+#include "money.h"
+#include "string_util.h"
 #include "pokemon.h"
 #include "pokemon_storage_system.h"
 #include "test_runner.h"
@@ -324,7 +326,7 @@ bool32 AscGear_SetEntry(u32 personality, enum AscGear gear, u16 item2)
     return FALSE;
 }
 
-static void ReturnItem(u16 item)
+void AscGear_ReturnItem(u16 item)
 {
     if (item == ITEM_NONE)
         return;
@@ -341,10 +343,10 @@ bool32 AscGear_StripToBag(struct Pokemon *mon)
 
     if (gear == ASC_GEAR_NONE && held == ITEM_NONE && item2 == ITEM_NONE)
         return FALSE;
-    ReturnItem(held);
-    ReturnItem(item2);
+    AscGear_ReturnItem(held);
+    AscGear_ReturnItem(item2);
     if (gear != ASC_GEAR_NONE)
-        ReturnItem(gAscGearInfo[gear].item);
+        AscGear_ReturnItem(gAscGearInfo[gear].item);
     SetMonData(mon, MON_DATA_HELD_ITEM, &none);
     AscGear_ClearMon(mon);
     return TRUE;
@@ -364,7 +366,7 @@ bool32 AscGear_StripLeavingMon(struct BoxPokemon *boxMon)
     held = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM);
     if (held != ITEM_NONE)
     {
-        ReturnItem(held);
+        AscGear_ReturnItem(held);
         SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         returned = TRUE;
     }
@@ -373,9 +375,9 @@ bool32 AscGear_StripLeavingMon(struct BoxPokemon *boxMon)
         struct AscGearEntry *e = &gSaveBlock1Ptr->ascGear[i];
         if (!EntryInUse(e) || e->personality != personality)
             continue;
-        ReturnItem(e->item2);
+        AscGear_ReturnItem(e->item2);
         if (e->gear != ASC_GEAR_NONE && e->gear < ASC_GEAR_COUNT)
-            ReturnItem(gAscGearInfo[e->gear].item);
+            AscGear_ReturnItem(gAscGearInfo[e->gear].item);
         memset(e, 0, sizeof(*e));
         returned = TRUE;
     }
@@ -394,8 +396,19 @@ void AscGear_OnSpeciesChanged(struct Pokemon *mon)
 
 void AscGear_OnCaughtIntoParty(struct Pokemon *mon)
 {
-    if (GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE && AscGear_GetGear(mon) == ASC_GEAR_NONE)
+    if (AscGear_GetGear(mon) != ASC_GEAR_NONE)
+        return;
+    // F054c (D101-2): a legendary comes with its Crown.
+    if (IsLegendarySpecies(GetMonData(mon, MON_DATA_SPECIES)))
+        AscGear_SetGear(mon, ASC_GEAR_CROWN);
+    else if (GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
         AscGear_SetGear(mon, ASC_GEAR_STRAP);
+}
+
+void AscGear_OnCaughtIntoPC(u16 species)
+{
+    if (IsLegendarySpecies(species))
+        AscGear_ReturnItem(ITEM_CROWN);   // boxed Pokémon wear nothing: the Crown waits in the Bag
 }
 
 void AscGear_OnLoad(void)
@@ -431,7 +444,7 @@ void AscGear_OnLoad(void)
             item = GetBoxMonData(boxMon, MON_DATA_HELD_ITEM);
             if (item == ITEM_NONE)
                 continue;
-            ReturnItem(item);
+            AscGear_ReturnItem(item);
             SetBoxMonData(boxMon, MON_DATA_HELD_ITEM, &none);
         }
     }
@@ -555,4 +568,50 @@ void AscGear_BattleEnd(void)
         AscGear_SetItem(mon, 1, final2);
     }
     sBattleActive = FALSE;
+}
+
+// An empty first slot takes the second slot's item (e.g. a berry eaten in battle from slot 1).
+void AscGear_CompactMon(struct Pokemon *mon)
+{
+    u16 item2 = AscGear_GetItem(mon, 1);
+    if (item2 == ITEM_NONE || GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE)
+        return;
+    SetMonData(mon, MON_DATA_HELD_ITEM, &item2);
+    AscGear_SetItem(mon, 1, ITEM_NONE);
+}
+
+void AscGear_CompactParty(void)
+{
+    u32 i;
+    for (i = 0; i < PARTY_SIZE; i++)
+        AscGear_CompactMon(&gParties[B_TRAINER_PLAYER][i]);
+}
+
+//------------------------------------------------------------------------------
+// F054c (D101-2): the smithy, the second clerk in each Poké Mart, reworks a Gear Strap into themed gear.
+
+u32 AscGear_SmithyForge(u32 choice)
+{
+    u16 item;
+    if (choice >= ASC_SMITHY_CHOICES)
+        return ASC_SMITHY_CANCELLED;
+    item = gAscGearInfo[ASC_GEAR_SADDLE + choice].item;
+    CopyItemName(item, gStringVar1);
+    if (!CheckBagHasItem(ITEM_GEAR_STRAP, 1))
+        return ASC_SMITHY_NO_STRAP;
+    if (!IsEnoughMoney(&gSaveBlock1Ptr->money, ASC_SMITHY_PRICE))
+        return ASC_SMITHY_NO_MONEY;
+    RemoveBagItem(ITEM_GEAR_STRAP, 1);
+    if (!AddBagItem(item, 1))
+    {
+        AddBagItem(ITEM_GEAR_STRAP, 1);
+        return ASC_SMITHY_BAG_FULL;
+    }
+    RemoveMoney(&gSaveBlock1Ptr->money, ASC_SMITHY_PRICE);
+    return ASC_SMITHY_DONE;
+}
+
+void AscGear_SmithyForgeSpecial(void)
+{
+    gSpecialVar_Result = AscGear_SmithyForge(gSpecialVar_0x8004);
 }
