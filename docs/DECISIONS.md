@@ -453,3 +453,15 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   4. **No Pokémon pop-out** when an item is used (surf blob, dive and fly transitions as upstream).
   5. **PC (for step 4):** one scrolling list of 270 Pokémon, no visible pages or page numbers; up/down scroll row by row, left/right jump a screen ("a conceptual page"), like the Pokédex. Storage stays 9 × 30 internally.
   6. **Branches:** one branch per feature; temporary code may be merged and deleted later (owner). The F051 spike merged as inert, test-only code (PR #95).
+- D101 (2026-12-15): **Battle gear, mastery slots, HM relearn, PC and Box Link** (owner, chat, answering the F054 spec and open F052/F053 questions). Specs: [F054](features/F054-battle-gear.md), [F052b](features/F052b-hm-relearn.md), [F053](features/F053-pc-scroll-list.md).
+  1. **G1 = (b) for now:** one basic gear every species can wear (1 slot), plus themed gear for some species with 2 slots. Names and species lists: Claude proposes, owner approves.
+  2. **G2, how gear is obtained:** basic gear is sold in shops and found as item drops; some rare and species-specific gear is bought or found; some is gifted (e.g. legendary gear for legendaries). Basic gear is upgraded into two-slot themed gear by a **smithy, the second clerk in Poké Marts**.
+  3. **G3:** both slots work at once; **duplicates allowed** (two Leftovers stack).
+  4. **G4:** no gear means no items.
+  5. **G5:** an opponent or wild Pokémon that holds an item comes with basic gear (its item in the one slot); ones without an item may have no gear; opponents never have anything but basic gear.
+  6. **G6:** Trick, Switcheroo, Bestow, Fling, Recycle, Symbiosis, Pickup, Harvest as recommended (act on the first occupied eligible slot like Knock Off; swapped or given items return at battle end; Fling and Natural Gift consume; Pickup and Harvest fill an empty slot).
+  7. **Step 5:** a taught move's item takes up a gear slot (competes with held items), and it is **not called a TM any more** (name to be proposed in F055).
+  8. **HM relearn:** once a giver has left, someone in the closest town teaches that move; a **Move Master** in a late-game town teaches every former HM move, with dialogue about a forgotten "special machine".
+  9. **PC:** Left/Right at the list's edge keep jumping a whole screen (F053 as built).
+  10. **Box Link giver:** Lanette appears later (Route 114) and speaks of "my POKéMON Storage System", so the giver stays a generic scientist. (Her research notes still describe BOXES and 420 Pokémon; left for a text pass.)
+  11. **Process:** the owner tests once all of this is in main; then Claude updates the dashboard with a full checklist of everything not yet tested, the owner ticks it off, then the next release. Routine merges to main proceed without per-feature owner playtest until then (owner: "I'm holding off any testing until all this work is done and in main").

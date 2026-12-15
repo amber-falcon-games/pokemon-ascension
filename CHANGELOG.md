@@ -9,6 +9,7 @@
 - **Old saves:** Pokémon in the old 10th box move into free places when the save loads (nothing is lost; if the PC is full they wait until there is room).
 
 **HMs become key items (F052, D100):**
+- **Relearning former HM moves (F052b, D101):** once a giver has moved on, someone nearby teaches the move instead: Fly in Fortree's Pokémon Center, Dive in Mossdeep's, Waterfall in Sootopolis's, and Strength from Wanda's boyfriend in Verdanturf. Late in the game, the Move Master in Ever Grande City's Pokémon Center teaches any of them whose tool you carry.
 - Cut, Flash, Rock Smash, Strength, Surf, Fly, Dive and Waterfall are done with reusable key items named after Pokémon Infinite Fusion's: Shears, Lantern, Pickaxe, Hand Truck, Surfboard, Teleporter, Scuba Gear and Jetpack. You get each where the HM used to be given, and it needs the same badge as before. No Pokémon has to know the move, and none pops out.
 - Face the obstacle and press A, or use the item from the Bag or with SELECT. The Teleporter opens the fly map.
 - Whoever gives an item also teaches its move for battle, free, and again whenever you talk to them (where they stay around).

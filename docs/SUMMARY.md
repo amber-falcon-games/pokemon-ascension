@@ -239,6 +239,7 @@
             - [F050 roster coverage report](./reports/F050-roster.md)
         - [F051 Spike: gear, mastery storage, tutor requirements](./features/F051-acquisition-spike.md)
         - [F052 HM field actions become key items](./features/F052-hm-key-items.md)
+        - [F052b Relearning former HM moves](./features/F052b-hm-relearn.md)
         - [F053 PC storage as one scrolling list](./features/F053-pc-scroll-list.md)
         - [F054 Battle gear with item slots](./features/F054-battle-gear.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
