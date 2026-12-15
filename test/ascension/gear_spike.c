@@ -41,9 +41,9 @@ static struct Pokemon *Setup(u32 species, u32 level)
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionGearSpikeTestOverride = TRUE;
     ZeroPlayerPartyMons();
-    CreateMon(&gPlayerParty[0], species, level, 0, OTID_STRUCT_PRESET(0));
-    gPlayerPartyCount = 1;
-    return &gPlayerParty[0];
+    CreateMon(&gParties[B_TRAINER_PLAYER][0], species, level, 0, OTID_STRUCT_PRESET(0));
+    gPartiesCount[B_TRAINER_PLAYER] = 1;
+    return &gParties[B_TRAINER_PLAYER][0];
 }
 
 static void Use(u16 move, u32 times)
@@ -105,7 +105,7 @@ TEST("Gear spike (F051): training survives unequipping, the PC and saving; maste
     SavePlayerParty();
     ZeroPlayerPartyMons();
     LoadPlayerParty();
-    mon = &gPlayerParty[0];
+    mon = &gParties[B_TRAINER_PLAYER][0];
     EXPECT_EQ(AscGear_TrainingMove(mon), MOVE_FLAMETHROWER);
     EXPECT_EQ(AscGear_TrainingUses(mon), 4);
     // Back on, finish training; mastery happens at the end of the battle.
@@ -202,9 +202,9 @@ TEST("Gear spike (F051): with the spike off, gear lends nothing and tutors need 
 
 TEST("Gear spike (F051): progress belongs to the Pokémon, not the gear: moving the gear starts the next one at zero")
 {
-    struct Pokemon *a = Setup(SPECIES_CHARMANDER, 10), *b = &gPlayerParty[1];
+    struct Pokemon *a = Setup(SPECIES_CHARMANDER, 10), *b = &gParties[B_TRAINER_PLAYER][1];
     CreateMon(b, SPECIES_CHARMANDER, 10, 0, OTID_STRUCT_PRESET(0));
-    gPlayerPartyCount = 2;
+    gPartiesCount[B_TRAINER_PLAYER] = 2;
     Equip(a, ITEM_TM_FLAMETHROWER);
     Use(MOVE_FLAMETHROWER, 4);
     Equip(a, ITEM_NONE);
