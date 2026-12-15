@@ -1,6 +1,7 @@
 #ifndef GUARD_POKEMON_H
 #define GUARD_POKEMON_H
 
+#include "config/ascension.h"   // Pokémon Ascension F051: ASCENSION_GEAR_SPIKE_STORAGE
 #include "contest_effect.h"
 #include "sprite.h"
 #include "wild_encounter_ow.h"
@@ -16,6 +17,7 @@
 #include "constants/map_groups.h"
 #include "constants/battle.h"
 #include "constants/abilities.h"
+#include "config/ascension.h"   // Pokémon Ascension F051: ASCENSION_GEAR_SPIKE_STORAGE
 #include "contest_effect.h"
 #include "constants/trainers.h"
 
@@ -297,6 +299,12 @@ struct BoxPokemon
     // bits 0-1 the choice at its branch points, 2-4 its TM jump (node index + 1, 0 none), 5-7 its
     // mastery pips. See ASC_TALENT_* in ascension_progression.h.
     u8 ascTalent[ASC_MAX_BRANCHES];
+#if ASCENSION_GEAR_SPIKE_STORAGE
+    // Pokémon Ascension F051 spike: one gear training record (move 11 bits, uses 5 bits) and a spare
+    // half-word (a second record or a second gear slot). Test build only.
+    u16 ascTraining;
+    u16 ascTrainingSpare;
+#endif
 };
 
 struct Pokemon

@@ -3,6 +3,7 @@
 #include "ascension_relic_quest.h"
 #include "ascension_solarush.h"
 #include "ascension_moves.h"
+#include "ascension_gear_spike.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "ascension_progression.h"
@@ -161,6 +162,8 @@ static u32 TrackedMoves(u32 species, u16 out[ASC_MAX_TRACKED])
                 out[n++] = m;
         }
     }
+    if (ASCENSION_GEAR_SPIKE)   // F051 spike: moves a tutor requires are tracked too (after the rules' moves)
+        n = AscGear_ExtraTrackedMoves(species, out, n, ASC_MAX_TRACKED);
     return n;
 }
 
@@ -230,6 +233,34 @@ static bool32 TalentMoveUnlocked(u32 species, u16 move, const struct AscGate *ga
     }
     sRuleCtx.depth--;
     return found;
+}
+
+// F051 spike: whether a Pokémon learned a move, never had it, or a direct grant jumped over it.
+enum AscLearnState Ascension_MoveLearnState(struct Pokemon *mon, u16 move)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), i, n;
+    u16 list[MAX_BATTLE_MOVES];
+    u8 sources[MAX_BATTLE_MOVES];
+    struct AscGate gate;
+    bool32 learned, skipped;
+    s32 t;
+    if (!Ascension_UsesTalentTree(mon))
+        return MonKnowsMove(mon, move) ? ASC_LEARN_LEARNED : ASC_LEARN_NEVER;
+    Ascension_MonGate(mon, &gate);
+    SetRuleCtx(mon);
+    sRuleCtx.depth = 0;
+    learned = TalentMoveUnlocked(species, move, &gate);
+    t = Ascension_TrackedMoveIndex(species, move);
+    skipped = (t >= 0 && (sRuleCtx.skipped & (1u << t)));
+    if (learned)
+        return ASC_LEARN_LEARNED;
+    if (skipped)
+        return ASC_LEARN_SKIPPED;
+    n = Ascension_BuildTalentList(mon, list, sources);
+    for (i = 0; i < n; i++)
+        if (list[i] == move && sources[i] != ASC_GEAR_SOURCE)   // a borrowed move is not learned
+            return ASC_LEARN_LEARNED;
+    return ASC_LEARN_NEVER;
 }
 
 // F048: the node's rules under a gate. *points: TRUE when a rule's role points replace the tier.
@@ -410,7 +441,7 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     struct AscJumps jumps = GetJumps(mon);
     u32 n = Ascension_TalentBranchCount(species), i, k, count = 0;
-    u16 list[MAX_BATTLE_MOVES + TALENT_MAX_JOINS] = {0};
+    u16 list[MAX_BATTLE_MOVES + TALENT_MAX_JOINS + 1] = {0};   // + 1: a move borrowed from gear (F051 spike)
     for (i = 0; i < n && i < MAX_BATTLE_MOVES; i++)
     {
         s32 node = MonBranchNode(mon, species, i, &jumps);
@@ -430,7 +461,9 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
         else
             list[MAX_BATTLE_MOVES + k] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
     }
-    for (i = 0; i < MAX_BATTLE_MOVES + TALENT_MAX_JOINS && count < MAX_BATTLE_MOVES; i++)
+    if (ASCENSION_GEAR_SPIKE)
+        list[ASC_GEAR_SOURCE] = AscGear_BorrowedMove(mon);   // last, so a move it already has stays on its branch
+    for (i = 0; i < MAX_BATTLE_MOVES + TALENT_MAX_JOINS + 1 && count < MAX_BATTLE_MOVES; i++)
     {
         u32 j;
         bool32 dup = (list[i] == MOVE_NONE);
@@ -1336,6 +1369,11 @@ void Ascension_CountMoveUse(u32 partyIndex, u16 move)
     count = Ascension_BuildTalentList(mon, list, sources);
     for (i = 0; i < count && list[i] != move; i++)
         ;
+    if (ASCENSION_GEAR_SPIKE && i < count && sources[i] == ASC_GEAR_SOURCE)
+    {
+        AscGear_CountUse(mon, move);   // F051 spike: training toward the gear move, not branch pips
+        return;
+    }
     if (i == count || sources[i] >= Ascension_TalentBranchCount(GetMonData(mon, MON_DATA_SPECIES)))
         return;   // a joined chain (TM path) has no mastery
     branch = sources[i];
@@ -1359,6 +1397,11 @@ void Ascension_ProgressionBattleEnd(void)
         struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
         struct TalentGrowth growth;
         u32 iter = 0;
+        if (ASCENSION_GEAR_SPIKE)
+        {
+            bool32 mastered;
+            AscGear_TryMaster(mon, &mastered);   // F051 spike: a mastered gear move is taught at battle end
+        }
         if (!Ascension_GrowthPending(i))
             continue;
         while (Ascension_NextTalentGrowthFrom(mon, &sAscSnapshot[i], GetMonData(mon, MON_DATA_LEVEL), &iter, &growth))
