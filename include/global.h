@@ -1093,6 +1093,8 @@ struct Bag
 };
 
 // Pokémon Ascension F054: one party Pokémon's gear (see ascension_gear.h).
+#define ASC_GEAR_ENTRIES (PARTY_SIZE + DAYCARE_MON_COUNT)   // Pokémon Ascension F054: party and Day Care
+
 struct AscGearEntry
 {
     u32 personality;
@@ -1221,7 +1223,7 @@ struct SaveBlock1
 #endif
     // Pokémon Ascension F054 (D101): the party's gear and second item slots, keyed by personality.
     // Appended at the end so no earlier field moves (old saves read zeros or are validated on load).
-    struct AscGearEntry ascGear[PARTY_SIZE];
+    struct AscGearEntry ascGear[ASC_GEAR_ENTRIES];
     // sizeof: 0x3???
 };
 

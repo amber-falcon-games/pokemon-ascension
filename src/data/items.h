@@ -16353,8 +16353,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Gear for Field\n"
             "Pokémon. Holds\n"
-            "two items."
-        ),
+            "two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16370,8 +16369,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Gear for Flying\n"
             "Pokémon. Holds\n"
-            "two items."
-        ),
+            "two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16387,8 +16385,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Gear for Water\n"
             "Pokémon. Holds\n"
-            "two items."
-        ),
+            "two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16404,8 +16401,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Gear for Bug\n"
             "Pokémon. Holds\n"
-            "two items."
-        ),
+            "two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16419,10 +16415,9 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Belt"),
         .price = 3000,
         .description = COMPOUND_STRING(
-            "Gear for Human-Like\n"
-            "Pokémon. Holds\n"
-            "two items."
-        ),
+            "Gear for Human-\n"
+            "Like Pokémon.\n"
+            "Holds two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16437,9 +16432,8 @@ const struct ItemInfo gItemsInfo[] =
         .price = 3000,
         .description = COMPOUND_STRING(
             "Gear for Monster\n"
-            "and Dragon Pokémon.\n"
-            "Holds two items."
-        ),
+            "and Dragon types.\n"
+            "Holds two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16455,8 +16449,7 @@ const struct ItemInfo gItemsInfo[] =
         .description = COMPOUND_STRING(
             "Gear for Grass and\n"
             "Fairy Pokémon.\n"
-            "Holds two items."
-        ),
+            "Holds two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,
@@ -16470,10 +16463,9 @@ const struct ItemInfo gItemsInfo[] =
         .name = ITEM_NAME("Charm Cord"),
         .price = 3000,
         .description = COMPOUND_STRING(
-            "Gear for Mineral and\n"
-            "Amorphous Pokémon.\n"
-            "Holds two items."
-        ),
+            "Gear for Mineral,\n"
+            "Amorphous, Ditto.\n"
+            "Holds two items."),
         .pocket = POCKET_ITEMS,
         .sortType = ITEM_TYPE_HELD_ITEM,
         .type = ITEM_USE_PARTY_MENU,

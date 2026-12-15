@@ -1,5 +1,4 @@
 #include "global.h"
-#include "ascension_gear.h"
 #include "pokemon.h"
 #include "battle.h"
 #include "daycare.h"
@@ -237,7 +236,8 @@ void StorePokemonInDaycare(struct Pokemon *mon, struct DaycareMon *daycareMon)
     }
 
     TryFormChange(mon, FORM_CHANGE_DEPOSIT, B_TRAINER_PLAYER);
-    AscGear_StripLeavingMon(&mon->box);   // Pokémon Ascension F054 (D099-1)
+    // Pokémon Ascension F054: the Day Care keeps gear and items (breeding needs them); the gear table keeps
+    // this Pokémon's entry while it is here (AscGear_Prune).
 
     daycareMon->mon = mon->box;
     daycareMon->steps = 0;

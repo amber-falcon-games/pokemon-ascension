@@ -6,7 +6,7 @@
 **Battle gear, part 1 (F054a, D101):**
 - A Pokémon needs gear to hold items. A Gear Strap (any Pokémon) holds one item; themed gear holds two and suits Pokémon by egg group: Saddle (Field), Harness (Flying), Fin Band (Water), Shell Clasp (Bug), Belt (Human-Like), Scale Collar (Monster, Dragon), Garland (Grass, Fairy), Charm Cord (Mineral, Amorphous, Ditto). Legendaries wear a Crown. Names are provisional (owner approval).
 - Put gear on from the Bag (USE or GIVE). GIVE fills a free second slot without asking; TAKE takes items one at a time, then the gear.
-- Pokémon going into the PC or the Day Care give their gear and items back to the Bag ("This Pokémon's gear has been returned to the Bag."). The PC menu no longer has MOVE ITEMS.
+- Pokémon going into the PC give their gear and items back to the Bag ("This Pokémon's gear has been returned to the Bag."). The PC menu no longer has MOVE ITEMS. The Day Care keeps a Pokémon's gear and items (an Everstone or Destiny Knot still works for breeding).
 - Wild and gift Pokémon holding an item come with a Gear Strap. Evolving into a Pokémon that cannot wear its gear returns the gear.
 - In battle only the first slot works for now (the second comes in part 2). Shops and the smithy come in part 3; the Gym 7 dev checkpoint gives gear to try.
 - Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
