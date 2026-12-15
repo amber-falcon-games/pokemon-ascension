@@ -179,6 +179,7 @@
         - [Lore handoff (original input)](./design/ascension-lore/CLAUDE_HANDOFF.md)
         - [Implementation brief (original input)](./design/ascension-lore/IMPLEMENTATION_BRIEF.md)
     - [Talent-tree redesign: ChatGPT prompt (F047)](./design/talent-trees/chatgpt-prompt.md)
+    - [Talent trees: move acquisition (F050, F051)](./design/talent-trees/move-acquisition.md)
     - [Feature specs]()
         - [TEMPLATE](./features/TEMPLATE.md)
         - [F000 scaffold review](./features/F000-scaffold-review.md)
