@@ -5,7 +5,7 @@
 ## 0.11.0 (unreleased)
 **Leppa Berry (F036b):** using a Leppa Berry from the Bag restores 25% of a Pokémon's energy, like an Ether (held, it still kicks in when the Pokémon is tired). Ether, Max Ether, Elixir and Max Elixir descriptions now talk about energy, not PP.
 
-**Contests are closed (F056, D011):** the Lilycove Contest Hall's receptionists say there are no contests at the moment. Under the hood, contest ribbons can no longer overwrite the talent and energy data kept in those fields, and very old saves (before 0.6.0) also have their Day Care Pokémon cleaned up when loaded.
+**Contests are closed (F056, F056b, D011, D106):** the Lilycove Contest Hall is closed for maintenance: the receptionists say so, a doorman who knows nothing stands by the entrance, maintenance crates sit by the doors, and the outside sign has a notice. The receptionist still hands out the Pokéblock Case, which the Safari Zone needs. Under the hood, contest ribbons can no longer overwrite the talent and energy data kept in those fields, and very old saves (before 0.6.0) also have their Day Care Pokémon cleaned up when loaded.
 
 **More Mega Stones (F039e, D074-3):** after the League, the 45 Legends: Z-A Mega Stones (Clefablite, Meganiumite, Raichunite X and Y, Garchompite Z…) and Rapidashite can be found in the Safari Zone's new areas, the Desert Underpass, Artisan Cave and around the Battle Frontier.
 

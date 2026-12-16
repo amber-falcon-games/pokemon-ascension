@@ -144,6 +144,10 @@ LilycoveCity_EventScript_CitySign::
 	msgbox LilycoveCity_Text_CitySign, MSGBOX_SIGN
 	end
 
+LilycoveCity_EventScript_AscContestCrate::
+	msgbox LilycoveCity_Text_AscContestCrate, MSGBOX_SIGN
+	end
+
 LilycoveCity_EventScript_ContestHallSign::
 	msgbox LilycoveCity_Text_ContestHallSign, MSGBOX_SIGN
 	end
@@ -577,10 +581,11 @@ LilycoveCity_Text_GetLostMessingUpTraining:
 
 LilycoveCity_Text_ContestHallInTown:
 	.string "There's a POKéMON CONTEST HALL\n"
-	.string "right in this here town. \p"
-	.string "That means well-raised POKéMON will\n"
-	.string "come from all over the country.\p"
-	.string "My heart swells with excitement!$"
+	.string "right in this here town.\p"
+	.string "But it's been closed for maintenance\n"
+	.string "for as long as I can remember.\p"
+	.string "Nobody seems to know what they're\n"
+	.string "fixing in there…$"
 
 LilycoveCity_Text_StrangeCaveInCove:
 	.string "Have you seen that strange cave in\n"
@@ -668,7 +673,9 @@ LilycoveCity_Text_CitySign:
 
 LilycoveCity_Text_ContestHallSign:
 	.string "POKéMON CONTEST HALL\n"
-	.string "“The gathering place for TRAINERS!”$"
+	.string "“The gathering place for TRAINERS!”\p"
+	.string "A notice is taped underneath:\n"
+	.string "“CLOSED FOR MAINTENANCE.”$"
 
 LilycoveCity_Text_MotelSign:
 	.string "COVE LILY MOTEL\p"
@@ -754,3 +761,9 @@ LilycoveCity_Text_HoneymoonVowToSeeRarePokemon:
 	.string "POKéMON as soon as we arrived.\p"
 	.string "I mean, we are totally happy!$"
 
+
+@ Pokémon Ascension F056b: maintenance crates either side of the CONTEST HALL door
+LilycoveCity_Text_AscContestCrate:
+	.string "A sealed crate. A notice on it reads:\p"
+	.string "“CONTEST HALL\n"
+	.string "CLOSED FOR MAINTENANCE”$"

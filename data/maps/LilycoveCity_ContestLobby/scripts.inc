@@ -1038,12 +1038,10 @@ LilycoveCity_ContestLobby_Text_FineThatsTheWayItIs:
 	.string "Well, be seeing you.$"
 
 LilycoveCity_ContestLobby_Text_MasterRankHereICome:
-	.string "Hoo, boy… Master Rank CONTESTS,\n"
-	.string "here I come.\p"
-	.string "The world will know that my dearest\n"
-	.string "POKéMON is the cutest being in all\l"
-	.string "existence. The time has come!\l"
-	.string "Uheheheh.$"
+	.string "Hoo, boy… I trained all year for\n"
+	.string "the Master Rank CONTESTS.\p"
+	.string "Closed for maintenance?\n"
+	.string "Still?! Uheheh… heh…$"
 
 LilycoveCity_ContestLobby_Text_WholeVarietyOfPokemonHere:
 	.string "You can see a whole variety of\n"
@@ -1052,22 +1050,22 @@ LilycoveCity_ContestLobby_Text_WholeVarietyOfPokemonHere:
 	.string "part of my daily stroll.$"
 
 LilycoveCity_ContestLobby_Text_ContestFeastForEyes:
-	.string "Wow, coming out to a CONTEST is\n"
-	.string "a feast for these eyes!\p"
-	.string "Would you look at all the POKéMON\n"
-	.string "that just scream to be painted?$"
+	.string "I came to paint the POKéMON at a\n"
+	.string "CONTEST, but the HALL is closed.\p"
+	.string "Oh, well. The lobby still has plenty\n"
+	.string "of POKéMON that scream to be painted!$"
 
 LilycoveCity_ContestLobby_Text_ToughContestIsExtreme:
-	.string "The TOUGHNESS CONTEST is like\n"
+	.string "The TOUGHNESS CONTEST was like\n"
 	.string "extreme, man!\p"
-	.string "Those muscular appeals…\n"
-	.string "Cascading sweat… I swoon!$"
+	.string "Now it's closed for maintenance…\n"
+	.string "What does that even mean, man?$"
 
 LilycoveCity_ContestLobby_Text_LavishedCareOnMon:
 	.string "Day in and day out, I lavished my care\n"
 	.string "on this POKéMON.\p"
-	.string "Its condition is peaking.\n"
-	.string "Today, victory is mine!$"
+	.string "Its condition is peaking, and the\n"
+	.string "HALL is closed. Just my luck!$"
 
 LilycoveCity_ContestLobby_Text_MadePokeblocksWithFamily:
 	.string "I made {POKEBLOCK}S with Mom, Dad, and\n"
@@ -1078,15 +1076,49 @@ LilycoveCity_ContestLobby_Text_MadePokeblocksWithFamily:
 
 @ Pokémon Ascension F056 (D011): contests are cut. The condition and ribbon fields they used now hold
 @ talent and energy data, so no one can enter (wording provisional, owner).
+@ Pokémon Ascension F056/F056b (D011): contests are cut. The HALL is "closed for maintenance".
+@ The receptionists still hand out the {POKEBLOCK} CASE, because the SAFARI ZONE requires one.
 LilycoveCity_ContestLobby_EventScript_AscContestsClosed::
 	lock
 	faceplayer
 	msgbox LilycoveCity_ContestLobby_Text_AscContestsClosed, MSGBOX_DEFAULT
+	goto_if_set FLAG_RECEIVED_POKEBLOCK_CASE, LilycoveCity_ContestLobby_EventScript_AscClosedEnd
+	msgbox LilycoveCity_ContestLobby_Text_AscTakePokeblockCase, MSGBOX_DEFAULT
+	giveitem ITEM_POKEBLOCK_CASE
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+	setflag FLAG_RECEIVED_POKEBLOCK_CASE
+LilycoveCity_ContestLobby_EventScript_AscClosedEnd::
 	release
+	end
+
+LilycoveCity_ContestLobby_EventScript_AscDoorman::
+	msgbox LilycoveCity_ContestLobby_Text_AscDoorman, MSGBOX_NPC
+	end
+
+LilycoveCity_ContestLobby_EventScript_AscMaintenanceBox::
+	msgbox LilycoveCity_ContestLobby_Text_AscMaintenanceBox, MSGBOX_SIGN
 	end
 
 LilycoveCity_ContestLobby_Text_AscContestsClosed:
 	.string "Welcome to the POKéMON CONTEST HALL.\p"
-	.string "I'm sorry, but there are no\n"
-	.string "contests at the moment.\p"
-	.string "Please come again another time!$"
+	.string "I'm sorry, but the HALL is closed\n"
+	.string "for maintenance right now.\p"
+	.string "We apologize for the inconvenience.$"
+
+LilycoveCity_ContestLobby_Text_AscTakePokeblockCase:
+	.string "Oh? It appears that you don't have\n"
+	.string "a {POKEBLOCK} CASE yet.\p"
+	.string "Please take one anyway. The SAFARI\n"
+	.string "ZONE won't let you in without it!$"
+
+LilycoveCity_ContestLobby_Text_AscDoorman:
+	.string "Closed for maintenance.\n"
+	.string "That's what they told me to say.\p"
+	.string "What's being maintained?\n"
+	.string "When will it reopen? No idea.\p"
+	.string "Honestly, I don't even know what\n"
+	.string "I'm supposed to be doing here…$"
+
+LilycoveCity_ContestLobby_Text_AscMaintenanceBox:
+	.string "A sealed crate. It's stamped:\n"
+	.string "“CONTEST HALL - MAINTENANCE.”$"
