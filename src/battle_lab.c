@@ -1261,6 +1261,11 @@ static void Task_LabExhaustedTint(u8 taskId)
     }
     (*frame)++;
     LabQueueCheckCancelButton();
+    // 0.11.0 playtest: the tint writes the sprite's palette every frame, which would undo a
+    // screen fade. Leave palettes alone while one runs, once the battle is decided (it fades to
+    // black) and while another screen (the Bag, the party) is up.
+    if (gPaletteFade.active || gBattleOutcome != 0 || gMain.callback2 != BattleMainCB2)
+        return;
     if ((*frame & 31) == 0)   // the EX badge blinks: about half a second on, half off
     {
         sLabBadgeBlinkOff = (*frame >> 5) & 1;

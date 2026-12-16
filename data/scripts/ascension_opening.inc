@@ -20,6 +20,13 @@ Ascension_Opening_StepOffTruck::
 	applymovement LOCALID_LITTLEROOT_MOM, LittlerootTown_Movement_MomApproachPlayerAtTruck
 	waitmovement 0
 	msgbox Ascension_Opening_Text_MomWelcome, MSGBOX_DEFAULT
+	@ 0.11.0 playtest (D112): Mom hands over the Running Shoes here, not Birch after the rescue.
+	playfanfare MUS_OBTAIN_ITEM
+	message LittlerootTown_Text_SwitchShoesWithRunningShoes
+	waitfanfare
+	setflag FLAG_RECEIVED_RUNNING_SHOES
+	setflag FLAG_SYS_B_DASH
+	msgbox LittlerootTown_Text_ExplainRunningShoes, MSGBOX_DEFAULT
 	closemessage
 	applymovement LOCALID_LITTLEROOT_MOM, LittlerootTown_Movement_MomApproachDoor
 	waitmovement 0
@@ -42,7 +49,9 @@ Ascension_Opening_Text_MomWelcome:
 	.string "The movers are unpacking, and I've\n"
 	.string "set the clock in your room.\p"
 	.string "Go and say hello to PROF. BIRCH!\n"
-	.string "His lab is just down the road.$"
+	.string "His lab is just down the road.\p"
+	.string "Oh, and wear these. They'll get you\n"
+	.string "there in no time!$"
 
 @ ---------------------------------------------------------------- intro state (shared with the dev checkpoints)
 Ascension_Opening_SetIntroDone::
@@ -96,20 +105,14 @@ Ascension_Opening_SetIntroFemale::
 
 
 @ ---------------------------------------------------------------- F038c (D054-4a): no backtracking
-@ Birch hands over everything in the lab after the rescue (Pokédex, Poké Balls and the Running
-@ Shoes Mom would have given), and the rival waits in Oldale on your way north instead of up the
+@ Birch hands over everything in the lab after the rescue (Pokédex and Poké Balls; Mom gives the
+@ Running Shoes at the truck, D112), and the rival waits in Oldale on your way north instead of up the
 @ Route 103 dead end. The skipped scenes' vars and flags are set as they would have been.
 Ascension_Opening_LabSendOff::
 	msgbox Ascension_Opening_Text_BirchSendOff, MSGBOX_DEFAULT
 	call LittlerootTown_ProfessorBirchsLab_EventScript_ReceivePokedex
 	msgbox LittlerootTown_ProfessorBirchsLab_Text_ExplainPokedex, MSGBOX_DEFAULT
 	giveitem ITEM_POKE_BALL, 5
-	msgbox Ascension_Opening_Text_BirchShoes, MSGBOX_DEFAULT
-	playfanfare MUS_OBTAIN_ITEM
-	message LittlerootTown_Text_SwitchShoesWithRunningShoes
-	waitfanfare
-	setflag FLAG_RECEIVED_RUNNING_SHOES
-	setflag FLAG_SYS_B_DASH
 	msgbox Ascension_Opening_Text_BirchRivalAhead, MSGBOX_DEFAULT
 	closemessage
 	@ Route 103 rival battle and the return to the lab: skipped (the rival waits in Oldale)
@@ -179,10 +182,6 @@ Ascension_Opening_Text_BirchSendOff:
 	.string "there, {PLAYER}{KUN}! No time to waste.\p"
 	.string "Take this. It's a POKéDEX, a\n"
 	.string "high-tech tool that records POKéMON.$"
-
-Ascension_Opening_Text_BirchShoes:
-	.string "And your mother dropped these off\n"
-	.string "for you. Running shoes!$"
 
 Ascension_Opening_Text_BirchRivalAhead:
 	.string "My kid has gone ahead to OLDALE\n"
