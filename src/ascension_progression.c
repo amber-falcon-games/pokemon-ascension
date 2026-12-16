@@ -6,6 +6,7 @@
 #include "constants/pokemon.h"
 #include "constants/flags.h"
 #include "event_data.h"
+#include "money.h"
 #include "pokemon_storage_system.h"
 #include "ascension_moves.h"
 #include "party_menu.h"
@@ -254,6 +255,61 @@ void Ascension_MigrateTalentTrees(void)
             RemapMonTalents(&gPokemonStoragePtr->fusions[i], version);
     }
     VarSet(VAR_ASCENSION_TALENT_VERSION, now);
+}
+
+// F059: what a loaded save holds, for the release save check (tools/ascension/save_compat): the
+// headless check reads this from memory after Continue on the old build and on the new one and
+// compares them. Never shown in game. Layout is fixed (the check reads it by offset):
+//   0 magic 'ASC1' | 4 talent version (u16) | 6 party count | 7 bad eggs | 8 money | 12 PC count (u16)
+//   16 PC hash | 20 per party Pokémon: species | level << 16, experience, personality (12 bytes each)
+struct AscSaveCheck
+{
+    u32 magic;
+    u16 talentVersion;
+    u8 partyCount;
+    u8 badEggs;
+    u32 money;
+    u16 pcCount;
+    u16 unused;
+    u32 pcHash;
+    u32 party[PARTY_SIZE][3];
+};
+EWRAM_DATA struct AscSaveCheck gAscSaveCheck = {0};
+
+static void SaveCheckBoxMon(struct BoxPokemon *boxMon)
+{
+    u32 species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
+    if (GetBoxMonData(boxMon, MON_DATA_SANITY_IS_BAD_EGG))
+        gAscSaveCheck.badEggs++;
+    if (species == SPECIES_NONE)
+        return;
+    gAscSaveCheck.pcCount++;
+    gAscSaveCheck.pcHash = gAscSaveCheck.pcHash * 31 + GetBoxMonData(boxMon, MON_DATA_PERSONALITY) + species;
+}
+
+void Ascension_FillSaveCheck(void)
+{
+    u32 i, box;
+    memset(&gAscSaveCheck, 0, sizeof(gAscSaveCheck));
+    gAscSaveCheck.talentVersion = VarGet(VAR_ASCENSION_TALENT_VERSION);
+    gAscSaveCheck.money = GetMoney(&gSaveBlock1Ptr->money);
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
+        u32 species = GetMonData(mon, MON_DATA_SPECIES);
+        if (GetMonData(mon, MON_DATA_SANITY_IS_BAD_EGG))
+            gAscSaveCheck.badEggs++;
+        if (species == SPECIES_NONE)
+            continue;
+        gAscSaveCheck.partyCount++;
+        gAscSaveCheck.party[i][0] = species | (GetMonData(mon, MON_DATA_LEVEL) << 16);
+        gAscSaveCheck.party[i][1] = GetMonData(mon, MON_DATA_EXP);
+        gAscSaveCheck.party[i][2] = GetMonData(mon, MON_DATA_PERSONALITY);
+    }
+    for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+        for (i = 0; i < IN_BOX_COUNT; i++)
+            SaveCheckBoxMon(GetBoxedMonPtr(box, i));
+    gAscSaveCheck.magic = 0x31435341;   // "ASC1"
 }
 
 void Ascension_StampTalentTreeVersion(void)

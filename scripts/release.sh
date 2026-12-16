@@ -147,6 +147,17 @@ EOF
   ok "Smoke test passed"
 fi
 
+# ---------------------------------------------------------------- 4b. Saves carry forward (F059)
+if [ -z "$at_commit" ]; then
+  info "Checking that a save from the last release loads on this build (a few minutes)"
+  set +e; "$ROOT/scripts/save_check.sh"; sc=$?; set -e
+  case "$sc" in
+    0) ok "Saves from the last release carry forward" ;;
+    3) warn "Save check skipped (see above). If it says there is no headless emulator here, run the 'Save compatibility' workflow on GitHub (Actions tab) on main before publishing." ;;
+    *) die "A save from the last release does not load the same on this build. Stopped; nothing was tagged or published. Tell Claude." ;;
+  esac
+fi
+
 # ---------------------------------------------------------------- 5. Patch
 step 5 "Create and verify the patch"
 info "Creating patch (about 20 seconds)"

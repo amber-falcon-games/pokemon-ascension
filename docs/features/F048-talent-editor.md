@@ -1,5 +1,5 @@
 # F048 — Talent tree editor
-Status: BUILT, awaiting owner review and playtest (PR open)
+Status: BUILT (merged), awaiting owner review and playtest
 Dependencies: F015, F027, F028, F046, F047 (planning), F011 (Battle Lab scenarios)
 Owner decision IDs: D097 (provisional choices, below), D095-3 (the redesign it serves)
 Branch / commit: `claude/nice-pascal-w0z549`

@@ -5,6 +5,8 @@
 ## 0.11.0 (unreleased)
 **Leppa Berry (F036b):** using a Leppa Berry from the Bag restores 25% of a Pokémon's energy, like an Ether (held, it still kicks in when the Pokémon is tired). Ether, Max Ether, Elixir and Max Elixir descriptions now talk about energy, not PP.
 
+**Release save check (F059, developer):** each release is now checked automatically: a game saved on the previous release must load on the new one with the same team, money and PC.
+
 **Saves keep talent progress across updates (F058, D109):** when an update changes a Pokémon's talent tree, a save from an earlier version is updated automatically when loaded. Moves it had stay where the new tree still has them; otherwise the closest match is used; a branch with nothing to match starts from what the Pokémon's level reaches. Nothing asks you to choose. Saves from this release onward carry forward.
 
 **Safari Zone (F057, D108):** Pokéblocks are gone from the Safari Zone. In a Safari battle you choose Ball, Bait, Rock or Run: Bait makes the Pokémon much less likely to run but harder to catch, a Rock makes it easier to catch but more likely to run. The Pokéblock feeders do nothing.

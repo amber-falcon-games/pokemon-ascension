@@ -1,0 +1,124 @@
+# F059 release save check: make a save on a dev build (tools/ascension/save_compat).
+# New Game with the debug flag (SELECT on the title), walk out of the truck, open the debug menu
+# (R+START), Relic checkpoints > "Jirachi, all full"
+# (a full party and every PC box full, so the PC comparison means something), then save from the start menu.
+# gbashot timing (press = 6 frames held, 2 released).
+wait 240
+press START
+wait 240
+press START
+wait 600
+press SELECT
+wait 900
+press START
+wait 60
+press START
+wait 60
+press START
+wait 60
+wait 600
+hold RIGHT 20
+wait 10
+hold RIGHT 20
+wait 10
+hold RIGHT 20
+wait 10
+hold RIGHT 20
+wait 10
+wait 120
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+wait 80
+press A
+hold R+START 8
+wait 60
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press A
+wait 40
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press A
+wait 600
+shot checkpoint
+# Save: START, cursor down to SAVE (5 rows: this checkpoint has the PokéNav), confirm.
+press START
+wait 30
+press DOWN
+wait 8
+press DOWN
+wait 8
+press DOWN
+wait 8
+press DOWN
+wait 8
+press DOWN
+wait 8
+shot save_menu
+press A
+wait 60
+press A
+wait 120
+shot save_prompt
+press A
+wait 400
+shot saved
+press A
+wait 60
