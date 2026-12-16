@@ -381,6 +381,7 @@ extern const u8 Debug_EventScript_KoPokemon[];
 extern const u8 Debug_EventScript_SetHiddenNature[];
 extern const u8 Debug_EventScript_SetAbility[];
 extern const u8 Debug_EventScript_SetFriendship[];
+extern const u8 Debug_EventScript_FillExpBar[];   // Pokémon Ascension
 extern const u8 Debug_EventScript_Script_1[];
 extern const u8 Debug_EventScript_Script_2[];
 extern const u8 Debug_EventScript_Script_3[];
@@ -668,6 +669,7 @@ static const struct DebugMenuOption sDebugMenu_Actions_EditPokemon[] =
     { COMPOUND_STRING("Set Hidden Nature"),  DebugAction_ExecuteScript, Debug_EventScript_SetHiddenNature },
     { COMPOUND_STRING("Set Friendship"),     DebugAction_ExecuteScript, Debug_EventScript_SetFriendship },
     { COMPOUND_STRING("Set Ability"),        DebugAction_ExecuteScript, Debug_EventScript_SetAbility },
+    { COMPOUND_STRING("Fill EXP bar"),       DebugAction_ExecuteScript, Debug_EventScript_FillExpBar },   // Pokémon Ascension: next battle's EXP levels it up
     { NULL }
 };
 
@@ -4916,6 +4918,24 @@ static const struct DebugSelection sPokerusSelection = {
     .steps = {&sPokerusStrainSelectionStep, &sPokerusDaysLeftSelectionStep},
     .maxSteps = 2,
 };
+
+// Pokémon Ascension (owner request, 2026-12-16): the chosen Pokémon's EXP bar is filled to 1 short of
+// its next level, so the next EXP it gets levels it up (a level-up in battle, an evolution, a talent
+// move). A Pokémon at the level cap is left alone.
+void DebugNative_Party_FillExpBar(void)
+{
+    struct Pokemon *mon;
+    u32 species, level, exp;
+    if (gSpecialVar_0x8004 >= PARTY_SIZE)
+        return;
+    mon = &gPlayerParty[gSpecialVar_0x8004];
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    level = GetMonData(mon, MON_DATA_LEVEL);
+    if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || level >= MAX_LEVEL)
+        return;
+    exp = gExperienceTables[gSpeciesInfo[species].growthRate][level + 1] - 1;
+    SetMonData(mon, MON_DATA_EXP, &exp);
+}
 
 void DebugNative_Party_SetPokerus(void)
 {

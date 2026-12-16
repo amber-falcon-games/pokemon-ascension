@@ -492,6 +492,12 @@ Debug_EventScript_SetFriendship::
 	releaseall
 	end
 
+Debug_EventScript_FillExpBar::   @ Pokémon Ascension: 1 EXP short of the next level
+	special ChoosePartyMon
+	callnative DebugNative_Party_FillExpBar
+	releaseall
+	end
+
 Debug_EventScript_GivePokerus::
 	special ChoosePartyMon
 	callnative DebugNative_Party_SetPokerus
