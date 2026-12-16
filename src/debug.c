@@ -4928,7 +4928,7 @@ void DebugNative_Party_FillExpBar(void)
     u32 species, level, exp;
     if (gSpecialVar_0x8004 >= PARTY_SIZE)
         return;
-    mon = &gPlayerParty[gSpecialVar_0x8004];
+    mon = &gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004];
     species = GetMonData(mon, MON_DATA_SPECIES);
     level = GetMonData(mon, MON_DATA_LEVEL);
     if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || level >= MAX_LEVEL)
