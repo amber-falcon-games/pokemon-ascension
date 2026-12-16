@@ -489,9 +489,9 @@ void Ascension_DebugRoleList(struct ScriptContext *ctx)
     u32 role, packed;
     u8 label[24];
     gSpecialVar_Result = FALSE;
-    if (gSpecialVar_0x8004 >= PARTY_SIZE || GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES) == SPECIES_NONE)
+    if (gSpecialVar_0x8004 >= PARTY_SIZE || GetMonData(&gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004], MON_DATA_SPECIES) == SPECIES_NONE)
         return;
-    packed = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_ASC_AFFINITY);
+    packed = GetMonData(&gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004], MON_DATA_ASC_AFFINITY);
     for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
         u8 *end = StringCopy(label, gAscRoleNames[role]);
@@ -500,7 +500,7 @@ void Ascension_DebugRoleList(struct ScriptContext *ctx)
         PushEntry(label, LIST_ID(role));
     }
     PushEntry(COMPOUND_STRING("Done"), ROLE_DONE_ID);
-    GetMonNickname(&gPlayerParty[gSpecialVar_0x8004], gStringVar1);
+    GetMonNickname(&gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004], gStringVar1);
     gSpecialVar_Result = TRUE;
 }
 
@@ -508,7 +508,7 @@ void Ascension_DebugRoleList(struct ScriptContext *ctx)
 void Ascension_DebugRoleStep(struct ScriptContext *ctx)
 {
     static const u8 sGates[] = {0, 40, 100, 180, ASC_AFFINITY_ROLE_MAX};
-    struct Pokemon *mon = &gPlayerParty[gSpecialVar_0x8004];
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004];
     u32 role = LIST_VALUE(gSpecialVar_Result), packed, value, others, next, i;
     if (gSpecialVar_Result == MULTI_B_PRESSED || gSpecialVar_Result == ROLE_DONE_ID || role >= ASC_ROLE_COUNT
      || gSpecialVar_0x8004 >= PARTY_SIZE)
