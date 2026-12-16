@@ -203,19 +203,25 @@ TEST("F055: an off-tree Core mastered stays on the list, with no limit of two")
     Done();
 }
 
-TEST("F055: a Pokémon keeps progress on its last four Cores; a fifth replaces the oldest")
+TEST("F055 (D105): a Pokémon trains one Core; it keeps the progress off and on, and a different Core replaces it")
 {
-    static const u16 cores[] = {ITEM_TM_DIG, ITEM_TM_TOXIC, ITEM_TM_BRICK_BREAK, ITEM_TM_PROTECT, ITEM_TM_REST};
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
-    u32 i;
-    for (i = 0; i < ARRAY_COUNT(cores); i++)
-    {
-        Wear(mon, cores[i]);
-        Use(AscCore_Move(AscCore_FromItem(cores[i])), 2);
-    }
-    EXPECT_EQ(AscCore_Uses(&mon->box, AscCore_FromItem(ITEM_TM_DIG)), 0);   // the oldest went
-    for (i = 1; i < ARRAY_COUNT(cores); i++)
-        EXPECT_EQ(AscCore_Uses(&mon->box, AscCore_FromItem(cores[i])), 2);
+    u32 dig = AscCore_FromItem(ITEM_TM_DIG), toxic = AscCore_FromItem(ITEM_TM_TOXIC), uses = 0;
+    Wear(mon, ITEM_TM_DIG);
+    Use(MOVE_DIG, 6);
+    Wear(mon, ITEM_NONE);                       // off ...
+    EXPECT_EQ(AscCore_Training(&mon->box, &uses), dig);
+    EXPECT_EQ(uses, 6);
+    Wear(mon, ITEM_TM_TOXIC);                   // ... a different Core worn but not used: still Dig
+    EXPECT_EQ(AscCore_Uses(&mon->box, dig), 6);
+    Wear(mon, ITEM_TM_DIG);                     // ... and on again
+    Use(MOVE_DIG, 1);
+    EXPECT_EQ(AscCore_Uses(&mon->box, dig), 7);
+    Wear(mon, ITEM_TM_TOXIC);                   // the first use of another Core replaces it
+    Use(MOVE_TOXIC, 1);
+    EXPECT_EQ(AscCore_Uses(&mon->box, dig), 0);
+    EXPECT_EQ(AscCore_Training(&mon->box, &uses), toxic);
+    EXPECT_EQ(uses, 1);
     Done();
 }
 

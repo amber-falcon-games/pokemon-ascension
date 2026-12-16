@@ -224,6 +224,19 @@ bool32 AscCore_IsMastered(struct BoxPokemon *boxMon, u32 core)
     return GetBits(e, BITS_MASTERED + core - 1, 1);
 }
 
+// D105 (option C): a Pokémon trains one Core at a time; progress is kept while that Core comes off
+// and on again (and in the PC), and replaced only when it trains a different Core.
+u32 AscCore_Training(struct BoxPokemon *boxMon, u32 *uses)
+{
+    struct AscCoreEntry *e = FindEntry(boxMon);
+    u32 core;
+    if (e == NULL || (core = RecordCore(e, 0)) == 0 || RecordUses(e, 0) == 0 || GetBits(e, BITS_MASTERED + core - 1, 1))
+        return 0;
+    if (uses != NULL)
+        *uses = RecordUses(e, 0);
+    return core;
+}
+
 u32 AscCore_Uses(struct BoxPokemon *boxMon, u32 core)
 {
     struct AscCoreEntry *e;

@@ -108,6 +108,9 @@ Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (ma
   fanfare. Battle end still retries a full Core the tree refused when it filled.
 - Icon: `graphics/items/icons/move_core.png` (owner art at 24×24) and `move_core_<type>.pal` (gem by type);
   `GetItemIconPic` / `GetItemIconPalette` use them for Cores; HMs keep the disc.
+- Progress (D105, option C): one Core in training per Pokémon (`ASC_CORE_RECORDS` 1, `AscCore_Training`);
+  kept off and on, in the PC and through saves; replaced at the first battle use of another Core; the give
+  message warns. Supersedes "last 4 Cores".
 - Bag list (owner, same day): the CORES list shows only the move name (`GetItemNameFromPocket`).
 - Tests: `move_cores.c` (filling use, grown past), `move_cores_battle.c` (message in battle).
 

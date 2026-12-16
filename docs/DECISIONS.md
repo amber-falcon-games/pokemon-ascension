@@ -479,4 +479,5 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   2. A Core is **mastered by the use that fills it**, not at battle end; the battle shows "X has mastered Y!" when that move ends.
   3. The owner's Core icon (one image) is used for every Core, with the gem coloured by the move's type (19 palettes; Fire keeps the owner's orange). Gem colours provisional.
   5. The Bag's CORES list shows just the move name ("Flamethrower"); the item keeps its full name ("Flamethrower Core") everywhere else (pick-up, shops, messages, the GEAR panel shows the move).
-  6. Open: how progress is kept when a Core comes off (last 4 Cores, now; or reset, or other options) — options sent to the owner.
+  6. How progress is kept when a Core comes off: decided in D105.
+- D105 (2026-12-16): **Core progress, option C** (owner, chat): a Pokémon trains **one Core at a time**. Its progress stays when the Core comes off, while it is in the PC (depositing never resets it) and through saving; it is replaced only when the Pokémon first uses a different Core in battle. Giving a different Core says so ("Charmander is training Dig (6/10). Using Toxic in battle replaces it."). Mastered moves are kept for every Core as before. The save layout is unchanged (the entry keeps room for 4 records; only the first is used).
