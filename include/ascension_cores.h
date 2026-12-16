@@ -36,7 +36,7 @@ u32 AscCore_Uses(struct BoxPokemon *boxMon, u32 core);   // ASC_CORE_MASTERY_USE
 
 // The move a worn Core lends (MOVE_NONE if none, not compatible, or not a talent-tree Pokémon).
 u16 AscCore_WornMove(struct Pokemon *mon, u32 slot);
-bool32 AscCore_MasteredOffTree(struct Pokemon *mon, u32 core);   // on the list without the Core
+void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES]);   // on the list without the Core
 bool32 AscCore_OnTree(u32 species, u16 move);
 
 void AscCore_CountUse(struct Pokemon *mon, u32 slot);

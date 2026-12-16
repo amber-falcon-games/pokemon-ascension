@@ -9,6 +9,7 @@
 #include "util.h"
 #include "config/ascension.h"
 #include "battle_lab.h"
+#include "ascension_cores.h"
 #include "ascension_solarush.h"
 #include "ascension_moves.h"
 #include "ascension_progression.h"
@@ -454,7 +455,7 @@ bool32 BattleLab_IsItemSelectable(u32 item)
     if (item == ITEM_NONE || item >= ITEMS_COUNT)
         return FALSE;
     pocket = GetItemPocket(item);
-    if (pocket == POCKET_KEY_ITEMS || pocket == POCKET_TM_HM)
+    if (pocket == POCKET_KEY_ITEMS || (pocket == POCKET_TM_HM && AscCore_FromItem(item) == 0))   // F055: Cores are worn
         return FALSE;
     name = GetItemName(item);
     return name[0] != EOS && name[0] != CHAR_QUESTION_MARK;

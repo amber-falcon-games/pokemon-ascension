@@ -464,9 +464,7 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
     }
     // F055: Cores mastered off the tree, then the worn Cores (last, so a move the Pokémon already has
     // keeps its own place).
-    for (k = 1; k <= NUM_TECHNICAL_MACHINES; k++)
-        if (AscCore_MasteredOffTree(mon, k))
-            list[ASC_CORE_SOURCE_MASTERED + k - 1] = AscCore_Move(k);
+    AscCore_MasteredOffTree(mon, &list[ASC_CORE_SOURCE_MASTERED]);
     for (k = 0; k < 2; k++)
         list[ASC_CORE_SOURCE_WORN + k] = AscCore_WornMove(mon, k);
     for (i = 0; i < ARRAY_COUNT(list) && count < MAX_BATTLE_MOVES; i++)

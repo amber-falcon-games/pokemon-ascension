@@ -251,12 +251,22 @@ u16 AscCore_WornMove(struct Pokemon *mon, u32 slot)
     return move;
 }
 
-bool32 AscCore_MasteredOffTree(struct Pokemon *mon, u32 core)
+// The moves of Cores this Pokémon mastered that are not on its tree (out[core - 1]); the table is
+// searched once, since every move list is built through here.
+void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES])
 {
-    u32 species = GetMonData(mon, MON_DATA_SPECIES);
-    u16 move = AscCore_Move(core);
-    return move != MOVE_NONE && AscCore_IsMastered(&mon->box, core) && !AscCore_OnTree(species, move)
-        && CanLearnTeachableMove(species, move);
+    u32 species, core;
+    struct AscCoreEntry *e = FindEntry(&mon->box);
+    if (e == NULL)
+        return;
+    species = GetMonData(mon, MON_DATA_SPECIES);
+    for (core = 1; core <= NUM_TECHNICAL_MACHINES; core++)
+    {
+        u16 move = AscCore_Move(core);
+        if (move != MOVE_NONE && GetBits(e, BITS_MASTERED + core - 1, 1) && !AscCore_OnTree(species, move)
+         && CanLearnTeachableMove(species, move))
+            out[core - 1] = move;
+    }
 }
 
 // One battle use of the move a worn Core lends. Records stay most recent first; a fifth Core

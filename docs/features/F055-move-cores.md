@@ -96,7 +96,7 @@ Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (ma
 ## Evidence and acceptance
 - Build: `./scripts/build.sh` ok.
 - Tests: `test/ascension/move_cores.c` 10/10, `test/save.c` 4/4, `test/ascension/gear_spike.c` 2/2,
-  `test/ascension/gear.c` 18/18; full suite: see PR.
+  `test/ascension/gear.c` 18/18; full suite 5,749 passed, 0 failed.
 - Headless (gbashot, Gym 7 checkpoint): Bag CORES pocket lists "Bulk Up Core", "Earthquake Core"… with no numbers;
   A on a Core offers GIVE/CANCEL only; the party GEAR panel shows the lead's Ice Beam Core as "0/10 USES / Ice Beam".
 - Battle Lab: LAB-026 (see BATTLE_LAB_SCENARIOS.md).
