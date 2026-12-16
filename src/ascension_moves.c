@@ -746,6 +746,10 @@ static s32 NodeWithMove(const struct TalentBranch *br, u16 move)
 static EWRAM_DATA u16 sSetAsideMoves[TALENT_MAX_JOINS] = {0};
 static EWRAM_DATA u8 sSetAsideRefunded = 0;   // bit k: sSetAsideMoves[k]'s TM went back to the Bag
 static EWRAM_DATA u8 sSetAsideToPc = 0;       // bit k: ... or to the PC (the Bag had no room for it)
+// F061 (D113-12b): branches whose fork the evolved Pokémon is already past without ever having
+// chosen (a new branch, or one whose old branch had no choice made): the evolution scene asks.
+static EWRAM_DATA u32 sEvoForks = 0;
+static EWRAM_DATA u16 sEvoForkFrom[MAX_BATTLE_MOVES] = {0};   // the move the branch had before evolving
 static const u8 sText_SetAside[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\p");
 static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core was sent\nto the PC.\p");
 static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core went back\nto the Bag.\p");
@@ -809,6 +813,25 @@ static void SetAsideJoins(struct Pokemon *mon, u32 nOld, u32 nNew, bool32 giveBa
     }
 }
 
+// F061: the choice at branch b for a Pokémon on node cur: the options of the last node with options
+// at or before cur (later nodes with one move follow every path).
+static bool32 EvoForkGrowth(u32 species, u32 b, s32 cur, struct TalentGrowth *out)
+{
+    const struct TalentBranch *br = &(*ASC_TREE(species)).branches[b];
+    s32 k;
+    u32 c;
+    for (k = min(cur, (s32)br->nodeCount - 1); k >= 0 && br->nodes[k].count <= 1; k--)
+        ;
+    if (k < 0)
+        return FALSE;
+    out->source = b;
+    out->count = br->nodes[k].count;
+    out->from = MOVE_NONE;
+    for (c = 0; c < TALENT_MAX_CHOICES; c++)
+        out->options[c] = c < br->nodes[k].count ? br->nodes[k].moves[c] : MOVE_NONE;
+    return TRUE;
+}
+
 // Evolving keeps branch slots (the generator puts a pre-evolution's branches first), but a slot's
 // nodes can differ between stages: carry each TM jump and branch choice over by move.
 void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
@@ -825,21 +848,25 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
         sSetAsideRefunded = 0;
         sSetAsideToPc = 0;
     }
+    if (giveBack)
+        sEvoForks = 0;
     if (nNew == 0 || newSpecies == oldSpecies)
         return;
     for (b = 0; b < nNew && b < MAX_BATTLE_MOVES; b++)
     {
         const struct TalentBranch *nb = &(*ASC_TREE(newSpecies)).branches[b];
-        s32 jumpNode = -1, oldCur, newCur;
+        s32 jumpNode = -1, oldCur = -1, newCur, newFork = BranchForkNode(nb);
         u16 curMove = MOVE_NONE;
         u32 choice = Ascension_GetTalentChoice(mon, b);
+        bool32 chosen = FALSE;   // F061: the branch's choice means something on the new branch
         if (b < nOld)
         {
             const struct TalentBranch *ob = &(*ASC_TREE(oldSpecies)).branches[b];
-            s32 oldJump = JUMP_NODE(&jumps, b);
+            s32 oldJump = JUMP_NODE(&jumps, b), oldFork = BranchForkNode(ob);
             oldCur = MonBranchNode(mon, oldSpecies, b, &jumps);
             if (oldCur >= 0)
                 curMove = ob->nodes[oldCur].moves[choice % ob->nodes[oldCur].count];
+            chosen = (oldFork >= 0 && oldCur >= oldFork);
             if (oldJump >= 0)
             {
                 s32 i;
@@ -875,7 +902,35 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
             u32 c;
             for (c = 0; c < nb->nodes[newCur].count; c++)
                 if (nb->nodes[newCur].moves[c] == curMove)
+                {
                     Ascension_SetTalentChoice(mon, b, c);
+                    chosen = TRUE;
+                }
+        }
+        // F061: a fork the old branch's moves already settle (Torchic's Scratch, Quick Attack line
+        // against Combusken's Scratch / Quick Attack fork) takes the option it had.
+        if (!chosen && b < nOld && newFork >= 0 && newCur >= newFork)
+        {
+            const struct TalentBranch *ob = &(*ASC_TREE(oldSpecies)).branches[b];
+            s32 k, j;
+            u32 c;
+            for (k = newCur; k >= newFork && !chosen; k--)
+                for (c = 0; nb->nodes[k].count > 1 && c < nb->nodes[k].count && !chosen; c++)
+                    for (j = 0; j <= oldCur && j < ob->nodeCount && !chosen; j++)
+                        if (ob->nodes[j].moves[choice % ob->nodes[j].count] == nb->nodes[k].moves[c])
+                        {
+                            Ascension_SetTalentChoice(mon, b, c);
+                            chosen = TRUE;
+                        }
+        }
+        // F061: past a fork it never chose at: play style picks for now, and the scene asks.
+        if (giveBack && newFork >= 0 && newCur >= newFork && !chosen)
+        {
+            struct TalentGrowth growth;
+            if (EvoForkGrowth(newSpecies, b, newCur, &growth))
+                Ascension_SetTalentChoice(mon, b, Ascension_RoleGrowthOption(mon, &growth));
+            sEvoForks |= 1u << b;
+            sEvoForkFrom[b] = curMove;
         }
     }
     for (; b < MAX_BATTLE_MOVES; b++)
@@ -900,6 +955,25 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
 void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
 {
     Ascension_OnEvolveEx(mon, oldSpecies, TRUE);
+}
+
+bool32 Ascension_NextEvolutionFork(struct Pokemon *mon, struct TalentGrowth *out)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), b;
+    struct AscJumps jumps = GetJumps(mon);
+    while (sEvoForks != 0)
+    {
+        b = __builtin_ctz(sEvoForks);
+        sEvoForks &= ~(1u << b);
+        if (b >= Ascension_TalentBranchCount(species))
+            continue;
+        if (EvoForkGrowth(species, b, MonBranchNode(mon, species, b, &jumps), out))
+        {
+            out->from = sEvoForkFrom[b];
+            return TRUE;
+        }
+    }
+    return FALSE;
 }
 
 // ---- F058 (D109): carry talent progress over when a species' tree changes between versions ----

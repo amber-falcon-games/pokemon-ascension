@@ -3,6 +3,11 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Branch choice screen and PC scroll bar (F061, D113):**
+- A talent branch point now opens one screen listing every option, with the play-style suggestion marked and a comparison against the current move (type, kind, power, accuracy, energy; better in green, worse in red) and the move's description. In battle, after a Rare Candy and after evolving.
+- Evolving no longer picks a branch's new fork silently: the old moves settle it where they can, otherwise the evolution scene asks.
+- The PC shows a scroll bar on the box's right edge.
+
 **Playtest fixes (F060, D112):**
 - The battle move list has more room around its rows; type icons keep their colours from battle to battle; FIGHT no longer flashes the old four-move box; FIGHT opens on the last move the Pokémon used.
 - An Exhausted Pokémon with nothing left to use says it is too exhausted to fight, and no longer stays on screen as the battle fades out.

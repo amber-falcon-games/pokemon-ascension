@@ -3200,16 +3200,9 @@ BattleScript_AscTalentGrew::
 BattleScript_AscTalentBranchPoint::
 	printstring STRINGID_ASCTALENTBRANCHES
 	waitmessage B_WAIT_TIME_LONG
-BattleScript_AscTalentAskOption::
-	buffermovetolearn
-	printstring STRINGID_ASCTALENTTAKEOPTION
-	waitstate
 	setbyte sLEARNMOVE_STATE, 0
-	yesnoboxstoplearningmove BattleScript_AscTalentOptionDeclined
+	callnative BS_AscTalentChooseOption   @ F061: the branch choice screen
 	callnative BS_AscTalentTakeOption   @ goes on to the learned or grew message
-BattleScript_AscTalentOptionDeclined::
-	callnative BS_AscTalentNextOption
-	goto BattleScript_AscTalentAskOption
 
 BattleScript_WeatherAbilityActivates::
 	pause B_WAIT_TIME_SHORT
