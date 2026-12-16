@@ -3721,6 +3721,11 @@ BattleScript_NoMovesLeft::
 	printselectionstring STRINGID_PKMNHASNOMOVESLEFT
 	endselectionscript
 
+@ Pokémon Ascension (0.11.0 playtest): FIGHT with an Exhausted Pokémon
+BattleScript_TooExhaustedToFight::
+	printselectionstring STRINGID_TOOEXHAUSTEDTOFIGHT
+	endselectionscript
+
 BattleScript_SelectingMoveWithNoPP::
 	printselectionstring STRINGID_NOPPLEFT
 	endselectionscript

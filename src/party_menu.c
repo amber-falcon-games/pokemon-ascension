@@ -2925,6 +2925,10 @@ static u8 DisplaySelectionWindow(u8 windowType)
         break;
     case SELECTWINDOW_ITEM:
         window = sItemGiveTakeWindowTemplate;
+        // Pokémon Ascension (0.11.0 playtest): fit the window to its rows (GIVE / TAKE / CANCEL
+        // left an empty gap under CANCEL), anchored at the bottom like the actions window.
+        window.tilemapTop = 19 - (sPartyMenuInternal->numActions * 2);
+        window.height = sPartyMenuInternal->numActions * 2;
         break;
     case SELECTWINDOW_MAIL:
         window = sMailReadTakeWindowTemplate;
@@ -4641,7 +4645,19 @@ static void CreatePartyMonHeldItemSpriteParameterized(enum Species species, enum
 
 static void UpdatePartyMonHeldItemSprite(struct Pokemon *mon, struct PartyMenuBox *menuBox)
 {
-    ShowOrHideHeldItemSprite(GetMonData(mon, MON_DATA_HELD_ITEM), menuBox);
+    enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+
+    // Pokémon Ascension (0.11.0 playtest): gear with nothing in it shows a cog. (An item needs
+    // gear, so the item icon already says the Pokémon is wearing some.)
+    if (item == ITEM_NONE && AscGear_GetItem(mon, 1) == ITEM_NONE && AscGear_GetGear(mon) != ASC_GEAR_NONE)
+    {
+        StartSpriteAnim(&gSprites[menuBox->itemSpriteId], 2);
+        gSprites[menuBox->itemSpriteId].invisible = FALSE;
+        return;
+    }
+    if (item == ITEM_NONE)
+        item = AscGear_GetItem(mon, 1);
+    ShowOrHideHeldItemSprite(item, menuBox);
 }
 
 static void ShowOrHideHeldItemSprite(enum Item item, struct PartyMenuBox *menuBox)

@@ -635,6 +635,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_ASCTALENTTAKEOPTION]                  = COMPOUND_STRING("Grow into {B_BUFF2}?"),
     [STRINGID_ASCITEMRESTOREDENERGY]                = COMPOUND_STRING("{B_BUFF1}'s energy was restored!"),
     [STRINGID_TOOEXHAUSTEDTOUSE]                    = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} is too exhausted to use {B_CURRENT_MOVE}!\p"),
+    [STRINGID_TOOEXHAUSTEDTOFIGHT]                  = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} is too exhausted to fight anymore!\p"),
 #endif
     [STRINGID_GRAVITYPREVENTSUSAGE]                 = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} can't use {B_CURRENT_MOVE} because of gravity!\p"),
     [STRINGID_HEALBLOCKPREVENTSUSAGE]               = COMPOUND_STRING("{B_ATK_NAME_WITH_PREFIX} was prevented from healing!\p"),
