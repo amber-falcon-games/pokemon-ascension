@@ -2,6 +2,7 @@
 #include "ascension_gear.h"
 #include "ascension_progression.h"
 #include "ascension_moves.h"
+#include "ascension_branch_choice.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_message.h"
@@ -60,6 +61,7 @@ COMMON_DATA void (*gCB2_AfterEvolution)(void) = NULL;
 static void Task_EvolutionScene(u8 taskId);
 static void Task_TradeEvolutionScene(u8 taskId);
 static void CB2_EvolutionSceneUpdate(void);
+static EWRAM_DATA struct TalentGrowth sAscEvoFork = {0};   // Pokémon Ascension F061
 static void CB2_TradeEvolutionSceneUpdate(void);
 static void EvoDummyFunc(void);
 static void VBlankCB_EvolutionScene(void);
@@ -632,6 +634,7 @@ enum {
     EVOSTATE_LEARNED_MOVE,
     EVOSTATE_TRY_LEARN_ANOTHER_MOVE,
     EVOSTATE_REPLACE_MOVE,
+    EVOSTATE_ASC_BRANCH_CHOICE,   // Pokémon Ascension F061
 };
 
 // States for the switch in EVOSTATE_REPLACE_MOVE
@@ -808,6 +811,19 @@ static void Task_EvolutionScene(u8 taskId)
                 BattlePutTextOnWindow(gStringVar4, B_WIN_MSG);
                 break;
             }
+            // F061 (D113-12b): a branch the evolution put past a fork it never chose at: the
+            // player picks on the branch choice screen. (A trade evolution, and tests, keep the play-style pick.)
+            if (!gTasks[taskId].tEvoWasStopped && !TESTING && Ascension_NextEvolutionFork(mon, &sAscEvoFork))
+            {
+                u8 nickname[POKEMON_NAME_BUFFER_SIZE];
+                GetMonData(mon, MON_DATA_NICKNAME, nickname);
+                StringCopy_Nickname(gStringVar1, nickname);
+                StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}'s talent can grow\nin more than one way!{PAUSE_UNTIL_PRESS}"));
+                BattlePutTextOnWindow(gStringVar4, B_WIN_MSG);
+                gTasks[taskId].tLearnMoveState = 0;
+                gTasks[taskId].tState = EVOSTATE_ASC_BRANCH_CHOICE;
+                break;
+            }
             var = MonTryLearningNewMoveEvolution(mon, gTasks[taskId].tLearnsFirstMove);
             if (var != MOVE_NONE && !gTasks[taskId].tEvoWasStopped)
             {
@@ -900,6 +916,35 @@ static void Task_EvolutionScene(u8 taskId)
     case EVOSTATE_TRY_LEARN_ANOTHER_MOVE:
         if (!IsTextPrinterActiveOnWindow(0) && !IsSEPlaying() && --gTasks[taskId].tLearnsFirstMove == 0)
             gTasks[taskId].tState = EVOSTATE_TRY_LEARN_MOVE;
+        break;
+    case EVOSTATE_ASC_BRANCH_CHOICE:   // F061
+        switch (gTasks[taskId].tLearnMoveState)
+        {
+        case 0:
+            if (!IsTextPrinterActiveOnWindow(0))
+            {
+                BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+                gTasks[taskId].tLearnMoveState++;
+            }
+            break;
+        case 1:
+            if (!gPaletteFade.active)
+            {
+                u32 suggested = Ascension_GetTalentChoice(mon, sAscEvoFork.source) % max(1, sAscEvoFork.count);
+                FreeAllWindowBuffers();
+                Ascension_ShowBranchChoice(mon, &sAscEvoFork, suggested, suggested, CB2_EvolutionSceneLoadGraphics);
+                gTasks[taskId].tLearnMoveState++;
+            }
+            break;
+        case 2:
+            if (!gPaletteFade.active && gMain.callback2 == CB2_EvolutionSceneUpdate)
+            {
+                Ascension_SetTalentChoice(mon, sAscEvoFork.source, gAscBranchChoiceResult % max(1, sAscEvoFork.count));
+                Ascension_RefreshMoveCache(mon);
+                gTasks[taskId].tState = EVOSTATE_TRY_LEARN_MOVE;
+            }
+            break;
+        }
         break;
     case EVOSTATE_REPLACE_MOVE:
         switch (gTasks[taskId].tLearnMoveState)

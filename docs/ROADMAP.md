@@ -77,6 +77,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F037 | Debug give tools: item search and Mega kit ([spec](features/F037-debug-give-tools.md)) | F029–F031 | DONE (released) |
 | F043 | One move list grouped by action ([spec](features/F043-single-move-list.md)) | F034 | AWAITING_ACCEPTANCE (in main; 0.11.0 playtest) |
 | F060 | 0.11.0 playtest fixes, first batch (D112): move list padding and colours, last move remembered, Running Shoes from Mom, Hollow Grove one entrance, gear cog and GIVE/TAKE box, PC wrap, Mega glow, Mega Rapidash sprites ([spec](features/F060-playtest-fixes-0110.md)) | F043, F053, F054d | BUILT (PR; owner check in a056) |
+| F061 | Branch choice screen with move comparison (battle, Rare Candy, evolution) and PC scroll bar (D113) ([spec](features/F061-branch-choice-pc-scrollbar.md)) | F060 | BUILT (PR; owner check of screenshots) |
 | F059 | Release save check: a save made on the last release must load on the new build with the same Pokémon and money; release script step and GitHub workflow ([spec](features/F059-release-save-check.md)) | F058 | AWAITING_ACCEPTANCE (in main) |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: the 45 later-generation stones and Rapidashite placed in post-League areas (BUILT, [spec](features/F039-megas.md)) | F031, F038 | DONE (released 0.9.0); F039e later stones AWAITING_ACCEPTANCE |
 | F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0; F036b: Leppa from the Bag and energy wording (BUILT) | F019 | DONE (released 0.7.0); F036b Leppa AWAITING_ACCEPTANCE |
@@ -90,7 +91,6 @@ D077 authorises all F035b–g quest slices for end-to-end playtest. Verify IDs a
 Candidates, none started. The owner is planning the next round of work (with ChatGPT) before giving build instructions here; nothing below is approved.
 | Candidate | Source | Needs first |
 |---|---|---|
-| Rest of the 0.11.0 playtest notes: PC endless-list look (D112-6), branch-choice menu with a move comparison (D112-12b) | D112 | owner choice, then a spec |
 | Late-game teams with several permanent Megas (Ascension Megas stay Mega, so a late team could be all Mega) | D111-3 | revisit after the playtest |
 | Bosses with two-slot themed gear (e.g. Life Orb + Leftovers) | D111-4; changes D101 G5 (opponents: basic gear only) | owner decision, engine work (opponents have no second slot today) |
 | Optional super-boss tier, the strongest AI and most XP | D063, D081 | design |
@@ -119,13 +119,11 @@ Built with Claude's proposals; each stays as it is until the owner confirms or c
 | Save-update scoring (same move, closest match, pull back) | F058 | D109 |
 | Gym and boss gate tuning | F033 | D049 |
 | Mom's Running Shoes line, gear cog icon, Mega glow, Mega Rapidash back zoom and icon, Route 101 NPC spots | F060 | D112 |
+| Branch choice screen layout and wording, PC scroll bar look, evolution asking only for unsettled forks | F061 | D113 |
 | Elite Four and Champion species, items, levels and which Mega each ace uses | F040d | D111 |
 
 ## Outstanding owner decisions
 | Decision | Question | Where |
 |---|---|---|
-| D112-6 | PC: how to show the list is endless (a scroll bar, a position count, or the next row peeking in) | F060 spec |
-| D112-12b | Branch choice: one menu listing every option with a side panel comparing type, power, energy cost and effect; where it appears (battle level-up, Rare Candy, evolution) | F060 spec |
-| D112-15 | Steps that showed the swap prompt with an empty slot on one-slot gear | F060 spec |
 | Playtest a056 | 46 items for 0.11.0 (then release 0.11.0, the first release whose saves carry forward) | dashboard a056 |
 | Next round of work | what to build after 0.11.0 (see the candidates above) | owner, planned outside this repo first |

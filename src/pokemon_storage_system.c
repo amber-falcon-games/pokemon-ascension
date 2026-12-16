@@ -817,6 +817,7 @@ static void SetUpScrollToBox(u8);
 static bool8 ScrollToBox(void);
 static s8 DetermineBoxScrollDirection(u8);
 static void SetCurrentBox(u8);
+static void CreatePcScrollBar(void);
 static u8 RequestScroll(s8 rows);
 static bool8 TryStorePartyMonInPc(void);
 static u8 PssView(void);
@@ -2169,6 +2170,7 @@ static void Task_InitPokeStorage(u8 taskId)
         sListArrowsActive = TRUE;
         sListArrowsTaskId = AddScrollIndicatorArrowPairParameterized(SCROLL_ARROW_UP, 160, 20, 152,
                                 ASC_PC_VIEW_COUNT - 1, TAG_PC_LIST_ARROWS, TAG_PC_LIST_ARROWS, &sArrowView);
+        CreatePcScrollBar();   // D113-6
         break;
     case 9:
         if (IsInitBoxActive())
@@ -3920,6 +3922,82 @@ static void GiveChosenBagItem(void)
 
         RemoveBagItem(itemId, 1);
     }
+}
+
+// Pokémon Ascension D113-6 (owner choice A): a scroll bar on the box's right edge shows where the
+// view is in the one long list of rows. A cream track with a dark edge (three 8x32 pieces) and an
+// orange thumb that follows the view. Drawn over the box frame's edge, clear of the icons.
+#define TAG_PC_SCROLLBAR 0x6A54
+#define PC_BAR_X 238          // sprite centre (x 234-241): six drawn columns, x 234-239
+#define PC_BAR_TOP 30
+#define PC_BAR_PIECES 3
+#define PC_BAR_H (PC_BAR_PIECES * 32)
+#define PC_THUMB_H 16
+// One row of 4bpp pixels for the bar's six columns (x 234-239: the frame's edge and the margin).
+#define BAR_ROW(a, b, c, d, e, f) ((a) | ((b) << 4) | ((c) << 8) | ((d) << 12) | ((e) << 16) | ((f) << 20))
+#define T_EDGE BAR_ROW(0, 2, 2, 2, 2, 0)
+#define T_MID  BAR_ROW(2, 1, 1, 1, 1, 2)
+#define H_EDGE BAR_ROW(0, 2, 2, 2, 2, 0)
+#define H_TOP  BAR_ROW(2, 4, 4, 4, 3, 2)
+#define H_MID  BAR_ROW(2, 4, 3, 3, 3, 2)
+#define BAR_TILE(row) {row, row, row, row, row, row, row, row}
+static const u32 sPcBarTrackTopGfx[4][8] =   // 8x32, one tile column: the top piece
+{
+    {T_EDGE, T_MID, T_MID, T_MID, T_MID, T_MID, T_MID, T_MID},
+    BAR_TILE(T_MID), BAR_TILE(T_MID), BAR_TILE(T_MID),
+};
+static const u32 sPcBarTrackGfx[4][8] = {BAR_TILE(T_MID), BAR_TILE(T_MID), BAR_TILE(T_MID), BAR_TILE(T_MID)};
+static const u32 sPcBarTrackEndGfx[4][8] =
+{
+    BAR_TILE(T_MID), BAR_TILE(T_MID), BAR_TILE(T_MID),
+    {T_MID, T_MID, T_MID, T_MID, T_MID, T_MID, T_MID, T_EDGE},
+};
+static const u32 sPcBarThumbGfx[2][8] =   // 8x16
+{
+    {H_EDGE, H_TOP, H_MID, H_MID, H_MID, H_MID, H_MID, H_MID},
+    {H_MID, H_MID, H_MID, H_MID, H_MID, H_MID, H_MID, H_EDGE},
+};
+static const u16 sPcBarPalette[16] =
+{
+    RGB(0, 0, 0), RGB(30, 28, 24), RGB(11, 8, 5), RGB(31, 15, 4), RGB(31, 24, 10),
+};
+static const struct OamData sOamData_PcBar8x32 = {.shape = SPRITE_SHAPE(8x32), .size = SPRITE_SIZE(8x32), .priority = 1};
+static const struct OamData sOamData_PcBar8x16 = {.shape = SPRITE_SHAPE(8x16), .size = SPRITE_SIZE(8x16), .priority = 1};
+
+static void SpriteCB_PcBarThumb(struct Sprite *sprite)
+{
+    u32 travel = PC_BAR_H - PC_THUMB_H;
+    sprite->y = PC_BAR_TOP + PC_THUMB_H / 2 + (ASC_PC_VIEW_COUNT > 1 ? travel * PssView() / (ASC_PC_VIEW_COUNT - 1) : 0);
+}
+
+static void CreatePcScrollBar(void)
+{
+    struct SpriteSheet sheets[] =
+    {
+        {sPcBarTrackGfx, sizeof(sPcBarTrackGfx), TAG_PC_SCROLLBAR},
+        {sPcBarTrackEndGfx, sizeof(sPcBarTrackEndGfx), TAG_PC_SCROLLBAR + 1},
+        {sPcBarThumbGfx, sizeof(sPcBarThumbGfx), TAG_PC_SCROLLBAR + 2},
+        {sPcBarTrackTopGfx, sizeof(sPcBarTrackTopGfx), TAG_PC_SCROLLBAR + 3},
+    };
+    struct SpritePalette pal = {sPcBarPalette, TAG_PC_SCROLLBAR};
+    struct SpriteTemplate t = {.paletteTag = TAG_PC_SCROLLBAR, .anims = gDummySpriteAnimTable,
+                               .affineAnims = gDummySpriteAffineAnimTable, .callback = SpriteCallbackDummy};
+    u32 i;
+    for (i = 0; i < ARRAY_COUNT(sheets); i++)
+        LoadSpriteSheet(&sheets[i]);
+    LoadSpritePalette(&pal);
+    t.oam = &sOamData_PcBar8x32;
+    for (i = 0; i < PC_BAR_PIECES; i++)
+    {
+        t.tileTag = (i == 0) ? TAG_PC_SCROLLBAR + 3 : (i == PC_BAR_PIECES - 1) ? TAG_PC_SCROLLBAR + 1 : TAG_PC_SCROLLBAR;
+        CreateSprite(&t, PC_BAR_X, PC_BAR_TOP + 16 + i * 32, 2);
+    }
+    t.oam = &sOamData_PcBar8x16;
+    t.tileTag = TAG_PC_SCROLLBAR + 2;
+    t.callback = SpriteCB_PcBarThumb;
+    i = CreateSprite(&t, PC_BAR_X, PC_BAR_TOP, 1);
+    if (i < MAX_SPRITES)
+        SpriteCB_PcBarThumb(&gSprites[i]);
 }
 
 static void FreePokeStorageData(void)

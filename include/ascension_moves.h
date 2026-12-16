@@ -117,6 +117,10 @@ void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies);
 void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack);
 // F046: the next "X set Y aside to make room." message after an evolution; FALSE when none is left.
 bool32 Ascension_NextSetAsideText(struct Pokemon *mon, u8 *dest);
+// F061 (D113-12b): after evolving, each branch past a fork it never chose at (play style picked for
+// now). FALSE when none is left. Call after Ascension_OnEvolve; the caller saves the player's pick.
+struct TalentGrowth;
+bool32 Ascension_NextEvolutionFork(struct Pokemon *mon, struct TalentGrowth *out);
 void Ascension_FixActionAfterEvolve(u32 battler, u32 chosenMove);   // F042: its pending action after a mid-battle evolution
 // F016: "Talent branch 2.\nGrows into X at Lv. 39." (or a branch point / TM path / "Fully grown.").
 // FALSE (empty text) when the move is not from this Pokémon's talent tree.

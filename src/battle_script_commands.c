@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_branch_choice.h"
 #include "ascension_relic_quest.h"
 #include "ascension_hp_layers.h"
 #include "ascension_progression.h"
@@ -3802,6 +3803,7 @@ static void Cmd_returntoball(void)
 static EWRAM_DATA struct TalentGrowth sAscGrowth = {0};
 static EWRAM_DATA u8 sAscGrowLevel = 0;
 static EWRAM_DATA u8 sAscGrowOption = 0;
+static EWRAM_DATA u8 sAscGrowSuggested = 0;   // F061: the play-style option, marked on the choice screen
 static EWRAM_DATA u32 sAscGrowIter = 0;
 static EWRAM_DATA bool8 sAscGrowSameLevel = FALSE;   // F027: growth from affinity or mastery, no level-up
 
@@ -3878,12 +3880,13 @@ static bool32 AscTalentGrowth(const u8 *learnedPtr, const u8 *nothingPtr, bool32
         return TRUE;
     }
     sAscGrowOption = sAscGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscGrowth.source) % sAscGrowth.count : 0;
+    sAscGrowSuggested = sAscGrowth.count;   // none
     if (ASCENSION_TALENT_GATES && sAscGrowth.count > 1)
     {
         // F027 (D039-7): play style suggests the path. D087 (owner playtest): the player still picks
         // (most branch points offer moves of one role, so play style alone couldn't tell them apart);
         // the prompt starts on the suggested move.
-        sAscGrowOption = Ascension_RoleGrowthOption(mon, &sAscGrowth);
+        sAscGrowOption = sAscGrowSuggested = Ascension_RoleGrowthOption(mon, &sAscGrowth);
         if (sAscGrowth.source < MAX_BATTLE_MOVES)
             Ascension_SetTalentChoice(mon, sAscGrowth.source, sAscGrowOption);
     }
@@ -3937,14 +3940,43 @@ void BS_AscCounterAnswer(void)
     gBattlescriptCurrInstr = cmd->nextInstr;
 }
 void BS_AscTalentTakeOption(void);
+void BS_AscTalentChooseOption(void);
 
-// Branch point: "Grow into X?" for each option in turn (NO moves on to the next, wrapping round).
-void BS_AscTalentNextOption(void)
+// F061 (D113-12b): a branch point opens the branch choice screen (every option, compared with the
+// move it replaces), as the summary screen opens to forget a move. Tests and recorded battles keep
+// the suggested (or saved) option.
+void BS_AscTalentChooseOption(void)
 {
     NATIVE_ARGS();
-    sAscGrowOption = (sAscGrowOption + 1) % max(1, sAscGrowth.count);
-    gMoveToLearn = sAscGrowth.options[sAscGrowOption];
-    gBattlescriptCurrInstr = cmd->nextInstr;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gBattleStruct->expGetterMonId];
+    switch (gBattleScripting.learnMoveState)
+    {
+    case 0:
+        if (TESTING || RECORDED_WILD_BATTLE)
+        {
+            gBattlescriptCurrInstr = cmd->nextInstr;
+            return;
+        }
+        BeginNormalPaletteFade(PALETTES_ALL, 0, 0, 16, RGB_BLACK);
+        gBattleScripting.learnMoveState++;
+        break;
+    case 1:
+        if (!gPaletteFade.active)
+        {
+            CloseMainBattleScreen();
+            Ascension_ShowBranchChoice(mon, &sAscGrowth, sAscGrowOption, sAscGrowSuggested, ReshowBattleScreenAfterMenu);
+            gBattleScripting.learnMoveState++;
+        }
+        break;
+    case 2:
+        if (!gPaletteFade.active && gMain.callback2 == BattleMainCB2)
+        {
+            sAscGrowOption = gAscBranchChoiceResult % max(1, sAscGrowth.count);
+            gMoveToLearn = sAscGrowth.options[sAscGrowOption];
+            gBattlescriptCurrInstr = cmd->nextInstr;
+        }
+        break;
+    }
 }
 
 void BS_AscTalentTakeOption(void)

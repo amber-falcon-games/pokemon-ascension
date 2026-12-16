@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_branch_choice.h"
 #include "ascension_field_items.h"
 #include "ascension_solarush.h"
 #include "ascension_progression.h"
@@ -414,8 +415,6 @@ static void Task_DoLearnedMoveFanfareAfterText(u8);
 static void Task_LearnNextMoveOrClosePartyMenu(u8);
 static void Task_TryLearningNextMove(u8);
 static void Task_AscTalentGrowthNext(u8 taskId);
-static void Task_AscGrowOptionYesNo(u8 taskId);
-static void Task_AscHandleGrowOptionInput(u8 taskId);
 static EWRAM_DATA struct TalentGrowth sAscPMGrowth = {0};
 static EWRAM_DATA u32 sAscPMIter = 0;
 static EWRAM_DATA u8 sAscPMOption = 0;
@@ -6870,10 +6869,9 @@ static void Task_TryLearningNextMove(u8 taskId)
 }
 
 // Pokémon Ascension F015 (spec item 6): Rare Candy level-ups grow talent branches. Walks the levels
-// gained (sInitialLevel..sFinalLevel); a branch point asks "Grow into X?" for each option in turn.
+// gained (sInitialLevel..sFinalLevel); a branch point opens the branch choice screen (F061).
 static const u8 sText_AscGrew[] = _("{STR_VAR_1}'s {STR_VAR_3}\ngrew into {STR_VAR_2}!");
 static const u8 sText_AscBranches[] = _("{STR_VAR_1}'s talent can grow\nin more than one way!{PAUSE_UNTIL_PRESS}");
-static const u8 sText_AscGrowInto[] = _("Grow into {STR_VAR_2}?");
 
 static void AscShowGrowth(u8 taskId, struct Pokemon *mon)
 {
@@ -6889,47 +6887,43 @@ static void AscShowGrowth(u8 taskId, struct Pokemon *mon)
     gTasks[taskId].func = Task_DoLearnedMoveFanfareAfterText;
 }
 
-static void AscAskGrowOption(u8 taskId)
+// F061 (D113-12b): a branch point opens the branch choice screen (every option, compared with the
+// move it replaces) and comes back here to show the growth.
+static void Task_AscAfterBranchChoice(u8 taskId)
 {
-    StringCopy(gStringVar2, GetMoveName(sAscPMGrowth.options[sAscPMOption]));
-    StringExpandPlaceholders(gStringVar4, sText_AscGrowInto);
-    DisplayPartyMenuMessage(gStringVar4, TRUE);
-    ScheduleBgCopyTilemapToVram(2);
-    gTasks[taskId].func = Task_AscGrowOptionYesNo;
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    if (gPaletteFade.active)
+        return;
+    sAscPMOption = gAscBranchChoiceResult % max(1, sAscPMGrowth.count);
+    Ascension_SetTalentChoice(mon, sAscPMGrowth.source, sAscPMOption);
+    Ascension_RefreshMoveCache(mon);
+    AscShowGrowth(taskId, mon);
+}
+
+static void CB2_AscReturnFromBranchChoice(void)
+{
+    if (sFinalLevel != 0)
+        SetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_LEVEL, &sFinalLevel);
+    if (GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
+        InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_USE_ITEM, TRUE, PARTY_MSG_NONE, Task_AscAfterBranchChoice, gPartyMenu.exitCallback);
+    else
+        InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON, TRUE, PARTY_MSG_NONE, Task_AscAfterBranchChoice, gPartyMenu.exitCallback);
+}
+
+static void CB2_AscShowBranchChoice(void)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    u32 suggested = ASCENSION_TALENT_GATES ? Ascension_RoleGrowthOption(mon, &sAscPMGrowth) : sAscPMGrowth.count;
+    Ascension_ShowBranchChoice(mon, &sAscPMGrowth, suggested < sAscPMGrowth.count ? suggested : sAscPMOption, suggested,
+                               CB2_AscReturnFromBranchChoice);
 }
 
 static void Task_AscAskAfterBranchText(u8 taskId)
 {
     if (IsPartyMenuTextPrinterActive() != TRUE)
-        AscAskGrowOption(taskId);
-}
-
-static void Task_AscGrowOptionYesNo(u8 taskId)
-{
-    if (IsPartyMenuTextPrinterActive() != TRUE)
     {
-        PartyMenuDisplayYesNoMenu();
-        gTasks[taskId].func = Task_AscHandleGrowOptionInput;
-    }
-}
-
-static void Task_AscHandleGrowOptionInput(u8 taskId)
-{
-    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
-    switch (Menu_ProcessInputNoWrapClearOnChoose())
-    {
-    case 0:
-        Ascension_SetTalentChoice(mon, sAscPMGrowth.source, sAscPMOption);
-        Ascension_RefreshMoveCache(mon);
-        AscShowGrowth(taskId, mon);
-        break;
-    case MENU_B_PRESSED:
-        PlaySE(SE_SELECT);
-        // fallthrough
-    case 1:
-        sAscPMOption = (sAscPMOption + 1) % sAscPMGrowth.count;
-        AscAskGrowOption(taskId);
-        break;
+        sPartyMenuInternal->exitCallback = CB2_AscShowBranchChoice;
+        Task_ClosePartyMenu(taskId);
     }
 }
 

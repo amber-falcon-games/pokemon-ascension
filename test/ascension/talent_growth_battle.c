@@ -30,7 +30,7 @@ WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and 
 
 // D087 (owner playtest: "Poochyena's Lv13 move is a branch, both with the same requirements"): at
 // a branch point the player picks, in battle too; the prompt starts on the move that suits the
-// Pokémon's play style (F027). Tests answer YES to the first question.
+// Pokémon's play style (F027). F061: the choice is a screen; tests keep the suggested option.
 WILD_BATTLE_TEST("Talent growth (D087): a branch point in battle asks the player which move to grow into")
 {
     GIVEN {
@@ -46,7 +46,6 @@ WILD_BATTLE_TEST("Talent growth (D087): a branch point in battle asks the player
     } SCENE {
         MESSAGE("The wild Caterpie fainted!");
         MESSAGE("Poochyena's talent can grow in more than one way!\p");
-        MESSAGE("Grow into Leer?");
         MESSAGE("Poochyena's Howl grew into Leer!{WAIT_SE}");
     } THEN {
         u32 i;
