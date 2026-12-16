@@ -66,8 +66,69 @@ Mega Evolution as in the original games (D059-4), with Ascension's permanent for
 | Metagrossite | Steven, Meteor Falls rematch | After the rematch (D075-7) |
 
 ## Explicit exclusions
-- The 45 later-generation stones (Legends: Z-A and its DLC: Clefablite, Meganiumite, Raichunite X/Y, Garchompite Z…) are not placed yet. D074-3 puts them later in the game or after the League; their spots are an open item (F039e). Starter lines among them are already covered by Steven and the Stone Salesman.
+- The 45 later-generation stones were placed in F039e (below), after the League.
 - Mirage spots, soaring and the Delta Episode story are not built.
+
+## F039e: the later-generation stones (D074-3)
+Branch `claude/f039e-later-mega-stones` (owner request 2026-12-16: "place the new mega stones").
+- The 45 Legends: Z-A stones (Raichunite X and Y included) and the Ascension Rapidashite (F044) are item balls in areas the player can only reach after the first Hall of Fame. The map itself is the gate, so no hide/show script is needed:
+  - Safari Zone Northeast and Southeast (open after the League): grass, bug and fairy lines.
+  - Desert Underpass (after the League): ground, rock and the Zygarde line.
+  - Artisan Cave 1F and B1F (from the Battle Frontier): Steel, Ghost, Dark and Dragon lines.
+  - Battle Frontier West and East: fighters, the Kalos starters' partners, Electric and Psychic lines.
+- The three Hoenn starter stones stay with Steven and the Stone Salesman (F039d).
+- Spots: `tools/ascension/maps/find_item_spot.py` (reachable free floor, at least 5 tiles from any other ball), then checked on map renders. The Desert Underpass is all elevation 0, which the helper skips, so its six spots were picked by the same flood fill from its one warp, about 12 tiles apart along the tunnel.
+- Flags: 46 former `FLAG_UNUSED_0x264`–`0x291`, now `FLAG_ITEM_ASC_<STONE>`.
+- Provisional (owner): which stone goes where, and whether some belong before the League.
+
+| Stone | Map (x,y) |
+|---|---|
+| Meganiumite | `SafariZone_Northeast` (6,12) |
+| Victreebelite | `SafariZone_Northeast` (11,12) |
+| Scolipite | `SafariZone_Northeast` (4,25) |
+| Scovillainite | `SafariZone_Northeast` (7,7) |
+| Chesnaughtite | `SafariZone_Northeast` (9,25) |
+| Golisopite | `SafariZone_Northeast` (12,7) |
+| Clefablite | `SafariZone_Southeast` (32,37) |
+| Floettite | `SafariZone_Southeast` (32,31) |
+| Staraptite | `SafariZone_Southeast` (27,37) |
+| Pyroarite | `SafariZone_Southeast` (22,37) |
+| Rapidashite | `SafariZone_Southeast` (24,32) |
+| Hawluchanite | `SafariZone_Southeast` (12,33) |
+| Excadrite | `DesertUnderpass` (120,11) |
+| Garchompite Z | `DesertUnderpass` (107,3) |
+| Golurkite | `DesertUnderpass` (95,10) |
+| Zygardite | `DesertUnderpass` (80,20) |
+| Glimmoranite | `DesertUnderpass` (70,4) |
+| Barbaracite | `DesertUnderpass` (56,11) |
+| Heatranite | `ArtisanCave_1F` (14,10) |
+| Magearnite | `ArtisanCave_1F` (6,13) |
+| Chandelurite | `ArtisanCave_1F` (12,15) |
+| Froslassite | `ArtisanCave_1F` (6,8) |
+| Darkranite | `ArtisanCave_B1F` (8,5) |
+| Absolite Z | `ArtisanCave_B1F` (9,10) |
+| Malamarite | `ArtisanCave_B1F` (7,20) |
+| Baxcalibrite | `ArtisanCave_B1F` (14,10) |
+| Drampanite | `ArtisanCave_B1F` (7,25) |
+| Dragoninite | `ArtisanCave_B1F` (26,17) |
+| Tatsugirinite | `ArtisanCave_B1F` (12,29) |
+| Dragalgite | `ArtisanCave_B1F` (7,30) |
+| Lucarionite Z | `BattleFrontier_OutsideWest` (23,45) |
+| Falinksite | `BattleFrontier_OutsideWest` (18,50) |
+| Scraftinite | `BattleFrontier_OutsideWest` (29,45) |
+| Crabominite | `BattleFrontier_OutsideWest` (33,50) |
+| Emboarite | `BattleFrontier_OutsideWest` (46,18) |
+| Feraligite | `BattleFrontier_OutsideWest` (7,50) |
+| Greninjite | `BattleFrontier_OutsideWest` (26,24) |
+| Delphoxite | `BattleFrontier_OutsideWest` (13,50) |
+| Starminite | `BattleFrontier_OutsideEast` (55,62) |
+| Chimechite | `BattleFrontier_OutsideEast` (63,53) |
+| Meowsticite | `BattleFrontier_OutsideEast` (58,56) |
+| Eelektrossite | `BattleFrontier_OutsideEast` (60,5) |
+| Zeraorite | `BattleFrontier_OutsideEast` (51,44) |
+| Raichunite X | `BattleFrontier_OutsideEast` (55,5) |
+| Raichunite Y | `BattleFrontier_OutsideEast` (56,45) |
+| Skarmorite | `BattleFrontier_OutsideEast` (46,44) |
 
 ## Acceptance criteria
 - [x] A held stone plus the Mega Bracelet Mega Evolves in battle; the form reverts after it (test).
