@@ -362,6 +362,7 @@ enum {
     WIN_DISPLAY_INFO,
     WIN_MESSAGE,
     WIN_ITEM_DESC,
+    WIN_ASC_BIG,   // Pokémon Ascension F064: a four-line message (the gear warning)
 };
 
 struct Wallpaper
@@ -608,6 +609,8 @@ static void Task_NameBox(u8);
 static void Task_PrintCantStoreMail(u8);
 static void Task_HandleMovingMonFromParty(u8);
 static void Task_AscGearReturned(u8);
+static void Task_AscConfirmDeposit(u8);
+static EWRAM_DATA bool8 sAscDepositConfirmed = FALSE;   // F064: warned before depositing
 
 // Input handlers
 static u8 InBoxInput_Normal(void);
@@ -1006,6 +1009,17 @@ static const struct WindowTemplate sWindowTemplates[] =
         .height = 7,
         .paletteNum = 15,
         .baseBlock = 0x14,
+    },
+    // Pokémon Ascension F064 (owner playtest): the one-line WIN_MESSAGE cut the gear message off.
+    // Left of the Yes/No box; its tiles after every other bg0 window's.
+    [WIN_ASC_BIG] = {
+        .bg = 0,
+        .tilemapLeft = 1,
+        .tilemapTop = 11,
+        .width = 21,
+        .height = 8,
+        .paletteNum = 15,
+        .baseBlock = 0x100,
     },
     DUMMY_WIN_TEMPLATE
 };
@@ -2002,6 +2016,7 @@ static void EnterPokeStorage(u8 boxOption)
     sListArrowsActive = FALSE; // F053: the arrow task went with ResetTasks
     sCurrentBoxOption = boxOption;
     gAscGearReturnedPending = FALSE;   // Pokémon Ascension F054: only deposits made here are reported
+    sAscDepositConfirmed = FALSE;
     sStorage = Alloc(sizeof(*sStorage));
     if (sStorage == NULL)
     {
@@ -2280,13 +2295,34 @@ enum {
 
 static TaskFunc sAscGearReturnTask;
 
+static const u8 sText_AscGearReturnedBig[] = _("Boxed Pokémon hold nothing,\nso its gear and items went\nback to the Bag.");
+static const u8 sText_AscDepositGear[] = _("{STR_VAR_1} is wearing gear.\nBoxed Pokémon hold nothing,\nso its gear and items will go\nback to the Bag. Deposit it?");
+static const u8 sText_AscDepositItem[] = _("{STR_VAR_1} is holding an item.\nBoxed Pokémon hold nothing,\nso the item will go back to\nthe Bag. Deposit it?");
+
+static void AscPrintBig(const u8 *text)
+{
+    FillWindowPixelBuffer(WIN_ASC_BIG, PIXEL_FILL(1));
+    AddTextPrinterParameterized(WIN_ASC_BIG, FONT_NORMAL, text, 0, 1, TEXT_SKIP_DRAW, NULL);
+    DrawTextBorderOuter(WIN_ASC_BIG, 2, 14);
+    PutWindowTilemap(WIN_ASC_BIG);
+    CopyWindowToVram(WIN_ASC_BIG, COPYWIN_FULL);
+    ScheduleBgCopyTilemapToVram(0);
+}
+
+static void AscClearBig(void)
+{
+    ClearStdWindowAndFrameToTransparent(WIN_ASC_BIG, FALSE);
+    ClearWindowTilemap(WIN_ASC_BIG);
+    ScheduleBgCopyTilemapToVram(0);
+}
+
 // Pokémon Ascension F054 (D099-1): a Pokémon put in a box gave its gear and items back.
 static void Task_AscGearReturned(u8 taskId)
 {
     switch (sStorage->state)
     {
     case 0:
-        PrintMessage(MSG_ASC_GEAR_RETURNED);
+        AscPrintBig(sText_AscGearReturnedBig);
         sStorage->state++;
         break;
     case 1:
@@ -2296,7 +2332,7 @@ static void Task_AscGearReturned(u8 taskId)
     case 2:
         if (JOY_NEW(A_BUTTON | B_BUTTON | DPAD_ANY))
         {
-            ClearBottomWindow();
+            AscClearBig();
             sStorage->state++;
         }
         break;
@@ -2312,9 +2348,60 @@ static bool32 TryShowAscGearReturned(TaskFunc returnTo)
     if (!gAscGearReturnedPending)
         return FALSE;
     gAscGearReturnedPending = FALSE;
+    if (sAscDepositConfirmed)   // F064: the player was warned before depositing
+    {
+        sAscDepositConfirmed = FALSE;
+        return FALSE;
+    }
     sAscGearReturnTask = returnTo;
     SetPokeStorageTask(Task_AscGearReturned);
     return TRUE;
+}
+
+// F064 (owner playtest): depositing a Pokémon that wears gear or holds an item asks first.
+static bool32 AscDepositWouldStrip(void)
+{
+    struct Pokemon *mon;
+    u32 box;
+    if (sCursorArea != CURSOR_AREA_IN_PARTY || sCursorPosition >= PARTY_SIZE)
+        return FALSE;
+    for (box = 0; box < TOTAL_BOXES_COUNT && GetFirstFreeBoxSpot(box) == -1; box++)
+        ;
+    if (box == TOTAL_BOXES_COUNT)
+        return FALSE;   // the PC is full: nothing will be deposited, so nothing to ask
+    mon = &gParties[B_TRAINER_PLAYER][sCursorPosition];
+    return GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE || AscGear_GetGear(mon) != ASC_GEAR_NONE
+        || AscGear_GetItem(mon, 1) != ITEM_NONE;
+}
+
+static void Task_AscConfirmDeposit(u8 taskId)
+{
+    switch (sStorage->state)
+    {
+    case 0:
+        StringCopy(gStringVar1, sStorage->displayMonName);
+        StringExpandPlaceholders(gStringVar4, AscGear_GetGear(&gParties[B_TRAINER_PLAYER][sCursorPosition]) != ASC_GEAR_NONE
+                                              ? sText_AscDepositGear : sText_AscDepositItem);
+        AscPrintBig(gStringVar4);
+        ShowYesNoWindow(1);
+        sStorage->state++;
+        break;
+    case 1:
+        switch (Menu_ProcessInputNoWrapClearOnChoose())
+        {
+        case MENU_B_PRESSED:
+        case 1: // No
+            AscClearBig();
+            SetPokeStorageTask(Task_PokeStorageMain);
+            break;
+        case 0: // Yes
+            AscClearBig();
+            sAscDepositConfirmed = TRUE;
+            SetPokeStorageTask(Task_DepositMenu);
+            break;
+        }
+        break;
+    }
 }
 
 static void Task_PokeStorageMain(u8 taskId)
@@ -2403,7 +2490,7 @@ static void Task_PokeStorageMain(u8 taskId)
                 else
                 {
                     PlaySE(SE_SELECT);
-                    SetPokeStorageTask(Task_DepositMenu);
+                    SetPokeStorageTask(AscDepositWouldStrip() ? Task_AscConfirmDeposit : Task_DepositMenu);   // F064
                 }
             }
             else
@@ -2700,7 +2787,7 @@ static void Task_OnSelectedMon(u8 taskId)
             {
                 PlaySE(SE_SELECT);
                 ClearBottomWindow();
-                SetPokeStorageTask(Task_DepositMenu);
+                SetPokeStorageTask(AscDepositWouldStrip() ? Task_AscConfirmDeposit : Task_DepositMenu);   // F064
             }
             break;
         case MENU_RELEASE:
@@ -7455,11 +7542,7 @@ static u8 InBoxInput_Normal(void)
             {
                 cursorPosition--;
             }
-            else if (PssView() > 0)
-            {
-                return RequestScroll(-IN_BOX_ROWS); // F053: jump back a screen
-            }
-            else
+            else   // F064: wrap within the row; only L and R change the page
             {
                 sStorage->cursorHorizontalWrap = -1;
                 cursorPosition += (IN_BOX_COLUMNS - 1);
@@ -7473,11 +7556,7 @@ static u8 InBoxInput_Normal(void)
             {
                 cursorPosition++;
             }
-            else if (PssView() < ASC_PC_VIEW_COUNT - 1)
-            {
-                return RequestScroll(IN_BOX_ROWS); // F053: jump forward a screen
-            }
-            else
+            else   // F064: wrap within the row
             {
                 sStorage->cursorHorizontalWrap = 1;
                 cursorPosition -= (IN_BOX_COLUMNS - 1);
@@ -7675,7 +7754,7 @@ static u8 InBoxInput_MovingMultiple(void)
         }
         else
         {
-            return RequestScroll(-IN_BOX_ROWS);
+            return INPUT_MULTIMOVE_UNABLE;   // F064: only L and R change the page
         }
     }
     else if (JOY_REPEAT(DPAD_RIGHT))
@@ -7687,7 +7766,7 @@ static u8 InBoxInput_MovingMultiple(void)
         }
         else
         {
-            return RequestScroll(IN_BOX_ROWS);
+            return INPUT_MULTIMOVE_UNABLE;   // F064: only L and R change the page
         }
     }
     else if (JOY_NEW(A_BUTTON))

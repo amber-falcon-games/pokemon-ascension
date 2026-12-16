@@ -202,7 +202,9 @@ static void LogParty(const char *when)
 #endif
 }
 
-static const u8 sUnknownName[] = _("Pokémon");
+// F064 (owner playtest): "????" until the player learns its name, which every quest battle
+// comes before (the observer names it in Stillwater Hollow, after the last one).
+static const u8 sUnknownName[] = _("????");
 
 static void CreateIronValiant(u32 level)
 {
@@ -213,7 +215,7 @@ static void CreateIronValiant(u32 level)
         SetMonData(mon, MON_DATA_HP_IV + i, &ivs);
     BlockGimmicks(mon);
     // Owner direction: the player never learns its name in battle ("You encountered a wild
-    // Pokémon!"); only the observer names it, after the player has gone.
+    // ????!"); only the observer names it, after the player has gone.
     SetMonData(mon, MON_DATA_NICKNAME, sUnknownName);
     CalculateMonStats(mon);
 }

@@ -3,6 +3,16 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Playtest round (F064, D115):**
+- PC: Left and Right wrap within a row; only L and R change the page. Depositing a Pokémon that holds an item or wears gear asks first, in a larger box.
+- The party menu shows each gear slot as a small box (filled when it holds an item). Changing gear asks before swapping.
+- Giving a Move Core shows which Pokémon can learn its move (ABLE / NOT ABLE / LEARNED), and a Pokémon that can't is not given it.
+- A round Mega Evolution button, rainbow when armed.
+- The Start menu fits all nine entries.
+- Checkpoints from Gym 1 on bring the Box Link and skip the tips.
+- Whispering Grove: no red message box when the Echo Stone glows; the pond's bottom edge is plain water edge.
+- Iron Valiant shows as "????" until discovered. Gorochu has a new party icon.
+
 **Branch choice screen and PC scroll bar (F061, D113):**
 - A talent branch point now opens one screen listing every option, with the play-style suggestion marked and a comparison against the current move (type, kind, power, accuracy, energy; better in green, worse in red) and the move's description. In battle, after a Rare Candy and after evolving.
 - Evolving no longer picks a branch's new fork silently: the old moves settle it where they can, otherwise the evolution scene asks.

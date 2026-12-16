@@ -260,6 +260,15 @@ Ascension_Checkpoint_PokeBallsToGym1::
 	settrainerflag TRAINER_GRUNT_PETALBURG_WOODS
 	setflag FLAG_VISITED_RUSTBORO_CITY
 	additem ITEM_GREAT_BALL, 1
+	@ F064 (owner): by Rustboro the player has used a Pokémon Center PC, where the aide hands over
+	@ the Box Link (pc.inc EventScript_BoxLinkGiver), and every tip has come up.
+	additem ITEM_POKEMON_BOX_LINK
+	setflag FLAG_ASCENSION_BOX_LINK_GIVEN
+	setflag FLAG_ASCENSION_TIP_ENERGY
+	setflag FLAG_ASCENSION_TIP_COUNTER
+	setflag FLAG_ASCENSION_TIP_TALENTS
+	setflag FLAG_ASCENSION_TIP_TRAP
+	setflag FLAG_ASCENSION_TIP_WET
 	return
 
 @ RustboroCity_Gym (Roxanne), RustboroCity stolen-goods scene, RusturfTunnel grunt, Devon Corp 3F
