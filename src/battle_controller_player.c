@@ -2125,6 +2125,49 @@ static bool32 AscMegaAvailable(enum BattlerId battler)
         && !HasTrainerUsedGimmick(battler, GIMMICK_MEGA);
 }
 
+// 0.11.0 playtest (D112): with Mega Evolution armed, the Pokémon's sprite glows (a pulsing
+// rainbow tint, as the ORAS games light up a Pokémon about to Mega Evolve) while its moves are up.
+#define tGlowBattler data[0]
+#define tGlowFrame   data[1]
+static void Task_AscMegaGlow(u8 taskId)
+{
+    static const u16 sGlowColors[] = {RGB(31, 8, 8), RGB(31, 20, 4), RGB(31, 31, 6), RGB(8, 31, 10), RGB(6, 24, 31), RGB(22, 10, 31)};
+    enum BattlerId battler = gTasks[taskId].tGlowBattler;
+    u32 spriteId = gBattlerSpriteIds[battler], frame, coeff, offset;
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse)
+    {
+        DestroyTask(taskId);
+        return;
+    }
+    offset = OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum);
+    if (!gBattleStruct->gimmick.playerSelect || gPaletteFade.active
+        || (gBattlerControllerFuncs[battler] != HandleInputChooseMove && gBattlerControllerFuncs[battler] != AscShowListAfterDma3))
+    {
+        BlendPalette(offset, 16, 0, RGB_WHITE);   // back to its own colours
+        DestroyTask(taskId);
+        return;
+    }
+    frame = ++gTasks[taskId].tGlowFrame;
+    coeff = 3 + ((frame >> 2) & 7);               // 3..10..3, a slow pulse
+    if (coeff > 6)
+        coeff = 13 - coeff;
+    coeff += 2;
+    BlendPalette(offset, 16, coeff, sGlowColors[(frame >> 4) % ARRAY_COUNT(sGlowColors)]);
+}
+
+static void AscStartMegaGlow(enum BattlerId battler)
+{
+    u8 taskId;
+    if (!gBattleStruct->gimmick.playerSelect || FuncIsActiveTask(Task_AscMegaGlow))
+        return;
+    taskId = CreateTask(Task_AscMegaGlow, 5);
+    gTasks[taskId].tGlowBattler = battler;
+    gTasks[taskId].tGlowFrame = 0;
+}
+#undef tGlowBattler
+#undef tGlowFrame
+
 static const u8 *AscListTitle(enum BattlerId battler)
 {
     static EWRAM_DATA u8 sTitle[40] = {0};
@@ -2303,6 +2346,8 @@ static void AscOpenList(enum BattlerId battler, u32 index)
     if (sAscMenuState == ASC_MENU_OPEN_PENDING || sAscMenuState == ASC_MENU_CONFIRMED)
         AscListSaveOrRestoreTiles(FALSE);
     HideGimmickTriggerSprite();   // the list's title shows Mega instead (owner playtest a049)
+    if (AscMegaAvailable(battler))
+        AscStartMegaGlow(battler);   // D112: back in the list with Mega still armed
     if (sAscMenuState == ASC_MENU_OPEN_PENDING)
     {
         AscBuildRows(battler);
@@ -2391,6 +2436,7 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
             gBattleStruct->gimmick.playerSelect ^= 1;
             PlaySE(SE_SELECT);
             AscShowSelection(battler);
+            AscStartMegaGlow(battler);   // D112: the sprite glows while Mega is armed
         }
         return TRUE;   // never the upstream toggle: it redraws the old move box
     }
