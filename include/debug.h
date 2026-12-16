@@ -9,6 +9,7 @@ extern const struct Trainer *gDebugAiTrainerOverride; // Pokémon Ascension: Bat
 
 void DebugNative_GetAbilityNames(void);
 void DebugNative_Party_SetFriendship(void);
+void DebugNative_Party_FillExpBar(void);   // Pokémon Ascension
 
 extern EWRAM_DATA bool8 gIsDebugBattle;
 extern EWRAM_DATA u64 gDebugAIFlags;
