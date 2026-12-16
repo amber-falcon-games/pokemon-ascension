@@ -91,12 +91,18 @@ Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (ma
   ALREADY_KNOWN count); an off-tree move sets the mastered bit and stays on the list (no join limit).
 - Party GEAR panel: a Core row shows "N/10 USES", "MASTERED" or "CAN'T USE" in place of the slot label, the move
   name below. Battle Lab accepts Cores as held items.
+- Evolution: a Core mastered off the old tree whose move is on the new tree is taught by the F050 rules
+  (`AscCore_OnEvolve`: the branch jumps to it, e.g. Abra's Psychic on Kadabra). As for a TM, a branch already
+  grown past it to its upgrade (Abra's Reflect) or a fork taken the other way (Pichu's Protect) does not take it,
+  and the move is then off the list; provisional, for the owner.
+- Storage layout: the first 210 entries use the old 10th box's bytes, the other 68 go after `fusions`, so
+  fields saved before F055 keep their offsets.
 - Removed: the F051 spike's borrow/training code and `ascTraining` fields (the two tutor tests remain).
 
 ## Evidence and acceptance
 - Build: `./scripts/build.sh` ok.
-- Tests: `test/ascension/move_cores.c` 10/10, `test/save.c` 4/4, `test/ascension/gear_spike.c` 2/2,
-  `test/ascension/gear.c` 18/18; full suite 5,749 passed, 0 failed.
+- Tests: `test/ascension/move_cores.c` 12/12, `test/save.c` 4/4, `test/ascension/gear_spike.c` 2/2,
+  `test/ascension/gear.c` 18/18; full suite 5,751 passed, 0 failed (after the Codex fixes).
 - Headless (gbashot, Gym 7 checkpoint): Bag CORES pocket lists "Bulk Up Core", "Earthquake Core"… with no numbers;
   A on a Core offers GIVE/CANCEL only; the party GEAR panel shows the lead's Ice Beam Core as "0/10 USES / Ice Beam".
 - Battle Lab: LAB-026 (see BATTLE_LAB_SCENARIOS.md).

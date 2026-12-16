@@ -46,7 +46,8 @@ static struct Pokemon *Setup(u32 species, u32 level)
     ZeroPlayerPartyMons();
     memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));
     FlagClear(FLAG_ASCENSION_F055_CORES);
-    memset(gPokemonStoragePtr->ascCores, 0, sizeof(gPokemonStoragePtr->ascCores));
+    AscCore_ResetTable();
+    FlagClear(FLAG_ASCENSION_F055_CORES);
     CreateMon(&gParties[B_TRAINER_PLAYER][0], species, level, 0x12345678, OTID_STRUCT_PRESET(0));
     gPartiesCount[B_TRAINER_PLAYER] = 1;
     return &gParties[B_TRAINER_PLAYER][0];
@@ -230,5 +231,65 @@ TEST("F055: entries of Pokémon that are gone are cleared on load")
     ZeroPlayerPartyMons();   // released
     AscCore_OnLoad();
     EXPECT_EQ(AscCore_Uses(&copy, core), 0);
+    Done();
+}
+
+TEST("F055: the table leaves PC box names, wallpapers and fusions where older saves keep them")
+{
+    u8 name0 = 0xA1, wall = 7;
+    u32 personality = 0xCAFEF00D;
+    gPokemonStoragePtr->boxNames[0][0] = name0;
+    gPokemonStoragePtr->boxWallpapers[3] = wall;
+    SetMonData(&gPokemonStoragePtr->fusions[0], MON_DATA_PERSONALITY, &personality);
+    FlagClear(FLAG_ASCENSION_F055_CORES);
+    AscCore_ResetTable();
+    EXPECT_EQ(gPokemonStoragePtr->boxNames[0][0], name0);
+    EXPECT_EQ(gPokemonStoragePtr->boxWallpapers[3], wall);
+    EXPECT_EQ(GetMonData(&gPokemonStoragePtr->fusions[0], MON_DATA_PERSONALITY), personality);
+    EXPECT_EQ(offsetof(struct PokemonStorage, boxNames), 0x8344);
+    EXPECT_EQ(offsetof(struct PokemonStorage, ascCoresTail),
+              offsetof(struct PokemonStorage, fusions) + sizeof(gPokemonStoragePtr->fusions));   // the rest goes after
+}
+
+TEST("F055: a Core mastered off the tree is taught by the new tree when evolving puts it there")
+{
+    // Every evolution pair and Core where the move is off the pre-evolution's tree and on the
+    // evolution's: mastered before evolving, it is still on the list after (Abra's Psychic, Kadabra).
+    u32 species, core, checked = 0;
+    for (species = 1; species < NUM_SPECIES && checked < 25; species++)
+    {
+        u32 pre = GetSpeciesPreEvolution(species);
+        if (pre == SPECIES_NONE || Ascension_TalentBranchCount(pre) == 0 || Ascension_TalentBranchCount(species) == 0)
+            continue;
+        for (core = 1; core <= NUM_TECHNICAL_MACHINES; core++)
+        {
+            u16 move = AscCore_Move(core);
+            struct Pokemon *mon;
+            u32 to = species;
+            if (!CanLearnTeachableMove(pre, move) || !CanLearnTeachableMove(species, move)
+             || AscCore_OnTree(pre, move) || !AscCore_OnTree(species, move))
+                continue;
+            mon = Setup(pre, 20);
+            Wear(mon, AscCore_Item(core));
+            Use(move, ASC_CORE_MASTERY_USES);
+            Ascension_ProgressionBattleEnd();
+            Wear(mon, ITEM_NONE);
+            if (!ListHas(mon, move))
+                continue;   // a gate kept it off the list before evolving: nothing to keep
+            SetMonData(mon, MON_DATA_SPECIES, &to);
+            Ascension_OnEvolveEx(mon, pre, FALSE);
+            {
+                // F050, as for a TM: a fork taken the other way, or a branch already grown past the
+                // move to its upgrade, refuses it (Pichu's Protect, Abra's Reflect).
+                u32 res = Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
+                if (res == TALENT_TEACH_OTHER_PATH || res == TALENT_TEACH_GROWN_PAST)
+                    continue;
+                EXPECT_EQ(res, TALENT_TEACH_ALREADY_KNOWN);   // AscCore_OnEvolve already taught it
+            }
+            EXPECT(ListHas(mon, move));
+            checked++;
+        }
+    }
+    EXPECT_GT(checked, 0);
     Done();
 }

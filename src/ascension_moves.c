@@ -850,6 +850,7 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
     }
     SetJumps(mon, &newJumps);
     SetAsideJoins(mon, nOld, nNew, giveBack);
+    AscCore_OnEvolve(mon, oldSpecies);   // F055
     Ascension_RefreshMoveCache(mon);
 }
 

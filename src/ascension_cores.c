@@ -43,6 +43,22 @@ u16 AscCore_Move(u32 core)
     return (core >= 1 && core <= NUM_TECHNICAL_MACHINES) ? sCoreMoves[core] : MOVE_NONE;
 }
 
+// The table is in two parts (see pokemon_storage_system.h): the old 10th box's bytes, then the end
+// of PokemonStorage. Fields saved before F055 keep their offsets.
+STATIC_ASSERT(sizeof(struct AscCoreEntry) == 16, AscCoreEntrySize);
+STATIC_ASSERT(sizeof(((struct PokemonStorage *)0)->ascCores) <= sizeof(((struct PokemonStorage *)0)->ascRetiredBox), AscCoresFitRetiredBox);
+STATIC_ASSERT(offsetof(struct PokemonStorage, boxNames)
+              == offsetof(struct PokemonStorage, ascRetiredBox) + sizeof(((struct PokemonStorage *)0)->ascRetiredBox),
+              AscBoxNamesOffsetKept);
+STATIC_ASSERT(offsetof(struct PokemonStorage, boxNames) == 0x8344, AscBoxNamesAtF053Offset);
+
+static struct AscCoreEntry *EntryAt(u32 i)
+{
+    if (i < ARRAY_COUNT(gPokemonStoragePtr->ascCores))
+        return &gPokemonStoragePtr->ascCores[i];
+    return &gPokemonStoragePtr->ascCoresTail[i - ARRAY_COUNT(gPokemonStoragePtr->ascCores)];
+}
+
 static u32 GetBits(const struct AscCoreEntry *e, u32 off, u32 len)
 {
     u32 v = 0, i;
@@ -79,6 +95,7 @@ static bool32 EntryUsed(const struct AscCoreEntry *e)
 void AscCore_ResetTable(void)
 {
     memset(gPokemonStoragePtr->ascCores, 0, sizeof(gPokemonStoragePtr->ascCores));
+    memset(gPokemonStoragePtr->ascCoresTail, 0, sizeof(gPokemonStoragePtr->ascCoresTail));
     FlagSet(FLAG_ASCENSION_F055_CORES);
 }
 
@@ -127,7 +144,7 @@ static u32 SweepTable(void)
     u32 i, freed = 0;
     for (i = 0; i < ASC_CORE_ENTRIES; i++)
     {
-        struct AscCoreEntry *e = &gPokemonStoragePtr->ascCores[i];
+        struct AscCoreEntry *e = EntryAt(i);
         if (EntryUsed(e) && !MonExists(e->personality, GetBits(e, BITS_CHECK, 6)))
         {
             memset(e, 0, sizeof(*e));
@@ -151,7 +168,7 @@ static struct AscCoreEntry *FindEntry(struct BoxPokemon *b)
     check = CheckOf(b->personality, b->otId);
     for (i = 0; i < ASC_CORE_ENTRIES; i++)
     {
-        struct AscCoreEntry *e = &gPokemonStoragePtr->ascCores[i];
+        struct AscCoreEntry *e = EntryAt(i);
         if (EntryUsed(e) && e->personality == b->personality && GetBits(e, BITS_CHECK, 6) == check)
             return e;
     }
@@ -168,7 +185,7 @@ static struct AscCoreEntry *FindOrMakeEntry(struct BoxPokemon *b)
     {
         for (i = 0; i < ASC_CORE_ENTRIES; i++)
         {
-            e = &gPokemonStoragePtr->ascCores[i];
+            e = EntryAt(i);
             if (!EntryUsed(e))
             {
                 memset(e, 0, sizeof(*e));
@@ -292,6 +309,24 @@ void AscCore_CountUse(struct Pokemon *mon, u32 slot)
 // the F050 rules (the branch jumps to it, committing its fork), otherwise it stays on the list. If the
 // tree refuses (the branch took the other path or grew past it), the record stays full and the Core
 // keeps lending the move.
+// After evolving: a Core mastered off the old tree whose move is on the new tree is taught by the
+// F050 rules (the branch jumps to it), as mastering it on that tree would have; otherwise the new
+// tree would hide it until the branch grew that far.
+void AscCore_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
+{
+    struct AscCoreEntry *e = FindEntry(&mon->box);
+    u32 core, species = GetMonData(mon, MON_DATA_SPECIES);
+    if (e == NULL || !Ascension_UsesTalentTree(mon))
+        return;
+    for (core = 1; core <= NUM_TECHNICAL_MACHINES; core++)
+    {
+        u16 move = AscCore_Move(core);
+        if (move != MOVE_NONE && GetBits(e, BITS_MASTERED + core - 1, 1) && CanLearnTeachableMove(species, move)
+         && AscCore_OnTree(species, move) && !AscCore_OnTree(oldSpecies, move))
+            Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
+    }
+}
+
 u32 AscCore_TryMasterAll(struct Pokemon *mon)
 {
     struct AscCoreEntry *e = FindEntry(&mon->box);

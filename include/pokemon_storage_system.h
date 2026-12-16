@@ -27,8 +27,10 @@ ROWS        0   1   2   3   4   5
 */
 
 // Pokémon Ascension F055: Move Core progress, one entry per Pokémon that trained a Core (keyed by
-// personality). It shares the old 10th box's bytes once that box is empty (see ascension_cores.c).
+// personality). The first entries share the old 10th box's bytes once that box is empty; the rest
+// are appended at the end, so every field saved before F055 keeps its offset (see ascension_cores.c).
 #define ASC_CORE_ENTRIES        (TOTAL_BOXES_COUNT * IN_BOX_COUNT + 6 + 2)   // the PC, the party, the Day Care
+#define ASC_CORE_ENTRIES_HEAD   ((ASC_SAVED_BOXES_COUNT - TOTAL_BOXES_COUNT) * IN_BOX_COUNT * sizeof(struct BoxPokemon) / 16)
 struct AscCoreEntry
 {
     u32 personality;
@@ -41,11 +43,12 @@ struct PokemonStorage
     /*0x0001*/ struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
                union {
                    struct BoxPokemon ascRetiredBox[(ASC_SAVED_BOXES_COUNT - TOTAL_BOXES_COUNT) * IN_BOX_COUNT];
-                   struct AscCoreEntry ascCores[ASC_CORE_ENTRIES];   // F055, once FLAG_ASCENSION_F055_CORES is set
+                   struct AscCoreEntry ascCores[ASC_CORE_ENTRIES_HEAD];   // F055, once FLAG_ASCENSION_F055_CORES is set
                };
     /*0x8344*/ u8 boxNames[ASC_SAVED_BOXES_COUNT][BOX_NAME_LENGTH + 1];
     /*0x83C2*/ u8 boxWallpapers[ASC_SAVED_BOXES_COUNT];
     /*0x8432*/ struct Pokemon fusions[MAX_FUSION_STORAGE];
+               struct AscCoreEntry ascCoresTail[ASC_CORE_ENTRIES - ASC_CORE_ENTRIES_HEAD];   // F055: the rest of the table
 };
 
 extern struct PokemonStorage *gPokemonStoragePtr;
