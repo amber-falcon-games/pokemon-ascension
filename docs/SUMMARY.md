@@ -247,4 +247,5 @@
         - [F057 Safari Zone: Bait and Rock](./features/F057-safari-bait-rock.md)
         - [F058 Talent trees: carry saves over tree changes](./features/F058-talent-tree-migration.md)
         - [F059 Release save check](./features/F059-release-save-check.md)
+        - [F060 0.11.0 playtest fixes](./features/F060-playtest-fixes-0110.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

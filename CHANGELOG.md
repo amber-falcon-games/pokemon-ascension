@@ -3,6 +3,16 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Playtest fixes (F060, D112):**
+- The battle move list has more room around its rows; type icons keep their colours from battle to battle; FIGHT no longer flashes the old four-move box; FIGHT opens on the last move the Pokémon used.
+- An Exhausted Pokémon with nothing left to use says it is too exhausted to fight, and no longer stays on screen as the battle fades out.
+- Mom hands you the Running Shoes as soon as you arrive in Littleroot.
+- The Hollow Grove off Route 101 has one way in, at the bottom; nobody pops into view as you walk back out.
+- The party menu shows a small cog on a Pokémon wearing empty gear; the GIVE / TAKE box fits its options.
+- PC: Up from PARTY POKéMON goes to the end of the list, and Down past the end comes back to the top.
+- With Mega Evolution armed, your Pokémon glows.
+- Mega Rapidash's back sprite matches Rapidash's size, its front fills the frame and its party icon faces the same way as the others.
+
 **Leppa Berry (F036b):** using a Leppa Berry from the Bag restores 25% of a Pokémon's energy, like an Ether (held, it still kicks in when the Pokémon is tired). Ether, Max Ether, Elixir and Max Elixir descriptions now talk about energy, not PP.
 
 **Elite Four and Champion (F040d, D111):** each now has six fully evolved Pokémon (Sidney's Mightyena is now Omniyena), every one holding an item, and their last Pokémon Mega Evolves: Mega Absol, Mega Banette, Mega Glalie, Mega Salamence and Mega Gyarados.
