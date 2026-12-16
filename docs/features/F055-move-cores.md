@@ -1,5 +1,5 @@
 # F055 — Move Cores (TMs become worn, masterable gear items)
-Status: SPEC approved (D103), building
+Status: BUILT (D103), awaiting owner playtest; provisional items listed under Evidence
 Dependencies: F054 (gear and slots, merged), F053 (9 boxes, reserved `ascRetiredBox`), F050 (direct grants), F051 (spike)
 Owner decision IDs: D103 (MC1–MC6 answers), D099-2 (mastered moves share the 32 list), D101-7 (a taught move's item takes a gear slot, not called a TM), D102 (name: "Move Cores", e.g. Flamethrower Core)
 Branch / commit: `claude/f055-move-cores` from main 6a7dffe2
@@ -77,5 +77,28 @@ See Technical approach; a SAVE_COMPATIBILITY row with exact sizes at build time.
 ## Rollback
 Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (mastery data ignored).
 
+## As built
+- Items: the 50 TMs keep their ids and are named "<Move> Core"; the pocket is CORES; the Bag shows names only and
+  offers GIVE/CANCEL (no USE, so nothing teaches at once); shops sell one at a time; NPC text in about 20 maps says
+  Core. HMs are unchanged (F052).
+- Borrowing: `Ascension_BuildTalentList` adds the move of a Core in gear slot 1 or 2 when the species can learn it
+  (sources `ASC_CORE_SOURCE_WORN` + slot), after the tree's own moves, so a move it already has keeps its place.
+  An incompatible Pokémon can wear the Core but gets nothing; the gear panel says CAN'T USE.
+- Progress (`src/ascension_cores.c`): every battle use of the lent move adds one use for that Pokémon. Table keyed by
+  personality in PokemonStorage (see SAVE_COMPATIBILITY): last 4 Cores in training each (a fifth replaces the
+  oldest) and a mastered bit for every Core. Progress survives taking the Core off, the PC, evolution and saving.
+- Mastery at battle end (10 uses): an on-tree move is taught by the F050 rules (`Ascension_TeachMove`; JUMPED or
+  ALREADY_KNOWN count); an off-tree move sets the mastered bit and stays on the list (no join limit).
+- Party GEAR panel: a Core row shows "N/10 USES", "MASTERED" or "CAN'T USE" in place of the slot label, the move
+  name below. Battle Lab accepts Cores as held items.
+- Removed: the F051 spike's borrow/training code and `ascTraining` fields (the two tutor tests remain).
+
 ## Evidence and acceptance
-Pending owner answers MC1–MC6.
+- Build: `./scripts/build.sh` ok.
+- Tests: `test/ascension/move_cores.c` 10/10, `test/save.c` 4/4, `test/ascension/gear_spike.c` 2/2,
+  `test/ascension/gear.c` 18/18; full suite: see PR.
+- Headless (gbashot, Gym 7 checkpoint): Bag CORES pocket lists "Bulk Up Core", "Earthquake Core"… with no numbers;
+  A on a Core offers GIVE/CANCEL only; the party GEAR panel shows the lead's Ice Beam Core as "0/10 USES / Ice Beam".
+- Battle Lab: LAB-026 (see BATTLE_LAB_SCENARIOS.md).
+- Provisional for the owner: the labels USES/MASTERED/CAN'T USE, 4 Cores in training per Pokémon, TM disc icons
+  until the new icon sheet (MC6), the rewritten NPC lines, the Gym 7 checkpoint's Ice Beam Core and Earthquake Core.
