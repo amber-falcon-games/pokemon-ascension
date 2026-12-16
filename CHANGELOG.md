@@ -5,6 +5,8 @@
 ## 0.11.0 (unreleased)
 **Leppa Berry (F036b):** using a Leppa Berry from the Bag restores 25% of a Pokémon's energy, like an Ether (held, it still kicks in when the Pokémon is tired). Ether, Max Ether, Elixir and Max Elixir descriptions now talk about energy, not PP.
 
+**More Mega Stones (F039e, D074-3):** after the League, the 45 Legends: Z-A Mega Stones (Clefablite, Meganiumite, Raichunite X and Y, Garchompite Z…) and Rapidashite can be found in the Safari Zone's new areas, the Desert Underpass, Artisan Cave and around the Battle Frontier.
+
 **Battle gear, part 1 (F054a, D101):**
 - A Pokémon needs gear to hold items. A Gear Strap (any Pokémon) holds one item; themed gear holds two and suits Pokémon by egg group: Saddle (Field), Harness (Flying), Fin Band (Water), Shell Clasp (Bug), Belt (Human-Like), Scale Collar (Monster, Dragon), Garland (Grass, Fairy), Charm Cord (Mineral, Amorphous, Ditto). Legendaries wear a Crown. Names are provisional (owner approval).
 - Put gear on from the Bag (USE or GIVE). GIVE fills a free second slot without asking; TAKE takes items one at a time, then the gear.
