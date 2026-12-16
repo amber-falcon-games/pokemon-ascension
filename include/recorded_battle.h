@@ -5,11 +5,7 @@
 #include "link.h"
 #include "random.h"
 
-#if ASCENSION_GEAR_SPIKE_STORAGE
-#define BATTLER_RECORD_SIZE 172   // Pokémon Ascension F051 spike (test build): Pokémon grew 4 more bytes, 24 Pokémon in the record
-#else
 #define BATTLER_RECORD_SIZE 196   // Pokémon Ascension F049: was 388; Pokémon grew 32 bytes (Recorded Battle is cut, D011)
-#endif
 
 struct RecordedBattleSave
 {

@@ -9,7 +9,7 @@ MoveRelearner_Text_EggMoves:
 	.string "Egg Moves$"
 
 MoveRelearner_Text_TMMoves:
-	.string "TM Moves$"
+	.string "Core Moves$"
 
 MoveRelearner_Text_TutormoveMoves:
 	.string "Tutor Moves$"
@@ -42,7 +42,7 @@ MoveRelearner_Text_EggMoveLWR::
 	.string "egg move$"
 
 MoveRelearner_Text_TMMoveLWR::
-	.string "TM move$"
+	.string "Core move$"
 
 MoveRelearner_Text_TutorMoveLWR::
 	.string "tutor move$"

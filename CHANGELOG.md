@@ -22,6 +22,13 @@
 - Gear can be found: Gear Straps on Routes 102, 104, 109 and 116, and each themed gear once somewhere in Hoenn.
 - Old saves: party Pokémon holding an item get a Gear Strap; items held by Pokémon in the PC go to the Bag.
 
+**Move Cores (F055, D102, D103):**
+- TMs are now Move Cores, named after their move ("Flamethrower Core", no numbers), in the Bag's CORES pocket.
+- A Pokémon wearing a Core (either gear slot) can use its move in battle if it could learn it. Cores are never used up.
+- After 10 battle uses the Pokémon masters the move at the end of the battle and keeps it without the Core. Progress belongs to the Pokémon and is kept when the Core comes off (its last 4 Cores in training).
+- The party GEAR panel shows each Core's progress: "6/10 USES", "MASTERED" or "CAN'T USE".
+- Old saves: TMs in the Bag and held TMs become Cores; moves already taught stay.
+
 **Battle gear, part 4: gear screens (F054d, D101):**
 - Party menu: ITEM is now GEAR. It opens a panel with the gear and each slot, with item icons; pick a row to GIVE or TAKE just that one. Gear comes off once its items are taken.
 - Summary: the SKILLS page shows GEAR and ITEMS (two items take turns in the box).

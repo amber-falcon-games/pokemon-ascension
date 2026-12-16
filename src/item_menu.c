@@ -328,9 +328,9 @@ static const u8 sContextMenuItems_BallsPocket[] = {
     ACTION_TOSS,        ACTION_CANCEL
 };
 
+// Pokémon Ascension F055 (D103): a Move Core is worn (GIVE), never used to teach at once.
 static const u8 sContextMenuItems_TmHmPocket[] = {
-    ACTION_USE,         ACTION_GIVE,
-    ACTION_DUMMY,       ACTION_CANCEL
+    ACTION_GIVE,        ACTION_CANCEL
 };
 
 static const u8 sContextMenuItems_BerriesPocket[] = {
@@ -944,6 +944,13 @@ static void GetItemNameFromPocket(u8 *dest, enum Item itemId)
     switch (gBagPosition.pocket)
     {
     case POCKET_TM_HM:
+        if (GetItemTMHMIndex(itemId) <= NUM_TECHNICAL_MACHINES)
+        {
+            // Pokémon Ascension F055 (D103): Move Cores have names only, no numbers
+            end = CopyItemName(itemId, dest);
+            PrependFontIdToFit(dest, end, FONT_NARROW, 88);
+            break;
+        }
         end = StringCopy(gStringVar2, GetMoveName(ItemIdToBattleMoveId(itemId)));
         PrependFontIdToFit(gStringVar2, end, FONT_NARROW, NUM_TECHNICAL_MACHINES >= 100 ? 60 : 65);
         if (GetItemTMHMIndex(itemId) > NUM_TECHNICAL_MACHINES)

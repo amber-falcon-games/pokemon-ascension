@@ -1,0 +1,21 @@
+{
+  "id": "LAB-026",
+  "name": "Move Cores: borrowing",
+  "rules": {
+    "format": "trainer_single",
+    "ai": "random",
+    "seed": 2600,
+    "moves": "tree",
+    "growth": "level"
+  },
+  "player": [
+    {"species": "SWAMPERT", "level": 50, "item": "TM_ICE_BEAM"},
+    {"species": "TORCHIC", "level": 20, "item": "TM_ICE_BEAM"},
+    {"species": "GARDEVOIR", "level": 50, "item": "TM_THUNDERBOLT"}
+  ],
+  "opponent": [
+    {"species": "SNORLAX", "level": 60, "moves": ["CELEBRATE"]},
+    {"species": "SNORLAX", "level": 60, "moves": ["CELEBRATE"]},
+    {"species": "SNORLAX", "level": 60, "moves": ["CELEBRATE"]}
+  ]
+}

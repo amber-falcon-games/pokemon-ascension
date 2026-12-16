@@ -91,7 +91,7 @@ GraniteCave_StevensRoom_Text_ThankYouTakeThis:
 	.string "You went through all this trouble to\n"
 	.string "deliver that. I need to thank you.\p"
 	.string "Let me see…\n"
-	.string "I'll give you this TM.\p"
+	.string "I'll give you this MOVE CORE.\p"
 	.string "It contains my favorite move,\n"
 	.string "STEEL WING.$"
 

@@ -7,8 +7,6 @@
 
 extern bool8 gAscensionGearSpikeTestOverride;
 
-#define ASC_GEAR_SOURCE         (MAX_BATTLE_MOVES + TALENT_MAX_JOINS)   // battle list source of a borrowed move
-#define ASC_GEAR_MASTERY_USES   10   // uses of a borrowed move to master it (provisional)
 
 enum AscLearnState
 {
@@ -25,11 +23,6 @@ enum AscTutorCheck
     ASC_TUTOR_CANT_LEARN, // not compatible with the tutor's move
 };
 
-u16 AscGear_BorrowedMove(struct Pokemon *mon);   // MOVE_NONE when no gear lends one
-u32 AscGear_TrainingMove(struct Pokemon *mon);
-u32 AscGear_TrainingUses(struct Pokemon *mon);
-void AscGear_CountUse(struct Pokemon *mon, u16 move);
-enum TalentTeachResult AscGear_TryMaster(struct Pokemon *mon, bool32 *mastered);
 u32 AscGear_ExtraTrackedMoves(u32 species, u16 *out, u32 n, u32 max);
 enum AscLearnState Ascension_MoveLearnState(struct Pokemon *mon, u16 move);
 u16 AscTutor_RequiredMove(u16 move);

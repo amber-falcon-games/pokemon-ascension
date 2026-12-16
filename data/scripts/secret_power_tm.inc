@@ -3,7 +3,7 @@ Route111_Text_MakingRoomUseTMToMakeYourOwn:
 	.string "What am I doing?\p"
 	.string "I'm thinking about making my own room\n"
 	.string "here using a POKéMON move.\p"
-	.string "I know! I'll give you this TM.\n"
+	.string "I know! I'll give you this CORE.\n"
 	.string "Will you use it to make your own room?$"
 
 Route111_Text_ExplainSecretPower:

@@ -4,6 +4,7 @@
 #include "ascension_solarush.h"
 #include "ascension_moves.h"
 #include "ascension_gear_spike.h"
+#include "ascension_cores.h"
 #include "battle.h"
 #include "battle_setup.h"
 #include "ascension_progression.h"
@@ -258,7 +259,7 @@ enum AscLearnState Ascension_MoveLearnState(struct Pokemon *mon, u16 move)
         return ASC_LEARN_SKIPPED;
     n = Ascension_BuildTalentList(mon, list, sources);
     for (i = 0; i < n; i++)
-        if (list[i] == move && sources[i] != ASC_GEAR_SOURCE)   // a borrowed move is not learned
+        if (list[i] == move && sources[i] != ASC_CORE_SOURCE_WORN && sources[i] != ASC_CORE_SOURCE_WORN + 1)   // a worn Core's move is not learned
             return ASC_LEARN_LEARNED;
     return ASC_LEARN_NEVER;
 }
@@ -441,7 +442,7 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
     struct AscJumps jumps = GetJumps(mon);
     u32 n = Ascension_TalentBranchCount(species), i, k, count = 0;
-    u16 list[MAX_BATTLE_MOVES + TALENT_MAX_JOINS + 1] = {0};   // + 1: a move borrowed from gear (F051 spike)
+    u16 list[MAX_BATTLE_MOVES + TALENT_MAX_JOINS + ASC_CORE_LIST_EXTRA] = {0};   // F055: worn and mastered Cores
     for (i = 0; i < n && i < MAX_BATTLE_MOVES; i++)
     {
         s32 node = MonBranchNode(mon, species, i, &jumps);
@@ -461,9 +462,12 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
         else
             list[MAX_BATTLE_MOVES + k] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
     }
-    if (ASCENSION_GEAR_SPIKE)
-        list[ASC_GEAR_SOURCE] = AscGear_BorrowedMove(mon);   // last, so a move it already has stays on its branch
-    for (i = 0; i < MAX_BATTLE_MOVES + TALENT_MAX_JOINS + 1 && count < MAX_BATTLE_MOVES; i++)
+    // F055: Cores mastered off the tree, then the worn Cores (last, so a move the Pokémon already has
+    // keeps its own place).
+    AscCore_MasteredOffTree(mon, &list[ASC_CORE_SOURCE_MASTERED]);
+    for (k = 0; k < 2; k++)
+        list[ASC_CORE_SOURCE_WORN + k] = AscCore_WornMove(mon, k);
+    for (i = 0; i < ARRAY_COUNT(list) && count < MAX_BATTLE_MOVES; i++)
     {
         u32 j;
         bool32 dup = (list[i] == MOVE_NONE);
@@ -700,8 +704,8 @@ static EWRAM_DATA u16 sSetAsideMoves[TALENT_MAX_JOINS] = {0};
 static EWRAM_DATA u8 sSetAsideRefunded = 0;   // bit k: sSetAsideMoves[k]'s TM went back to the Bag
 static EWRAM_DATA u8 sSetAsideToPc = 0;       // bit k: ... or to the PC (the Bag had no room for it)
 static const u8 sText_SetAside[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\p");
-static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM was sent\nto the PC.\p");
-static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM went back\nto the Bag.\p");
+static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core was sent\nto the PC.\p");
+static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core went back\nto the Bag.\p");
 
 static bool32 TreeHasMove(u32 species, u16 move)
 {
@@ -846,6 +850,7 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
     }
     SetJumps(mon, &newJumps);
     SetAsideJoins(mon, nOld, nNew, giveBack);
+    AscCore_OnEvolve(mon, oldSpecies);   // F055
     Ascension_RefreshMoveCache(mon);
 }
 
@@ -1085,7 +1090,7 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
             c = gTalentGlobalChains[JOIN_CHAIN(join)];
             for (pos = JOIN_POS(join); c[pos].move != move; pos++)
                 ;
-            dest = StringAppend(dest, COMPOUND_STRING("Talent path from a TM.\n"));
+            dest = StringAppend(dest, COMPOUND_STRING("Talent path from a Core.\n"));
             if (c[pos + 1].move == MOVE_NONE)
                 StringAppend(dest, COMPOUND_STRING("Fully grown."));
             else
@@ -1343,9 +1348,9 @@ void Ascension_CountMoveUse(u32 partyIndex, u16 move)
     count = Ascension_BuildTalentList(mon, list, sources);
     for (i = 0; i < count && list[i] != move; i++)
         ;
-    if (ASCENSION_GEAR_SPIKE && i < count && sources[i] == ASC_GEAR_SOURCE)
+    if (i < count && (sources[i] == ASC_CORE_SOURCE_WORN || sources[i] == ASC_CORE_SOURCE_WORN + 1))
     {
-        AscGear_CountUse(mon, move);   // F051 spike: training toward the gear move, not branch pips
+        AscCore_CountUse(mon, sources[i] - ASC_CORE_SOURCE_WORN);   // F055: training toward mastering the Core
         return;
     }
     if (i == count || sources[i] >= Ascension_TalentBranchCount(GetMonData(mon, MON_DATA_SPECIES)))
@@ -1371,11 +1376,7 @@ void Ascension_ProgressionBattleEnd(void)
         struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
         struct TalentGrowth growth;
         u32 iter = 0;
-        if (ASCENSION_GEAR_SPIKE)
-        {
-            bool32 mastered;
-            AscGear_TryMaster(mon, &mastered);   // F051 spike: a mastered gear move is taught at battle end
-        }
+        AscCore_TryMasterAll(mon);   // F055: a Core with full uses is mastered at battle end
         if (!Ascension_GrowthPending(i))
             continue;
         while (Ascension_NextTalentGrowthFrom(mon, &sAscSnapshot[i], GetMonData(mon, MON_DATA_LEVEL), &iter, &growth))

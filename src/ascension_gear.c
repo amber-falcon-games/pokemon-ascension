@@ -628,7 +628,9 @@ void AscGear_DevEquipParty(void)
         AscGear_SetGear(lead, AscGear_ThemedGearFor(GetMonData(lead, MON_DATA_SPECIES), themed) ? themed[0] : ASC_GEAR_STRAP);
         item = ITEM_LEFTOVERS;
         SetMonData(lead, MON_DATA_HELD_ITEM, &item);
-        AscGear_SetItem(lead, 1, ITEM_SITRUS_BERRY);
+        AscGear_SetItem(lead, 1, ITEM_TM_ICE_BEAM);   // F055: a Move Core to train
+        AddBagItem(ITEM_SITRUS_BERRY, 1);
+        AddBagItem(ITEM_TM_EARTHQUAKE, 1);
     }
     if (GetMonData(second, MON_DATA_SPECIES) != SPECIES_NONE)
     {

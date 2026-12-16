@@ -85,7 +85,8 @@ void Ascension_GrantInheritedEggMoves(struct Pokemon *egg);
 // joined chain replaces; TALENT_SLOT_ASK changes nothing and returns TALENT_TEACH_NEEDS_SLOT.
 enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 replaceSlot);
 // The battle move list. sources (optional, MAX_BATTLE_MOVES): where each move comes from:
-// 0-7 a tree branch (or a join replacing it), 8+k joined chain k; TALENT_SLOT_ASK for empty places.
+// 0-31 a tree branch (or a join replacing it), 32+k joined chain k, then F055 Cores (ASC_CORE_SOURCE_*);
+// TALENT_SLOT_ASK for empty places.
 u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], u8 *sources);
 void Ascension_RefreshMoveCache(struct Pokemon *mon);
 // D080: an HM learned once stays usable in the field (with its badge) even after the list grows past it.

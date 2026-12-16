@@ -242,4 +242,5 @@
         - [F052b Relearning former HM moves](./features/F052b-hm-relearn.md)
         - [F053 PC storage as one scrolling list](./features/F053-pc-scroll-list.md)
         - [F054 Battle gear with item slots](./features/F054-battle-gear.md)
+        - [F055 Move Cores](./features/F055-move-cores.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

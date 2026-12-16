@@ -9774,6 +9774,8 @@ void StorageGetMonLocation(const struct BoxPokemon *mon, u16 *boxId, u16 *boxPos
 u32 Ascension_PcRehomeRetiredBox(void)
 {
     u32 i, box, pos, left = 0;
+    if (FlagGet(FLAG_ASCENSION_F055_CORES))
+        return 0;   // F055: the bytes are the Move Core table now
     for (i = 0; i < ARRAY_COUNT(gPokemonStoragePtr->ascRetiredBox); i++)
     {
         struct BoxPokemon *mon = &gPokemonStoragePtr->ascRetiredBox[i];
