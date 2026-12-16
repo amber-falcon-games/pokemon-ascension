@@ -337,3 +337,11 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .edprog b { font-size: 15px; min-width: 40px; }
 .edprog .bar { width: 160px; flex: none; }
 .ed-title { position: relative; flex: 1 1 280px; min-width: 0; }
+
+/* × on a hovered move where a link arrives: click to remove that link */
+.tile .unlink { position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; background: var(--red, #d93025); color: #fff; font-weight: 800; font-size: 13px; line-height: 18px; cursor: pointer; opacity: 0; pointer-events: none; z-index: 3; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: opacity .12s, transform .12s; }
+.tile:hover .unlink, .tile.sel .unlink { opacity: 1; pointer-events: auto; }
+.tile .unlink:hover { transform: scale(1.2); }
+.tile .unlink.up { bottom: -28px; left: 50%; margin-left: -9px; }   /* on the incoming line, just under the arrowhead */
+.tile .unlink.pre.l { left: -11px; }
+.tile .unlink.pre.r { right: -11px; }
