@@ -51096,6 +51096,24 @@
    },
    "role": "Tactics"
   },
+  "br_leech_seed_2_2": {
+   "name": "Leech Seed",
+   "nodes": {
+    "leech_seed": {
+     "level": 9,
+     "move": "MOVE_LEECH_SEED",
+     "parent": null,
+     "slot": 0
+    },
+    "synthesis": {
+     "level": 27,
+     "move": "MOVE_SYNTHESIS",
+     "parent": "leech_seed",
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
+  },
   "br_lickitung_dark_physical": {
    "name": "Dark Physical",
    "nodes": {
@@ -89653,6 +89671,24 @@
     }
    },
    "role": "Assault"
+  },
+  "br_sleep_powder": {
+   "name": "Sleep Powder",
+   "nodes": {
+    "sleep_powder": {
+     "level": 15,
+     "move": "MOVE_SLEEP_POWDER",
+     "parent": null,
+     "slot": 0
+    },
+    "worry_seed": {
+     "level": 30,
+     "move": "MOVE_WORRY_SEED",
+     "parent": "sleep_powder",
+     "slot": 0
+    }
+   },
+   "role": "Tactics"
   },
   "br_slither_wing_bug_physical": {
    "name": "Bug Physical",
@@ -218919,6 +218955,7 @@
    "keep_order": true
   },
   "SPECIES_VENUSAUR_MEGA": {
+   "abilities": [],
    "branches": [
     {
      "branch": "br_bulbasaur_grass_physical_3",
@@ -218950,13 +218987,6 @@
      "skip": []
     },
     {
-     "branch": "br_bulbasaur_grass_status_2",
-     "eligible": [],
-     "nodes": {},
-     "root": null,
-     "skip": []
-    },
-    {
      "branch": "br_bulbasaur_normal_status",
      "eligible": [],
      "nodes": {},
@@ -218976,13 +219006,40 @@
      "nodes": {},
      "root": null,
      "skip": []
+    },
+    {
+     "branch": "br_leech_seed_2_2",
+     "eligible": [],
+     "nodes": {
+      "leech_seed": {
+       "level": 9
+      },
+      "synthesis": {
+       "level": 27
+      }
+     },
+     "root": null,
+     "skip": []
+    },
+    {
+     "branch": "br_sleep_powder",
+     "eligible": [],
+     "nodes": {
+      "sleep_powder": {
+       "level": 15
+      },
+      "worry_seed": {
+       "level": 30
+      }
+     },
+     "root": null,
+     "skip": []
     }
    ],
    "decisions": {},
    "generated": [
     "MOVE_POISON_POWDER"
    ],
-   "imported": true,
    "keep_order": true
   },
   "SPECIES_VESPIQUEN": {
