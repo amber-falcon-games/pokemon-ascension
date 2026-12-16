@@ -19,7 +19,7 @@ start=$(date +%s)
 if [ -z "${1:-}" ]; then
   info "Project tool tests (Python)"
   python3 -I test/ascension/test_bps.py || die "Project tool tests failed"
-  for t in test_lab_scenario test_talent_trees test_talent_editor test_save_check; do   # F048: the talent editor's core
+  for t in test_lab_scenario test_talent_trees test_talent_editor test_save_check test_elite_four_teams; do   # F048: the talent editor's core
     python3 -I "test/ascension/$t.py" >/dev/null || die "Project tool tests failed ($t)"
   done
 fi
