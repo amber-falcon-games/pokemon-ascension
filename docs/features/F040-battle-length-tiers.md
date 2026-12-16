@@ -113,6 +113,7 @@ Restore `ASCENSION_DAMAGE_SCALE` and set all tiers to ×1 (config), or revert th
 - One Mega per trainer per battle (the game's rule), so the Mega Stone is on the ace only. Moves come from each Pokémon's talent tree (opponents are seasoned by level), so the party file lists none.
 - Opponents' items sit in basic one-slot gear (D101 G5). Two-slot boss gear and all-Mega late teams are noted to revisit (D111-3, D111-4).
 - Tests: `test/ascension/test_elite_four_teams.py` (6 each, fully evolved, an item each, the Mega Stone only on the ace, Omniyena leads Sidney's team).
+- Headless (2026-12-16): `gym_regression.py --gyms 9` on the F040d ROM: Sidney's battle runs to a result (the scripted team lost, 72 turns) and the game log shows "LAB mega: Absol Mega Evolves" (the AI Mega Evolves its ace in a campaign battle). The scripted AI team did not get past Sidney in the longer run, so Phoebe to Wallace were checked by data (test above), not played.
 - Manual playtest: debug menu (R+START) → Checkpoints → League; walk into the Elite Four, or use Gym leader (auto) to watch AI against AI (one League battle per use). Expected: each ace Mega Evolves when it comes in; every Pokémon is fully evolved and holds an item.
 
 ## Evidence and acceptance
