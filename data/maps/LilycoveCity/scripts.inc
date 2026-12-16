@@ -144,6 +144,32 @@ LilycoveCity_EventScript_CitySign::
 	msgbox LilycoveCity_Text_CitySign, MSGBOX_SIGN
 	end
 
+@ Pokémon Ascension F056b (D107): the CONTEST HALL's front door is locked. Same pattern as FRLG's
+@ Cinnabar Gym door: a trigger on the tile in front of the door. The warp itself is kept for a later use.
+LilycoveCity_EventScript_AscContestDoorLocked::
+	lockall
+	applymovement LOCALID_PLAYER, Common_Movement_WalkInPlaceFasterUp
+	waitmovement 0
+	delay 20
+	msgbox LilycoveCity_Text_AscContestDoorLocked, MSGBOX_DEFAULT
+	closemessage
+	applymovement LOCALID_PLAYER, LilycoveCity_Movement_AscStepBackFromDoor
+	waitmovement 0
+	releaseall
+	end
+
+LilycoveCity_Movement_AscStepBackFromDoor:
+	walk_down
+	step_end
+
+LilycoveCity_EventScript_AscContestDoorman::
+	msgbox LilycoveCity_Text_AscContestDoorman, MSGBOX_NPC
+	end
+
+LilycoveCity_EventScript_AscContestCrate::
+	msgbox LilycoveCity_Text_AscContestCrate, MSGBOX_SIGN
+	end
+
 LilycoveCity_EventScript_ContestHallSign::
 	msgbox LilycoveCity_Text_ContestHallSign, MSGBOX_SIGN
 	end
@@ -577,10 +603,11 @@ LilycoveCity_Text_GetLostMessingUpTraining:
 
 LilycoveCity_Text_ContestHallInTown:
 	.string "There's a POKéMON CONTEST HALL\n"
-	.string "right in this here town. \p"
-	.string "That means well-raised POKéMON will\n"
-	.string "come from all over the country.\p"
-	.string "My heart swells with excitement!$"
+	.string "right in this here town.\p"
+	.string "But it's been closed for maintenance\n"
+	.string "for a while now.\p"
+	.string "Nobody seems to know what they're\n"
+	.string "fixing in there…$"
 
 LilycoveCity_Text_StrangeCaveInCove:
 	.string "Have you seen that strange cave in\n"
@@ -668,7 +695,9 @@ LilycoveCity_Text_CitySign:
 
 LilycoveCity_Text_ContestHallSign:
 	.string "POKéMON CONTEST HALL\n"
-	.string "“The gathering place for TRAINERS!”$"
+	.string "“The gathering place for TRAINERS!”\p"
+	.string "A notice is taped underneath:\n"
+	.string "“CLOSED FOR MAINTENANCE.”$"
 
 LilycoveCity_Text_MotelSign:
 	.string "COVE LILY MOTEL\p"
@@ -754,3 +783,22 @@ LilycoveCity_Text_HoneymoonVowToSeeRarePokemon:
 	.string "POKéMON as soon as we arrived.\p"
 	.string "I mean, we are totally happy!$"
 
+
+@ Pokémon Ascension F056b: maintenance crates either side of the CONTEST HALL door
+LilycoveCity_Text_AscContestCrate:
+	.string "A sealed crate. A notice on it reads:\p"
+	.string "“CONTEST HALL\n"
+	.string "CLOSED FOR MAINTENANCE”$"
+
+LilycoveCity_Text_AscContestDoorLocked:
+	.string "The door is locked.\p"
+	.string "A notice on the door reads:\n"
+	.string "“CLOSED FOR MAINTENANCE.”$"
+
+LilycoveCity_Text_AscContestDoorman:
+	.string "Closed for maintenance.\n"
+	.string "That's what they told me to say.\p"
+	.string "What's being maintained?\n"
+	.string "When will it reopen? No idea.\p"
+	.string "Honestly, I don't even know what\n"
+	.string "I'm supposed to be doing here…$"
