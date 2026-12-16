@@ -1,6 +1,7 @@
 # F059 release save check: make a save on a dev build (tools/ascension/save_compat).
 # New Game with the debug flag (SELECT on the title), walk out of the truck, open the debug menu
-# (R+START), Checkpoints > Hollow Grove (gives a party), then save from the start menu.
+# (R+START), Relic checkpoints > "Jirachi, all full"
+# (a full party and every PC box full, so the PC comparison means something), then save from the start menu.
 # gbashot timing (press = 6 frames held, 2 released).
 wait 240
 press START
@@ -78,12 +79,30 @@ press DOWN
 wait 10
 press A
 wait 40
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
+press DOWN
+wait 10
 press A
 wait 600
 shot checkpoint
-# Save: START, cursor down to SAVE, confirm.
+# Save: START, cursor down to SAVE (5 rows: this checkpoint has the PokéNav), confirm.
 press START
 wait 30
+press DOWN
+wait 8
 press DOWN
 wait 8
 press DOWN

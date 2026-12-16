@@ -188,6 +188,9 @@ def main():
         if before["magic"] != MAGIC or not old_field or before["party_count"] == 0:
             say(f"FAIL: {ref} does not load its own save into the field with a party; screenshots in {case}/old")
             return 1
+        if before["pc_count"] == 0:   # the PC comparison would prove nothing (make_save.shots fills every box)
+            say(f"FAIL: the save made on {ref} has no Pokémon in the PC (the input script did not reach the full-storage checkpoint); screenshots in {case}/make")
+            return 1
         say(f"{ref}: {describe(before)}")
     else:
         say(f"{ref} is from before F059 (no save summary): checking this build's side only")
@@ -202,6 +205,8 @@ def main():
         say(f"this build: {describe(after)}")
         if after["party_count"] == 0:
             problems.append("the party is empty")
+        if after["pc_count"] == 0:
+            problems.append("the PC is empty (the test save fills every box)")
         if after["bad_eggs"]:
             problems.append(f"{after['bad_eggs']} Bad Egg(s): Pokémon data did not survive")
         if before is not None:

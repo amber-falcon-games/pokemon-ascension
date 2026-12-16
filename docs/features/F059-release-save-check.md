@@ -6,9 +6,9 @@ Branch / commit: `claude/f059-save-check-and-docs` from main 149d576e50
 
 ## Objective and scope
 Before a release is tagged, prove automatically that a game saved on the previous release still loads on the new build, with the same party, money and PC.
-- `scripts/save_check.sh [--from REF]` builds the old release (default: latest `v*` tag) in a git worktree under `build/save-check/`, plays a scripted new game on it headlessly (debug new game, checkpoint, save), then continues that save on the old ROM and on the new ROM.
+- `scripts/save_check.sh [--from REF]` builds the old release (default: latest `v*` tag) in a git worktree under `build/save-check/`, plays a scripted new game on it headlessly (debug new game, the "Relic: Jirachi, all full" checkpoint: a full party and every PC box full, then save), then continues that save on the old ROM and on the new ROM.
 - On load the game fills a 92-byte summary in EWRAM (`gAscSaveCheck`, magic "ASC1"): talent version, party count, Bad Eggs, money, PC count and a PC hash, and per party slot species, level, EXP and personality. The harness reads it by symbol from the ELF.
-- Pass: the new build reaches the overworld, has a non-empty party, no Bad Eggs, and (if the old build has the summary) the same party, money and PC as the old build. Talent version may go up (F058 migration).
+- Pass: the new build reaches the overworld, has a non-empty party and PC, no Bad Eggs, and (if the old build has the summary) the same party, money and PC as the old build. Talent version may go up (F058 migration).
 - `scripts/release.sh` runs it as step 4b; a failure stops the release before anything is tagged. If the harness cannot be built locally (no libmgba), it warns and points to the GitHub workflow.
 - `.github/workflows/save-compat.yml` runs it on every `v*` tag (against the previous tag) and on demand (`from` input).
 
@@ -46,6 +46,8 @@ Revert the PR; nothing is saved.
 
 ## Evidence and acceptance
 Local runs (2026-12-16, Linux container, libmgba 0.10):
+- After review (Codex: the first test save had an empty PC, so lost boxes would pass): `python3 -I tools/ascension/save_compat/save_check.py --from HEAD`: PASS, party 6 (Lv 27–29), PC 270, money 14000, same on both sides. A save with an empty PC now fails the check.
+- Earlier runs, with the single-Mudkip save:
 - `./scripts/save_check.sh --from HEAD`: PASS (Mudkip species 258 Lv 7, money 3000), 2m52s including the old build.
 - Broken layout (u32 inserted at the start of `struct SaveBlock1`, scratch ROM, reverted): FAIL "did not load into the field", exit 1.
 - `--from c9ad620e82` (main before F059): PASS, new side only.
