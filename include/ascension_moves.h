@@ -43,7 +43,11 @@ extern u16 gTalentTreeOldSpecies;
 #define ASC_TREE_TEST_OVERRIDES 2
 extern const struct TalentTree *gTalentTreeTestOverride[ASC_TREE_TEST_OVERRIDES];
 extern u16 gTalentTreeTestSpecies[ASC_TREE_TEST_OVERRIDES];
+// F062b: tests of tree mechanics (forks, rules, upgrade chains) read every species' tree as it was
+// in this tree version (from talent_history.h), since the current trees have none of those.
+extern u8 gTalentTreeTestVersion;
 #endif
+const struct TalentTree *Ascension_OldTalentTree(u32 species, u32 version);   // NULL: unchanged since then
 static inline const struct TalentTree *Ascension_Tree(u32 species)
 {
     if (gTalentTreeOld != NULL && gTalentTreeOldSpecies == species)
@@ -52,6 +56,12 @@ static inline const struct TalentTree *Ascension_Tree(u32 species)
     for (u32 i = 0; i < ASC_TREE_TEST_OVERRIDES; i++)
         if (gTalentTreeTestOverride[i] != NULL && gTalentTreeTestSpecies[i] == species)
             return gTalentTreeTestOverride[i];
+    if (gTalentTreeTestVersion != 0)
+    {
+        const struct TalentTree *old = Ascension_OldTalentTree(species, gTalentTreeTestVersion);
+        if (old != NULL)
+            return old;
+    }
 #endif
     return &gTalentTrees[species];
 }
@@ -60,7 +70,6 @@ struct Pokemon;
 // F058 (D109): a species' tree as it was in earlier tree versions (generated talent_history.h).
 struct TalentTreeHistory { u16 species; u16 firstVersion; u16 lastVersion; const struct TalentTree *tree; };
 u32 Ascension_TalentTreeVersion(void);   // the version saves made with this ROM's trees are stamped with
-const struct TalentTree *Ascension_OldTalentTree(u32 species, u32 version);   // NULL: unchanged since then
 void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTree);
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];

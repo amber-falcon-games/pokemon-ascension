@@ -38,6 +38,7 @@ EWRAM_DATA bool8 gAscensionMoveListTestOverride = FALSE;
 EWRAM_DATA bool8 gAscensionTalentGatesTestOverride = FALSE;
 EWRAM_DATA const struct TalentTree *gTalentTreeTestOverride[ASC_TREE_TEST_OVERRIDES] = {NULL};
 EWRAM_DATA u16 gTalentTreeTestSpecies[ASC_TREE_TEST_OVERRIDES] = {SPECIES_NONE};
+EWRAM_DATA u8 gTalentTreeTestVersion = 0;
 #endif
 
 // F049 (D096): a branch's choice, TM jump and mastery pips live in its byte of the talent block.

@@ -10,12 +10,23 @@
 #include "wide_tree.h"
 
 // Pokémon Ascension F042 (D084): Omniyena, Mightyena's evolution at Lv 36+ knowing Counter or an
-// upgrade in Counter's talent line (Mightyena's Defense Path: Protect/Endure 17 -> Counter 33 ->
-// Iron Tail 48).
+// upgrade in Counter's talent line. F062b (D114-7): the clean slate gives Counter a branch of its
+// own (Lv 33, Defense 60); tests of the older Defense Path (Protect/Endure 17 -> Counter 33 ->
+// Iron Tail 48) read tree version 2.
 
 #define PACK(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
 #define PIPS(branch, n) ((n) << (3 * (branch)))
-#define DEFENSE_PATH 5
+#define DEFENSE_PATH 5   // tree version 2
+
+static u32 CounterSlot(void)   // the current tree: Counter's own branch
+{
+    const struct TalentTree *tree = Ascension_Tree(SPECIES_MIGHTYENA);
+    u32 i;
+    for (i = 0; i < tree->branchCount; i++)
+        if (tree->branches[i].nodeCount != 0 && tree->branches[i].nodes[0].moves[0] == MOVE_COUNTER)
+            return i;
+    return 0xFF;
+}
 
 static u32 EvoTarget(struct Pokemon *mon)
 {
@@ -49,6 +60,7 @@ static void Evolve(struct Pokemon *mon)
 
 TEST("Omniyena (F042): species data, Pokédex number and ability slots")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     EXPECT_EQ(SPECIES_OMNIYENA, SPECIES_GLIMMORA_MEGA + 1);   // after every upstream id
     EXPECT_EQ(GetSpeciesType(SPECIES_OMNIYENA, 0), TYPE_DARK);
     EXPECT_EQ(GetSpeciesType(SPECIES_OMNIYENA, 1), TYPE_FIGHTING);
@@ -65,16 +77,16 @@ TEST("Omniyena (F042): species data, Pokédex number and ability slots")
     EXPECT_EQ(GetAbilityBySpecies(SPECIES_OMNIYENA, 2), ABILITY_MOXIE);
 }
 
-TEST("Omniyena (F042): Mightyena learns Counter at Lv 33 in its Defense Path")
+TEST("Omniyena (F042): Mightyena learns Counter at Lv 33 on its own branch (F062b)")
 {
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_MIGHTYENA, 32, 0, OTID_STRUCT_PRESET(0));
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, DEFENSE_PATH, 33, 0), MOVE_COUNTER);
+    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, CounterSlot(), 33, 0), MOVE_COUNTER);
     CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
     EXPECT(ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, DEFENSE_PATH, 48, 0), MOVE_IRON_TAIL);
+    EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_MIGHTYENA, CounterSlot(), 60, 0), MOVE_COUNTER);
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -83,12 +95,11 @@ TEST("Omniyena (F042): Counter's own gate is Lv 33 and Defense 60, with no maste
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
-    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, DEFENSE_PATH, 1), 60);
-    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, DEFENSE_PATH, 1), 0);
-    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_OMNIYENA, DEFENSE_PATH, 1), 60);
-    // Other nodes keep the usual gates: Iron Tail (Lv 48) needs 180 and 3 pips.
-    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, DEFENSE_PATH, 2), 180);
-    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, DEFENSE_PATH, 2), 3);
+    u32 slot = CounterSlot();
+    EXPECT_LT(slot, MAX_BATTLE_MOVES);
+    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, slot, 0), 60);
+    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, slot, 0), 0);
+    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_OMNIYENA, slot, 0), 60);
     // Both conditions: Lv 32 with plenty of Defense has no Counter; Lv 33 with 59 has none; 60 has it.
     CreateMon(&mon, SPECIES_MIGHTYENA, 32, 0, OTID_STRUCT_PRESET(0));
     SetGate(&mon, PACK(0, 200, 0), 0);
@@ -120,18 +131,26 @@ TEST("Omniyena (F042): the Lv 35 / 36 boundary with Counter")
 
 TEST("Omniyena (F042): an upgrade in Counter's line (Iron Tail, Lv 48) still qualifies")
 {
+    gTalentTreeTestVersion = 2;   // F062b: Counter's line as it was in tree version 2
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_MIGHTYENA, 49, 0, OTID_STRUCT_PRESET(0));
     EXPECT(ListHas(&mon, MOVE_IRON_TAIL));
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     EXPECT(Ascension_KnowsMoveOrLineUpgrade(&mon, MOVE_COUNTER));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
-    // A TM jump to Iron Tail before Lv 48 counts too (it is past Counter in the same line).
-    CreateMon(&mon, SPECIES_MIGHTYENA, 38, 0, OTID_STRUCT_PRESET(0));
-    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_IRON_TAIL, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);
+    gAscensionMoveListTestOverride = FALSE;
+}
+
+TEST("Omniyena (F062b): with Counter on its own branch, Iron Tail is not an upgrade of it")
+{
+    struct Pokemon mon;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_MIGHTYENA, 49, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(200, 59, 200), 0);   // one short of Counter's Defense gate
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
+    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
+    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -145,16 +164,16 @@ TEST("Omniyena (F042): no qualifying move, no evolution")
     SetGate(&mon, PACK(150, 0, 60), 0);
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    // Reached Protect/Endure but not Counter (Defense 59, one short of Counter's own gate).
-    SetGate(&mon, PACK(0, 59, 0), PIPS(DEFENSE_PATH, 7));
+    // Reached Protect but not Counter (Defense 59, one short of Counter's own gate).
+    SetGate(&mon, PACK(0, 59, 0), 0);
     EXPECT(ListHas(&mon, MOVE_PROTECT));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
     gAscensionTalentGatesTestOverride = FALSE;
-    // Counter's line replaced by a joined global chain from a TM: that line is no longer used.
+    // Counter's branch replaced by a joined global chain from a TM: that line is no longer used.
     // F049: only a full list lets a TM replace a branch, so Mightyena gets a 32-branch test tree.
     UseWideTree(0, SPECIES_MIGHTYENA, MAX_BATTLE_MOVES);
     CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
-    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SHADOW_BALL, DEFENSE_PATH), TALENT_TEACH_JOINED);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SHADOW_BALL, CounterSlot()), TALENT_TEACH_JOINED);
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
     StopWideTrees();
@@ -163,6 +182,7 @@ TEST("Omniyena (F042): no qualifying move, no evolution")
 
 TEST("Omniyena (F042): classic moves (no talent tree) need Counter in the four moves")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 counter = MOVE_COUNTER, crunch = MOVE_CRUNCH;
     gAscensionMoveListTestOverride = FALSE;
@@ -197,6 +217,7 @@ TEST("Omniyena (F042): a Mightyena that reaches Counter after Lv 36 evolves at i
 
 TEST("Omniyena (F042): evolving keeps Counter and gives Brick Break at once, at 36 and later")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 level;
     static const u8 sLevels[] = {36, 44, 55};
@@ -219,6 +240,7 @@ TEST("Omniyena (F042): evolving keeps Counter and gives Brick Break at once, at 
 
 TEST("Omniyena (F042): level unlocks Endure 40, Taunt, Crunch 47, Jaw Lock 52, Close Combat 56, Reversal 60")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_OMNIYENA, 39, 0, OTID_STRUCT_PRESET(0));
@@ -246,6 +268,7 @@ TEST("Omniyena (F042): level unlocks Endure 40, Taunt, Crunch 47, Jaw Lock 52, C
 
 TEST("Omniyena (F042): ability slots carry over on evolving (classic slots)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 slot;
     static const u16 sExpected[] = {ABILITY_INTIMIDATE, ABILITY_STRONG_JAW, ABILITY_MOXIE};
@@ -261,6 +284,7 @@ TEST("Omniyena (F042): ability slots carry over on evolving (classic slots)")
 
 TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick Feet -> Strong Jaw)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -288,6 +312,7 @@ TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick
 
 TEST("Omniyena (F042): Poochyena still evolves into Mightyena at Lv 18")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_POOCHYENA, 17, 0, OTID_STRUCT_PRESET(0));
@@ -303,6 +328,7 @@ TEST("Omniyena (F042): Poochyena still evolves into Mightyena at Lv 18")
 // (as here: a wild single battle), the Pokémon evolves after the battle in the usual scene.
 WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in a battle it ends evolves after the battle")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MIGHTYENA].growthRate][36] - 1;
         gAscensionMoveListTestOverride = TRUE;
@@ -324,6 +350,7 @@ WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching Lv 36 in a battle it ends 
 
 WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching only Lv 35 in battle does not evolve")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MIGHTYENA].growthRate][35] - 1;
         gAscensionMoveListTestOverride = TRUE;
@@ -347,6 +374,7 @@ WILD_BATTLE_TEST("Omniyena (F042): Mightyena reaching only Lv 35 in battle does 
 // empty field. Now: no foe left, no action; a foe left, the move it chose, wherever it now is.
 SINGLE_BATTLE_TEST("Omniyena (F042): after a mid-turn evolution its pending action keeps its move, or is dropped with no foe left")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         PLAYER(SPECIES_WOBBUFFET);
         OPPONENT(SPECIES_WOBBUFFET);

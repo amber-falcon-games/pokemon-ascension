@@ -63,6 +63,7 @@ static void Evolve(struct Pokemon *mon)
 
 TEST("Gorochu (F045): species data, stable ids, Pokédex number and ability slots")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     u32 i, total = 0;
     EXPECT_EQ(SPECIES_GOROCHU, SPECIES_SOLARUSH + 1);   // appended after the live custom ids
     EXPECT_EQ(NATIONAL_DEX_GOROCHU, NATIONAL_DEX_SOLARUSH + 1);
@@ -87,6 +88,7 @@ TEST("Gorochu (F045): species data, stable ids, Pokédex number and ability slot
 
 TEST("Gorochu (F045): a Fire Stone evolves Kantonian Raichu at any level")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 level;
     PARAMETRIZE { level = 1; }
@@ -103,6 +105,7 @@ TEST("Gorochu (F045): a Fire Stone evolves Kantonian Raichu at any level")
 
 TEST("Gorochu (F045): Alolan Raichu, the Mega forms, Pikachu and Gorochu reject the Fire Stone (it is kept)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 species;
     PARAMETRIZE { species = SPECIES_RAICHU_ALOLA; }
@@ -119,6 +122,7 @@ TEST("Gorochu (F045): Alolan Raichu, the Mega forms, Pikachu and Gorochu reject 
 
 TEST("Gorochu (F045): Pikachu's Thunder Stone route and Raichu's Mega paths are unchanged")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(StoneTarget(&mon, ITEM_THUNDER_STONE), SPECIES_RAICHU);
@@ -131,6 +135,7 @@ TEST("Gorochu (F045): Pikachu's Thunder Stone route and Raichu's Mega paths are 
 
 TEST("Gorochu (F045): 4x weak to Ground, resists Fire, Steel and Flying-type moves are neutral or resisted")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     EXPECT_EQ(uq4_12_multiply(GetTypeModifier(TYPE_GROUND, TYPE_FIRE), GetTypeModifier(TYPE_GROUND, TYPE_ELECTRIC)), UQ_4_12(4.0));
     EXPECT_EQ(uq4_12_multiply(GetTypeModifier(TYPE_WATER, TYPE_FIRE), GetTypeModifier(TYPE_WATER, TYPE_ELECTRIC)), UQ_4_12(2.0));
     EXPECT_EQ(uq4_12_multiply(GetTypeModifier(TYPE_STEEL, TYPE_FIRE), GetTypeModifier(TYPE_STEEL, TYPE_ELECTRIC)), UQ_4_12(0.25));
@@ -139,6 +144,7 @@ TEST("Gorochu (F045): 4x weak to Ground, resists Fire, Steel and Flying-type mov
 
 TEST("Gorochu (F045): classic moves offer Fire Punch on evolving; Thunder Punch is at the move reminder")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     const struct LevelUpMove *ls = GetSpeciesLevelUpLearnset(SPECIES_GOROCHU);
     u32 i;
@@ -179,6 +185,7 @@ static void ChooseMove(struct Pokemon *mon, u16 move)
 
 TEST("Gorochu (F045): talent trees, a low-level evolution keeps Raichu's lines and adds the Fire Punch line")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -202,6 +209,7 @@ TEST("Gorochu (F045): talent trees, a low-level evolution keeps Raichu's lines a
 
 TEST("Gorochu (F045): talent trees, a late evolution reaches the top of each line")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -220,6 +228,7 @@ TEST("Gorochu (F045): talent trees, a late evolution reaches the top of each lin
 
 TEST("Gorochu (F045): Raichu's Volt Switch pick opens Volt Tackle; the Fire Punch line's second option is Flare Blitz")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -239,6 +248,7 @@ TEST("Gorochu (F045): Raichu's Volt Switch pick opens Volt Tackle; the Fire Punc
 
 TEST("Gorochu (F045): ability slots carry over on evolving (classic slots)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 slot;
     static const u16 sExpected[] = {ABILITY_STATIC, ABILITY_FLASH_FIRE, ABILITY_RECKLESS};
@@ -254,6 +264,7 @@ TEST("Gorochu (F045): ability slots carry over on evolving (classic slots)")
 
 TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> Flash Fire; Reckless at 45 Assault)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -282,6 +293,7 @@ TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> F
 // F046 (D095): that TM move steps aside instead (an HM: no item back; see tm_step_aside.c).
 TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evolving")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;

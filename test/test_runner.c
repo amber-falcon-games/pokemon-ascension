@@ -8,6 +8,7 @@
 #include "random.h"
 #include "task.h"
 #include "union_room_chat.h"
+#include "ascension_moves.h"
 #include "constants/characters.h"
 #include "test_runner.h"
 #include "test/test.h"
@@ -597,6 +598,7 @@ static void FunctionTest_Run(void *data)
 static void FunctionTest_TearDown(void *data)
 {
     (void)data;
+    gTalentTreeTestVersion = 0;   // F062b
     TestFreeConfigData();
     FREE_AND_SET_NULL(gFunctionTestRunnerState);
 }

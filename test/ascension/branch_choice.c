@@ -17,6 +17,7 @@ static void Evolve(struct Pokemon *mon, u32 from, u32 to)
 
 TEST("Branch choice (F061): evolving past a new branch's fork offers its options")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth growth;
     bool32 found = FALSE;
@@ -39,6 +40,7 @@ TEST("Branch choice (F061): evolving past a new branch's fork offers its options
 
 TEST("Branch choice (F061): a fork the old branch's moves settle is not offered")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth growth;
     CreateMon(&mon, SPECIES_TORCHIC, 16, 0, OTID_STRUCT_PRESET(0));
@@ -54,6 +56,7 @@ TEST("Branch choice (F061): a fork the old branch's moves settle is not offered"
 
 TEST("Branch choice (F061): an evolution with no new fork offers nothing")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth growth;
     CreateMon(&mon, SPECIES_POOCHYENA, 18, 0, OTID_STRUCT_PRESET(0));

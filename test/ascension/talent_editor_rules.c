@@ -86,6 +86,7 @@ static void End(void)
 // Protect at Lv 17 needs 40 Defense points (in place of the tier and pips) and Defense Curl.
 TEST("Talent editor rules (F048): Protect needs Lv 17 and 40 Defense points after Defense Curl")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 species, choice;
     s32 branch;
@@ -116,6 +117,7 @@ TEST("Talent editor rules (F048): Protect needs Lv 17 and 40 Defense points afte
 // Volt Tackle needs Volt Switch.
 TEST("Talent editor rules (F048): Thunder Punch needs Discharge and Volt Tackle needs Volt Switch")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 pick;
     PARAMETRIZE { pick = MOVE_DISCHARGE; }
@@ -135,6 +137,7 @@ TEST("Talent editor rules (F048): Thunder Punch needs Discharge and Volt Tackle 
 // option) and Electric Terrain, which needs Discharge, stays open.
 TEST("Talent editor rules (F048): Alolan Raichu keeps Electric Terrain after Discharge becomes Rising Voltage")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 pick;
     PARAMETRIZE { pick = MOVE_DISCHARGE; }
@@ -163,6 +166,7 @@ TEST("Talent editor rules (F048): Alolan Raichu keeps Electric Terrain after Dis
 // Mega Charizard X extends Dragon Claw to Outrage, Charizard does not.
 TEST("Talent editor rules (F048): Dragon Claw after Slash becomes Air Slash; Mega Charizard X reaches Outrage")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     Begin();
     Make(&mon, SPECIES_CHARIZARD, 40, OPEN);
@@ -181,6 +185,7 @@ TEST("Talent editor rules (F048): Dragon Claw after Slash becomes Air Slash; Meg
 // Charmander learns Slash at Lv 20, Charmeleon at Lv 24: a Lv 22 Charmander that evolves keeps it.
 TEST("Talent editor rules (F048): an early move is kept on evolving into a Pokemon with a later gate")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     s32 branch;
     Begin();
@@ -200,6 +205,7 @@ TEST("Talent editor rules (F048): an early move is kept on evolving into a Pokem
 // 100 Assault and 40 Defense points: Discharge, Thunder Punch and Protect are open).
 TEST("Talent editor rules (F048): a Lab talent-setup slot builds the playtest Pokemon from its tree")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct LabSlot slot = {0};
     u32 choice = 0, affinity = GATE(100, 40, 0), mastery = ALL_PIPS, choices;
@@ -231,6 +237,7 @@ TEST("Talent editor rules (F048): a Lab talent-setup slot builds the playtest Po
 // The talent page: after the fork, a continuation that keeps the taken move is not a growth.
 TEST("Talent editor rules (F048): the talent page reads a fork continuation as the option taken")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u8 text[160];
     Begin();

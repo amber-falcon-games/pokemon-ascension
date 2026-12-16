@@ -2419,6 +2419,7 @@ void ClearFlagAfterTest(void)
         gTalentTreeTestOverride[t] = NULL;
         gTalentTreeTestSpecies[t] = SPECIES_NONE;
     }
+    gTalentTreeTestVersion = 0;   // F062b
     BattleLab_ResetForTest();
 
     if (DATA.flagId != 0)

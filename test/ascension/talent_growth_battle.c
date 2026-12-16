@@ -5,6 +5,7 @@
 // Pokémon Ascension F015 (spec item 6): level-up growth along a talent branch, shown in battle.
 WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and updates the saved moves")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         // One Exp. Point short of Lv 12, so any knockout levels it (a weak foe: since F027d,
         // campaign opponents grow with their level and a Lv 30 one would knock Pikachu out first).
@@ -33,6 +34,7 @@ WILD_BATTLE_TEST("Talent growth: levelling up past a node shows 'grew into' and 
 // Pokémon's play style (F027). F061: the choice is a screen; tests keep the suggested option.
 WILD_BATTLE_TEST("Talent growth (D087): a branch point in battle asks the player which move to grow into")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_POOCHYENA].growthRate][13] - 1;
         u32 mastery = 0xFFFFFF;
