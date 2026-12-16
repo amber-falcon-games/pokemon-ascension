@@ -244,4 +244,5 @@
         - [F054 Battle gear with item slots](./features/F054-battle-gear.md)
         - [F055 Move Cores](./features/F055-move-cores.md)
         - [F056 Contests closed](./features/F056-contests-closed.md)
+        - [F057 Safari Zone: Bait and Rock](./features/F057-safari-bait-rock.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

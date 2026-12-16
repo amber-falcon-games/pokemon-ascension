@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ascension_relic_quest.h"
 #include "ascension_progression.h"
+#include "config/ascension.h"
 #include "main.h"
 #include "malloc.h"
 #include "battle.h"
@@ -6757,6 +6758,15 @@ static s32 AI_Roaming(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum
 static s32 AI_Safari(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 score)
 {
     u32 safariFleeRate = gBattleStruct->safariEscapeFactor * 5; // Safari flee rate, from 0-20.
+
+    // Pokémon Ascension F057 (D108): the AI decides before the player's Bait or Rock lands, so in this
+    // mode the Pokémon always "watches" here and HandleAction_WatchesCarefully rolls the flee after
+    // the throw, with the counters it set (Ascension_SafariMonFlees).
+    if (ASCENSION_SAFARI_BAIT_ROCK && !IS_FRLG)
+    {
+        AI_Watch();
+        return score;
+    }
 
     if ((Random() % 100) < safariFleeRate)
         AI_Flee();

@@ -15,6 +15,7 @@
 #include "battle_main.h"
 #include "battle_lab.h"
 #include "ascension_moves.h"
+#include "config/ascension.h"
 #include "ascension_solarush.h"
 #include "battle_message.h"
 #include "battle_pyramid.h"
@@ -4019,7 +4020,7 @@ static void HandleTurnActionSelectionState(void)
                     }
                     break;
                 case B_ACTION_SAFARI_POKEBLOCK:
-                    if (!IS_FRLG)
+                    if (!ASCENSION_SAFARI_FRLG_STYLE) // Pokémon Ascension F057: Bait needs no Pokéblock Case
                     {
                         BtlController_EmitChooseItem(battler, B_COMM_TO_CONTROLLER, gBattleStruct->battlerPartyOrders[battler]);
                         MarkBattlerForControllerExec(battler);
@@ -4231,7 +4232,7 @@ static void HandleTurnActionSelectionState(void)
                     gBattleCommunication[battler]++;
                     break;
                 case B_ACTION_SAFARI_POKEBLOCK:
-                    if (IS_FRLG)
+                    if (ASCENSION_SAFARI_FRLG_STYLE)
                     {
                         gBattleCommunication[battler]++;
                     }
