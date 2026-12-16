@@ -951,10 +951,18 @@ static const union AnimCmd sSpriteAnim_HeldMail[] =
     ANIMCMD_END
 };
 
+// Pokémon Ascension (0.11.0 playtest): a cog for a Pokémon wearing gear with no item in it.
+static const union AnimCmd sSpriteAnim_HeldGear[] =
+{
+    ANIMCMD_FRAME(2, 1),
+    ANIMCMD_END
+};
+
 static const union AnimCmd *const sSpriteAnimTable_HeldItem[] =
 {
     sSpriteAnim_HeldItem,
     sSpriteAnim_HeldMail,
+    sSpriteAnim_HeldGear,
 };
 
 const struct SpriteSheet gSpriteSheet_HeldItem =
