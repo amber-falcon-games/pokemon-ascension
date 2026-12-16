@@ -533,17 +533,18 @@ function gridHTML() {
   // prerequisites: side to side, right angles only
   const preEnds = {};   // tile key -> where each prerequisite line arrives, for its remove button
   for (const [tk, t] of Object.entries(tiles)) {
-    for (const pm of t.n.prereqs || []) {
+    // each line arrives at its own height, so their remove buttons never cover each other
+    const drawn = (t.n.prereqs || []).filter((pm) => { const p = byMove[pm]; return p && p !== t && !(p.l.rb.branch === t.l.rb.branch && t.n.parent === p.n.id); });
+    drawn.forEach((pm, i) => {
       const p = byMove[pm];
-      if (!p || p === t || (p.l.rb.branch === t.l.rb.branch && t.n.parent === p.n.id)) continue;
-      const py = p.y + TILE_H / 2 + 6, ty = t.y + TILE_H / 2 + 6;
+      const py = p.y + TILE_H / 2 + 6, ty = t.y + TILE_H / 2 + 4 + Math.round((i - (drawn.length - 1) / 2) * 16);
       let d;
       if (p.x + L.tw + 8 <= t.x) { const mx = Math.round((p.x + L.tw + t.x) / 2); d = `M${p.x + L.tw} ${py} H${mx} V${ty} H${t.x}`; }
       else if (t.x + L.tw + 8 <= p.x) { const mx = Math.round((t.x + L.tw + p.x) / 2); d = `M${p.x} ${py} H${mx} V${ty} H${t.x + L.tw}`; }
       else { const xr = Math.max(p.x, t.x) + L.tw + 10; d = `M${p.x + L.tw} ${py} H${xr} V${ty} H${t.x + L.tw}`; }
       (preEnds[tk] ??= []).push({ move: pm, from: p.n.move, left: p.x + L.tw + 8 <= t.x, y: ty - t.y });
       svg += `<path d="${d}" stroke="var(--prereq)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ar-pre)" marker-start="url(#ar-pre)"/>`;
-    }
+    });
   }
   h += svg + `</svg>` + forkBadges.join("");
   for (const [key, t] of Object.entries(tiles)) {
