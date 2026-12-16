@@ -4246,6 +4246,57 @@ static enum MoveEndResult MoveEndMoveBlockRecoil(struct BattleCalcValues *cv)
     return result;
 }
 
+// Pokémon Ascension F055 (owner, 2026-12-16): the use that fills a Move Core masters it at once;
+// the attacker's message comes when its move ends, before anything (Red Card, U-turn, Eject Pack)
+// can switch it out. Mastering on its tree can change a branch's move, so the active move list is
+// rebuilt, keeping the PP of moves it already had.
+static void AscRefreshBattleMoves(enum BattlerId battler, struct Pokemon *mon)
+{
+    enum Move moves[MAX_BATTLE_MOVES];
+    u8 pp[MAX_BATTLE_MOVES];
+    u32 i, j;
+    for (i = 0; i < MAX_MON_MOVES; i++)
+    {
+        moves[i] = GetMonData(mon, MON_DATA_MOVE1 + i);
+        pp[i] = GetMonData(mon, MON_DATA_PP1 + i);
+    }
+    Ascension_FillExtraBattleMoves(mon, moves, pp);
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        for (j = 0; j < MAX_BATTLE_MOVES; j++)
+        {
+            if (moves[i] != MOVE_NONE && gBattleMons[battler].moves[j] == moves[i])
+            {
+                pp[i] = gBattleMons[battler].pp[j];
+                break;
+            }
+        }
+    }
+    for (i = 0; i < MAX_BATTLE_MOVES; i++)
+    {
+        gBattleMons[battler].moves[i] = moves[i];
+        gBattleMons[battler].pp[i] = pp[i];
+    }
+}
+
+static enum MoveEndResult MoveEndAscCoreMastered(struct BattleCalcValues *cv)
+{
+    u16 move = MOVE_NONE;
+    u32 partyIndex = gBattlerPartyIndexes[cv->battlerAtk];
+    gBattleScripting.moveendState++;
+    if (IsOnPlayerSide(cv->battlerAtk) && GetBattlerTrainer(cv->battlerAtk) == B_TRAINER_PLAYER
+     && !(gBattleTypeFlags & BATTLE_TYPE_LINK))
+        move = Ascension_TakeCoreMastered(partyIndex);
+    if (move == MOVE_NONE)
+        return MOVEEND_RESULT_CONTINUE;
+    if (!gBattleMons[cv->battlerAtk].volatiles.transformed)
+        AscRefreshBattleMoves(cv->battlerAtk, &gParties[B_TRAINER_PLAYER][partyIndex]);
+    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, cv->battlerAtk, partyIndex);
+    PREPARE_MOVE_BUFFER(gBattleTextBuff2, move);
+    BattleScriptCall(BattleScript_AscCoreMastered);
+    return MOVEEND_RESULT_RUN_SCRIPT;
+}
+
 static enum MoveEndResult MoveEndSheerForce(struct BattleCalcValues *cv)
 {
     if (IsSheerForceAffected(cv->move, cv->abilities[cv->battlerAtk]))
@@ -5239,22 +5290,6 @@ static bool32 ShouldSetStompingTantrumTimer(void)
     return numNotAffectedTargets == gBattleStruct->numSpreadTargets;
 }
 
-// Pokémon Ascension F055 (owner, 2026-12-16): the use that fills a Move Core masters it at once;
-// the attacker's message comes when its move ends.
-static enum MoveEndResult MoveEndAscCoreMastered(struct BattleCalcValues *cv)
-{
-    u16 move = MOVE_NONE;
-    gBattleScripting.moveendState++;
-    if (IsOnPlayerSide(cv->battlerAtk) && !(gBattleTypeFlags & BATTLE_TYPE_LINK))
-        move = Ascension_TakeCoreMastered(gBattlerPartyIndexes[cv->battlerAtk]);
-    if (move == MOVE_NONE)
-        return MOVEEND_RESULT_CONTINUE;
-    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, cv->battlerAtk, gBattlerPartyIndexes[cv->battlerAtk]);
-    PREPARE_MOVE_BUFFER(gBattleTextBuff2, move);
-    BattleScriptCall(BattleScript_AscCoreMastered);
-    return MOVEEND_RESULT_RUN_SCRIPT;
-}
-
 static enum MoveEndResult MoveEndClearBits(struct BattleCalcValues *cv)
 {
     // go to next Bouncer or original attacker if possible
@@ -5420,6 +5455,7 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_MULTIHIT_MOVE] = MoveEndMultihitMove,
     [MOVEEND_DEFROST] = MoveEndDefrost,
     [MOVEEND_MOVE_BLOCK_RECOIL] = MoveEndMoveBlockRecoil,
+    [MOVEEND_ASC_CORE_MASTERED] = MoveEndAscCoreMastered,
     [MOVEEND_SHEER_FORCE] = MoveEndSheerForce,
     [MOVEEND_MOVE_BLOCK] = MoveEndMoveBlock,
     [MOVEEND_ITEM_EFFECTS_ATTACKER_2] = MoveEndItemEffectsAttacker2,
@@ -5441,7 +5477,6 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_SPRAY_LEPPA_BLUNDER] = MoveEndSprayLeppaBlunder,
     [MOVEEND_ITEM_ON_STAT_CHANGE] = MoveEndItemOnStatChange,
     [MOVEEND_SEND_OUT_REPLACEMENTS] = MoveEndSendOutReplacements,
-    [MOVEEND_ASC_CORE_MASTERED] = MoveEndAscCoreMastered,
     [MOVEEND_CLEAR_BITS] = MoveEndClearBits,
     [MOVEEND_DANCER] = MoveEndDancer,
     [MOVEEND_PURSUIT_NEXT_ACTION] = MoveEndPursuitNextAction,
