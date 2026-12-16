@@ -1,0 +1,15 @@
+# F059 release save check: Continue from the save, then read the save summary (gAscSaveCheck) and
+# the main callback. @CHECK@ and @CB2@ are filled in with addresses from the build's ELF.
+wait 240
+press START
+wait 240
+press START
+wait 600
+shot continue_menu
+press A
+wait 600
+press A
+wait 400
+shot loaded
+peek check @CHECK@ 92
+peek cb2 @CB2@ 4

@@ -1,12 +1,14 @@
 // gbashot: boot a GBA ROM headlessly with mGBA's core, play a scripted input
 // sequence and save PNG screenshots. Dev tool for Pokémon Ascension (no display needed).
 //
-// Usage: gbashot ROM SCRIPT OUTDIR
+// Usage: gbashot [--save FILE] ROM SCRIPT OUTDIR
+//   --save FILE: use FILE as the cartridge save (created if missing, written as the game saves)
 // SCRIPT lines (one per line, # comments):
 //   wait N              run N frames with no keys held
 //   press KEYS [N]      hold KEYS (e.g. A, START, L+SELECT) for N frames (default 6), then release
 //   hold KEYS N         same as press, explicit duration
 //   shot NAME           save OUTDIR/NAME.png (240x160)
+//   peek NAME ADDR LEN  print "peek NAME <hex bytes>" read from the GBA bus (ADDR in hex), F059
 // Keys: A B SELECT START RIGHT LEFT UP DOWN R L
 #include <mgba/core/core.h>
 #include <mgba/core/config.h>
@@ -68,7 +70,9 @@ static int save_png(const char *path, const color_t *buf, unsigned w, unsigned h
 }
 
 int main(int argc, char **argv) {
-    if (argc != 4) { fprintf(stderr, "usage: %s ROM SCRIPT OUTDIR\n", argv[0]); return 2; }
+    const char *savePath = NULL;
+    if (argc == 6 && !strcmp(argv[1], "--save")) { savePath = argv[2]; argv += 2; argc -= 2; }
+    if (argc != 4) { fprintf(stderr, "usage: %s [--save FILE] ROM SCRIPT OUTDIR\n", argv[0]); return 2; }
     mLogSetDefaultLogger(&sQuiet);
     struct mCore *core = mCoreFind(argv[1]);
     if (!core || !core->init(core)) { fprintf(stderr, "cannot open %s\n", argv[1]); return 1; }
@@ -77,6 +81,7 @@ int main(int argc, char **argv) {
     color_t *video = calloc((size_t) w * h, sizeof(color_t));
     core->setVideoBuffer(core, video, w);
     if (!mCoreLoadFile(core, argv[1])) { fprintf(stderr, "cannot load %s\n", argv[1]); return 1; }
+    if (savePath && !mCoreLoadSaveFile(core, savePath, false)) { fprintf(stderr, "cannot open save %s\n", savePath); return 1; }
     core->reset(core);
 
     FILE *s = fopen(argv[2], "r"); if (!s) { perror(argv[2]); return 1; }
@@ -90,6 +95,12 @@ int main(int argc, char **argv) {
             char path[512]; snprintf(path, sizeof path, "%s/%s.png", argv[3], arg);
             if (save_png(path, video, w, h, w)) { fprintf(stderr, "cannot write %s\n", path); return 1; }
             printf("%s\n", path); n++;
+        } else if (!strcmp(cmd, "peek")) {
+            unsigned addr = 0; int len = 0;
+            if (sscanf(line, "%*s %127s %x %d", arg, &addr, &len) != 3 || len <= 0) { fprintf(stderr, "bad script line: %s", line); return 2; }
+            printf("peek %s ", arg);
+            for (int i = 0; i < len; i++) printf("%02x", core->busRead8(core, addr + i));
+            printf("\n"); n++;
         } else { fprintf(stderr, "bad script line: %s", line); return 2; }
     }
     fclose(s); core->deinit(core); free(video);

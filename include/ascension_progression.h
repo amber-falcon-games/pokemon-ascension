@@ -46,6 +46,7 @@ void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon);
 void Ascension_MigrateSaveIfNeeded(void);
 void Ascension_MigrateTalentTrees(void);       // F058: on load, remap Pokémon of changed talent trees, stamp the save
 void Ascension_StampTalentTreeVersion(void);   // F058: a new game is made with today's trees
+void Ascension_FillSaveCheck(void);            // F059: a summary of the loaded save for the release save check
 void Ascension_MarkSaveMigrated(void);
 
 // Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).

@@ -2142,6 +2142,7 @@ void CB2_ContinueSavedGame(void)
     Ascension_FieldItemsOnLoad();      // Pokémon Ascension F052: bag pockets once, HM key items from flags
     AscGear_OnLoad();                  // Pokémon Ascension F054: validate gear; one-time migration
     AscCore_OnLoad();                  // Pokémon Ascension F055: Move Core table (once the 10th box is empty)
+    Ascension_FillSaveCheck();         // Pokémon Ascension F059: summary for the release save check
     trainerHillMapId = GetCurrentTrainerHillMapId();
     if (gMapHeader.mapLayoutId == LAYOUT_BATTLE_FRONTIER_BATTLE_PYRAMID_FLOOR)
         LoadBattlePyramidFloorObjectEventScripts();
