@@ -1,5 +1,5 @@
 # F054 — Battle gear with item slots (owner step 4)
-Status: IN PROGRESS: increment A (F054a) BUILT, PR open; B (battle) and C (economy) next
+Status: BUILT (F054a–d merged), awaiting owner playtest (0.11.0, a056); provisional names and numbers listed below
 Dependencies: F051 (spike, storage), F053 (PC list; gear does not go into the PC)
 Owner decision IDs: GAME_DESIGN "Battle gear" (approved design), D099-1 (1–2 slots, PC strips gear), D101-1..7, order 3 → 4 → 5
 Branch / commit: `claude/f054-battle-gear` (from main d06cd624)

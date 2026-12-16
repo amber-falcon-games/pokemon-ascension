@@ -62,6 +62,12 @@ def version_of(tag):
     return tuple(int(x) for x in m.groups()) if m else None
 
 
+def too_old(ref):
+    """A release from before saves carried forward: its saves are known not to load (D096-2)."""
+    v = version_of(ref)
+    return v is not None and v < FIRST_CARRY_FORWARD
+
+
 def latest_release():
     tags = subprocess.run(["git", "-C", ROOT, "tag", "--list", "v*"], capture_output=True, text=True).stdout.split()
     tags = [t for t in tags if version_of(t)]
@@ -157,7 +163,7 @@ def main():
         say("skipped: no release tag to compare with")
         return 3
     v = version_of(ref)
-    if args.ref is None and v and v < FIRST_CARRY_FORWARD:
+    if too_old(ref):
         say(f"skipped: {ref} is older than {'.'.join(map(str, FIRST_CARRY_FORWARD))}, the first release whose saves carry forward (D096-2)")
         return 3
     if not build_harness():
@@ -209,7 +215,10 @@ def main():
             say("FAIL: " + p)
         say(f"screenshots: {case}/new (keep them private: they show the game's graphics)")
         return 1
-    say(f"PASS: a save made on {ref} loads on this build with the same Pokémon and money")
+    if before is None:
+        say(f"PASS: a save made on {ref} loads on this build (that build has no save summary, so the Pokémon were not compared)")
+    else:
+        say(f"PASS: a save made on {ref} loads on this build with the same Pokémon and money")
     return 0
 
 

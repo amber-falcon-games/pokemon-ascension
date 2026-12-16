@@ -17,3 +17,6 @@ Planned scripts (not yet implemented):
 
 After F006 run baseline boot/new game/battle/save/load smoke tests. After F013 verify Lab team configuration, start, reset, save/load scenarios, no campaign mutation and release exclusion. Add feature-specific tests for command validity, RNG determinism, AI parity, resource bounds, invalidation, reaction ordering, loop termination, switch and evolution state. Record exact build hash, test commands, results, skipped tests, resource deltas and manual acceptance. Keep debug and campaign saves isolated. CI should run build/test without public ROM artifacts. Use upstream tooling first; confirm actual workflows before claiming functionality.
 
+
+## Release save check (F059)
+`./scripts/save_check.sh [--from REF]` builds REF (default: the latest `v*` tag), makes a save on it headlessly and loads that save on the current build. Exit 0 pass, 1 fail, 3 skipped (no libmgba, or REF older than 0.11.0). Needs libmgba (`brew install mgba` on the Mac, `libmgba-dev` on Linux). `scripts/release.sh` runs it before tagging.

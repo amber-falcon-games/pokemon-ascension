@@ -1,0 +1,51 @@
+name: Save compatibility
+
+# F059: does a save made on the last release (or a chosen ref) load on this build with the same
+# Pokémon and money? Runs by hand (Actions tab > Save compatibility > Run workflow), and on every
+# release tag against the release before it. See docs/features/F059-release-save-check.md.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Earlier build to make the save on (tag, branch or commit; empty = the latest release)
+        required: false
+        default: ''
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: save-compat-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPARE: 0
+  GAME_VERSION: EMERALD
+
+jobs:
+  save-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache-family: rom
+      - name: Headless emulator
+        run: sudo apt-get install -y -qq --no-install-recommends libmgba-dev pkg-config >/dev/null
+      - name: Save check
+        env:
+          FROM: ${{ inputs.from }}
+        run: |
+          from="$FROM"
+          if [ -z "$from" ] && [ "${GITHUB_REF_TYPE}" = tag ]; then
+            # A release tag: compare with the release before it.
+            from="$(git tag --list 'v*' --sort=-v:refname | grep -vx "${GITHUB_REF_NAME}" | head -1)"
+          fi
+          set +e
+          ./scripts/save_check.sh ${from:+--from "$from"}
+          code=$?
+          set -e
+          if [ "$code" = 3 ]; then echo "::notice::Save check skipped (see the log)"; exit 0; fi
+          exit "$code"

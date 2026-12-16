@@ -333,6 +333,7 @@ class ImportGameTest(unittest.TestCase):
             data = copy.deepcopy(DATA)
             saved = data["species"].pop(sp)
             proj = MODEL.project(data, sp)
+            saved.pop("generated", None)   # F050 review marker, not part of the tree
             self.assertEqual(proj, saved, sp)   # the imported mapping, not every branch that fits
             data["species"][sp] = proj
             self.assertEqual(MODEL.compile_species(data, sp), self.game["species"][sp], sp)
