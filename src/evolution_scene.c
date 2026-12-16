@@ -812,8 +812,8 @@ static void Task_EvolutionScene(u8 taskId)
                 break;
             }
             // F061 (D113-12b): a branch the evolution put past a fork it never chose at: the
-            // player picks on the branch choice screen. (A trade evolution keeps the play-style pick.)
-            if (!gTasks[taskId].tEvoWasStopped && Ascension_NextEvolutionFork(mon, &sAscEvoFork))
+            // player picks on the branch choice screen. (A trade evolution, and tests, keep the play-style pick.)
+            if (!gTasks[taskId].tEvoWasStopped && !TESTING && Ascension_NextEvolutionFork(mon, &sAscEvoFork))
             {
                 u8 nickname[POKEMON_NAME_BUFFER_SIZE];
                 GetMonData(mon, MON_DATA_NICKNAME, nickname);
