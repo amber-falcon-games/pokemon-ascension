@@ -7288,6 +7288,21 @@ static u8 RequestScroll(s8 rows)
     return rows > 0 ? INPUT_SCROLL_RIGHT : INPUT_SCROLL_LEFT;
 }
 
+// 0.11.0 playtest (D112): the list wraps through the buttons. Past the last row the cursor goes up
+// to the buttons and the list back to its top; up from the buttons goes to the last row of the
+// list. A jump redraws the icons in place, as a one-row scroll does.
+static void AscJumpToView(u8 view)
+{
+    u32 i;
+
+    if (view == PssView())
+        return;
+    for (i = 0; i < IN_BOX_COUNT; i++)
+        DestroyBoxMonIconAtPosition(i);
+    InitBoxMonSprites(view);
+    SetCurrentBox(view);
+}
+
 static u8 HandleInput_InBox(void)
 {
     switch (sStorage->inBoxMovingMode)
@@ -7351,6 +7366,7 @@ static u8 InBoxInput_Normal(void)
                 cursorPosition /= 3;
                 sStorage->cursorVerticalWrap = 1;
                 sStorage->cursorFlipTimer = 1;
+                AscJumpToView(0);   // D112: back to the top of the list
             }
             break;
         }
@@ -7842,6 +7858,7 @@ static u8 HandleInput_OnButtons(void)
             else
                 cursorPosition = IN_BOX_COUNT - 1;
             sStorage->cursorFlipTimer = 1;
+            AscJumpToView(ASC_PC_VIEW_COUNT - 1);   // D112: the last row of the whole list
             break;
         }
 
@@ -7851,6 +7868,7 @@ static u8 HandleInput_OnButtons(void)
             cursorArea = CURSOR_AREA_IN_BOX; // F053: no title bar; straight into the list
             cursorPosition = (sCursorPosition == 0) ? 1 : 4;
             sStorage->cursorFlipTimer = 1;
+            AscJumpToView(0);   // D112: the top of the list
             break;
         }
 
