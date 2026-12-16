@@ -102,5 +102,59 @@ class CompiledHeader(unittest.TestCase):
                              "run: python3 tools/ascension/talent_trees.py compile")
 
 
+class TreeHistory(unittest.TestCase):
+    """F058 (D109): tree versions for remapping saves made with older trees."""
+
+    def test_repository_trees_are_recorded(self):
+        # Every tree change that reaches main is recorded: run talent_trees.py snapshot after editing.
+        history = tt.load_history()
+        self.assertTrue(history)
+        self.assertEqual(history[-1][2], tt.current_semantics(), "the trees changed: run tools/ascension/talent_trees.py snapshot")
+
+    def test_committed_history_header_matches(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, "talent_history.h")
+            tt.compile_history(out=out)
+            self.assertEqual(open(out).read(), open(tt.HISTORY_OUT).read(), "run tools/ascension/talent_trees.py compile")
+
+    def test_snapshots_versions_and_older_trees(self):
+        data = json.load(open(tt.JSON_OUT))
+        data["species"] = {k: data["species"][k] for k in ("SPECIES_PIKACHU", "SPECIES_RAICHU", "SPECIES_EEVEE")}
+        with tempfile.TemporaryDirectory() as d:
+            path, hist, out = os.path.join(d, "trees.json"), os.path.join(d, "history"), os.path.join(d, "h.h")
+            json.dump(data, open(path, "w"))
+            self.assertEqual(tt.snapshot("base", path, hist), 1)
+            self.assertEqual(tt.snapshot("again", path, hist), 1)        # unchanged: no new version
+            self.assertEqual(tt.compile_history(path, out, hist), 1)
+            self.assertIn("gTalentTreeHistoryCount = 0;", open(out).read())
+            # A name-only edit is not a tree change; a level change is.
+            data["species"]["SPECIES_PIKACHU"]["branches"][0]["name"] = "Renamed"
+            json.dump(data, open(path, "w"))
+            self.assertEqual(tt.compile_history(path, out, hist), 1)
+            data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"][0]["level"] += 1
+            json.dump(data, open(path, "w"))
+            self.assertEqual(tt.compile_history(path, out, hist), 2)    # unrecorded change: the next version
+            text = open(out).read()
+            self.assertIn("{SPECIES_PIKACHU, 1, 1, &sTalentHist0}", text)
+            self.assertIn("gTalentTreeHistoryCount = 1;", text)
+            self.assertEqual(tt.snapshot("v2", path, hist), 2)
+            snap = json.load(open(os.path.join(hist, "0002.json")))
+            self.assertEqual(list(snap["species"]), ["SPECIES_PIKACHU"])  # later snapshots hold only changes
+            # Changed again: saves of version 1 and 2 each have their own older tree.
+            data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"][0]["level"] += 1
+            json.dump(data, open(path, "w"))
+            self.assertEqual(tt.compile_history(path, out, hist), 3)
+            text = open(out).read()
+            self.assertIn("{SPECIES_PIKACHU, 1, 1, &sTalentHist0}", text)
+            self.assertIn("{SPECIES_PIKACHU, 2, 2, &sTalentHist1}", text)
+            # Changed back to version 1's tree: only version 2's saves need a remap.
+            data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"][0]["level"] -= 2
+            json.dump(data, open(path, "w"))
+            tt.compile_history(path, out, hist)
+            text = open(out).read()
+            self.assertIn("{SPECIES_PIKACHU, 2, 2, &sTalentHist0}", text)
+            self.assertIn("gTalentTreeHistoryCount = 1;", text)
+
+
 if __name__ == "__main__":
     unittest.main()

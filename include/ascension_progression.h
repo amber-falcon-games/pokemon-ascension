@@ -44,6 +44,8 @@ u32 Ascension_AffinityFromOldEvs(const u8 *evs);
 // role affinity and the contest fields the talent data now uses are cleared. New games start migrated.
 void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon);
 void Ascension_MigrateSaveIfNeeded(void);
+void Ascension_MigrateTalentTrees(void);       // F058: on load, remap Pokémon of changed talent trees, stamp the save
+void Ascension_StampTalentTreeVersion(void);   // F058: a new game is made with today's trees
 void Ascension_MarkSaveMigrated(void);
 
 // Talent gates (F027 spec items 3-4; proposals, tuned at the 0.6.0 playtest).

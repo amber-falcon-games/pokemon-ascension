@@ -245,4 +245,5 @@
         - [F055 Move Cores](./features/F055-move-cores.md)
         - [F056 Contests closed](./features/F056-contests-closed.md)
         - [F057 Safari Zone: Bait and Rock](./features/F057-safari-bait-rock.md)
+        - [F058 Talent trees: carry saves over tree changes](./features/F058-talent-tree-migration.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

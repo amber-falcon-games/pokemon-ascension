@@ -2138,6 +2138,7 @@ void CB2_ContinueSavedGame(void)
     ClearDiveAndHoleWarps();
     Ascension_PcRehomeRetiredBox();    // Pokémon Ascension F053: empty the no-longer-shown 10th box
     Ascension_MigrateSaveIfNeeded();   // Pokémon Ascension F027: old EVs and contest data, once
+    Ascension_MigrateTalentTrees();    // Pokémon Ascension F058: carry talent progress over changed trees
     Ascension_FieldItemsOnLoad();      // Pokémon Ascension F052: bag pockets once, HM key items from flags
     AscGear_OnLoad();                  // Pokémon Ascension F054: validate gear; one-time migration
     AscCore_OnLoad();                  // Pokémon Ascension F055: Move Core table (once the 10th box is empty)
