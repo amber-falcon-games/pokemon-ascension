@@ -337,6 +337,12 @@ top:
         gPersistentTestRunnerState.state = CURRENT_TEST_STATE_RUN;
         gPersistentTestRunnerState.expectCrash = FALSE;
         ResetGlobalVariables();
+        gTalentTreeTestVersion = 0;   // F062b: a test that pinned old trees never leaks them into the next
+        for (u32 t = 0; t < ASC_TREE_TEST_OVERRIDES; t++)
+        {
+            gTalentTreeTestOverride[t] = NULL;
+            gTalentTreeTestSpecies[t] = SPECIES_NONE;
+        }
         SeedRng(0);
         SeedRng2(0);
         if (gTestRunnerState.test->runner->setUp)
