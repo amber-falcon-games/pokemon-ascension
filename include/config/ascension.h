@@ -82,6 +82,16 @@
 // The contest data the overhaul reuses (F015 talent data, F019 energy) is not shown as ribbons.
 #define ASCENSION_CONTEST_FIELDS_REUSED (ASCENSION_MOVE_LIST || ASCENSION_COMBAT)
 
+// F057 (D108): Pokéblocks are cut (D011). The Safari Zone uses the FRLG-style commands instead:
+// BALL / BAIT / ROCK / RUN. Bait halves the catch rate and makes the Pokémon far less likely to flee
+// while it eats; a Rock doubles the catch rate and the chance it flees while it is angry. The
+// Pokéblock feeders do nothing. FALSE restores Emerald's BALL / POKéBLOCK / GO NEAR / RUN.
+#define ASCENSION_SAFARI_BAIT_ROCK  TRUE
+#define ASCENSION_SAFARI_FRLG_STYLE (IS_FRLG || ASCENSION_SAFARI_BAIT_ROCK)
+// While the Pokémon eats bait its flee chance is divided by this; while angry, multiplied.
+#define ASCENSION_SAFARI_BAIT_FLEE_DIVISOR 4
+#define ASCENSION_SAFARI_ROCK_FLEE_MULTIPLIER 2
+
 // F032c (D046-2): wild Pokémon rise with the party (half the gap to its median level, up to +10).
 #define ASCENSION_WILD_SCALING  TRUE
 

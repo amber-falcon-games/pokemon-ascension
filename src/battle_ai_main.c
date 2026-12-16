@@ -1,6 +1,7 @@
 #include "global.h"
 #include "ascension_relic_quest.h"
 #include "ascension_progression.h"
+#include "config/ascension.h"
 #include "main.h"
 #include "malloc.h"
 #include "battle.h"
@@ -6757,6 +6758,16 @@ static s32 AI_Roaming(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum
 static s32 AI_Safari(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum Move move, s32 score)
 {
     u32 safariFleeRate = gBattleStruct->safariEscapeFactor * 5; // Safari flee rate, from 0-20.
+
+    // Pokémon Ascension F057 (D108): Bait (eating) lowers the flee chance, a Rock (angry) raises it.
+    // FRLG's own port leaves the flee rate alone; IS_FRLG builds keep that.
+    if (ASCENSION_SAFARI_BAIT_ROCK && !IS_FRLG)
+    {
+        if (gBattleStruct->safariGoNearCounter != 0) // the Rock counter in this mode
+            safariFleeRate *= ASCENSION_SAFARI_ROCK_FLEE_MULTIPLIER;
+        else if (gBattleStruct->safariPkblThrowCounter != 0) // the Bait counter in this mode
+            safariFleeRate /= ASCENSION_SAFARI_BAIT_FLEE_DIVISOR;
+    }
 
     if ((Random() % 100) < safariFleeRate)
         AI_Flee();

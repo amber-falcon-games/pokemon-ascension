@@ -1,4 +1,5 @@
 #include "global.h"
+#include "config/ascension.h"
 #include "battle_lab.h"
 #include "battle_setup.h"
 #include "bike.h"
@@ -494,7 +495,7 @@ static const u8 *GetInteractedMetatileScript(struct MapPosition *position, u8 me
         return SkyPillar_Outside_EventScript_ClosedDoor;
     if (MetatileBehavior_IsCableBoxResults1(metatileBehavior) == TRUE)
         return EventScript_CableBoxResults;
-    if (MetatileBehavior_IsPokeblockFeeder(metatileBehavior) == TRUE)
+    if (MetatileBehavior_IsPokeblockFeeder(metatileBehavior) == TRUE && !ASCENSION_SAFARI_BAIT_ROCK) // Pokémon Ascension F057: no Pokéblocks
         return EventScript_PokeBlockFeeder;
     if (MetatileBehavior_IsTrickHousePuzzleDoor(metatileBehavior) == TRUE)
         return Route110_TrickHousePuzzle_EventScript_Door;

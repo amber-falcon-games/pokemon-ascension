@@ -3,6 +3,7 @@
 #include "ascension_solarush.h"
 #include "ascension_relic_quest.h"
 #include "ascension_moves.h"
+#include "config/ascension.h"
 #include "battle.h"
 #include "battle_anim.h"
 #include "battle_anim_scripts.h"
@@ -814,7 +815,7 @@ void HandleAction_WatchesCarefully(void)
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
-    if (IS_FRLG)
+    if (ASCENSION_SAFARI_FRLG_STYLE)
     {
         if (gBattleStruct->safariRockThrowCounter != 0)
         {
@@ -883,7 +884,7 @@ void HandleAction_ThrowPokeblock(void)
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
 
-    if (IS_FRLG)
+    if (ASCENSION_SAFARI_FRLG_STYLE)
     {
         // throw bait
         gBattleStruct->safariBaitThrowCounter += Random() % 5 + 2;
@@ -933,7 +934,7 @@ void HandleAction_GoNear(void)
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
 
-    if (IS_FRLG)
+    if (ASCENSION_SAFARI_FRLG_STYLE)
     {
         // throw rock
         gBattleStruct->safariRockThrowCounter += Random() % 5 + 2;
