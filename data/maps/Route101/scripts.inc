@@ -49,17 +49,6 @@ Ascension_Route101_EventScript_GapBeside::
 	releaseall
 	end
 
-@ The northern gap: he is out of sight further south, and shouts.
-Ascension_Route101_EventScript_GapNorth::
-	lockall
-	setflag FLAG_ASC_FOOTPRINTS_MET
-	msgbox Ascension_Route101_Text_ShoutFromSouth, MSGBOX_DEFAULT
-	closemessage
-	applymovement LOCALID_PLAYER, Ascension_Route101_Movement_StepBackRight
-	waitmovement 0
-	releaseall
-	end
-
 Ascension_Route101_Movement_StepBackRight:
 	walk_right
 	step_end
@@ -78,12 +67,6 @@ Ascension_Route101_Text_DontStepOnThem:
 	.string "the tracks!\p"
 	.string "Please wait until I've finished\n"
 	.string "sketching them, okay?$"
-
-Ascension_Route101_Text_ShoutFromSouth:
-	.string "Someone shouts from further down\n"
-	.string "the road: “Hey! Not that way!”\p"
-	.string "“There are tracks all over the\n"
-	.string "ground! Let me finish sketching!”$"
 
 Route101_OnFrame:
 	map_script_2 VAR_ROUTE101_STATE, 0, Route101_EventScript_HideMapNamePopup
