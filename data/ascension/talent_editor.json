@@ -124947,7 +124947,9 @@
     },
     {
      "branch": "br_aipom_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -125519,7 +125521,9 @@
     },
     {
      "branch": "br_mankey_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -129483,7 +129487,9 @@
     },
     {
      "branch": "br_bergmite_flash",
-     "eligible": [],
+     "eligible": [
+      "flash"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -129553,7 +129559,9 @@
     },
     {
      "branch": "br_bergmite_toxic",
-     "eligible": [],
+     "eligible": [
+      "toxic"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -133274,7 +133282,9 @@
     },
     {
      "branch": "br_oddish_reflect",
-     "eligible": [],
+     "eligible": [
+      "reflect"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -160058,7 +160068,9 @@
     },
     {
      "branch": "br_dunsparce_iron_tail",
-     "eligible": [],
+     "eligible": [
+      "iron_tail"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -160217,7 +160229,9 @@
     },
     {
      "branch": "br_dunsparce_iron_tail",
-     "eligible": [],
+     "eligible": [
+      "iron_tail"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -172067,7 +172081,9 @@
     },
     {
      "branch": "br_ralts_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -179303,7 +179319,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -202049,7 +202067,9 @@
     },
     {
      "branch": "br_zigzagoon_quick_guard",
-     "eligible": [],
+     "eligible": [
+      "quick_guard"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -216703,7 +216723,9 @@
     },
     {
      "branch": "br_misdreavus_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -223442,7 +223464,9 @@
     },
     {
      "branch": "br_zigzagoon_quick_guard",
-     "eligible": [],
+     "eligible": [
+      "quick_guard"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -230715,7 +230739,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -230729,7 +230755,9 @@
     },
     {
      "branch": "br_pichu_volt_tackle",
-     "eligible": [],
+     "eligible": [
+      "volt_tackle"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -233610,7 +233638,9 @@
     },
     {
      "branch": "br_porygon_reflect",
-     "eligible": [],
+     "eligible": [
+      "reflect"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -233762,7 +233792,9 @@
     },
     {
      "branch": "br_porygon_reflect",
-     "eligible": [],
+     "eligible": [
+      "reflect"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -234346,7 +234378,9 @@
     },
     {
      "branch": "br_nosepass_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237333,7 +237367,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237347,7 +237383,9 @@
     },
     {
      "branch": "br_pichu_volt_tackle",
-     "eligible": [],
+     "eligible": [
+      "volt_tackle"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237446,7 +237484,9 @@
     },
     {
      "branch": "br_pichu_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237516,7 +237556,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237530,7 +237572,9 @@
     },
     {
      "branch": "br_pichu_volt_tackle",
-     "eligible": [],
+     "eligible": [
+      "volt_tackle"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237544,7 +237588,9 @@
     },
     {
      "branch": "br_pichu_rising_voltage",
-     "eligible": [],
+     "eligible": [
+      "rising_voltage"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237713,7 +237759,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237727,7 +237775,9 @@
     },
     {
      "branch": "br_pichu_volt_tackle",
-     "eligible": [],
+     "eligible": [
+      "volt_tackle"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237896,7 +237946,9 @@
     },
     {
      "branch": "br_pichu_volt_switch",
-     "eligible": [],
+     "eligible": [
+      "volt_switch"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -237910,7 +237962,9 @@
     },
     {
      "branch": "br_pichu_volt_tackle",
-     "eligible": [],
+     "eligible": [
+      "volt_tackle"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -238850,14 +238904,18 @@
     },
     {
      "branch": "br_ponyta_aerial_ace",
-     "eligible": [],
+     "eligible": [
+      "aerial_ace"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
     },
     {
      "branch": "br_ponyta_brave_bird",
-     "eligible": [],
+     "eligible": [
+      "brave_bird"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -258658,7 +258716,9 @@
     },
     {
      "branch": "br_sneasel_quick_guard",
-     "eligible": [],
+     "eligible": [
+      "quick_guard"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -258817,7 +258877,9 @@
     },
     {
      "branch": "br_sneasel_quick_guard",
-     "eligible": [],
+     "eligible": [
+      "quick_guard"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -259897,7 +259959,9 @@
     },
     {
      "branch": "br_ponyta_discharge",
-     "eligible": [],
+     "eligible": [
+      "discharge"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -271683,7 +271747,9 @@
     },
     {
      "branch": "br_togepi_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -276675,7 +276741,9 @@
     },
     {
      "branch": "br_teddiursa_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -276843,7 +276911,9 @@
     },
     {
      "branch": "br_teddiursa_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -282867,7 +282937,9 @@
     },
     {
      "branch": "br_sneasel_defense_curl",
-     "eligible": [],
+     "eligible": [
+      "defense_curl"
+     ],
      "nodes": {},
      "root": null,
      "skip": []
@@ -289412,7 +289484,9 @@
     },
     {
      "branch": "br_zigzagoon_quick_guard",
-     "eligible": [],
+     "eligible": [
+      "quick_guard"
+     ],
      "nodes": {},
      "root": null,
      "skip": []

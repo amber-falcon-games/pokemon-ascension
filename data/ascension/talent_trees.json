@@ -462,7 +462,7 @@
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
    {"name": "Astonish", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ASTONISH"]}]},
    {"name": "Baton Pass", "role": "Tactics", "nodes": [{"level": 11, "moves": ["MOVE_BATON_PASS"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Tickle", "role": "Tactics", "nodes": [{"level": 15, "moves": ["MOVE_TICKLE"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -544,7 +544,7 @@
    {"name": "Scratch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}]},
    {"name": "Fury Swipes", "role": "Assault", "nodes": [{"level": 5, "moves": ["MOVE_FURY_SWIPES"]}]},
    {"name": "Low Kick", "role": "Assault", "nodes": [{"level": 8, "moves": ["MOVE_LOW_KICK"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Seismic Toss", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_SEISMIC_TOSS"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -1125,7 +1125,7 @@
    {"name": "Rapid Spin", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_RAPID_SPIN"]}]},
    {"name": "Tackle", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_TACKLE"]}]},
    {"name": "Powder Snow", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_POWDER_SNOW"]}]},
-   {"name": "Flash", "role": "Tactics", "nodes": []},
+   {"name": "Flash", "role": "Tactics", "nodes": [{"level": 12, "moves": ["MOVE_FLASH"]}]},
    {"name": "Icy Wind", "role": "Assault", "nodes": [{"level": 12, "moves": ["MOVE_ICY_WIND"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 15, "moves": ["MOVE_PROTECT"]}]},
    {"name": "Mist", "role": "Tactics", "nodes": [{"level": 16, "moves": ["MOVE_MIST"]}]},
@@ -1135,7 +1135,7 @@
    {"name": "Recover", "role": "Tactics", "nodes": [{"level": 30, "moves": ["MOVE_RECOVER"]}]},
    {"name": "Crunch", "role": "Assault", "nodes": [{"level": 33, "moves": ["MOVE_CRUNCH"]}]},
    {"name": "Take Down", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_TAKE_DOWN"]}]},
-   {"name": "Toxic", "role": "Tactics", "nodes": []},
+   {"name": "Toxic", "role": "Tactics", "nodes": [{"level": 36, "moves": ["MOVE_TOXIC"]}]},
    {"name": "Blizzard", "role": "Assault", "nodes": [{"level": 41, "moves": ["MOVE_BLIZZARD"]}]},
    {"name": "Double-Edge", "role": "Assault", "nodes": [{"level": 46, "moves": ["MOVE_DOUBLE_EDGE"]}]},
    {"name": "Rock Slide", "role": "Assault", "nodes": [{"level": 37, "moves": ["MOVE_ROCK_SLIDE"]}]},
@@ -1679,7 +1679,7 @@
    {"name": "Stun Spore", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_STUN_SPORE"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
-   {"name": "Reflect", "role": "Defense", "nodes": []},
+   {"name": "Reflect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_REFLECT"]}]},
    {"name": "Sleep Powder", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_SLEEP_POWDER"]}]},
    {"name": "Giga Drain", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_GIGA_DRAIN"]}]},
    {"name": "Toxic", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TOXIC"]}]},
@@ -5789,7 +5789,7 @@
    {"name": "Dragon Rush", "role": "Assault", "nodes": [{"level": 40, "moves": ["MOVE_DRAGON_RUSH"]}]},
    {"name": "Coil", "role": "Tactics", "nodes": [{"level": 44, "moves": ["MOVE_COIL"]}]},
    {"name": "Double-Edge", "role": "Assault", "nodes": [{"level": 48, "moves": ["MOVE_DOUBLE_EDGE"]}]},
-   {"name": "Iron Tail", "role": "Defense", "nodes": []},
+   {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 48, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Endeavor", "role": "Assault", "nodes": [{"level": 52, "moves": ["MOVE_ENDEAVOR"]}]},
    {"name": "Hurricane", "role": "Assault", "nodes": [{"level": 56, "moves": ["MOVE_HURRICANE"]}]},
    {"name": "Boomburst", "role": "Assault", "nodes": [{"level": 62, "moves": ["MOVE_BOOMBURST"]}]}
@@ -5811,7 +5811,7 @@
    {"name": "Dragon Rush", "role": "Assault", "nodes": [{"level": 40, "moves": ["MOVE_DRAGON_RUSH"]}]},
    {"name": "Coil", "role": "Tactics", "nodes": [{"level": 44, "moves": ["MOVE_COIL"]}]},
    {"name": "Double-Edge", "role": "Assault", "nodes": [{"level": 48, "moves": ["MOVE_DOUBLE_EDGE"]}]},
-   {"name": "Iron Tail", "role": "Defense", "nodes": []},
+   {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 48, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Endeavor", "role": "Assault", "nodes": [{"level": 52, "moves": ["MOVE_ENDEAVOR"]}]},
    {"name": "Hurricane", "role": "Assault", "nodes": [{"level": 56, "moves": ["MOVE_HURRICANE"]}]},
    {"name": "Boomburst", "role": "Assault", "nodes": [{"level": 62, "moves": ["MOVE_BOOMBURST"]}]}
@@ -7627,7 +7627,7 @@
    {"name": "Double Team", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_DOUBLE_TEAM"]}]},
    {"name": "Confusion", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_CONFUSION"]}]},
    {"name": "Hypnosis", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_HYPNOSIS"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Draining Kiss", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_DRAINING_KISS"]}]},
    {"name": "Teleport", "role": "Tactics", "nodes": [{"level": 15, "moves": ["MOVE_TELEPORT"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
@@ -12141,7 +12141,7 @@
    {"name": "Leer", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_LEER"]}]},
    {"name": "Lick", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_LICK"]}]},
    {"name": "Snarl", "role": "Assault", "nodes": [{"level": 9, "moves": ["MOVE_SNARL"]}]},
-   {"name": "Quick Guard", "role": "Defense", "nodes": []},
+   {"name": "Quick Guard", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_QUICK_GUARD"]}]},
    {"name": "Scary Face", "role": "Tactics", "nodes": [{"level": 33, "moves": ["MOVE_SCARY_FACE"]}]},
    {"name": "Counter", "role": "Defense", "nodes": [{"level": 38, "moves": ["MOVE_COUNTER"]}]},
    {"name": "Taunt", "role": "Tactics", "nodes": [{"level": 43, "moves": ["MOVE_TAUNT"]}]},
@@ -14363,7 +14363,7 @@
    {"name": "Confusion", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_CONFUSION"]}]},
    {"name": "Growl", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
    {"name": "Astonish", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ASTONISH"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Confuse Ray", "role": "Tactics", "nodes": [{"level": 14, "moves": ["MOVE_CONFUSE_RAY"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -15330,7 +15330,7 @@
    {"name": "Leer", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_LEER"]}]},
    {"name": "Lick", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_LICK"]}]},
    {"name": "Snarl", "role": "Assault", "nodes": [{"level": 9, "moves": ["MOVE_SNARL"]}]},
-   {"name": "Quick Guard", "role": "Defense", "nodes": []},
+   {"name": "Quick Guard", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_QUICK_GUARD"]}]},
    {"name": "Scary Face", "role": "Tactics", "nodes": [{"level": 35, "moves": ["MOVE_SCARY_FACE"]}]},
    {"name": "Counter", "role": "Defense", "nodes": [{"level": 42, "moves": ["MOVE_COUNTER"]}]},
    {"name": "Taunt", "role": "Tactics", "nodes": [{"level": 49, "moves": ["MOVE_TAUNT"]}]},
@@ -16424,9 +16424,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ALOLA": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16451,9 +16451,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_BELLE": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16478,9 +16478,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_COSPLAY": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16505,9 +16505,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_GMAX": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16532,9 +16532,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_HOENN": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16559,9 +16559,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_KALOS": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16586,9 +16586,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_LIBRE": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16613,9 +16613,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ORIGINAL": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16640,9 +16640,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_PARTNER": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16667,9 +16667,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_PHD": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16694,9 +16694,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_POP_STAR": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16721,9 +16721,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_ROCK_STAR": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16748,9 +16748,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_SINNOH": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16775,9 +16775,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_STARTER": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16802,9 +16802,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_UNOVA": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16829,9 +16829,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKACHU_WORLD": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -16856,9 +16856,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 28, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 32, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 40, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_PIKIPEK": {"branches": [
    {"name": "Peck", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_PECK"]}]},
@@ -17281,7 +17281,7 @@
    {"name": "Thunder Shock", "role": "Assault", "nodes": [{"level": 15, "moves": ["MOVE_THUNDER_SHOCK"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
-   {"name": "Reflect", "role": "Defense", "nodes": []},
+   {"name": "Reflect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_REFLECT"]}]},
    {"name": "Psybeam", "role": "Assault", "nodes": [{"level": 20, "moves": ["MOVE_PSYBEAM"]}]},
    {"name": "Conversion 2", "role": "Tactics", "nodes": [{"level": 25, "moves": ["MOVE_CONVERSION_2"]}]},
    {"name": "Agility", "role": "Tactics", "nodes": [{"level": 30, "moves": ["MOVE_AGILITY"]}]},
@@ -17302,7 +17302,7 @@
    {"name": "Thunder Shock", "role": "Assault", "nodes": [{"level": 15, "moves": ["MOVE_THUNDER_SHOCK"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
-   {"name": "Reflect", "role": "Defense", "nodes": []},
+   {"name": "Reflect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_REFLECT"]}]},
    {"name": "Psybeam", "role": "Assault", "nodes": [{"level": 20, "moves": ["MOVE_PSYBEAM"]}]},
    {"name": "Conversion 2", "role": "Tactics", "nodes": [{"level": 25, "moves": ["MOVE_CONVERSION_2"]}]},
    {"name": "Agility", "role": "Tactics", "nodes": [{"level": 30, "moves": ["MOVE_AGILITY"]}]},
@@ -17384,7 +17384,7 @@
    {"name": "Harden", "role": "Defense", "nodes": [{"level": 4, "moves": ["MOVE_HARDEN"]}]},
    {"name": "Block", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_BLOCK"]}]},
    {"name": "Rock Throw", "role": "Assault", "nodes": [{"level": 10, "moves": ["MOVE_ROCK_THROW"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 13, "moves": ["MOVE_THUNDER_WAVE"]}]},
    {"name": "Rest", "role": "Tactics", "nodes": [{"level": 16, "moves": ["MOVE_REST"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
@@ -17862,9 +17862,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": [{"level": 40, "role": "Defense", "ability": "ABILITY_LIGHTNING_ROD"}]},
   "SPECIES_RAICHU_ALOLA": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -17879,7 +17879,7 @@
    {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}]},
    {"name": "Thunder Wave", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}]},
    {"name": "Double Team", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_DOUBLE_TEAM"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Electro Ball", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ELECTRO_BALL"]}]},
    {"name": "Feint", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_FEINT"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
@@ -17889,11 +17889,11 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []},
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]},
    {"name": "Psychic", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_PSYCHIC"]}]},
-   {"name": "Rising Voltage", "role": "Assault", "nodes": []}
+   {"name": "Rising Voltage", "role": "Assault", "nodes": [{"level": 44, "moves": ["MOVE_RISING_VOLTAGE"]}]}
   ], "abilities": []},
   "SPECIES_RAICHU_MEGA_X": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -17918,9 +17918,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": []},
   "SPECIES_RAICHU_MEGA_Y": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -17945,9 +17945,9 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_LIGHT_SCREEN"]}]},
-   {"name": "Volt Tackle", "role": "Assault", "nodes": []}
+   {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_VOLT_TACKLE"]}]}
   ], "abilities": []},
   "SPECIES_GOROCHU": {"branches": [
    {"name": "Tail Whip", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAIL_WHIP"]}]},
@@ -17972,7 +17972,7 @@
    {"name": "Iron Tail", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_IRON_TAIL"]}]},
    {"name": "Discharge", "role": "Assault", "nodes": [{"level": 28, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Electric Terrain", "role": "Tactics", "nodes": [{"level": 34, "moves": ["MOVE_ELECTRIC_TERRAIN"]}]},
-   {"name": "Volt Switch", "role": "Assault", "nodes": []},
+   {"name": "Volt Switch", "role": "Assault", "nodes": [{"level": 36, "moves": ["MOVE_VOLT_SWITCH"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 1, "moves": ["MOVE_LIGHT_SCREEN"]}]},
    {"name": "Volt Tackle", "role": "Assault", "nodes": [{"level": 54, "moves": ["MOVE_VOLT_TACKLE"]}]},
    {"name": "Fire Punch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_FIRE_PUNCH"]}]},
@@ -18085,8 +18085,8 @@
    {"name": "Poison Jab", "role": "Assault", "nodes": [{"level": 40, "moves": ["MOVE_POISON_JAB"]}]},
    {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 40, "moves": ["MOVE_QUICK_ATTACK"]}]},
    {"name": "Smart Strike", "role": "Assault", "nodes": [{"level": 40, "moves": ["MOVE_SMART_STRIKE"]}]},
-   {"name": "Aerial Ace", "role": "Assault", "nodes": []},
-   {"name": "Brave Bird", "role": "Assault", "nodes": []}
+   {"name": "Aerial Ace", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_AERIAL_ACE"]}]},
+   {"name": "Brave Bird", "role": "Assault", "nodes": [{"level": 50, "moves": ["MOVE_BRAVE_BIRD"]}]}
   ], "abilities": []},
   "SPECIES_SOLARUSH": {"branches": [
    {"name": "Growl", "role": "Tactics", "evolves_from": {"SPECIES_ZEBSTRIKA": "Quick Attack"}, "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
@@ -18110,7 +18110,7 @@
    {"name": "Smart Strike", "role": "Assault", "evolves_from": {"SPECIES_RAPIDASH": "Quick Attack"}, "nodes": [{"level": 1, "moves": ["MOVE_SMART_STRIKE"]}]},
    {"name": "Thunder Wave", "role": "Tactics", "evolves_from": {"SPECIES_RAPIDASH": "Smart Strike"}, "nodes": [{"level": 1, "moves": ["MOVE_THUNDER_WAVE"]}]},
    {"name": "Shock Wave", "role": "Assault", "nodes": [{"level": 11, "moves": ["MOVE_SHOCK_WAVE"]}]},
-   {"name": "Discharge", "role": "Assault", "nodes": []},
+   {"name": "Discharge", "role": "Assault", "nodes": [{"level": 29, "moves": ["MOVE_DISCHARGE"]}]},
    {"name": "Light Screen", "role": "Defense", "nodes": [{"level": 34, "moves": ["MOVE_LIGHT_SCREEN"]}]},
    {"name": "Charge", "role": "Tactics", "nodes": [{"level": 50, "moves": ["MOVE_CHARGE"]}]},
    {"name": "Spark", "role": "Assault", "nodes": [{"level": 50, "moves": ["MOVE_SPARK"]}]},
@@ -21038,7 +21038,7 @@
    {"name": "Screech", "role": "Tactics", "nodes": [{"level": 54, "moves": ["MOVE_SCREECH"]}]},
    {"name": "Slash", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_SLASH"]}]},
    {"name": "Rock Smash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ROCK_SMASH"]}]},
-   {"name": "Quick Guard", "role": "Defense", "nodes": []},
+   {"name": "Quick Guard", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_QUICK_GUARD"]}]},
    {"name": "Poison Jab", "role": "Assault", "nodes": [{"level": 24, "moves": ["MOVE_POISON_JAB"]}]},
    {"name": "Brick Break", "role": "Defense", "nodes": [{"level": 30, "moves": ["MOVE_BRICK_BREAK"]}]},
    {"name": "Close Combat", "role": "Assault", "nodes": [{"level": 60, "moves": ["MOVE_CLOSE_COMBAT"]}]}
@@ -21060,7 +21060,7 @@
    {"name": "Screech", "role": "Tactics", "nodes": [{"level": 54, "moves": ["MOVE_SCREECH"]}]},
    {"name": "Slash", "role": "Assault", "nodes": [{"level": 42, "moves": ["MOVE_SLASH"]}]},
    {"name": "Rock Smash", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ROCK_SMASH"]}]},
-   {"name": "Quick Guard", "role": "Defense", "nodes": []},
+   {"name": "Quick Guard", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_QUICK_GUARD"]}]},
    {"name": "Poison Jab", "role": "Assault", "nodes": [{"level": 24, "moves": ["MOVE_POISON_JAB"]}]},
    {"name": "Brick Break", "role": "Defense", "nodes": [{"level": 30, "moves": ["MOVE_BRICK_BREAK"]}]},
    {"name": "Close Combat", "role": "Assault", "nodes": [{"level": 60, "moves": ["MOVE_CLOSE_COMBAT"]}]},
@@ -23039,7 +23039,7 @@
    {"name": "Growl", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}]},
    {"name": "Pound", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_POUND"]}]},
    {"name": "Life Dew", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_LIFE_DEW"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Ancient Power", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_ANCIENT_POWER"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -23815,7 +23815,7 @@
    {"name": "Lick", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_LICK"]}]},
    {"name": "Scratch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}]},
    {"name": "Fury Swipes", "role": "Assault", "nodes": [{"level": 8, "moves": ["MOVE_FURY_SWIPES"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Payback", "role": "Defense", "nodes": [{"level": 13, "moves": ["MOVE_PAYBACK"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -23840,7 +23840,7 @@
    {"name": "Lick", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_LICK"]}]},
    {"name": "Scratch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}]},
    {"name": "Fury Swipes", "role": "Assault", "nodes": [{"level": 8, "moves": ["MOVE_FURY_SWIPES"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Payback", "role": "Defense", "nodes": [{"level": 13, "moves": ["MOVE_PAYBACK"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -24761,7 +24761,7 @@
    {"name": "Leer", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_LEER"]}]},
    {"name": "Scratch", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_SCRATCH"]}]},
    {"name": "Taunt", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_TAUNT"]}]},
-   {"name": "Defense Curl", "role": "Defense", "nodes": []},
+   {"name": "Defense Curl", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}]},
    {"name": "Quick Attack", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_QUICK_ATTACK"]}]},
    {"name": "Endure", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_ENDURE"]}]},
    {"name": "Protect", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_PROTECT"]}]},
@@ -25761,7 +25761,7 @@
    {"name": "Leer", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_LEER"]}]},
    {"name": "Lick", "role": "Assault", "nodes": [{"level": 6, "moves": ["MOVE_LICK"]}]},
    {"name": "Snarl", "role": "Assault", "nodes": [{"level": 9, "moves": ["MOVE_SNARL"]}]},
-   {"name": "Quick Guard", "role": "Defense", "nodes": []},
+   {"name": "Quick Guard", "role": "Defense", "nodes": [{"level": 17, "moves": ["MOVE_QUICK_GUARD"]}]},
    {"name": "Scary Face", "role": "Tactics", "nodes": [{"level": 27, "moves": ["MOVE_SCARY_FACE"]}]},
    {"name": "Counter", "role": "Defense", "nodes": [{"level": 30, "moves": ["MOVE_COUNTER"]}]},
    {"name": "Taunt", "role": "Tactics", "nodes": [{"level": 33, "moves": ["MOVE_TAUNT"]}]}

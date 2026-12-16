@@ -99,6 +99,8 @@ class CleanSlate:
             if self.g.can_learn(sp, br["nodes"][nid]["move"]):
                 entry["skip"] = [nid]
             return entry
+        if not self.g.can_learn(sp, br["nodes"][nid]["move"]):
+            entry["eligible"] = [nid]   # the old tree admitted it by an explicit override (Codex, PR #120)
         if self.m.default_level(sp, br, nid) != want_level:
             entry["nodes"][nid] = {"level": want_level}
         aff = (gates or {}).get(br["nodes"][nid]["move"])

@@ -100,3 +100,9 @@ F062b (`claude/f062b-clean-slate`):
   and in the rerun: not caused by F062b.
 - Full suite rerun: exit 0. 5771 passed, 0 failed, 19 known failing (as on main), 9 expected
   failing, 419 to-do, 6218 total; python tests 11 + 18 + 3 + 3 + 6 + 8 OK.
+- Codex (PR #120): moves the old trees admitted with an explicit `eligible` override, such as Pikachu's
+  and Raichu's Volt Switch and Volt Tackle, were left as ineligible nodes and dropped. `clean_slate.py`
+  now carries that eligibility forward. Regenerated from main's editor data
+  (`clean_slate.py --write --base <main's talent_editor.json>`), giving 69 more nodes in the game
+  trees. The unreleased snapshot 3 was replaced (still tree version 3). `talent_trees.py check`: ok,
+  0 errors. The full suite was rerun: exit 0, 5771 passed, 0 failed, 19 known failing; python tests OK.
