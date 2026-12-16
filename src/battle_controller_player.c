@@ -1759,6 +1759,8 @@ static void MoveSelectionDisplayPPNumber(enum BattlerId battler)
     BattlePutTextOnWindow(gDisplayedStringBattle, B_WIN_PP_REMAINING);
 }
 
+static void AscShowListAfterDma3(enum BattlerId battler);
+
 // Pokémon Ascension F034c (owner playtest): the selected move's type as its type tile (the
 // summary's art) beside "TYPE", in energy battles. The tile goes away when the move menus close.
 #define TAG_MOVE_TYPES_BATTLE 0xA5E8   // the type tiles' sheet
@@ -1769,14 +1771,13 @@ static void SpriteCB_AscTypeIcon(struct Sprite *sprite)
 {
     enum BattlerId battler = sprite->data[0];
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
-    u32 i;
     // HandleChooseMoveAfterDma3: the move menu opening (PR #54 review: the tile was removed as it was made).
-    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching)
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching
+     || func == AscShowListAfterDma3)
         return;
     DestroySprite(sprite);
     FreeSpriteTilesByTag(TAG_MOVE_TYPES_BATTLE);
-    for (i = 0; i < 3; i++)
-        FreeSpritePaletteByTag(ASC_TYPE_ICON_PAL_TAG + i);
+    FreeSpritePaletteByTag(ASC_TYPE_ICON_PAL_TAG);
     sAscTypeIconSpritePlus1 = 0;
 }
 
@@ -1793,9 +1794,10 @@ static void AscShowMoveTypeIcon(enum BattlerId battler, enum Type type)
         tmpl.callback = SpriteCB_AscTypeIcon;
         if (GetSpriteTileStartByTag(TAG_MOVE_TYPES_BATTLE) == 0xFFFF)
             LoadCompressedSpriteSheet(&sheet);
-        for (i = 0; i < 3; i++)
         {
-            struct SpritePalette pal = {gMoveTypes_Pal + 16 * i, ASC_TYPE_ICON_PAL_TAG + i};
+            // 0.11.0 playtest: one palette slot, refilled with the shown type's group (three slots
+            // left the move list's type icons without a free palette).
+            struct SpritePalette pal = {gMoveTypes_Pal, ASC_TYPE_ICON_PAL_TAG};
             LoadSpritePalette(&pal);
         }
         i = CreateSprite(&tmpl, 214, 145, 0);   // owner playtest: inside the box, level with "TYPE" (was 216, 152)
@@ -1808,7 +1810,12 @@ static void AscShowMoveTypeIcon(enum BattlerId battler, enum Type type)
     sprite = &gSprites[sAscTypeIconSprite];
     if (group > 2)
         group = 0;
-    sprite->oam.paletteNum = IndexOfSpritePaletteTag(ASC_TYPE_ICON_PAL_TAG + group);
+    i = IndexOfSpritePaletteTag(ASC_TYPE_ICON_PAL_TAG);
+    if (i < 16)
+    {
+        LoadPalette(gMoveTypes_Pal + 16 * group, OBJ_PLTT_ID(i), PLTT_SIZE_4BPP);
+        sprite->oam.paletteNum = i;
+    }
     StartSpriteAnim(sprite, type);
 }
 
@@ -1973,7 +1980,7 @@ static void AscDexOpen(enum BattlerId battler)
 // summary page. A move that fits several actions is listed under each. The cursor skips headers.
 enum { ASC_MENU_OFF, ASC_MENU_OPEN_PENDING, ASC_MENU_MOVES, ASC_MENU_CONFIRMED };
 #define ASC_ROWS_MAX     (ASC_ACTION_COUNT * (MAX_BATTLE_MOVES + 1))
-#define ASC_ROWS_VISIBLE 8
+#define ASC_ROWS_VISIBLE 7   // 0.11.0 playtest: taller rows with more space (was 8)
 #define ASC_ROW_HEADER   0xFF
 static EWRAM_DATA u8 sAscMenuState = 0;
 static EWRAM_DATA u8 sAscMenuAction = 0;   // the selected row's action
@@ -1986,8 +1993,9 @@ static EWRAM_DATA u8 sAscMenuTop = 0;   // first row shown
 #define ASC_LIST_RECT_Y 46
 #define ASC_LIST_RECT_W 20
 #define ASC_LIST_RECT_H 14
-#define ASC_LIST_ROW_H  10
-#define ASC_LIST_TEXT_X 22   // move rows: the type icon sits at x 12-19
+#define ASC_LIST_ROW_H  11   // 0.11.0 playtest padding (was 10)
+#define ASC_LIST_ROW_Y0 15   // first row's y (was 13), below the title
+#define ASC_LIST_TEXT_X 28   // move rows: the type icon sits at x 16-23, after the cursor
 // The list keeps the full panel (its lower half shows the move info on L).
 #define ASC_LIST_WIN_TOP        47   // bg0 row of B_WIN_ASC_LIST's full panel (battle_bg.c)
 #define ASC_LIST_FULL_H         12
@@ -2049,7 +2057,8 @@ static void SpriteCB_AscRowIcon(struct Sprite *sprite)
 {
     enum BattlerId battler = sprite->data[0];
     void (*func)(enum BattlerId) = gBattlerControllerFuncs[battler];
-    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching)
+    if (func == HandleInputChooseMove || func == HandleChooseMoveAfterDma3 || func == HandleMoveSwitching
+     || func == AscShowListAfterDma3)
         return;
     AscDestroyRowIcons();
 }
@@ -2083,18 +2092,18 @@ static void AscListBegin(const u8 *title)
     LoadMessageBoxAndBorderGfx();
     DrawStdWindowFrame(B_WIN_ASC_LIST, FALSE);
     FillWindowPixelBuffer(B_WIN_ASC_LIST, PIXEL_FILL(0xE));
-    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, 1, sAscListColors, TEXT_SKIP_DRAW, title);
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 6, 2, sAscListColors, TEXT_SKIP_DRAW, title);
 }
 
 static EWRAM_DATA bool8 sAscListIconRoom = FALSE;   // move rows: text at ASC_LIST_TEXT_X, after the type icon
 static EWRAM_DATA u8 sAscMenuTopDrawn = 0;   // sAscMenuTop + 1 whose rows have icons (0: none)
 static void AscListRow(u32 row, bool32 selected, bool32 grey, const u8 *text, const u8 *right)
 {
-    u32 y = 13 + row * ASC_LIST_ROW_H;
+    u32 y = ASC_LIST_ROW_Y0 + row * ASC_LIST_ROW_H;
     const u8 *colors = grey ? sAscListGreyColors : sAscListColors;
     if (selected)
-        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 2, y, colors, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
-    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, sAscListIconRoom ? ASC_LIST_TEXT_X : 10, y, colors, TEXT_SKIP_DRAW, text);
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 6, y, colors, TEXT_SKIP_DRAW, COMPOUND_STRING("▶"));
+    AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, sAscListIconRoom ? ASC_LIST_TEXT_X : 14, y, colors, TEXT_SKIP_DRAW, text);
     if (right != NULL)
         AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL_NARROW, 138 - GetStringWidth(FONT_SMALL_NARROW, right, 0), y, colors, TEXT_SKIP_DRAW, right);
 }
@@ -2184,9 +2193,9 @@ static void AscDrawMoves(enum BattlerId battler)
     AscListSetHeight(ASC_LIST_FULL_H);
     AscListBegin(AscListTitle(battler));
     if (sAscMenuTop > 0)
-        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 130, 1, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{UP_ARROW}"));
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 128, 2, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{UP_ARROW}"));
     if (sAscMenuTop + ASC_ROWS_VISIBLE < sAscRowCount)
-        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 138, 1, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{DOWN_ARROW}"));
+        AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 136, 2, sAscListGreyColors, TEXT_SKIP_DRAW, COMPOUND_STRING("{DOWN_ARROW}"));
     for (r = 0; r < ASC_ROWS_VISIBLE && sAscMenuTop + r < sAscRowCount; r++)
     {
         u32 i = sAscMenuTop + r, slot = sAscRowSlot[i];
@@ -2194,7 +2203,7 @@ static void AscDrawMoves(enum BattlerId battler)
         u32 boost = BattleLab_GetBoost(battler);
         if (slot == ASC_ROW_HEADER)
         {
-            AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 4, 13 + r * ASC_LIST_ROW_H, sAscListGreyColors,
+            AddTextPrinterParameterized3(B_WIN_ASC_LIST, FONT_SMALL, 8, ASC_LIST_ROW_Y0 + r * ASC_LIST_ROW_H, sAscListGreyColors,
                                          TEXT_SKIP_DRAW, sAscActionNames[sAscRowAction[i]]);
             continue;
         }
@@ -2205,9 +2214,9 @@ static void AscDrawMoves(enum BattlerId battler)
         AscListRow(r, i == sAscMenuIndex, FALSE, GetMoveName(moveInfo->moves[slot]), tag);
         if (sAscRowIconPlus1[r] == 0)
         {
-            // Window B_WIN_ASC_LIST: screen x 8, y 56; the row's text starts at 13 + 10 * row.
-            u32 id = Ascension_CreateListTypeIcon(GetMoveType(moveInfo->moves[slot]), 8 + ASC_LIST_TEXT_X - 6,
-                                                  56 + 13 + r * ASC_LIST_ROW_H + 8, SpriteCB_AscRowIcon);
+            // Window B_WIN_ASC_LIST: screen x 8, y 56; the row's text starts at ASC_LIST_ROW_Y0 + ROW_H * row.
+            u32 id = Ascension_CreateListTypeIcon(GetMoveType(moveInfo->moves[slot]), 8 + ASC_LIST_TEXT_X - 8,
+                                                  56 + ASC_LIST_ROW_Y0 + r * ASC_LIST_ROW_H + 8, SpriteCB_AscRowIcon);
             if (id < MAX_SPRITES)
             {
                 gSprites[id].data[0] = battler;
@@ -2391,7 +2400,7 @@ static void AscDrawInfoInList(enum BattlerId battler, u8 *descStart, u8 *descEnd
     // (AscDrawMoves shows them again when the panel closes).
     for (i = 0; i < ASC_LIST_ICON_MAX; i++)
     {
-        if (sAscRowIconPlus1[i] != 0 && 13 + i * ASC_LIST_ROW_H + 4 >= 46)
+        if (sAscRowIconPlus1[i] != 0 && ASC_LIST_ROW_Y0 + i * ASC_LIST_ROW_H + 4 >= 46)
             gSprites[sAscRowIconPlus1[i] - 1].invisible = TRUE;
     }
     FillWindowPixelRect(B_WIN_ASC_LIST, PIXEL_FILL(0xE), 0, 46, WindowWidthPx(B_WIN_ASC_LIST), 50);
@@ -2763,8 +2772,41 @@ static void PlayerHandleYesNoBox(enum BattlerId battler)
     }
 }
 
+// Pokémon Ascension (0.11.0 playtest): the move list is drawn before the move menu scrolls into
+// view, so the original 4-move menu never shows for a frame on FIGHT.
+static void AscSetMenuSpritesInvisible(bool32 invisible)
+{
+    u32 r;
+    for (r = 0; r < ASC_LIST_ICON_MAX; r++)
+        if (sAscRowIconPlus1[r] != 0)
+            gSprites[sAscRowIconPlus1[r] - 1].invisible = invisible;
+    if (sAscTypeIconSpritePlus1 != 0)
+        gSprites[sAscTypeIconSprite].invisible = invisible;
+}
+
+static void AscShowListAfterDma3(enum BattlerId battler)
+{
+    if (!IsDma3ManagerBusyWithBgCopy())
+    {
+        AscSetMenuSpritesInvisible(FALSE);
+        gBattle_BG0_X = 0;
+        gBattle_BG0_Y = DISPLAY_HEIGHT * 2;
+        gBattlerControllerFuncs[battler] = HandleInputChooseMove;
+    }
+}
+
 void HandleChooseMoveAfterDma3(enum BattlerId battler)
 {
+    if (!IsDma3ManagerBusyWithBgCopy() && sAscMenuState == ASC_MENU_OPEN_PENDING && AscCommandMenuAvailable()
+     && !gBattleStruct->zmove.viewing)
+    {
+        ClearWindowTilemap(B_WIN_ASC_TIMELINE);   // the list's tiles overlap the turn-order strip's
+        sAscMenuTop = 0;
+        AscOpenList(battler, 0);
+        AscSetMenuSpritesInvisible(TRUE);   // shown with the list, not over the action menu
+        gBattlerControllerFuncs[battler] = AscShowListAfterDma3;
+        return;
+    }
     if (!IsDma3ManagerBusyWithBgCopy())
     {
         gBattle_BG0_X = 0;

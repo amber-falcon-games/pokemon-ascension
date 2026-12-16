@@ -272,7 +272,10 @@ void LoadIndicatorSpritesGfx(void)
 {
     LoadSpritePalette(&sSpritePalette_MiscIndicator);
     LoadSpritePalette(&sSpritePalette_MegaIndicator);
-    LoadSpritePalette(&sSpritePalette_TeraIndicator);
+    // Pokémon Ascension (0.11.0 playtest): no Terastal in the game (no Tera Orb), so its indicator's
+    // palette slot is left free for the move list's type icons.
+    if (CheckBagHasItem(ITEM_TERA_ORB, 1) || TESTING)
+        LoadSpritePalette(&sSpritePalette_TeraIndicator);
 }
 
 static void SpriteCb_GimmickIndicator(struct Sprite *sprite)

@@ -563,13 +563,34 @@ static s32 GetTypeIconBounceMovement(s32 originalY, u32 position)
     return originalY + healthbox->y2;
 }
 
-// Pokémon Ascension (owner playtest): a type icon beside a move in the battle move list. The
-// battle's own type icons (B_SHOW_TYPES) are off, so their sheets and palettes are free to share.
+// Pokémon Ascension (owner playtest): a type icon beside a move in the battle move list. It has its
+// own sheet and palette tags (0.11.0 playtest: sharing the battle's type-icon tags let upstream code
+// free the palette under the list, so the icons took whatever colours were left in that slot).
+#define ASC_LIST_ICON_TAG   0xD7D0
+#define ASC_LIST_ICON_TAG_2 0xD7D1
+
+static void AscLoadListIconResources(void)
+{
+    struct CompressedSpriteSheet sheet1 = sSpriteSheet_TypeIcons1, sheet2 = sSpriteSheet_TypeIcons2;
+    struct SpritePalette pal1 = sTypeIconPal1, pal2 = sTypeIconPal2;
+    if (IndexOfSpritePaletteTag(ASC_LIST_ICON_TAG) != UCHAR_MAX && GetSpriteTileStartByTag(ASC_LIST_ICON_TAG) != 0xFFFF)
+        return;
+    sheet1.tag = pal1.tag = ASC_LIST_ICON_TAG;
+    sheet2.tag = pal2.tag = ASC_LIST_ICON_TAG_2;
+    if (GetSpriteTileStartByTag(ASC_LIST_ICON_TAG) == 0xFFFF)
+        LoadCompressedSpriteSheet(&sheet1);
+    if (GetSpriteTileStartByTag(ASC_LIST_ICON_TAG_2) == 0xFFFF)
+        LoadCompressedSpriteSheet(&sheet2);
+    LoadSpritePalette(&pal1);
+    LoadSpritePalette(&pal2);
+}
+
 u32 Ascension_CreateListTypeIcon(enum Type type, s16 x, s16 y, SpriteCallback callback)
 {
     struct SpriteTemplate tmpl = gTypesInfo[type].useSecondTypeIconPalette ? sSpriteTemplate_TypeIcons2 : sSpriteTemplate_TypeIcons1;
     u32 spriteId;
-    LoadTypeSpritesAndPalettes();
+    AscLoadListIconResources();
+    tmpl.tileTag = tmpl.paletteTag = gTypesInfo[type].useSecondTypeIconPalette ? ASC_LIST_ICON_TAG_2 : ASC_LIST_ICON_TAG;
     tmpl.callback = callback;
     spriteId = CreateSprite(&tmpl, x, y, 0);
     if (spriteId < MAX_SPRITES)
@@ -582,5 +603,8 @@ u32 Ascension_CreateListTypeIcon(enum Type type, s16 x, s16 y, SpriteCallback ca
 
 void Ascension_FreeListTypeIcons(void)
 {
-    FreeAllTypeIconResources();
+    FreeSpriteTilesByTag(ASC_LIST_ICON_TAG);
+    FreeSpriteTilesByTag(ASC_LIST_ICON_TAG_2);
+    FreeSpritePaletteByTag(ASC_LIST_ICON_TAG);
+    FreeSpritePaletteByTag(ASC_LIST_ICON_TAG_2);
 }
