@@ -9,16 +9,7 @@
 #define T_SAVEBLOCK1_SIZE (14416 + 64)   // F049 (D096-2): party and daycare Pokémon +32 bytes each; F054: gear table 8 x 8
 #define T_SAVEBLOCK2_SIZE 2544
 #define T_SAVEBLOCK3_SIZE 4
-#define T_POKEMONSTORAGE_SIZE 34232   // F049 (D096-2): 300 boxed Pokémon +32 bytes each, plus alignment
-// F051 spike: the test build (only) gives every Pokémon a 4-byte training record: 8 Pokémon in
-// SaveBlock1 (party 6, Day Care 2) and 304 in PokemonStorage (300 boxed, 4 fusion slots). The
-// ROM's layout stays at the sizes above.
-#if ASCENSION_GEAR_SPIKE_STORAGE
-#undef T_SAVEBLOCK1_SIZE
-#undef T_POKEMONSTORAGE_SIZE
-#define T_SAVEBLOCK1_SIZE (14416 + 64 + 8 * 4)
-#define T_POKEMONSTORAGE_SIZE (34232 + 304 * 4)
-#endif
+#define T_POKEMONSTORAGE_SIZE (34232 + 1088)   // F049 (D096-2): 300 boxed Pokémon +32 bytes each, plus alignment; F055: Move Core table (4,448 B) shares the 10th box (3,360 B)
 
 TEST("SaveBlock1 is backwards compatible")
 {

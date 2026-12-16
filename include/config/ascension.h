@@ -25,14 +25,12 @@
 // F051 spike (feasibility only, owner review pending): move-granting gear (a TM held as gear lends
 // its move in battle; using it trains toward mastery, which teaches it by the F050 rules) and tutor
 // requirements (Flamethrower's tutor wants a learned Ember). Off in every playable build; tests turn
-// it on with gAscensionGearSpikeTestOverride. Its 4-byte training record per Pokémon exists only in
-// the test build (ASCENSION_GEAR_SPIKE_STORAGE), so no shipped save layout changes.
+// it on with gAscensionGearSpikeTestOverride.
+// F055: the gear half became Move Cores (always on); the spike keeps only tutor requirements.
 #if TESTING
 #define ASCENSION_GEAR_SPIKE            (gAscensionGearSpikeTestOverride)
-#define ASCENSION_GEAR_SPIKE_STORAGE    TRUE
 #else
 #define ASCENSION_GEAR_SPIKE            FALSE
-#define ASCENSION_GEAR_SPIKE_STORAGE    FALSE
 #endif
 
 // Combat overhaul in the campaign (F019): every eligible campaign battle uses Dual bars (health and

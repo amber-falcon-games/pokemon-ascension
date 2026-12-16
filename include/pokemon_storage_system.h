@@ -3,7 +3,7 @@
 
 // Pokémon Ascension: reduced from 14 (decision D011), then to 9 boxes' worth (270 places) shown as one
 // scrolling list (F053, D099-3 / D100-5). The save keeps D011's 10-box layout: the 10th box's bytes are
-// ascRetiredBox (emptied into free places on load, reserved for F055 mastery storage).
+// ascRetiredBox (emptied into free places on load), then F055's Move Core table in the same bytes.
 #define TOTAL_BOXES_COUNT       9
 #define ASC_SAVED_BOXES_COUNT   10
 #define IN_BOX_ROWS             5 // Number of rows, 6 Pokémon per row
@@ -26,11 +26,23 @@ ROWS        0   1   2   3   4   5
             24  25  26  27  28  29
 */
 
+// Pokémon Ascension F055: Move Core progress, one entry per Pokémon that trained a Core (keyed by
+// personality). It shares the old 10th box's bytes once that box is empty (see ascension_cores.c).
+#define ASC_CORE_ENTRIES        (TOTAL_BOXES_COUNT * IN_BOX_COUNT + 6 + 2)   // the PC, the party, the Day Care
+struct AscCoreEntry
+{
+    u32 personality;
+    u32 bits[3];   // check 6 | mastered 50 | records 4 x (Core 6, uses 4)
+};
+
 struct PokemonStorage
 {
     /*0x0000*/ u8 currentBox; // F053: the first row on screen (0 to ASC_PC_VIEW_COUNT - 1)
     /*0x0001*/ struct BoxPokemon boxes[TOTAL_BOXES_COUNT][IN_BOX_COUNT];
-               struct BoxPokemon ascRetiredBox[(ASC_SAVED_BOXES_COUNT - TOTAL_BOXES_COUNT) * IN_BOX_COUNT];
+               union {
+                   struct BoxPokemon ascRetiredBox[(ASC_SAVED_BOXES_COUNT - TOTAL_BOXES_COUNT) * IN_BOX_COUNT];
+                   struct AscCoreEntry ascCores[ASC_CORE_ENTRIES];   // F055, once FLAG_ASCENSION_F055_CORES is set
+               };
     /*0x8344*/ u8 boxNames[ASC_SAVED_BOXES_COUNT][BOX_NAME_LENGTH + 1];
     /*0x83C2*/ u8 boxWallpapers[ASC_SAVED_BOXES_COUNT];
     /*0x8432*/ struct Pokemon fusions[MAX_FUSION_STORAGE];
