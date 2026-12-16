@@ -298,6 +298,7 @@ function renderEditor() {
       <button class="btn" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
       <button class="btn" id="bRedo" ${S.redo.length ? "" : "disabled"} title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
       <button class="btn" id="bDiscard" ${hasDraft(c.id) ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Discard</button>
+      ${(v.family?.members || []).length > 1 ? `<select class="sel" id="copyFrom" title="Start this Pokémon's tree from another form's: its branches, with your choice of levels"><option value="">Copy tree from…</option>${v.family.members.filter((s) => s !== c.id).map((s) => `<option value="${s}">${esc(v.family.labels[s] || s)}</option>`).join("")}</select>` : ""}
       <button class="btn" id="bReset" ${v.saved ? "" : "disabled"} title="Return this form to an unreviewed draft"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
       <button class="btn" id="bPlay"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest in mGBA</button>
       <button class="btn primary" id="bSave" ${hasUnsaved(c.id) ? "" : `disabled title="No changes to save"`}>Save mapping</button>
@@ -721,6 +722,7 @@ function wireEditor() {
   if ($("#formSel")) $("#formSel").onchange = (e) => e.target.value && (location.hash = "#/p/" + e.target.value);
   $("#bUndo").onclick = undo; $("#bRedo").onclick = redo;
   $("#bDiscard").onclick = discard; $("#bReset").onclick = resetSpecies;
+  if ($("#copyFrom")) $("#copyFrom").onchange = (e) => { const src = e.target.value; e.target.value = ""; if (src) copyTreeFrom(src); };
   $("#bSave").onclick = saveMapping; $("#bPlay").onclick = playtestDialog; $("#bAuto").onclick = autoPopulate;
   wireStatus();
   $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
@@ -1184,6 +1186,37 @@ async function discard() {
   const stillUsed = new Set(Object.values(S.drafts.species).flatMap((m) => m.branches.map((b) => b.branch)));
   for (const bid of Object.keys(S.drafts.branches)) if ((used.has(bid) || S.drafts.branches[bid] === null) && !stillUsed.has(bid)) delete S.drafts.branches[bid];
   persist(); S.sel = null; refreshPreview(); toast("Draft discarded.");
+}
+// F062 (D114): this Pokémon starts from another form's tree (same branches, so later edits reach both).
+// Moves whose level differs from this Pokémon's own learnset are listed, ticked to take its own level.
+async function copyTreeFrom(src) {
+  let p;
+  try { p = await api("/api/copy-preview", { species: S.sp, from: src, changes: allChanges() }); }
+  catch (e) { return toast(e.message, "err"); }
+  const rows = p.levels.map((l, i) => `<label class="copyrow"><input type="checkbox" data-lv="${i}" checked> <b>${esc(l.name)}</b>: ${esc(p.from)} Lv ${l.copied} → ${esc(p.to)} learns it at <b>Lv ${l.own}</b></label>`).join("");
+  const html = `<h2>Copy ${esc(p.from)}'s tree to ${esc(p.to)}?</h2>
+    <p>${esc(p.to)}'s tree is replaced by ${esc(p.from)}'s branches (⌘Z undoes it). The branches are shared, so later changes to them reach both.</p>
+    ${p.levels.length ? `<h3>Levels that differ (${p.levels.length})</h3><p class="muted small">Ticked: use ${esc(p.to)}'s own level. Unticked: keep ${esc(p.from)}'s.</p><div class="copylist">${rows}</div>
+      <p><button class="btn sm" id="copyAll">Tick all</button> <button class="btn sm" id="copyNone">Untick all</button></p>` : `<p class="muted">Every level matches ${esc(p.to)}'s learnset.</p>`}
+    ${p.unlearnable.length ? `<p><b>${esc(p.to)} can't learn:</b> ${esc(p.unlearnable.join(", "))} (shown greyed).</p>` : ""}
+    ${p.extra.length ? `<p><b>${esc(p.to)} also learns:</b> ${esc(p.extra.join(", "))} (left in the move pool to place).</p>` : ""}`;
+  const pick = () => [...document.querySelectorAll("#modalCard [data-lv]")].filter((c) => c.checked).map((c) => p.levels[+c.dataset.lv]);
+  setTimeout(() => {
+    const set = (v) => document.querySelectorAll("#modalCard [data-lv]").forEach((c) => c.checked = v);
+    if ($("#copyAll")) $("#copyAll").onclick = () => set(true);
+    if ($("#copyNone")) $("#copyNone").onclick = () => set(false);
+  });
+  const chosen = await modal(html, [{ label: "Cancel", value: null }, { label: "Copy", cls: "primary", value: pick }]);
+  if (!chosen) return;
+  const mapping = clone(p.mapping);
+  for (const l of chosen) {
+    const mb = mapping.branches.find((b) => b.branch === l.branch);
+    if (mb && mb.nodes[l.node]) delete mb.nodes[l.node].level;   // its own learnset level
+  }
+  for (const mb of mapping.branches) for (const [k, o] of Object.entries(mb.nodes)) if (!Object.keys(o).length) delete mb.nodes[k];
+  edit((m) => { m.branches = mapping.branches; m.decisions = mapping.decisions; m.abilities = mapping.abilities; delete m.keep_order; });
+  S.sel = null; S.stage = null;
+  toast(`Copied ${p.from}'s tree${chosen.length ? `; ${chosen.length} level${chosen.length > 1 ? "s" : ""} set to ${p.to}'s own` : ""}. ⌘Z to undo.`);
 }
 async function resetSpecies() {
   const p = await api("/api/reset-preview", { species: S.sp });

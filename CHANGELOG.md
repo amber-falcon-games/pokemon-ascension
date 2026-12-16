@@ -22,6 +22,8 @@
 
 **Talent editor (developer):** hovering a move shows a red × on each link coming into it: on the line from the move before (unlinks it, so it starts its own path) and where each dashed prerequisite line arrives (removes that requirement). One click; ⌘Z undoes it.
 
+**Talent editor: Copy tree from (F062a, developer):** each Pokémon has a "Copy tree from…" menu listing its evolutions and forms. Copying gives it that form's branches and levels, and lists every move it learns at a different level (ticked to use its own), moves it can't learn and moves left to place.
+
 **Elite Four and Champion (F040d, D111):** each now has six fully evolved Pokémon (Sidney's Mightyena is now Omniyena), every one holding an item, and their last Pokémon Mega Evolves: Mega Absol, Mega Banette, Mega Glalie, Mega Salamence and Mega Gyarados.
 
 **Release save check (F059, developer):** each release is now checked automatically: a game saved on the previous release must load on the new one with the same team, money and PC.

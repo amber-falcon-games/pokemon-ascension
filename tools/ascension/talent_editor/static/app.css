@@ -345,3 +345,7 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .tile .unlink.up { bottom: -28px; left: 50%; margin-left: -9px; }   /* on the incoming line, just under the arrowhead */
 .tile .unlink.pre.l { left: -11px; }
 .tile .unlink.pre.r { right: -11px; }
+
+/* F062: Copy tree from… dialog */
+.copylist { max-height: 260px; overflow: auto; border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 6px 10px; }
+.copyrow { display: block; padding: 3px 0; }

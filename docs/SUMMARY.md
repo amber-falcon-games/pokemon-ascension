@@ -249,4 +249,5 @@
         - [F059 Release save check](./features/F059-release-save-check.md)
         - [F060 0.11.0 playtest fixes](./features/F060-playtest-fixes-0110.md)
         - [F061 Branch choice screen and PC scroll bar](./features/F061-branch-choice-pc-scrollbar.md)
+        - [F062 Talent trees: clean slate and copy from another form](./features/F062-talent-clean-slate-copy.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

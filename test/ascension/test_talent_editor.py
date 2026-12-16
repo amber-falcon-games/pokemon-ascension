@@ -236,8 +236,10 @@ class RosterTest(unittest.TestCase):
         data = copy.deepcopy(DATA)
         spec = data["species"]["SPECIES_BULBASAUR"]
         spec["branches"] = [m for m in spec["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
-        for sp in ("SPECIES_IVYSAUR", "SPECIES_VENUSAUR"):
-            data["species"][sp]["branches"] = [m for m in data["species"][sp]["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
+        for sp in MODEL.game.families[MODEL.game.family_of["SPECIES_BULBASAUR"]]:   # every form that uses it (Mega Venusaur too, since D114)
+            if sp in data["species"]:
+                data["species"][sp]["branches"] = [m for m in data["species"][sp]["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
+                data["species"][sp]["imported"] = True   # the owner's Mega Venusaur makes the family hand-made; the roster skips those
         del data["branches"]["br_bulbasaur_poison_powder"]
         r = roster.Roster(MODEL, data)
         r.run_family(MODEL.game.family_of["SPECIES_BULBASAUR"])
