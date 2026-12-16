@@ -33,3 +33,12 @@ Branch / commit: `feature/F036-battle-timing` (from `main` f3f54c56ef)
 
 ## Save compatibility and rollback
 No save change. Revert the branch to roll back.
+
+## F036b: Leppa Berry from the Bag (owner 2026-12-16, "update leppa berry")
+Branch `claude/f036b-leppa-energy`.
+- A Leppa Berry used from the Bag (outside battle, or from the Bag in battle) now restores 25% of max energy, like an Ether, up to the health cap. Before, it opened the old pick-a-move PP screen and did nothing useful.
+- The held effect is unchanged: an Exhausted holder regains 25% (Ripen 50%).
+- Descriptions now speak of energy, not PP: Leppa Berry ("Restores 25% of max energy. Held: used when tired."), Ether (25%), Max Ether (50%), Elixir (50%), Max Elixir (full). Their effects already used energy since F019; only the text was out of date.
+- Code: `BattleLab_EnergyItemPercent` lists the Leppa Berry; the party menu and `BS_ItemRestorePP` already handle every item in that table.
+- Tests: `test/ascension/energy.c` 4/4 (new Leppa test), `test/ascension/energy_battle.c` 8/8, `test/text.c` 39/39 (descriptions fit).
+- Not checked headless: using the berry from the Bag in the game (it shares the Ether's path).

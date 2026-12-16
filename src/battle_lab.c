@@ -5216,6 +5216,7 @@ u32 BattleLab_EnergyItemPercent(u32 item)
     switch (item)
     {
     case ITEM_ETHER:      return 25;
+    case ITEM_LEPPA_BERRY: return 25;   // F036b (owner 2026-12-16): an Ether's worth from the Bag too
     case ITEM_MAX_ETHER:  return 50;
     case ITEM_ELIXIR:     return 50;
     case ITEM_MAX_ELIXIR: return 100;

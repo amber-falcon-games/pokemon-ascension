@@ -51,6 +51,27 @@ TEST("Energy: walking recovers 1% every 16 steps, up to the health cap; full hea
     ZeroPlayerPartyMons();
 }
 
+TEST("Energy items (F036b): a Leppa Berry used from the Bag restores 25% energy, like an Ether")
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
+    u32 fatigue = 60, hp;
+    ZeroPlayerPartyMons();
+    CreateMon(mon, SPECIES_MUDKIP, 20, 0, OTID_STRUCT_PRESET(0));
+    CalculateMonStats(mon);
+    hp = GetMonData(mon, MON_DATA_MAX_HP);
+    SetMonData(mon, MON_DATA_HP, &hp);
+    SetMonData(mon, MON_DATA_ASC_FATIGUE, &fatigue);
+    gAscensionCombatTestOverride = TRUE;
+    EXPECT_EQ(BattleLab_EnergyItemPercent(ITEM_LEPPA_BERRY), BattleLab_EnergyItemPercent(ITEM_ETHER));
+    EXPECT(BattleLab_UseEnergyItem(mon, ITEM_LEPPA_BERRY, TRUE));    // 40% -> 65%
+    EXPECT_EQ(GetMonData(mon, MON_DATA_ASC_FATIGUE), 35);
+    fatigue = 0;
+    SetMonData(mon, MON_DATA_ASC_FATIGUE, &fatigue);
+    EXPECT(!BattleLab_UseEnergyItem(mon, ITEM_LEPPA_BERRY, FALSE));  // full: no effect
+    gAscensionCombatTestOverride = FALSE;
+    ZeroPlayerPartyMons();
+}
+
 TEST("Energy items (F019): Ether and Elixirs restore energy up to the health cap; no effect when full or fainted")
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];

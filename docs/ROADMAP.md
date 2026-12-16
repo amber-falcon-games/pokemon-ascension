@@ -72,7 +72,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F055 | Move Cores: TMs become worn gear items ("Flamethrower Core") that lend their move and teach it through mastery (D099-2, D101-7, D102); BUILT (D103), owner playtest; [spec](features/F055-move-cores.md) | F054 |
 | F056 | Contests closed (D011): the Contest Hall takes no entries, contest ribbons can't overwrite talent and energy data, the old-save migration also covers the Day Care (BUILT; [spec](features/F056-contests-closed.md)) | F015, F019, F027 |
 | F039 | Temporary in-battle Mega, attunement and stabilisation on level-up (D059); Steven's Route 120 gifts, Southern Island Lati and Mega Bracelet, the roaming Lati, ORAS stone locations (D071, D073–D075). Built, PR open, owner playtest pending. F039e: the 45 later-generation stones and Rapidashite placed in post-League areas (BUILT, [spec](features/F039-megas.md)) | F031, F038 |
-| F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0 | F019 |
+| F036 | Energy items and battle timing polish (Leppa Berry restores energy; per-holder effect timing proposal), 0.7.0; F036b: Leppa from the Bag and energy wording (BUILT) | F019 |
 
 Milestone releases: F006 baseline; F013 foundation; F016 expanded commands; F021 dynamic combat; F026 reactive combat; F031 evolution/mastery; F034 integrated campaign. F035 open-ended. Assess scheduler and move-library feasibility during F001, before investing; escalate if GBA constraints undermine vision.
 
