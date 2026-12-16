@@ -209,6 +209,58 @@ void Ascension_MigrateSaveIfNeeded(void)
     FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
 }
 
+// F058 (D109): on load, every stored Pokémon of a species whose talent tree changed since the save's
+// tree version is remapped (Ascension_RemapTalents), then the save is stamped with today's version.
+// A save from a newer build than this ROM is left as it is. Saves from before F058 (version 0) were
+// made with trees no snapshot holds: they are stamped without changes.
+static void RemapBoxMonTalents(struct BoxPokemon *boxMon, u32 version)
+{
+    struct Pokemon mon;
+    const struct TalentTree *old;
+    u32 species = GetBoxMonData(boxMon, MON_DATA_SPECIES);
+    if (species == SPECIES_NONE || (old = Ascension_OldTalentTree(species, version)) == NULL)
+        return;
+    BoxMonToMon(boxMon, &mon);
+    Ascension_RemapTalents(&mon, old);
+    *boxMon = mon.box;
+}
+
+static void RemapMonTalents(struct Pokemon *mon, u32 version)
+{
+    const struct TalentTree *old;
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    if (species != SPECIES_NONE && (old = Ascension_OldTalentTree(species, version)) != NULL)
+        Ascension_RemapTalents(mon, old);
+}
+
+void Ascension_MigrateTalentTrees(void)
+{
+    u32 version = VarGet(VAR_ASCENSION_TALENT_VERSION), now = Ascension_TalentTreeVersion(), i, box;
+    if (!ASCENSION_MOVE_LIST || version == now || now == 0 || version > now)
+        return;
+    if (version != 0)
+    {
+        for (i = 0; i < PARTY_SIZE; i++)
+            RemapMonTalents(&gParties[B_TRAINER_PLAYER][i], version);
+        for (box = 0; box < TOTAL_BOXES_COUNT; box++)
+            for (i = 0; i < IN_BOX_COUNT; i++)
+                RemapBoxMonTalents(GetBoxedMonPtr(box, i), version);
+        for (i = 0; i < DAYCARE_MON_COUNT; i++)
+            RemapBoxMonTalents(&gSaveBlock1Ptr->daycare.mons[i].mon, version);
+        if (!FlagGet(FLAG_ASCENSION_F055_CORES))
+            for (i = 0; i < ARRAY_COUNT(gPokemonStoragePtr->ascRetiredBox); i++)
+                RemapBoxMonTalents(&gPokemonStoragePtr->ascRetiredBox[i], version);
+        for (i = 0; i < MAX_FUSION_STORAGE; i++)
+            RemapMonTalents(&gPokemonStoragePtr->fusions[i], version);
+    }
+    VarSet(VAR_ASCENSION_TALENT_VERSION, now);
+}
+
+void Ascension_StampTalentTreeVersion(void)
+{
+    VarSet(VAR_ASCENSION_TALENT_VERSION, Ascension_TalentTreeVersion());
+}
+
 // F032c (D046-2): "scale a little so they are relative to the player's progression. Not so extreme
 // that the player can't do a new team, but not so weak that areas become annoying to go back
 // through." Once the party's median level passes the route's level, wild Pokémon rise by half the

@@ -36,22 +36,32 @@ struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abil
 bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node);
 extern const struct TalentTree gTalentTrees[];
 // F049: a species' tree. Tests can swap up to two species' trees for test data.
+// F058 (D109): while a loaded save is remapped, one species reads its older tree instead.
+extern const struct TalentTree *gTalentTreeOld;
+extern u16 gTalentTreeOldSpecies;
 #if TESTING
 #define ASC_TREE_TEST_OVERRIDES 2
 extern const struct TalentTree *gTalentTreeTestOverride[ASC_TREE_TEST_OVERRIDES];
 extern u16 gTalentTreeTestSpecies[ASC_TREE_TEST_OVERRIDES];
-static inline const struct TalentTree *Ascension_TestTree(u32 species)
+#endif
+static inline const struct TalentTree *Ascension_Tree(u32 species)
 {
-    u32 i;
-    for (i = 0; i < ASC_TREE_TEST_OVERRIDES; i++)
+    if (gTalentTreeOld != NULL && gTalentTreeOldSpecies == species)
+        return gTalentTreeOld;
+#if TESTING
+    for (u32 i = 0; i < ASC_TREE_TEST_OVERRIDES; i++)
         if (gTalentTreeTestOverride[i] != NULL && gTalentTreeTestSpecies[i] == species)
             return gTalentTreeTestOverride[i];
+#endif
     return &gTalentTrees[species];
 }
-#define ASC_TREE(species) Ascension_TestTree(species)
-#else
-#define ASC_TREE(species) (&gTalentTrees[species])
-#endif
+#define ASC_TREE(species) Ascension_Tree(species)
+struct Pokemon;
+// F058 (D109): a species' tree as it was in earlier tree versions (generated talent_history.h).
+struct TalentTreeHistory { u16 species; u16 firstVersion; u16 lastVersion; const struct TalentTree *tree; };
+u32 Ascension_TalentTreeVersion(void);   // the version saves made with this ROM's trees are stamped with
+const struct TalentTree *Ascension_OldTalentTree(u32 species, u32 version);   // NULL: unchanged since then
+void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTree);
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];
 // F042 (D085-1): a node with its own gate (JSON "affinity"): it needs this role affinity instead of

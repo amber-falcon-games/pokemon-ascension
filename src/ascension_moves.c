@@ -22,6 +22,16 @@
 #else
 #include "data/ascension/talent_trees.h"
 #endif
+#ifdef ASC_TALENT_HEADER   // F058: a draft tree's playtest ROM keeps no tree history
+#define ASC_TALENT_TREE_VERSION 0
+static const struct TalentTreeHistory gTalentTreeHistory[] = {{SPECIES_NONE, 0, 0, NULL}};
+static const u16 gTalentTreeHistoryCount = 0;
+#else
+#include "data/ascension/talent_history.h"
+#endif
+
+EWRAM_DATA const struct TalentTree *gTalentTreeOld = NULL;
+EWRAM_DATA u16 gTalentTreeOldSpecies = SPECIES_NONE;
 
 #if TESTING
 EWRAM_DATA bool8 gAscensionMoveListTestOverride = FALSE;
@@ -890,6 +900,234 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
 void Ascension_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
 {
     Ascension_OnEvolveEx(mon, oldSpecies, TRUE);
+}
+
+// ---- F058 (D109): carry talent progress over when a species' tree changes between versions ----
+// A save remembers the tree version it was made with. On load, each stored Pokémon whose species'
+// tree changed since then is remapped automatically, without asking (the owner: no flood of choices):
+//  1. the same move: an old branch whose current move is on a new branch keeps it there (choice,
+//     mastery pips; a TM-style jump holds the node if the gates alone would not reach it);
+//  2. the closest match: else the furthest move it had learned on that branch that the new branch
+//     still has, else a new branch with a move of the same type as its current move (role breaks ties);
+//  3. last resort: a new branch nothing matches starts from what the Pokémon's level, affinity and
+//     mastery reach today ("pulled back"); the next level-up carries on from there.
+// Each old branch is used once, best matches first. A fork's choice comes from the matched move,
+// else a move the old branch had at that fork, else the Pokémon's play style (as at a level-up).
+#define REMAP_EXACT 4000
+#define REMAP_PATH  2000
+#define REMAP_TYPE  200
+#define REMAP_ROLE  100
+#define REMAP_MAX_NODES 8
+
+struct AscOldBranch { u16 path[REMAP_MAX_NODES]; u8 pathCount; u8 pips; u8 role; };
+struct AscRemapState
+{
+    struct AscOldBranch old[ASC_MAX_BRANCHES];
+    s8 from[ASC_MAX_BRANCHES];      // new branch -> old branch (-1: none)
+    s8 keepNode[ASC_MAX_BRANCHES];  // new branch: the node holding the matched move (-1: none)
+    u8 keepOption[ASC_MAX_BRANCHES];
+    bool8 used[ASC_MAX_BRANCHES];
+};
+static EWRAM_DATA struct AscRemapState sRemap = {0};
+
+u32 Ascension_TalentTreeVersion(void)
+{
+    return ASC_TALENT_TREE_VERSION;
+}
+
+const struct TalentTree *Ascension_OldTalentTree(u32 species, u32 version)
+{
+    u32 i;
+    for (i = 0; i < gTalentTreeHistoryCount; i++)
+        if (gTalentTreeHistory[i].species == species && gTalentTreeHistory[i].firstVersion <= version
+         && version <= gTalentTreeHistory[i].lastVersion)
+            return gTalentTreeHistory[i].tree;
+    return NULL;
+}
+
+static bool32 BranchFindMove(const struct TalentBranch *br, u16 move, s32 *node, u32 *option)
+{
+    s32 k;
+    u32 c;
+    if (move == MOVE_NONE)
+        return FALSE;
+    for (k = 0; k < br->nodeCount; k++)
+        for (c = 0; c < br->nodes[k].count; c++)
+            if (br->nodes[k].moves[c] == move)
+            {
+                *node = k;
+                *option = c;
+                return TRUE;
+            }
+    return FALSE;
+}
+
+static bool32 BranchHasType(const struct TalentBranch *br, u32 type)
+{
+    s32 k;
+    u32 c;
+    for (k = 0; k < br->nodeCount; k++)
+        for (c = 0; c < br->nodes[k].count; c++)
+            if (GetMoveType(br->nodes[k].moves[c]) == type)
+                return TRUE;
+    return FALSE;
+}
+
+// How well old branch `o` matches new branch `nb` (-1: not at all), and the node it keeps.
+static s32 RemapScore(const struct AscOldBranch *o, const struct TalentBranch *nb, u32 oldIndex, u32 newIndex, s32 *keepNode, u32 *keepOption)
+{
+    s32 j, score = -1;
+    *keepNode = -1;
+    *keepOption = 0;
+    if (o->pathCount == 0)
+        return -1;   // nothing reached on it: nothing to carry
+    for (j = o->pathCount - 1; j >= 0 && score < 0; j--)
+        if (BranchFindMove(nb, o->path[j], keepNode, keepOption))
+            score = (j == o->pathCount - 1 ? REMAP_EXACT : REMAP_PATH) + j * 10;
+    if (score < 0)
+    {
+        if (!BranchHasType(nb, GetMoveType(o->path[o->pathCount - 1])))
+            return -1;
+        score = REMAP_TYPE + (nb->role == o->role ? REMAP_ROLE : 0);
+    }
+    return score + (oldIndex == newIndex ? 5 : 0);
+}
+
+// The option a new branch's forks take: the matched move's, else one the old branch had, else play style.
+static u32 RemapChoice(struct Pokemon *mon, u32 species, u32 b)
+{
+    const struct TalentBranch *nb = &(*ASC_TREE(species)).branches[b];
+    s32 fork = BranchForkNode(nb), k, j;
+    u32 c;
+    struct TalentGrowth growth;
+    if (fork < 0)
+        return 0;
+    if (sRemap.keepNode[b] >= 0 && nb->nodes[sRemap.keepNode[b]].count > 1)
+        return sRemap.keepOption[b];
+    if (sRemap.from[b] >= 0)
+    {
+        const struct AscOldBranch *o = &sRemap.old[sRemap.from[b]];
+        for (j = o->pathCount - 1; j >= 0; j--)
+            for (k = fork; k < nb->nodeCount; k++)
+                for (c = 0; nb->nodes[k].count > 1 && c < nb->nodes[k].count; c++)
+                    if (nb->nodes[k].moves[c] == o->path[j])
+                        return c;
+    }
+    growth.source = b;
+    growth.count = nb->nodes[fork].count;
+    growth.from = MOVE_NONE;
+    for (c = 0; c < TALENT_MAX_CHOICES; c++)
+        growth.options[c] = c < nb->nodes[fork].count ? nb->nodes[fork].moves[c] : MOVE_NONE;
+    Ascension_SetTalentChoice(mon, b, 0);   // RoleGrowthOption's last fallback reads the saved choice
+    return Ascension_RoleGrowthOption(mon, &growth);
+}
+
+void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTree)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES), nOld, nNew, b, n, t;
+    u16 tracked[ASC_MAX_TRACKED];
+    u16 skippedMoves[ASC_MAX_TRACKED];
+    u32 nSkipped = 0, nt, bits, newBits = 0;
+    struct AscJumps jumps = GetJumps(mon), newJumps = {0};
+    struct AscGate gate;
+
+    if (oldTree == NULL || species == SPECIES_NONE || species >= NUM_SPECIES || !ASCENSION_MOVE_LIST)
+        return;
+    nOld = min(oldTree->branchCount, ASC_MAX_BRANCHES);
+    memset(&sRemap, 0, sizeof(sRemap));
+
+    // Where the Pokémon was, read with the old tree.
+    gTalentTreeOld = oldTree;
+    gTalentTreeOldSpecies = species;
+    for (b = 0; b < nOld; b++)
+    {
+        const struct TalentBranch *ob = &oldTree->branches[b];
+        u32 choice = Ascension_GetTalentChoice(mon, b);
+        s32 cur = MonBranchNode(mon, species, b, &jumps), k;
+        struct AscOldBranch *o = &sRemap.old[b];
+        for (k = 0; k <= cur && k < REMAP_MAX_NODES; k++)
+            o->path[o->pathCount++] = NodeMoveOnPath(&ob->nodes[k], choice);
+        o->pips = Ascension_GetBranchPips(mon, b);
+        o->role = ob->role;
+    }
+    nt = TrackedMoves(species, tracked);
+    bits = GetMonData(mon, MON_DATA_ASC_SKIPPED);
+    for (t = 0; t < nt; t++)
+        if (bits & (1u << t))
+            skippedMoves[nSkipped++] = tracked[t];
+    gTalentTreeOld = NULL;
+    gTalentTreeOldSpecies = SPECIES_NONE;
+
+    // Best matches first, each old branch and each new branch once.
+    nNew = min(Ascension_TalentBranchCount(species), ASC_MAX_BRANCHES);
+    for (n = 0; n < ASC_MAX_BRANCHES; n++)
+    {
+        sRemap.from[n] = -1;
+        sRemap.keepNode[n] = -1;
+    }
+    for (;;)
+    {
+        s32 best = -1, bestOld = -1, bestNew = -1, bestNode = -1, node;
+        u32 bestOption = 0, option;
+        for (n = 0; n < nNew; n++)
+        {
+            if (sRemap.from[n] >= 0)
+                continue;
+            for (b = 0; b < nOld; b++)
+            {
+                s32 score;
+                if (sRemap.used[b])
+                    continue;
+                score = RemapScore(&sRemap.old[b], &(*ASC_TREE(species)).branches[n], b, n, &node, &option);
+                if (score > best)
+                {
+                    best = score;
+                    bestOld = b;
+                    bestNew = n;
+                    bestNode = node;
+                    bestOption = option;
+                }
+            }
+        }
+        if (best < 0)
+            break;
+        sRemap.used[bestOld] = TRUE;
+        sRemap.from[bestNew] = bestOld;
+        sRemap.keepNode[bestNew] = bestNode;
+        sRemap.keepOption[bestNew] = bestOption;
+    }
+
+    // The new talent block: pips follow the match, choices as above, no jumps yet.
+    for (b = 0; b < ASC_MAX_BRANCHES; b++)
+        mon->box.ascTalent[b] = 0;
+    for (b = 0; b < nNew; b++)
+    {
+        Ascension_SetBranchPips(mon, b, sRemap.from[b] >= 0 ? sRemap.old[sRemap.from[b]].pips : 0);
+        Ascension_SetTalentChoice(mon, b, RemapChoice(mon, species, b));
+    }
+    // Skipped moves keep their meaning by move.
+    nt = TrackedMoves(species, tracked);
+    for (t = 0; t < nSkipped; t++)
+    {
+        s32 to = Ascension_TrackedMoveIndex(species, skippedMoves[t]);
+        if (to >= 0)
+            newBits |= 1u << to;
+    }
+    SetMonData(mon, MON_DATA_ASC_SKIPPED, &newBits);
+    // A matched move the gates alone would not reach is held by a jump (never lost).
+    Ascension_MonGate(mon, &gate);
+    SetRuleCtx(mon);
+    for (b = 0; b < nNew; b++)
+        if (sRemap.keepNode[b] >= 0 && TalentBranchNodeG(species, b, &gate, -1) < sRemap.keepNode[b])
+            newJumps.node[b] = sRemap.keepNode[b] + 1;
+    SetJumps(mon, &newJumps);
+    // A taught move that loses its free place goes back as on evolving (no message on loading).
+    SetAsideJoins(mon, nOld, nNew, TRUE);
+    for (t = 0; t < TALENT_MAX_JOINS; t++)
+        sSetAsideMoves[t] = MOVE_NONE;
+    sSetAsideRefunded = 0;
+    sSetAsideToPc = 0;
+    Ascension_RefreshMoveCache(mon);
 }
 
 // F050 (D098): a move the egg inherited (in its moves but not among the level-up moves it starts

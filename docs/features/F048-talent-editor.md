@@ -75,6 +75,8 @@ families touched by the change (about 0.6 s per save instead of about 50 s).
 ## Full-roster mapping and acquisition
 The [move acquisition design](../design/talent-trees/move-acquisition.md) defines the current-system roster build, direct-grant branch locking, and the separate gear, field item and tutor feasibility spike.
 
+**Recording tree changes (F058, D109):** before committing trees saved from the editor, run `python3 tools/ascension/talent_trees.py snapshot "label"`. Saves made with the previous trees are then remapped on load. `test_talent_trees.py` fails until the change is recorded.
+
 ## Explicit exclusions
 - No Git operations, no hosting, no multi-user editing (one local editor; a second one is detected
   on save).

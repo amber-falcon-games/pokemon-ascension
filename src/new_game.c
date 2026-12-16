@@ -289,6 +289,7 @@ void NewGameInitData(void)
     Ascension_MarkSaveMigrated();   // Pokémon Ascension F027: a new game has nothing to convert (after the flags are cleared)
     Ascension_FieldItemsNewGame();  // Pokémon Ascension F052: the bag already has the new pocket sizes
     FlagSet(FLAG_ASCENSION_F054_GEAR);   // Pokémon Ascension F054: nothing to migrate in a new game
+    Ascension_StampTalentTreeVersion();  // Pokémon Ascension F058: made with today's talent trees
     Ascension_SetDifficulty(ascDifficulty);   // F032e: kept through the cleared variables
     Ascension_SetTipsOn(ascTipsOn);
 }

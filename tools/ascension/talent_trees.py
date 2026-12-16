@@ -5,6 +5,7 @@
   talent_trees.py check      validates the JSON (owner edits welcome)
   talent_trees.py compile    writes src/data/ascension/talent_trees.h (ROM tables) from the JSON
   talent_trees.py roles      fills in each branch's missing "role" (F027), keeping hand edits
+  talent_trees.py snapshot   records the trees as a new version in data/ascension/talent_history/ (F058)
 
 Roles (F027, D039): every branch belongs to Assault, Defense or Tactics. Its nodes unlock with the
 Pokémon's affinity in that role (the C side gates them by node level). A branch's role is the
@@ -69,6 +70,8 @@ def role_enum(role):
 
 JSON_OUT = os.path.join(ROOT, "data/ascension/talent_trees.json")
 H_OUT = os.path.join(ROOT, "src/data/ascension/talent_trees.h")
+HISTORY_DIR = os.path.join(ROOT, "data/ascension/talent_history")      # F058 (D109)
+HISTORY_OUT = os.path.join(ROOT, "src/data/ascension/talent_history.h")
 MAX_BRANCHES = 32      # F049 (D096-1): the battle list holds one move per branch, up to 32
 DESIGN_BRANCHES = 16   # D096-1: hand-made trees aim for about 16, leaving room for taught moves
 GENERATED_BRANCHES = 8 # the generator keeps its F015 size (generated trees are unchanged)
@@ -515,12 +518,139 @@ def compile_header(path=JSON_OUT, out=H_OUT):
     print(f"wrote {out}: {len(tables)} species, {len(data['global'])} global chains")
 
 
+# ---- F058 (D109): tree versions, so a save made with older trees can be remapped on load ----
+# Every change to the trees that reaches main is recorded as a numbered snapshot in
+# data/ascension/talent_history/NNNN.json: the first holds every species, later ones only the
+# species whose tree changed (and those removed). A save is stamped with the tree version it was
+# made with; for each species whose tree differs from that version, the ROM keeps the older tree
+# (talent_history.h) so the game can see where the Pokémon was and carry it over.
+
+def tree_semantics(tree):
+    """What the ROM sees of one species' tree: branch roles and nodes (level, moves, own gate,
+    fork continuation, rules) and ability nodes. Names and editor-only keys are left out."""
+    def node(n):
+        out = {"level": n["level"], "moves": list(n["moves"])}
+        for k in ("affinity", "follows", "rules"):
+            if k in n:
+                out[k] = n[k]
+        return out
+    out = {"branches": [{"role": "Defense" if b.get("role") in ("Defense", "Defence") else b.get("role", "Assault"),
+                         "nodes": [node(n) for n in b["nodes"]]} for b in tree["branches"]]}
+    if tree.get("abilities"):
+        out["abilities"] = tree["abilities"]
+    return out
+
+
+def load_history(directory=HISTORY_DIR):
+    """[(version, label, {species: tree})] with each version's full set of trees, oldest first."""
+    if not os.path.isdir(directory):
+        return []
+    files = sorted(f for f in os.listdir(directory) if re.fullmatch(r"\d{4}\.json", f))
+    versions, trees = [], {}
+    for i, f in enumerate(files):
+        snap = json.load(open(os.path.join(directory, f)))
+        if snap["version"] != i + 1:
+            raise SystemExit(f"{f}: version {snap['version']}, expected {i + 1} (versions are numbered from 1 in order)")
+        trees = dict(trees)
+        for sp in snap.get("removed", []):
+            trees.pop(sp, None)
+        trees.update(snap["species"])
+        versions.append((snap["version"], snap.get("label", ""), trees))
+    return versions
+
+
+def current_semantics(path=JSON_OUT):
+    data = normalise_roles(json.load(open(path)))
+    return {sp: tree_semantics(t) for sp, t in data["species"].items()}
+
+
+def tree_version(history, current):
+    """The version a save made with `current` is stamped with: the latest snapshot when the trees
+    match it, otherwise the next (unrecorded) one."""
+    if history and history[-1][2] == current:
+        return history[-1][0]
+    return (history[-1][0] if history else 0) + 1
+
+
+def snapshot(label="", path=JSON_OUT, directory=HISTORY_DIR):
+    history = load_history(directory)
+    current = current_semantics(path)
+    last = history[-1][2] if history else {}
+    if history and last == current:
+        print(f"unchanged: the trees are version {history[-1][0]}")
+        return history[-1][0]
+    version = (history[-1][0] if history else 0) + 1
+    changed = {sp: t for sp, t in current.items() if last.get(sp) != t}
+    removed = sorted(sp for sp in last if sp not in current)
+    os.makedirs(directory, exist_ok=True)
+    lines = ["{", f' "version": {version},', f' "label": {json.dumps(label)},', f' "removed": {json.dumps(removed)},', ' "species": {']
+    items = sorted(changed.items())
+    for i, (sp, t) in enumerate(items):
+        lines.append(f"  {json.dumps(sp)}: {json.dumps(t, separators=(',', ':'), sort_keys=True)}" + ("," if i < len(items) - 1 else ""))
+    lines += [" }", "}"]
+    out = os.path.join(directory, "%04d.json" % version)
+    with open(out, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"wrote {out}: version {version}, {len(changed)} species changed, {len(removed)} removed")
+    return version
+
+
+def compile_history(path=JSON_OUT, out=HISTORY_OUT, directory=HISTORY_DIR):
+    """ROM tables: the tree version, and each older tree a save might hold (per species, the run of
+    versions it was used in) where it differs from today's."""
+    history = load_history(directory)
+    current = current_semantics(path)
+    version = tree_version(history, current)
+    runs = []   # (species, first, last, tree)
+    for sp, now in current.items():
+        for v, _, trees in history:
+            old = trees.get(sp)
+            if old is None or old == now:
+                continue
+            if runs and runs[-1][0] == sp and runs[-1][2] == v - 1 and runs[-1][3] == old:
+                runs[-1] = (sp, runs[-1][1], v, old)
+            else:
+                runs.append((sp, v, v, old))
+    lines = ["// Generated by tools/ascension/talent_trees.py compile from data/ascension/talent_history/.",
+             "// Do not edit (F058, D109): record a tree change with talent_trees.py snapshot.", "",
+             "#define ASC_TALENT_TREE_VERSION %d" % version, ""]
+    entries = []
+    for i, (sp, first, last, tree) in enumerate(runs):
+        sym = "sTalentHist%d" % i
+        for bi, b in enumerate(tree["branches"]):
+            nodes = ", ".join("{%d, %d, {%s}}" % (n["level"], len(n["moves"]), ", ".join(n["moves"])) for n in b["nodes"])
+            lines.append("static const struct TalentNode %s_%d[] = {%s};" % (sym, bi, nodes))
+        branches = ", ".join("{%d, %s_%d, %s}" % (len(b["nodes"]), sym, bi, role_enum(b["role"])) for bi, b in enumerate(tree["branches"]))
+        lines.append("static const struct TalentBranch %sBranches[] = {%s};" % (sym, branches))
+        ab = tree.get("abilities", [])
+        if ab:
+            lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
+                "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
+        rules = [r for bi, b in enumerate(tree["branches"]) for ni, n in enumerate(b["nodes"]) for r in node_rules_c(bi, ni, n)]
+        if rules:
+            lines.append("static const struct TalentNodeRule %sRules[] = {%s};" % (sym, ", ".join(rules)))
+        lines.append("static const struct TalentTree %s = {%d, %sBranches, %d, %s, %d, %s};" % (
+            sym, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL", len(rules), sym + "Rules" if rules else "NULL"))
+        entries.append("    {%s, %d, %d, &%s}," % (sp, first, last, sym))
+    lines += ["", "const struct TalentTreeHistory gTalentTreeHistory[] =", "{"] + entries + ["    {SPECIES_NONE, 0, 0, NULL},", "};",
+              "const u16 gTalentTreeHistoryCount = %d;" % len(entries), ""]
+    text = "\n".join(lines)
+    if not os.path.exists(out) or open(out).read() != text:
+        open(out, "w").write(text)
+    print(f"wrote {out}: tree version {version}, {len(entries)} older tree(s)")
+    return version
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "generate":
         generate()
     elif cmd == "compile":
         compile_header(*(sys.argv[2:4]))
+        if len(sys.argv) <= 2:   # F058: the repository's trees (a draft compile has no history)
+            compile_history()
+    elif cmd == "snapshot":
+        snapshot(sys.argv[2] if len(sys.argv) > 2 else "")
     elif cmd == "roles":
         data = normalise_roles(json.load(open(JSON_OUT)))
         n = fill_roles(data, parse_moves(), parse_role_lists())
@@ -529,4 +659,4 @@ if __name__ == "__main__":
     elif cmd == "check":
         sys.exit(0 if check(sys.argv[2] if len(sys.argv) > 2 else JSON_OUT) else 1)
     else:
-        sys.exit("usage: talent_trees.py generate|roles|check [file]|compile [json] [header]")
+        sys.exit("usage: talent_trees.py generate|roles|check [file]|compile [json] [header]|snapshot [label]")
