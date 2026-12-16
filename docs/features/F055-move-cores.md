@@ -1,7 +1,7 @@
 # F055 — Move Cores (TMs become worn, masterable gear items)
-Status: SPEC, owner decisions needed (MC1–MC6) before implementation
+Status: SPEC approved (D103), building
 Dependencies: F054 (gear and slots, merged), F053 (9 boxes, reserved `ascRetiredBox`), F050 (direct grants), F051 (spike)
-Owner decision IDs: D099-2 (mastered moves share the 32 list), D101-7 (a taught move's item takes a gear slot, not called a TM), D102 (name: "Move Cores", e.g. Flamethrower Core)
+Owner decision IDs: D103 (MC1–MC6 answers), D099-2 (mastered moves share the 32 list), D101-7 (a taught move's item takes a gear slot, not called a TM), D102 (name: "Move Cores", e.g. Flamethrower Core)
 Branch / commit: `claude/f055-move-cores` from main 6a7dffe2
 
 ## Objective and scope
@@ -32,6 +32,16 @@ Cores (G5: opponents have basic gear only), rebalancing which species can use wh
 - **MC5 Bag pocket.** Recommend the TMs pocket becomes **CORES** (same 56 places).
 - **MC6 Icon.** Recommend for now the TM disc icons by type, renamed only. Alternative: a new Core icon (an
   ASSET request: one 24×24 icon recoloured per type).
+
+## Owner answers (D103, 2026-12-16)
+- Names only, no numbers: the Bag and shops show "Flamethrower Core", not "TM35 Flamethrower".
+- MC1 10 uses; MC2 no instant teaching; MC4 never used up, one wearer per Core; MC5 pocket CORES.
+- MC3 like FF9: progress belongs to the Pokémon and is never lost when the Core comes off, as far as memory
+  allows. FF9 keeps every ability's progress per character forever; 50 Cores × 4 bits for every Pokémon in the
+  PC does not fit (about 8 KB), so the build keeps progress for the **last 4 Cores each Pokémon trained**
+  (a fifth Core replaces the oldest unfinished one) plus a mastered bit for every Core. The number is set by the
+  measured free space and reported with the build.
+- MC6: new icon from the owner's image tool (prompt given in chat); TM discs stand in until it arrives.
 
 ## Acceptance criteria
 - [ ] Every TM item is "<Move> Core"; no "TM" in item names, the Bag, shops, item balls or NPC text that names them.

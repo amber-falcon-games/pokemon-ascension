@@ -466,3 +466,11 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   10. **Box Link giver:** Lanette appears later (Route 114) and speaks of "my POKéMON Storage System", so the giver stays a generic scientist. (Her research notes still describe BOXES and 420 Pokémon; left for a text pass.)
   11. **Process:** the owner tests once all of this is in main; then Claude updates the dashboard with a full checklist of everything not yet tested, the owner ticks it off, then the next release. Routine merges to main proceed without per-feature owner playtest until then (owner: "I'm holding off any testing until all this work is done and in main").
 - D102 (2026-12-15): **TMs become Move Cores** (owner, chat, naming F055 per D101-7): "TMs become "Move Cores". Ie Flamethrower Core". Each teachable move's item is named "<Move> Core" (e.g. Flamethrower Core) and worn in a gear slot.
+- D103 (2026-12-16): **Move Cores answers** (owner, chat, on F055 MC1–MC6). Spec: [F055](features/F055-move-cores.md).
+  1. Cores have **names only, no numbers** ("Flamethrower Core", not "TM35").
+  2. **MC1:** 10 battle uses to master, for now.
+  3. **MC2:** no instant teaching; Cores teach only through mastery.
+  4. **MC3:** progress is tracked against the Pokémon "if memory allows", like FF9 (progress is never lost when the Core comes off).
+  5. **MC4:** a Core is never used up; one Core is worn by one Pokémon at a time (more of the same Core can train more Pokémon at once).
+  6. **MC5:** the TMs pocket becomes CORES.
+  7. **MC6:** a new Core icon; Claude gives a copyable prompt for the owner's image tool.
