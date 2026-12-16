@@ -12,15 +12,18 @@
 #include "global.h"
 #include "ascension_debug_give.h"
 #include "ascension_moves.h"
+#include "ascension_progression.h"
 #include "ascension_solarush.h"
 #include "daycare.h"
 #include "debug.h"
 #include "event_data.h"
 #include "item.h"
 #include "malloc.h"
+#include "move.h"
 #include "pokemon_storage_system.h"
 #include "naming_screen.h"
 #include "overworld.h"
+#include "party_menu.h"
 #include "pokedex.h"
 #include "pokemon.h"
 #include "random.h"
@@ -294,4 +297,243 @@ void Ascension_DebugTalentGrantKit(struct ScriptContext *ctx)
     AddBagItem(ITEM_TM_FLAMETHROWER, 3);
     AddBagItem(ITEM_RARE_CANDY, 30);
     gSpecialVar_Result = ok;
+}
+
+// Pokémon Ascension F063 (owner request): "Find egg…", the Find item search for Eggs. Type part of
+// a name, pick the Pokémon (only those that hatch from an Egg: no pre-evolution, no battle-only
+// form), then its ability (hidden ability marked "(H)") and up to four of its egg moves, one at a
+// time. The Egg gets the moves as the Day Care would leave inherited ones, so it hatches on the
+// talent path those moves sit on.
+#define EGG_DONE_ID LIST_ID(0x7FFF)
+static EWRAM_DATA u16 sEggSpecies = 0;
+static EWRAM_DATA u8 sEggAbilityNum = 0;
+static EWRAM_DATA u8 sEggMoveCount = 0;
+static EWRAM_DATA u16 sEggMoves[MAX_MON_MOVES] = {0};
+
+static bool32 HatchesFromEgg(u32 species)
+{
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    if (!IsSpeciesEnabled(species) || GetSpeciesPreEvolution(species) != SPECIES_NONE)
+        return FALSE;
+    return !(info->isMegaEvolution || info->isGigantamax || info->isPrimalReversion || info->isUltraBurst
+          || info->isTeraForm || info->isTotem);
+}
+
+// A regional form's name with its region's letter ("Vulpix A"), so the two Vulpix tell apart.
+static void EggSpeciesLabel(u8 *dest, u32 species)
+{
+    const struct SpeciesInfo *info = &gSpeciesInfo[species];
+    u8 *end = StringCopy(dest, GetSpeciesName(species));
+    if (info->isAlolanForm)
+        StringCopy(end, COMPOUND_STRING(" A"));
+    else if (info->isGalarianForm)
+        StringCopy(end, COMPOUND_STRING(" G"));
+    else if (info->isHisuianForm)
+        StringCopy(end, COMPOUND_STRING(" H"));
+    else if (info->isPaldeanForm)
+        StringCopy(end, COMPOUND_STRING(" P"));
+}
+
+// callnative, then waitstate: type part of the Pokémon's name.
+void Ascension_DebugFindEggAsk(struct ScriptContext *ctx)
+{
+    sFindText[0] = EOS;
+    DoNamingScreen(NAMING_SCREEN_ASC_FIND_EGG, sFindText, 0, 0, 0, CB2_ReturnToFieldContinueScript);
+}
+
+// After the search text: push every Egg Pokémon whose name contains it. VAR_RESULT: how many.
+void Ascension_DebugEggSpeciesList(struct ScriptContext *ctx)
+{
+    u32 species, found = 0;
+    u8 label[POKEMON_NAME_LENGTH + 4];
+    for (species = 1; species < NUM_SPECIES && found < FIND_MAX_MATCHES; species++)
+    {
+        if (!HatchesFromEgg(species) || !Ascension_DebugTextContains(GetSpeciesName(species), sFindText))
+            continue;
+        EggSpeciesLabel(label, species);
+        PushEntry(label, LIST_ID(species));
+        found++;
+    }
+    gSpecialVar_Result = found;
+}
+
+// After the species list: VAR_RESULT FALSE if cancelled. Starts a fresh Egg choice.
+void Ascension_DebugEggPickSpecies(struct ScriptContext *ctx)
+{
+    u32 species = LIST_VALUE(gSpecialVar_Result);
+    if (gSpecialVar_Result == MULTI_B_PRESSED || species == SPECIES_NONE || species >= NUM_SPECIES)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    sEggSpecies = species;
+    sEggAbilityNum = 0;
+    sEggMoveCount = 0;
+    EggSpeciesLabel(gStringVar1, species);
+    gSpecialVar_Result = TRUE;
+}
+
+// Push the species' abilities, each once (a slot repeating an earlier one is left out). VAR_RESULT:
+// how many; 0 for a Pokémon with a talent tree, whose ability comes from its tree's ability nodes
+// (its first ability at the start, D039-2), so a chosen slot would not change it.
+void Ascension_DebugEggAbilityList(struct ScriptContext *ctx)
+{
+    u32 slot, k, found = 0;
+    u8 label[ABILITY_NAME_LENGTH + 6];
+    gSpecialVar_Result = 0;
+    if (ASCENSION_MOVE_LIST && Ascension_TalentBranchCount(sEggSpecies) > 0)
+        return;
+    for (slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
+    {
+        enum Ability ability = gSpeciesInfo[sEggSpecies].abilities[slot];
+        bool32 repeat = FALSE;
+        if (ability == ABILITY_NONE)
+            continue;
+        for (k = 0; k < slot; k++)
+            repeat |= (gSpeciesInfo[sEggSpecies].abilities[k] == ability);
+        if (repeat)
+            continue;
+        StringCopy(label, gAbilitiesInfo[ability].name);
+        if (slot == NUM_ABILITY_SLOTS - 1)
+            StringAppend(label, COMPOUND_STRING(" (H)"));
+        PushEntry(label, LIST_ID(slot));
+        found++;
+    }
+    gSpecialVar_Result = found;
+}
+
+void Ascension_DebugEggPickAbility(struct ScriptContext *ctx)
+{
+    if (gSpecialVar_Result == MULTI_B_PRESSED || LIST_VALUE(gSpecialVar_Result) >= NUM_ABILITY_SLOTS)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    sEggAbilityNum = LIST_VALUE(gSpecialVar_Result);
+    gSpecialVar_Result = TRUE;
+}
+
+static bool32 EggMoveChosen(u32 move)
+{
+    u32 i;
+    for (i = 0; i < sEggMoveCount; i++)
+        if (sEggMoves[i] == move)
+            return TRUE;
+    return FALSE;
+}
+
+// "Done" and every egg move not yet chosen; VAR_RESULT 0 when there is nothing left to choose
+// (no egg moves, or four chosen). STR_VAR_2: how many chosen so far.
+void Ascension_DebugEggMoveList(struct ScriptContext *ctx)
+{
+    const u16 *moves = GetSpeciesEggMoves(sEggSpecies);
+    u32 i, found = 0;
+    ConvertIntToDecimalStringN(gStringVar2, sEggMoveCount, STR_CONV_MODE_LEFT_ALIGN, 1);
+    if (sEggMoveCount >= MAX_MON_MOVES)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+    for (i = 0; moves[i] != MOVE_UNAVAILABLE; i++)
+    {
+        if (EggMoveChosen(moves[i]))
+            continue;
+        if (found == 0)
+            PushEntry(COMPOUND_STRING("Done"), EGG_DONE_ID);
+        PushEntry(GetMoveName(moves[i]), LIST_ID(moves[i]));
+        found++;
+    }
+    gSpecialVar_Result = found;
+}
+
+// After the move list: VAR_RESULT TRUE if a move was added (ask again), FALSE when done (Done or B).
+void Ascension_DebugEggPickMove(struct ScriptContext *ctx)
+{
+    u32 move = LIST_VALUE(gSpecialVar_Result);
+    if (gSpecialVar_Result == MULTI_B_PRESSED || gSpecialVar_Result == EGG_DONE_ID
+     || move == MOVE_NONE || move >= MOVES_COUNT || sEggMoveCount >= MAX_MON_MOVES)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    sEggMoves[sEggMoveCount++] = move;
+    gSpecialVar_Result = TRUE;
+}
+
+// Gives the Egg (party, else the PC). VAR_RESULT FALSE if there was no room. STR_VAR_1: the
+// Pokémon, STR_VAR_2: the ability it hatches with, STR_VAR_3: how many egg moves.
+void Ascension_DebugEggGive(struct ScriptContext *ctx)
+{
+    struct Pokemon *mon = &sKitMon;
+    u32 i, abilityNum = sEggAbilityNum;
+    ZeroMonData(mon);
+    CreateEgg(mon, sEggSpecies, TRUE);
+    SetMonData(mon, MON_DATA_ABILITY_NUM, &abilityNum);
+    for (i = 0; i < sEggMoveCount; i++)   // as the Day Care leaves inherited egg moves
+        if (GiveMoveToMon(mon, sEggMoves[i]) == MON_HAS_MAX_MOVES)
+            DeleteFirstMoveAndGiveMoveToMon(mon, sEggMoves[i]);
+    Ascension_GrantInheritedEggMoves(mon);
+    EggSpeciesLabel(gStringVar1, sEggSpecies);
+    StringCopy(gStringVar2, gAbilitiesInfo[GetMonAbility(mon)].name);
+    ConvertIntToDecimalStringN(gStringVar3, sEggMoveCount, STR_CONV_MODE_LEFT_ALIGN, 1);
+    gSpecialVar_Result = GiveCapturedMonToPlayer(mon) != MON_CANT_GIVE;
+}
+
+// Pokémon Ascension F063 (owner question): "Role points…" under Party > Edit Pokemon, to reach a
+// talent node's role gate without battling. The list shows each role's points; picking one steps it
+// to the next gate (0, 40, 100, 180, 255, then back to 0). The three roles share at most 510 points.
+// VAR_0x8004: the party slot (ChoosePartyMon).
+#define ROLE_DONE_ID LIST_ID(0x7FFF)
+void Ascension_DebugRoleList(struct ScriptContext *ctx)
+{
+    u32 role, packed;
+    u8 label[24];
+    gSpecialVar_Result = FALSE;
+    if (gSpecialVar_0x8004 >= PARTY_SIZE || GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+    packed = GetMonData(&gPlayerParty[gSpecialVar_0x8004], MON_DATA_ASC_AFFINITY);
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+    {
+        u8 *end = StringCopy(label, gAscRoleNames[role]);
+        *end++ = CHAR_SPACE;
+        ConvertIntToDecimalStringN(end, Ascension_AffinityOf(packed, role), STR_CONV_MODE_LEFT_ALIGN, 3);
+        PushEntry(label, LIST_ID(role));
+    }
+    PushEntry(COMPOUND_STRING("Done"), ROLE_DONE_ID);
+    GetMonNickname(&gPlayerParty[gSpecialVar_0x8004], gStringVar1);
+    gSpecialVar_Result = TRUE;
+}
+
+// After the list: VAR_RESULT TRUE if a role was stepped (show the list again), FALSE when done.
+void Ascension_DebugRoleStep(struct ScriptContext *ctx)
+{
+    static const u8 sGates[] = {0, 40, 100, 180, ASC_AFFINITY_ROLE_MAX};
+    struct Pokemon *mon = &gPlayerParty[gSpecialVar_0x8004];
+    u32 role = LIST_VALUE(gSpecialVar_Result), packed, value, others, next, i;
+    if (gSpecialVar_Result == MULTI_B_PRESSED || gSpecialVar_Result == ROLE_DONE_ID || role >= ASC_ROLE_COUNT
+     || gSpecialVar_0x8004 >= PARTY_SIZE)
+    {
+        gSpecialVar_Result = FALSE;
+        return;
+    }
+    packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);
+    value = Ascension_AffinityOf(packed, role);
+    others = 0;
+    for (i = 0; i < ASC_ROLE_COUNT; i++)
+        if (i != role)
+            others += Ascension_AffinityOf(packed, i);
+    next = 0;
+    for (i = 0; i < ARRAY_COUNT(sGates); i++)
+    {
+        if (sGates[i] > value)
+        {
+            next = sGates[i];
+            break;
+        }
+    }
+    if (next + others > ASC_AFFINITY_TOTAL_MAX)
+        next = (value + others < ASC_AFFINITY_TOTAL_MAX) ? ASC_AFFINITY_TOTAL_MAX - others : 0;
+    packed = (packed & ~(0xFFu << (8 * role))) | (next << (8 * role));
+    SetMonData(mon, MON_DATA_ASC_AFFINITY, &packed);
+    gSpecialVar_Result = TRUE;
 }

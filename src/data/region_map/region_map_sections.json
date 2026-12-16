@@ -1626,6 +1626,14 @@
       "y": 4,
       "width": 1,
       "height": 1
+    },
+    {
+      "id": "MAPSEC_HOLLOW_GROVE",
+      "name": "HOLLOW GROVE",
+      "x": 4,
+      "y": 10,
+      "width": 1,
+      "height": 1
     }
   ]
 }
