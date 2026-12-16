@@ -87,7 +87,7 @@ Done: F000–F013, F007b, F017 (spike), F018–F029, F031, F028b, F028c, F032, F
 Next eligible step: owner releases 0.11.0 (`./scripts/release.sh 0.11.0`) and playtests it (a056); fixes from that playtest come first. The next round of work is being planned by the owner outside the repo; candidates are listed in docs/ROADMAP.md "After the 0.11.0 playtest".
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
-Automated tests: full `./scripts/test.sh` on the merged branch head (80739e53 + docs): 5,596 passed, 0 failed, 19 known-failing, 9 expect-failing (858 s). `./scripts/build.sh --release` ok (dcb5d09512).
+Automated tests: full `./scripts/test.sh` on the F059 branch (0655e7275b): 5,767 passed, 0 failed, 19 known-failing, 9 expect-failing (677 s). `./scripts/save_check.sh --from HEAD`: PASS (party 6, PC 270).
 Pending owner decisions: only D064 Elite Four teams (a040, parked) is open. Provisional items awaiting the owner's review (built with placeholder numbers or names) are listed in docs/ROADMAP.md "Provisional items awaiting the owner's review"; the playtest is where most of them get confirmed or changed.
 Owner actions: release 0.11.0 and work through the playtest checklist (a056); review the provisional items in docs/ROADMAP.md; bring the next round's build instructions; answer a040 (D064) when ready.
 

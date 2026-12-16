@@ -52,3 +52,4 @@ Local runs (2026-12-16, Linux container, libmgba 0.10):
 - Broken layout (u32 inserted at the start of `struct SaveBlock1`, scratch ROM, reverted): FAIL "did not load into the field", exit 1.
 - `--from c9ad620e82` (main before F059): PASS, new side only.
 - Changed Mudkip tree (scratch ROM, JSON restored): PASS, talent version 1 → 2.
+- Full `./scripts/test.sh` on 0655e7275b: 5,767 passed, 0 failed, 19 known-failing, 9 expect-failing, 419 to-do (677 s), Python tool tests included.
