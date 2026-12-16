@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Contests are closed (F056, D011):** the Lilycove Contest Hall's receptionists say there are no contests at the moment. Under the hood, contest ribbons can no longer overwrite the talent and energy data kept in those fields, and very old saves (before 0.6.0) also have their Day Care Pokémon cleaned up when loaded.
+
 **More Mega Stones (F039e, D074-3):** after the League, the 45 Legends: Z-A Mega Stones (Clefablite, Meganiumite, Raichunite X and Y, Garchompite Z…) and Rapidashite can be found in the Safari Zone's new areas, the Desert Underpass, Artisan Cave and around the Battle Frontier.
 
 **Battle gear, part 1 (F054a, D101):**

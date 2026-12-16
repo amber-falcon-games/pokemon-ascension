@@ -310,6 +310,7 @@ LilycoveCity_ContestLobby_Movement_LinkArtistReturnToPlayer:
 
 @ EventScript_SpeakToContestReceptionist either ends or returns after a contest entry is submitted
 LilycoveCity_ContestLobby_EventScript_ContestReceptionist::
+	goto LilycoveCity_ContestLobby_EventScript_AscContestsClosed   @ Pokémon Ascension F056 (D011): contests are cut
 	special ClearLinkContestFlags
 	specialvar VAR_RESULT, IsContestDebugActive  @ Always FALSE
 	goto_if_eq VAR_RESULT, TRUE, LilycoveCity_ContestLobby_EventScript_SetDebug
@@ -611,6 +612,7 @@ LilycoveCity_ContestLobby_EventScript_FaceOriginalDirection::
 	end
 
 LilycoveCity_ContestLobby_EventScript_LinkContestReceptionist::
+	goto LilycoveCity_ContestLobby_EventScript_AscContestsClosed   @ Pokémon Ascension F056 (D011)
 	special ClearLinkContestFlags
 	lock
 	faceplayer
@@ -1073,3 +1075,18 @@ LilycoveCity_ContestLobby_Text_MadePokeblocksWithFamily:
 	.string "I bet you can make smoother, better\n"
 	.string "{POKEBLOCK}S if you have more people.$"
 
+
+@ Pokémon Ascension F056 (D011): contests are cut. The condition and ribbon fields they used now hold
+@ talent and energy data, so no one can enter (wording provisional, owner).
+LilycoveCity_ContestLobby_EventScript_AscContestsClosed::
+	lock
+	faceplayer
+	msgbox LilycoveCity_ContestLobby_Text_AscContestsClosed, MSGBOX_DEFAULT
+	release
+	end
+
+LilycoveCity_ContestLobby_Text_AscContestsClosed:
+	.string "Welcome to the POKéMON CONTEST HALL.\p"
+	.string "I'm sorry, but there are no\n"
+	.string "contests at the moment.\p"
+	.string "Please come again another time!$"
