@@ -108,6 +108,7 @@ Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (ma
   fanfare. Battle end still retries a full Core the tree refused when it filled.
 - Icon: `graphics/items/icons/move_core.png` (owner art at 24×24) and `move_core_<type>.pal` (gem by type);
   `GetItemIconPic` / `GetItemIconPalette` use them for Cores; HMs keep the disc.
+- Bag list (owner, same day): the CORES list shows only the move name (`GetItemNameFromPocket`).
 - Tests: `move_cores.c` (filling use, grown past), `move_cores_battle.c` (message in battle).
 
 ## Evidence and acceptance

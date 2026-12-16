@@ -946,8 +946,9 @@ static void GetItemNameFromPocket(u8 *dest, enum Item itemId)
     case POCKET_TM_HM:
         if (GetItemTMHMIndex(itemId) <= NUM_TECHNICAL_MACHINES)
         {
-            // Pokémon Ascension F055 (D103): Move Cores have names only, no numbers
-            end = CopyItemName(itemId, dest);
+            // Pokémon Ascension F055 (D103): Move Cores have names only, no numbers; owner
+            // 2026-12-16: the CORES list shows just the move ("Flamethrower", not "... Core")
+            end = StringCopy(dest, GetMoveName(ItemIdToBattleMoveId(itemId)));
             PrependFontIdToFit(dest, end, FONT_NARROW, 88);
             break;
         }

@@ -31,6 +31,7 @@
 - The 10th use masters the move straight away: "Charmander has mastered Brick Break!" (D104).
 - A Core cannot lend a move the Pokémon's talent tree has already passed; the GEAR panel says OUTGROWN (D104).
 - New Move Core icon (owner art), with the gem coloured by the move's type.
+- The Bag's CORES list shows just the move name ("Flamethrower").
 
 **Battle gear, part 4: gear screens (F054d, D101):**
 - Party menu: ITEM is now GEAR. It opens a panel with the gear and each slot, with item icons; pick a row to GIVE or TAKE just that one. Gear comes off once its items are taken.
