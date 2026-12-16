@@ -1091,10 +1091,6 @@ LilycoveCity_ContestLobby_EventScript_AscClosedEnd::
 	release
 	end
 
-LilycoveCity_ContestLobby_EventScript_AscDoorman::
-	msgbox LilycoveCity_ContestLobby_Text_AscDoorman, MSGBOX_NPC
-	end
-
 LilycoveCity_ContestLobby_EventScript_AscMaintenanceBox::
 	msgbox LilycoveCity_ContestLobby_Text_AscMaintenanceBox, MSGBOX_SIGN
 	end
@@ -1110,14 +1106,6 @@ LilycoveCity_ContestLobby_Text_AscTakePokeblockCase:
 	.string "a {POKEBLOCK} CASE yet.\p"
 	.string "Please take one anyway. The SAFARI\n"
 	.string "ZONE won't let you in without it!$"
-
-LilycoveCity_ContestLobby_Text_AscDoorman:
-	.string "Closed for maintenance.\n"
-	.string "That's what they told me to say.\p"
-	.string "What's being maintained?\n"
-	.string "When will it reopen? No idea.\p"
-	.string "Honestly, I don't even know what\n"
-	.string "I'm supposed to be doing here…$"
 
 LilycoveCity_ContestLobby_Text_AscMaintenanceBox:
 	.string "A sealed crate. It's stamped:\n"
