@@ -210,6 +210,7 @@ static const struct TalentTree sTree32 = {MAX_BATTLE_MOVES, sFullBranches, 0, NU
 
 AI_DOUBLE_BATTLE_TEST("Battle list 32 (F049): AI thinking time with 8, 16 and 32 moves per opponent (smart, doubles)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     u32 branches, ceiling;
     PARAMETRIZE { branches = 8; ceiling = 34; }
     PARAMETRIZE { branches = 16; ceiling = 76; }

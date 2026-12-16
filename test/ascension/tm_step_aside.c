@@ -47,6 +47,7 @@ static void Setup(struct Pokemon *mon, u32 species, u32 level)
 
 TEST("TM step aside (F046): Gorochu's 8th branch, the Fire Punch line, takes the place of Raichu's TM move; the TM is back")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_RAICHU, 30);
@@ -105,6 +106,7 @@ TEST("TM step aside (F046): an HM move steps aside without a second HM")
 
 TEST("TM step aside (F046): a TM move the player put over a branch still covers it after evolving")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     Setup(&mon, SPECIES_RAICHU, 30);
     UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);
@@ -127,6 +129,7 @@ TEST("TM step aside (F046): a TM move the player put over a branch still covers 
 
 TEST("TM step aside (F046): with room left, an evolution keeps the TM move (Pikachu to Raichu)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_PIKACHU, 30);
@@ -143,6 +146,7 @@ TEST("TM step aside (F046): with room left, an evolution keeps the TM move (Pika
 
 TEST("TM step aside (F046): with room for one of two TM moves, the earlier-taught one stays (Rufflet to Braviary)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u8 text[128];
     Setup(&mon, SPECIES_RUFFLET, 30);   // below 36, so the Toxic chain has not grown past Toxic

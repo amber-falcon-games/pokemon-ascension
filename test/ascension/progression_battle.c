@@ -73,6 +73,7 @@ WILD_BATTLE_TEST("Progression (F027): a move unlocked by affinity in battle show
 // the new ability is announced after the experience.
 WILD_BATTLE_TEST("Progression (F027): a new ability node is announced")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 affinity = 99;
         gAscensionCombatTestOverride = TRUE;

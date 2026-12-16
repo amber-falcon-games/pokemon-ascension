@@ -22,6 +22,7 @@ static void Build(struct Pokemon *mon, u32 species, u32 level, u32 affinity, u32
 // F028c (D051): columns follow level (about 10 a column) and always move right along a line.
 TEST("Talent screen (F028c): lines go in their role's section, columns follow level along them")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
     u8 count, rows, roleRow[ASC_ROLE_COUNT];
@@ -70,6 +71,7 @@ TEST("Talent screen (F028c): lines go in their role's section, columns follow le
 // so every option joins it (F028c, D051). Each line shows at most one "next" node.
 TEST("Talent screen (F028c): a settled fork's options stack in one column and merge into the line")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
     u8 count, rows, roleRow[ASC_ROLE_COUNT];
@@ -151,6 +153,7 @@ TEST("Talent screen (F028b): abilities are a row at the end of their role's sect
 // locked Lv 13 node), and was met early enough to obey.
 TEST("Talent screen (F028): a checkpoint party is seasoned: nodes up to its level reached, met early")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct TalentNodeView nodes[MAX_TALENT_NODES];
     u8 count, rows, roleRow[ASC_ROLE_COUNT];
     u32 i, zero = 0;
@@ -217,6 +220,7 @@ TEST("Talent screen (F028b): the summary moves page groups the battle moves by r
 // saved choice counts against each node's own options, as in battle: choice 2 is Teleport.
 TEST("Talent screen (F028b): a later node with more options shows the option actually taken")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
     u8 count, rows, roleRow[ASC_ROLE_COUNT];
@@ -243,6 +247,7 @@ TEST("Talent screen (F028b): a later node with more options shows the option act
 // reached, and the Lv 12 branch point (Protect or Supersonic) is due (Lv 15 >= 12) but held by mastery.
 TEST("Talent screen (F033c): the pacing readout counts nodes and what holds the next ones")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct AscPacing pacing;
     u32 zero = 0;

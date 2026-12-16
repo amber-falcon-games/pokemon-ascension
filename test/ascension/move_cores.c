@@ -146,6 +146,7 @@ TEST("F055: the use that fills a Core masters it at once and leaves the message 
 
 TEST("F055: a Core cannot lend a move its tree has grown past")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     // Charmander's Ember branch: Ember 4 -> Fire Fang 17 -> Flamethrower 24 -> [Flare Blitz | Inferno] 40.
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 45);
     EXPECT(Ascension_TreeHasPassed(mon, MOVE_FLAMETHROWER));
@@ -166,6 +167,7 @@ TEST("F055: a Core cannot lend a move its tree has grown past")
 
 TEST("F055: at 10 uses an on-tree Core is mastered by the F050 rules")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
     u32 core = AscCore_FromItem(ITEM_TM_FLAMETHROWER);
     u32 pips = Ascension_GetBranchPips(mon, 0);

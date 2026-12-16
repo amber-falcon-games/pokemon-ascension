@@ -92,3 +92,11 @@ F062b (`claude/f062b-clean-slate`):
   move_list 16/16, talent_editor_rules 7/7.
 - Fixed in passing: `model.load_data` bound its default path at import, so the editor save test
   read the real file instead of its temporary copy.
+- First full suite (`./scripts/build.sh && ./scripts/test.sh`) found 20 more tests built on the old
+  trees (move_cores, move_cores_battle, progression, progression_battle, talent_screen,
+  tm_step_aside, gear_spike, guard, battle_list_32 AI timing: the player's Zigzagoon now has more
+  moves). Each now pins tree version 2; `test/ascension/wide_tree.h` pads the pinned tree too. The
+  one remaining failure, "Badge boost Speed 1/18", passed alone on this branch and on main (5/5 each)
+  and in the rerun: not caused by F062b.
+- Full suite rerun: exit 0. 5771 passed, 0 failed, 19 known failing (as on main), 9 expected
+  failing, 419 to-do, 6218 total; python tests 11 + 18 + 3 + 3 + 6 + 8 OK.

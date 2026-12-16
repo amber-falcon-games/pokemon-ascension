@@ -33,6 +33,7 @@ static void Done(void)
 
 TEST("Gear spike (F051): Flamethrower's tutor wants a learned Ember and names what is missing")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
     u16 need;
     EXPECT_EQ(AscTutor_Check(mon, MOVE_FLAMETHROWER, &need), ASC_TUTOR_OK);   // Ember learned at Lv 4
