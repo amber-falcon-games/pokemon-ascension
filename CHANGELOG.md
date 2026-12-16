@@ -5,6 +5,8 @@
 ## 0.11.0 (unreleased)
 **Contests are closed (F056, D011):** the Lilycove Contest Hall's receptionists say there are no contests at the moment. Under the hood, contest ribbons can no longer overwrite the talent and energy data kept in those fields, and very old saves (before 0.6.0) also have their Day Care Pokémon cleaned up when loaded.
 
+**More Mega Stones (F039e, D074-3):** after the League, the 45 Legends: Z-A Mega Stones (Clefablite, Meganiumite, Raichunite X and Y, Garchompite Z…) and Rapidashite can be found in the Safari Zone's new areas, the Desert Underpass, Artisan Cave and around the Battle Frontier.
+
 **Battle gear, part 1 (F054a, D101):**
 - A Pokémon needs gear to hold items. A Gear Strap (any Pokémon) holds one item; themed gear holds two and suits Pokémon by egg group: Saddle (Field), Harness (Flying), Fin Band (Water), Shell Clasp (Bug), Belt (Human-Like), Scale Collar (Monster, Dragon), Garland (Grass, Fairy), Charm Cord (Mineral, Amorphous, Ditto). Legendaries wear a Crown. Names are provisional (owner approval).
 - Put gear on from the Bag (USE or GIVE). GIVE fills a free second slot without asking; TAKE takes items one at a time, then the gear.
