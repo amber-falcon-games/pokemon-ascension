@@ -101,15 +101,20 @@ Restore `ASCENSION_DAMAGE_SCALE` and set all tiers to ×1 (config), or revert th
 - **F040d:** Elite Four team review (proposal for owner approval).
 - Then the full regression on Easy, Normal and Hard.
 
-## F040d proposal: Elite Four and Champion teams (owner decision D064)
-Today each Elite Four member has 5 Pokémon at vanilla levels (46–55). Some are unevolved (Glacia's Sealeo, Drake's Shelgon), and only the ace holds an item. D063-4 asks for "strong AI and teams". Proposal (a):
-- **Sidney (Dark):** Mightyena, Shiftry, Cacturne, Crawdaunt, Kingambit, **Absol** (ace).
-- **Phoebe (Ghost):** Banette, Sableye, Mismagius, Chandelure, Gengar, **Dusknoir** (ace).
-- **Glacia (Ice):** Glalie, Froslass, Weavile, Mamoswine, Abomasnow, **Walrein** (ace).
-- **Drake (Dragon):** Altaria, Kingdra, Flygon, Haxorus, Garchomp, **Salamence** (ace).
-- **Wallace (Champion):** his six as now (Wailord, Tentacruel, Ludicolo, Whiscash, Gyarados, **Milotic**).
-- **All five:** 6 Pokémon each, levels +3 over vanilla on Normal (49–61); every Pokémon holds a fitting item (Leftovers, Life Orb, type boosters), the ace keeps its Sitrus Berry; boss AI and ×3.5 HP (D063).
-- Options: (a) as above; (b) levels and items only, keeping the vanilla species; (c) your own rosters.
+## F040d: Elite Four and Champion teams (D064, answered by D111)
+**Built** on `claude/f040d-elite-four-teams` (owner: "fully evolve them all (i.e. Mightyena -> Omniyena), and give them some Mega forms"; "Happy to go with the proposed approach"). Base levels stay in the original range; the difficulty setting raises them (Normal +10%, D072-1), and boss AI and HP layers apply as for every boss (D068, D072). The proposal's "×3.5 HP" came from D063 and was replaced by HP layers (D068); it does not apply.
+| Trainer | Team (base level, item); the ace Mega Evolves |
+|---|---|
+| Sidney (Dark) | Omniyena 46 Black Glasses, Shiftry 47 Life Orb, Cacturne 46 Leftovers, Crawdaunt 48 Life Orb, Kingambit 48 Leftovers, **Absol 49 Absolite** |
+| Phoebe (Ghost) | Sableye 48 Leftovers, Mismagius 49 Spell Tag, Chandelure 49 Life Orb, Gengar 50 Life Orb, Dusknoir 50 Leftovers, **Banette 51 Banettite** |
+| Glacia (Ice) | Froslass 50 Never-Melt Ice, Weavile 51 Life Orb, Mamoswine 52 Life Orb, Abomasnow 52 Leftovers, Walrein 53 Leftovers, **Glalie 53 Glalitite** |
+| Drake (Dragon) | Altaria 52 Leftovers, Kingdra 53 Mystic Water, Flygon 53 Life Orb, Haxorus 54 Dragon Fang, Garchomp 54 Life Orb, **Salamence 55 Salamencite** |
+| Wallace (Champion) | Wailord 56 Leftovers, Tentacruel 55 Black Sludge, Ludicolo 56 Life Orb, Whiscash 56 Leftovers, Milotic 57 Mystic Water, **Gyarados 58 Gyaradosite** |
+- One Mega per trainer per battle (the game's rule), so the Mega Stone is on the ace only. Moves come from each Pokémon's talent tree (opponents are seasoned by level), so the party file lists none.
+- Opponents' items sit in basic one-slot gear (D101 G5). Two-slot boss gear and all-Mega late teams are noted to revisit (D111-3, D111-4).
+- Tests: `test/ascension/test_elite_four_teams.py` (6 each, fully evolved, an item each, the Mega Stone only on the ace, Omniyena leads Sidney's team).
+- Headless (2026-12-16): `gym_regression.py --gyms 9` on the F040d ROM: Sidney's battle runs to a result (the scripted team lost, 72 turns) and the game log shows "LAB mega: Absol Mega Evolves" (the AI Mega Evolves its ace in a campaign battle). The scripted AI team did not get past Sidney in the longer run, so Phoebe to Wallace were checked by data (test above), not played.
+- Manual playtest: debug menu (R+START) → Checkpoints → League; walk into the Elite Four, or use Gym leader (auto) to watch AI against AI (one League battle per use). Expected: each ace Mega Evolves when it comes in; every Pokémon is fully evolved and holds an item.
 
 ## Evidence and acceptance
 **F040a–c built** on `feature/F040-battle-length`:

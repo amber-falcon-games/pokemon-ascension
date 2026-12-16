@@ -4,6 +4,8 @@
 
 # Project status
 
+**F040d Elite Four and Champion teams, D111 (2026-12-16, branch `claude/f040d-elite-four-teams` from main 2807c46a):** six fully evolved Pokémon each (Mightyena → Omniyena), an item on every one, one Mega on each ace (Absol, Banette, Glalie, Salamence, Gyarados). Revisit later: all-Mega late teams and two-slot boss gear (D111-3/4). Debug menu also gains Party → Edit Pokemon → Fill EXP bar (branch `claude/debug-fill-exp-bar`).
+
 **F059 release save check + docs refresh, D110 (2026-12-16, branch `claude/f059-save-check-and-docs` from main 149d576e):** `scripts/save_check.sh` builds the previous release, saves a game on it headlessly and loads that save on the new build (same party, money, PC; no Bad Eggs). `release.sh` runs it before tagging (step 4b); the "Save compatibility" workflow runs it on each tag. Releases before 0.11.0 are skipped (new game required, D096-2). Evidence in docs/features/F059-release-save-check.md. ROADMAP refreshed: status column, post-playtest candidates, provisional items, outstanding decisions.
 
 **F058 talent tree migration, D109 (2026-12-16, branch `claude/f058-talent-tree-migration` from main c9ad620e):** tree versions (`data/ascension/talent_history/`, `talent_trees.py snapshot`; baseline 0001 = today's trees), saved `VAR_ASCENSION_TALENT_VERSION`, on load every stored Pokémon of a changed species is remapped without prompts (same move → closest match → pulled back), then the save is stamped. Evidence: build ok; `talent_migration.c` 7/7 (mutation check: 2 fail without the jump step); `test_talent_trees.py` 11 OK; full `scripts/test.sh` exit 0 (5766 passed / 6213); headless save made on this build and loaded on a reordered-Mudkip ROM keeps Rock Smash, lost without the remap (scratch ROMs, not committed). Workflow: after any tree edit run `python3 tools/ascension/talent_trees.py snapshot` (a test fails otherwise). Not done: the release-to-release save check (proposed follow-up). Exact next action: PR, CI, merge; owner reviews D109 rules.
@@ -88,8 +90,8 @@ Next eligible step: owner releases 0.11.0 (`./scripts/release.sh 0.11.0`) and pl
 Last known-good playable build: v0.7.0 (45267dd11a), owner published.
 Current engine version: pokeemerald-expansion `expansion/1.17.2` (commit 79dd4369) on `main`.
 Automated tests: full `./scripts/test.sh` on the F059 branch (0655e7275b): 5,767 passed, 0 failed, 19 known-failing, 9 expect-failing (677 s). `./scripts/save_check.sh --from HEAD`: PASS (party 6, PC 270).
-Pending owner decisions: only D064 Elite Four teams (a040, parked) is open. Provisional items awaiting the owner's review (built with placeholder numbers or names) are listed in docs/ROADMAP.md "Provisional items awaiting the owner's review"; the playtest is where most of them get confirmed or changed.
-Owner actions: release 0.11.0 and work through the playtest checklist (a056); review the provisional items in docs/ROADMAP.md; bring the next round's build instructions; answer a040 (D064) when ready.
+Pending owner decisions: none open (D064 answered by D111, F040d built). Provisional items awaiting the owner's review (built with placeholder numbers or names) are listed in docs/ROADMAP.md "Provisional items awaiting the owner's review"; the playtest is where most of them get confirmed or changed.
+Owner actions: release 0.11.0 and work through the playtest checklist (a056); review the provisional items in docs/ROADMAP.md; bring the next round's build instructions; playtest the Elite Four teams (F040d).
 
 ## Session handoff
 - Branches (D021): each feature is on its own `feature/F0xx-*` branch and they stack. `feature/F007b-dev-checkpoints` also carries the session-branch commits: gbashot, D021 and the Done-button convention.

@@ -54,7 +54,7 @@ Work proceeds strictly in this order; the table below keeps dependencies and des
 | F035e | Twin Shrine / Twin Relic (Gym 2–3; D077 approved). BUILT, awaiting playtest | F035b,F035c | DONE (released) |
 | F035f | Forgotten Shrine / Blank Seal (Gym 3–4; D077 approved). BUILT, awaiting playtest | F035b,F035c | DONE (released) |
 | F035g | Resonance Stone, Sleeping Vault, layered-HP Iron Valiant boss, Stillwater Hollow, mandatory Jirachi gift and Convergence cave-in epilogue (Gym 3–4; D077; BUILT, awaiting playtest; [spec](features/F035c-g-relic-questline.md)) | F035b,F035c,F035d,F035e,F035f,F040 | DONE (released) |
-| F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 | DONE (released 0.9.0); F040d Elite Four teams awaiting owner (D064, a040) |
+| F040 | Battle length: one game-wide damage setting (67%) so early battles take at most 4–5 moves per side; higher trainer and gym levels; HP layers for gym leaders and bosses; AI by tier (D061, D063, D068) | F038 | DONE (released 0.9.0); F040d Elite Four teams BUILT (D064 answered by D111), awaiting playtest |
 | F041 | Ascension title screen: rift scene, Mega Rayquaza silhouette, clouds, "ASCENSION" banner (D083, A19; BUILT, awaiting playtest; [spec](features/F041-ascension-title-screen.md)) | — | DONE (released 0.10.0) |
 | F042 | Omniyena, Mightyena's Dark/Fighting evolution (Lv 36 knowing Counter or its line's upgrade); placeholder art until the owner's sheet (D084, D085; BUILT, awaiting playtest; [spec](features/F042-omniyena.md)) | F015, F027, F029 | AWAITING_ACCEPTANCE (in main; 0.11.0 playtest) |
 | F044 | Mega Rapidash (Fire/Flying, Rapidashite) and Solarush (Fire/Electric, from Rapidash or Zebstrika bred from the Day Care cross; Spark Kindler); provisional numbers and placeholder art (D089, D090; BUILT, awaiting playtest; [spec](features/F044-mega-rapidash-solarush.md)) | F039, F015, F027, F029, F037, F011, F042 | AWAITING_ACCEPTANCE (in main; 0.11.0 playtest) |
@@ -90,7 +90,8 @@ Candidates, none started. The owner is planning the next round of work (with Cha
 | Candidate | Source | Needs first |
 |---|---|---|
 | Fixes from the 0.11.0 playtest (a056) | owner | playtest |
-| Elite Four and Champion teams (F040d) | D064, F040 spec "F040d proposal" | owner answer (a040, parked) |
+| Late-game teams with several permanent Megas (Ascension Megas stay Mega, so a late team could be all Mega) | D111-3 | revisit after the playtest |
+| Bosses with two-slot themed gear (e.g. Life Orb + Leftovers) | D111-4; changes D101 G5 (opponents: basic gear only) | owner decision, engine work (opponents have no second slot today) |
 | Optional super-boss tier, the strongest AI and most XP | D063, D081 | design |
 | Next F035 lore slice, in geographic order | F035, Adventure Design | owner design (ChatGPT) |
 | Rest of F005c deep cuts (Secret Bases, TV, Mail, flavour NPCs, link venues, Recorded Battle) | D011 | owner priority |
@@ -116,10 +117,10 @@ Built with Claude's proposals; each stays as it is until the owner confirms or c
 | Safari numbers: Bait ÷4 and Rock ×2 flee chance | F057 | D108 |
 | Save-update scoring (same move, closest match, pull back) | F058 | D109 |
 | Gym and boss gate tuning | F033 | D049 |
+| Elite Four and Champion species, items, levels and which Mega each ace uses | F040d | D111 |
 
 ## Outstanding owner decisions
 | Decision | Question | Where |
 |---|---|---|
-| D064 | Elite Four and Champion teams: accept, change or replace the F040d proposal | a040 (parked by the owner), F040 spec |
 | Playtest a056 | 46 items for 0.11.0 (then release 0.11.0, the first release whose saves carry forward) | dashboard a056 |
 | Next round of work | what to build after 0.11.0 (see the candidates above) | owner, planned outside this repo first |
