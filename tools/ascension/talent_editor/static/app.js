@@ -531,17 +531,20 @@ function gridHTML() {
     forkBadges.push(`<div class="forkpill ${live.length > 1 ? l.role : "muted"}" style="left:${cx}px;top:${jy}px" title="The branch starts with a choice: ${esc(roots.map((r) => mv(r.n.move)).join(", "))}">${live.length > 1 ? `Start: choose 1 of ${live.length}` : `${live.length} of ${roots.length} for this Pokémon`}</div>`);
   }
   // prerequisites: side to side, right angles only
-  for (const t of Object.values(tiles)) {
-    for (const pm of t.n.prereqs || []) {
+  const preEnds = {};   // tile key -> where each prerequisite line arrives, for its remove button
+  for (const [tk, t] of Object.entries(tiles)) {
+    // each line arrives at its own height, so their remove buttons never cover each other
+    const drawn = (t.n.prereqs || []).filter((pm) => { const p = byMove[pm]; return p && p !== t && !(p.l.rb.branch === t.l.rb.branch && t.n.parent === p.n.id); });
+    drawn.forEach((pm, i) => {
       const p = byMove[pm];
-      if (!p || p === t || (p.l.rb.branch === t.l.rb.branch && t.n.parent === p.n.id)) continue;
-      const py = p.y + TILE_H / 2 + 6, ty = t.y + TILE_H / 2 + 6;
+      const py = p.y + TILE_H / 2 + 6, ty = t.y + TILE_H / 2 + 4 + Math.round((i - (drawn.length - 1) / 2) * 16);
       let d;
       if (p.x + L.tw + 8 <= t.x) { const mx = Math.round((p.x + L.tw + t.x) / 2); d = `M${p.x + L.tw} ${py} H${mx} V${ty} H${t.x}`; }
       else if (t.x + L.tw + 8 <= p.x) { const mx = Math.round((t.x + L.tw + p.x) / 2); d = `M${p.x} ${py} H${mx} V${ty} H${t.x + L.tw}`; }
       else { const xr = Math.max(p.x, t.x) + L.tw + 10; d = `M${p.x + L.tw} ${py} H${xr} V${ty} H${t.x + L.tw}`; }
+      (preEnds[tk] ??= []).push({ move: pm, from: p.n.move, left: p.x + L.tw + 8 <= t.x, y: ty - t.y });
       svg += `<path d="${d}" stroke="var(--prereq)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ar-pre)" marker-start="url(#ar-pre)"/>`;
-    }
+    });
   }
   h += svg + `</svg>` + forkBadges.join("");
   for (const [key, t] of Object.entries(tiles)) {
@@ -553,6 +556,8 @@ function gridHTML() {
       <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
       ${n.state === "ineligible" ? `<button class="plus" data-plus="${key}" title="Allow ${esc(mv(n.move))} for this Pokémon (eligibility override)">+</button>` : ""}
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
+      ${n.parent && tiles[t.l.rb.branch + ":" + n.parent] ? `<button class="unlink up" data-unlink="${key}" title="Remove the link from ${esc(mv(nodeIn(t.l.rb, n.parent)?.move || ""))} (${esc(mv(n.move))} starts its own path)">×</button>` : ""}
+      ${(preEnds[key] || []).map((e) => `<button class="unlink pre ${e.left ? "l" : "r"}" style="top:${e.y - 9}px" data-unpre="${key}|${e.move}" title="Remove: ${esc(mv(n.move))} no longer requires ${esc(mv(e.from))}">×</button>`).join("")}
       ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
@@ -726,6 +731,10 @@ function wireEditor() {
   grid.onclick = (e) => {
     const plus = e.target.closest("[data-plus]");
     if (plus) { e.stopPropagation(); return allowNode(plus.dataset.plus); }
+    const un = e.target.closest("[data-unlink]");
+    if (un) { e.stopPropagation(); return unlinkParent(un.dataset.unlink); }
+    const up = e.target.closest("[data-unpre]");
+    if (up) { e.stopPropagation(); const i = up.dataset.unpre.indexOf("|"); return removePrereq(up.dataset.unpre.slice(0, i), up.dataset.unpre.slice(i + 1)); }
     const t = e.target.closest(".tile");
     if (t) { S.sel = t.dataset.key; S.insp = null; S.stage = null; renderEditor(); }
   };
@@ -1113,6 +1122,31 @@ function connect(fromKey, toKey, mode = "progression") {
   if (S.undo.length === undoBefore) return;
   S.sel = fb + ":" + tid; S.stage = null; S.flash = { a: fromKey, b: fb + ":" + tid, mode };
   toast(`${mv(to.move)} now follows ${mv(from.move)}.`);
+}
+// The × that appears on a hovered move where a link arrives: one click removes that link (⌘Z undoes it).
+function unlinkParent(key) {
+  const [bid, id] = keyParts(key), rb = S.view.resolved.find((b) => b.branch === bid);
+  const n = nodeByKey(key)?.n, par = n && nodeIn(rb, n.parent);
+  if (!n || !par) return;
+  const undoBefore = S.undo.length;
+  edit((m) => { detachSubtree(m, bid, id); });
+  if (S.undo.length === undoBefore) return;
+  S.sel = null; S.stage = null;
+  toast(`${mv(n.move)} no longer follows ${mv(par.move)}. ⌘Z to undo.`);
+}
+function removePrereq(key, move) {
+  const [bid, id] = keyParts(key), n = nodeByKey(key)?.n;
+  if (!n) return;
+  const undoBefore = S.undo.length;
+  edit((m) => {
+    const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false;
+    const o = mb.nodes[id] ??= {};
+    const left = (o.prereqs || n.prereqs || []).filter((x) => x !== move);
+    if (left.length) o.prereqs = left; else { delete o.prereqs; delete o.match; }
+  });
+  if (S.undo.length === undoBefore) return;
+  S.stage = null;
+  toast(`${mv(n.move)} no longer requires ${mv(move)}. ⌘Z to undo.`);
 }
 async function excludeMove(move) {
   const reason = await modal(`<h2>Exclude ${esc(mv(move))}</h2><p class="muted">It stays out of ${esc(S.view.card.label)}'s tree on purpose. Say why (shown to reviewers).</p><input class="txt" id="exReason" placeholder="e.g. redundant with Thunderbolt">`,

@@ -20,6 +20,8 @@
 
 **Leppa Berry (F036b):** using a Leppa Berry from the Bag restores 25% of a Pokémon's energy, like an Ether (held, it still kicks in when the Pokémon is tired). Ether, Max Ether, Elixir and Max Elixir descriptions now talk about energy, not PP.
 
+**Talent editor (developer):** hovering a move shows a red × on each link coming into it: on the line from the move before (unlinks it, so it starts its own path) and where each dashed prerequisite line arrives (removes that requirement). One click; ⌘Z undoes it.
+
 **Elite Four and Champion (F040d, D111):** each now has six fully evolved Pokémon (Sidney's Mightyena is now Omniyena), every one holding an item, and their last Pokémon Mega Evolves: Mega Absol, Mega Banette, Mega Glalie, Mega Salamence and Mega Gyarados.
 
 **Release save check (F059, developer):** each release is now checked automatically: a game saved on the previous release must load on the new one with the same team, money and PC.

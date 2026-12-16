@@ -13354,11 +13354,12 @@
    {"name": "Grass Physical", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_VINE_WHIP", "MOVE_PETAL_BLIZZARD"]}, {"level": 12, "moves": ["MOVE_RAZOR_LEAF"]}, {"level": 20, "moves": ["MOVE_SEED_BOMB"]}, {"level": 51, "moves": ["MOVE_POWER_WHIP"]}]},
    {"name": "Grass Special", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_PETAL_DANCE"]}, {"level": 58, "moves": ["MOVE_SOLAR_BEAM"]}]},
    {"name": "Normal Physical", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_TACKLE"]}, {"level": 25, "moves": ["MOVE_TAKE_DOWN"]}]},
-   {"name": "Grass Status", "role": "Tactics", "nodes": [{"level": 9, "moves": ["MOVE_LEECH_SEED"]}, {"level": 15, "moves": ["MOVE_SLEEP_POWDER"]}, {"level": 37, "moves": ["MOVE_SYNTHESIS"]}, {"level": 44, "moves": ["MOVE_WORRY_SEED"]}]},
    {"name": "Normal Status", "role": "Tactics", "nodes": [{"level": 1, "moves": ["MOVE_GROWL"]}, {"level": 30, "moves": ["MOVE_SWEET_SCENT"]}]},
    {"name": "Defense Path", "role": "Defense", "nodes": [{"level": 12, "moves": ["MOVE_DEFENSE_CURL"]}, {"level": 17, "moves": ["MOVE_PROTECT", "MOVE_ENDURE"]}]},
-   {"name": "Poison Powder 2", "role": "Tactics", "nodes": [{"level": 15, "moves": ["MOVE_POISON_POWDER"]}]}
-  ]},
+   {"name": "Poison Powder 2", "role": "Tactics", "nodes": [{"level": 15, "moves": ["MOVE_POISON_POWDER"]}]},
+   {"name": "Leech Seed", "role": "Tactics", "nodes": [{"level": 9, "moves": ["MOVE_LEECH_SEED"]}, {"level": 27, "moves": ["MOVE_SYNTHESIS"]}]},
+   {"name": "Sleep Powder", "role": "Tactics", "nodes": [{"level": 15, "moves": ["MOVE_SLEEP_POWDER"]}, {"level": 30, "moves": ["MOVE_WORRY_SEED"]}]}
+  ], "abilities": []},
   "SPECIES_VESPIQUEN": {"branches": [
    {"name": "Bug Physical", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_BUG_BITE", "MOVE_FURY_CUTTER"]}, {"level": 12, "moves": ["MOVE_FELL_STINGER"]}, {"level": 40, "moves": ["MOVE_ATTACK_ORDER"]}]},
    {"name": "Bug Special", "role": "Assault", "nodes": [{"level": 1, "moves": ["MOVE_STRUGGLE_BUG"]}]},
