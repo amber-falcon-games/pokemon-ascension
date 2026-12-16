@@ -199,6 +199,13 @@ void Ascension_MigrateSaveIfNeeded(void)
     for (box = 0; box < TOTAL_BOXES_COUNT; box++)
         for (i = 0; i < IN_BOX_COUNT; i++)
             Ascension_MigrateBoxMon(GetBoxedMonPtr(box, i));
+    // F056: the Day Care's Pokémon, and any still waiting in the retired 10th box (F053: a full PC),
+    // carry the same old data. The 10th box's bytes hold the Move Core table once F055 has set it up.
+    for (i = 0; i < DAYCARE_MON_COUNT; i++)
+        Ascension_MigrateBoxMon(&gSaveBlock1Ptr->daycare.mons[i].mon);
+    if (!FlagGet(FLAG_ASCENSION_F055_CORES))
+        for (i = 0; i < ARRAY_COUNT(gPokemonStoragePtr->ascRetiredBox); i++)
+            Ascension_MigrateBoxMon(&gPokemonStoragePtr->ascRetiredBox[i]);
     FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
 }
 

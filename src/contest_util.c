@@ -1,4 +1,5 @@
 #include "global.h"
+#include "ascension_moves.h"
 #include "malloc.h"
 #include "battle.h"
 #include "battle_gfx_sfx_util.h"
@@ -1936,6 +1937,8 @@ void GiveMonContestRibbon(void)
 
     if (gContestFinalStandings[gContestPlayerMonIndex] != 0)
         return;
+    if (ASCENSION_CONTEST_FIELDS_REUSED)   // Pokémon Ascension F056: the ribbon fields hold talent data
+        return;
 
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gContestMonPartyIndex];
     u8 ribbon = gContestCategoryInfo[gSpecialVar_ContestCategory].ribbon;
@@ -2438,6 +2441,8 @@ bool8 GiveMonArtistRibbon(void)
 {
     u8 hasArtistRibbon;
 
+    if (ASCENSION_CONTEST_FIELDS_REUSED)   // Pokémon Ascension F056: the Artist ribbon holds energy data
+        return FALSE;
     hasArtistRibbon = GetMonData(&gParties[B_TRAINER_PLAYER][gContestMonPartyIndex], MON_DATA_ARTIST_RIBBON);
     if (!hasArtistRibbon
         && gContestFinalStandings[gContestPlayerMonIndex] == 0
