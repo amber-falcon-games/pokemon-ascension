@@ -129,7 +129,42 @@ TEST("F055: progress belongs to the Pokémon: it survives taking the Core off, t
     Done();
 }
 
-TEST("F055: at 10 uses an on-tree Core is mastered at battle end by the F050 rules")
+TEST("F055: the use that fills a Core masters it at once and leaves the message to show")
+{
+    struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
+    u32 core = AscCore_FromItem(ITEM_TM_DIG);
+    Wear(mon, ITEM_TM_DIG);
+    Use(MOVE_DIG, ASC_CORE_MASTERY_USES - 1);
+    EXPECT(!AscCore_IsMastered(&mon->box, core));
+    EXPECT_EQ(Ascension_TakeCoreMastered(0), MOVE_NONE);
+    Use(MOVE_DIG, 1);
+    EXPECT(AscCore_IsMastered(&mon->box, core));          // no battle end needed
+    EXPECT_EQ(Ascension_TakeCoreMastered(0), MOVE_DIG);   // shown once
+    EXPECT_EQ(Ascension_TakeCoreMastered(0), MOVE_NONE);
+    Done();
+}
+
+TEST("F055: a Core cannot lend a move its tree has grown past")
+{
+    // Charmander's Ember branch: Ember 4 -> Fire Fang 17 -> Flamethrower 24 -> [Flare Blitz | Inferno] 40.
+    struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 45);
+    EXPECT(Ascension_TreeHasPassed(mon, MOVE_FLAMETHROWER));
+    Wear(mon, ITEM_TM_FLAMETHROWER);
+    EXPECT_EQ(AscCore_WornMove(mon, 0), MOVE_NONE);
+    EXPECT(!ListHas(mon, MOVE_FLAMETHROWER));
+    Use(MOVE_FLAMETHROWER, ASC_CORE_MASTERY_USES);
+    EXPECT_EQ(AscCore_Uses(&mon->box, AscCore_FromItem(ITEM_TM_FLAMETHROWER)), 0);
+    // Ahead on the tree it still lends (and a Core can jump the branch there).
+    mon = Setup(SPECIES_CHARMANDER, 10);
+    EXPECT(!Ascension_TreeHasPassed(mon, MOVE_FLAMETHROWER));
+    Wear(mon, ITEM_TM_FLAMETHROWER);
+    EXPECT(ListHas(mon, MOVE_FLAMETHROWER));
+    // Off the tree it is never "passed".
+    EXPECT(!Ascension_TreeHasPassed(mon, MOVE_DIG));
+    Done();
+}
+
+TEST("F055: at 10 uses an on-tree Core is mastered by the F050 rules")
 {
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
     u32 core = AscCore_FromItem(ITEM_TM_FLAMETHROWER);

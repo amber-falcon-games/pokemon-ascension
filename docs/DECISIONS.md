@@ -474,3 +474,8 @@ Open: timeline wait/active, energy/cooldown formulas, reaction ordering, move tr
   5. **MC4:** a Core is never used up; one Core is worn by one Pokémon at a time (more of the same Core can train more Pokémon at once).
   6. **MC5:** the TMs pocket becomes CORES.
   7. **MC6:** a new Core icon; Claude gives a copyable prompt for the owner's image tool.
+- D104 (2026-12-16): **Move Cores follow-up** (owner, chat, after F055 merged). Spec: [F055](features/F055-move-cores.md).
+  1. A Pokémon cannot borrow or master a move its talent tree has already **passed** (e.g. a Charizard whose branch went Flamethrower → Fire Blast gets nothing from a Flamethrower Core). Built: the move is not lent, uses do not count, and the gear panel shows OUTGROWN. A fork the branch took the other way counts as passed too (the F050 TM rule); provisional.
+  2. A Core is **mastered by the use that fills it**, not at battle end; the battle shows "X has mastered Y!" when that move ends.
+  3. The owner's Core icon (one image) is used for every Core, with the gem coloured by the move's type (19 palettes; Fire keeps the owner's orange). Gem colours provisional.
+  4. Open: how progress is kept when a Core comes off (last 4 Cores, now; or reset, or other options) — options sent to the owner.

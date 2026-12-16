@@ -5846,6 +5846,7 @@ static const u8 sText_AscPanelEmpty[] = _("Empty");
 static const u8 sText_AscPanelCursor[] = _("▶");
 static const u8 sText_AscCoreMastered[] = _("MASTERED");
 static const u8 sText_AscCoreCantUse[] = _("CAN'T USE");
+static const u8 sText_AscCoreOutgrown[] = _("OUTGROWN");   // owner 2026-12-16: its tree grew past the move
 static const u8 sText_AscCoreUses[] = _(" USES");
 static const u8 sText_AscNotGear[] = _("The {STR_VAR_2} isn't gear.\nGive gear in this row.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscTakeItemsFirst[] = _("Take {STR_VAR_1}'s items\nbefore its gear.{PAUSE_UNTIL_PRESS}");
@@ -5901,13 +5902,13 @@ static void AscGearPanel_Draw(struct Pokemon *mon)
             if (core != 0)
             {
                 // F055: a Core row shows this Pokémon's progress in place of the slot label
-                // ("6/10 USES", "MASTERED", "CAN'T USE") and the Core's move
+                // ("6/10 USES", "MASTERED", "OUTGROWN", "CAN'T USE") and the Core's move
                 const u8 *progress;
                 StringCopy(gStringVar1, GetMoveName(AscCore_Move(core)));
-                if (AscCore_WornMove(mon, i - 1) == MOVE_NONE)
-                    progress = sText_AscCoreCantUse;
-                else if (AscCore_IsMastered(&mon->box, core))
+                if (AscCore_IsMastered(&mon->box, core))
                     progress = sText_AscCoreMastered;
+                else if (AscCore_WornMove(mon, i - 1) == MOVE_NONE)
+                    progress = Ascension_TreeHasPassed(mon, AscCore_Move(core)) ? sText_AscCoreOutgrown : sText_AscCoreCantUse;
                 else
                 {
                     u8 *end = ConvertIntToDecimalStringN(gStringVar2, AscCore_Uses(&mon->box, core), STR_CONV_MODE_LEFT_ALIGN, 2);

@@ -28,6 +28,9 @@
 - After 10 battle uses the Pokémon masters the move at the end of the battle and keeps it without the Core. Progress belongs to the Pokémon and is kept when the Core comes off (its last 4 Cores in training).
 - The party GEAR panel shows each Core's progress: "6/10 USES", "MASTERED" or "CAN'T USE".
 - Old saves: TMs in the Bag and held TMs become Cores; moves already taught stay.
+- The 10th use masters the move straight away: "Charmander has mastered Brick Break!" (D104).
+- A Core cannot lend a move the Pokémon's talent tree has already passed; the GEAR panel says OUTGROWN (D104).
+- New Move Core icon (owner art), with the gem coloured by the move's type.
 
 **Battle gear, part 4: gear screens (F054d, D101):**
 - Party menu: ITEM is now GEAR. It opens a panel with the gear and each slot, with item icons; pick a row to GIVE or TAKE just that one. Gear comes off once its items are taken.

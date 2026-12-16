@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_solarush.h"
+#include "ascension_moves.h"
 #include "ascension_battle_dex.h"
 #include "battle_lab.h"
 #include "battle.h"
@@ -5238,6 +5239,22 @@ static bool32 ShouldSetStompingTantrumTimer(void)
     return numNotAffectedTargets == gBattleStruct->numSpreadTargets;
 }
 
+// Pokémon Ascension F055 (owner, 2026-12-16): the use that fills a Move Core masters it at once;
+// the attacker's message comes when its move ends.
+static enum MoveEndResult MoveEndAscCoreMastered(struct BattleCalcValues *cv)
+{
+    u16 move = MOVE_NONE;
+    gBattleScripting.moveendState++;
+    if (IsOnPlayerSide(cv->battlerAtk) && !(gBattleTypeFlags & BATTLE_TYPE_LINK))
+        move = Ascension_TakeCoreMastered(gBattlerPartyIndexes[cv->battlerAtk]);
+    if (move == MOVE_NONE)
+        return MOVEEND_RESULT_CONTINUE;
+    PREPARE_MON_NICK_WITH_PREFIX_BUFFER(gBattleTextBuff1, cv->battlerAtk, gBattlerPartyIndexes[cv->battlerAtk]);
+    PREPARE_MOVE_BUFFER(gBattleTextBuff2, move);
+    BattleScriptCall(BattleScript_AscCoreMastered);
+    return MOVEEND_RESULT_RUN_SCRIPT;
+}
+
 static enum MoveEndResult MoveEndClearBits(struct BattleCalcValues *cv)
 {
     // go to next Bouncer or original attacker if possible
@@ -5424,6 +5441,7 @@ static enum MoveEndResult (*const sMoveEndHandlers[])(struct BattleCalcValues *c
     [MOVEEND_SPRAY_LEPPA_BLUNDER] = MoveEndSprayLeppaBlunder,
     [MOVEEND_ITEM_ON_STAT_CHANGE] = MoveEndItemOnStatChange,
     [MOVEEND_SEND_OUT_REPLACEMENTS] = MoveEndSendOutReplacements,
+    [MOVEEND_ASC_CORE_MASTERED] = MoveEndAscCoreMastered,
     [MOVEEND_CLEAR_BITS] = MoveEndClearBits,
     [MOVEEND_DANCER] = MoveEndDancer,
     [MOVEEND_PURSUIT_NEXT_ACTION] = MoveEndPursuitNextAction,

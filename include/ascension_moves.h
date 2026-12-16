@@ -84,6 +84,8 @@ void Ascension_GrantInheritedEggMoves(struct Pokemon *egg);
 // replaceSlot: when joining with a full list, the source (from BuildTalentList) of the move the
 // joined chain replaces; TALENT_SLOT_ASK changes nothing and returns TALENT_TEACH_NEEDS_SLOT.
 enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 replaceSlot);
+u16 Ascension_TakeCoreMastered(u32 partyIndex);   // F055: the Core move to announce at move end
+bool32 Ascension_TreeHasPassed(struct Pokemon *mon, u16 move);   // F055: grown past it, or the other fork
 // The battle move list. sources (optional, MAX_BATTLE_MOVES): where each move comes from:
 // 0-31 a tree branch (or a join replacing it), 32+k joined chain k, then F055 Cores (ASC_CORE_SOURCE_*);
 // TALENT_SLOT_ASK for empty places.

@@ -3171,6 +3171,13 @@ BattleScript_AscEvolveStopped::
 	waitmessage B_WAIT_TIME_LONG
 	return
 
+@ Pokémon Ascension F055: a Move Core mastered by the use that filled it.
+BattleScript_AscCoreMastered::
+	fanfare MUS_LEVEL_UP
+	printstring STRINGID_ASCCOREMASTERED
+	waitmessage B_WAIT_TIME_LONG
+	return
+
 BattleScript_AscAbilityGrew::
 	fanfare MUS_LEVEL_UP
 	printstring STRINGID_ASCABILITYGREW

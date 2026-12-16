@@ -628,6 +628,7 @@ const u8 *const gBattleStringsTable[STRINGID_COUNT] =
     [STRINGID_ASCEVOLVESTOPPED]                     = COMPOUND_STRING("{B_BUFF1} stopped evolving.\p"),
     [STRINGID_ASCBOSSLOST]                          = COMPOUND_STRING("{B_PLAYER_NAME} has no more Pokémon\nthat can fight!\pEverything went dark…\p"),
     [STRINGID_ASCSHRINEOVERWHELMED]                 = COMPOUND_STRING("A surge of power tore through\nthe air…\pEverything went white…\p"),
+    [STRINGID_ASCCOREMASTERED]                      = COMPOUND_STRING("{B_BUFF1} has mastered\n{B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCABILITYGREW]                       = COMPOUND_STRING("{B_BUFF1}'s ability\nbecame {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTGREW]                        = COMPOUND_STRING("{B_BUFF1}'s {B_BUFF3} grew into {B_BUFF2}!{WAIT_SE}\p"),
     [STRINGID_ASCTALENTBRANCHES]                    = COMPOUND_STRING("{B_BUFF1}'s talent can grow in more than one way!\p"),
