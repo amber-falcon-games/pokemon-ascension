@@ -143,7 +143,7 @@ const u8 *const gPocketNamesStringsTable[] =
 {
     [POCKET_ITEMS]      = COMPOUND_STRING("ITEMS"),
     [POCKET_POKE_BALLS] = COMPOUND_STRING("POKé BALLS"),
-    [POCKET_TM_HM]      = COMPOUND_STRING("TMs & HMs"),
+    [POCKET_TM_HM]      = COMPOUND_STRING("CORES"),   // Pokémon Ascension F055 (D103)
     [POCKET_BERRIES]    = COMPOUND_STRING("BERRIES"),
     [POCKET_KEY_ITEMS]  = COMPOUND_STRING("KEY ITEMS")
 };

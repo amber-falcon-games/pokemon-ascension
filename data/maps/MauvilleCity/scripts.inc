@@ -600,7 +600,7 @@ MauvilleCity_Text_WattsonThanksTakeTM:
 	.string "WATTSON: Wahahahaha!\p"
 	.string "I knew it, {PLAYER}{KUN}! I knew I'd made\n"
 	.string "the right choice asking you!\p"
-	.string "This is my thanks--a TM containing\n"
+	.string "This is my thanks--a CORE holding\n"
 	.string "THUNDERBOLT!\p"
 	.string "Go on, you've earned it!$"
 

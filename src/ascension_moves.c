@@ -700,8 +700,8 @@ static EWRAM_DATA u16 sSetAsideMoves[TALENT_MAX_JOINS] = {0};
 static EWRAM_DATA u8 sSetAsideRefunded = 0;   // bit k: sSetAsideMoves[k]'s TM went back to the Bag
 static EWRAM_DATA u8 sSetAsideToPc = 0;       // bit k: ... or to the PC (the Bag had no room for it)
 static const u8 sText_SetAside[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\p");
-static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM was sent\nto the PC.\p");
-static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts TM went back\nto the Bag.\p");
+static const u8 sText_SetAsideTmPc[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core was sent\nto the PC.\p");
+static const u8 sText_SetAsideTm[] = _("{STR_VAR_1} set {STR_VAR_2}\naside to make room.\pIts Core went back\nto the Bag.\p");
 
 static bool32 TreeHasMove(u32 species, u16 move)
 {
@@ -1085,7 +1085,7 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
             c = gTalentGlobalChains[JOIN_CHAIN(join)];
             for (pos = JOIN_POS(join); c[pos].move != move; pos++)
                 ;
-            dest = StringAppend(dest, COMPOUND_STRING("Talent path from a TM.\n"));
+            dest = StringAppend(dest, COMPOUND_STRING("Talent path from a Core.\n"));
             if (c[pos + 1].move == MOVE_NONE)
                 StringAppend(dest, COMPOUND_STRING("Fully grown."));
             else

@@ -177,10 +177,10 @@ Route114_Text_AllMyMonDoesIsRoarTakeThis:
 	.string "All my POKéMON does is ROAR…\n"
 	.string "No one dares to come near me…\p"
 	.string "Sigh… If you would, please take\n"
-	.string "this TM away…$"
+	.string "this CORE away…$"
 
 Route114_Text_ExplainRoar:
-	.string "TM05 contains ROAR.\n"
+	.string "That CORE holds ROAR.\n"
 	.string "A ROAR sends POKéMON scurrying.$"
 
 Route114_Text_Poochyena:
