@@ -1771,7 +1771,8 @@ bool32 AreAllMovesUnusable(enum BattlerId battler)
     if (unusable == allMovesMask) // All moves are unusable.
     {
         gProtectStructs[battler].noValidMoves = TRUE;
-        gSelectionBattleScripts[battler] = BattleScript_NoMovesLeft;
+        gSelectionBattleScripts[battler] = BattleLab_IsExhausted(battler) ? BattleScript_TooExhaustedToFight   // Pokémon Ascension
+                                                                          : BattleScript_NoMovesLeft;
     }
     else
     {

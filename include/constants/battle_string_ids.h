@@ -726,6 +726,7 @@ enum StringID
     STRINGID_LOSTSOMEOFITSHP,
     STRINGID_BELCHCANTUSE,
     STRINGID_TOOEXHAUSTEDTOUSE,   // Pokémon Ascension (F017 spike, Battle Lab only)
+    STRINGID_TOOEXHAUSTEDTOFIGHT,   // Pokémon Ascension (0.11.0 playtest): FIGHT with an Exhausted Pokémon
     STRINGID_LABMESSAGE,          // Pokémon Ascension (F017 spike): end-of-round Lab messages (text built at run time)
     STRINGID_ASCTALENTGREW,       // Pokémon Ascension F015: level-up growth along a talent branch
     STRINGID_ASCTALENTBRANCHES,

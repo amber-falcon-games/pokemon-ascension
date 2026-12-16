@@ -204,6 +204,8 @@ static void (*const sPlayerBufferCommands[CONTROLLER_CMDS_COUNT])(enum BattlerId
     [CONTROLLER_TERMINATOR_NOP]           = BtlController_TerminatorNop
 };
 
+static void AscForgetLastMove(enum BattlerId battler);
+
 void SetControllerToPlayer(enum BattlerId battler)
 {
     gBattlerBattleController[battler] = BATTLE_CONTROLLER_PLAYER;
@@ -211,6 +213,7 @@ void SetControllerToPlayer(enum BattlerId battler)
     gBattlerControllerFuncs[battler] = PlayerBufferRunCommand;
     gDoingBattleAnim = FALSE;
     gPlayerDpadHoldFrames = 0;
+    AscForgetLastMove(battler);   // Pokémon Ascension: a new battle opens FIGHT on the first move
 }
 
 void PlayerBufferExecCompleted(enum BattlerId battler)
@@ -2263,11 +2266,48 @@ static void AscCloseList(void)
     CopyBgTilemapBufferToVram(0);
 }
 
+// 0.11.0 playtest: FIGHT opens on the move this Pokémon used last (this battle), as the original
+// move menu remembered its cursor. Cleared when the battle starts (SetControllerToPlayer).
+static EWRAM_DATA u32 sAscLastPersonality[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sAscLastSlotPlus1[MAX_BATTLERS_COUNT] = {0};
+static EWRAM_DATA u8 sAscLastAction[MAX_BATTLERS_COUNT] = {0};
+
+static void AscForgetLastMove(enum BattlerId battler)
+{
+    sAscLastSlotPlus1[battler] = 0;
+}
+
+static void AscRememberMove(enum BattlerId battler)
+{
+    sAscLastPersonality[battler] = gBattleMons[battler].personality;
+    sAscLastSlotPlus1[battler] = sAscRowSlot[sAscMenuIndex] + 1;
+    sAscLastAction[battler] = sAscRowAction[sAscMenuIndex];
+}
+
+static u32 AscRememberedRow(enum BattlerId battler)
+{
+    u32 i;
+    if (sAscLastSlotPlus1[battler] == 0 || sAscLastPersonality[battler] != gBattleMons[battler].personality)
+        return 0;
+    for (i = 0; i < sAscRowCount; i++)   // the same move under the same action, else under any
+        if (sAscRowSlot[i] == sAscLastSlotPlus1[battler] - 1 && sAscRowAction[i] == sAscLastAction[battler])
+            return i;
+    for (i = 0; i < sAscRowCount; i++)
+        if (sAscRowSlot[i] == sAscLastSlotPlus1[battler] - 1)
+            return i;
+    return 0;
+}
+
 static void AscOpenList(enum BattlerId battler, u32 index)
 {
     if (sAscMenuState == ASC_MENU_OPEN_PENDING || sAscMenuState == ASC_MENU_CONFIRMED)
         AscListSaveOrRestoreTiles(FALSE);
     HideGimmickTriggerSprite();   // the list's title shows Mega instead (owner playtest a049)
+    if (sAscMenuState == ASC_MENU_OPEN_PENDING)
+    {
+        AscBuildRows(battler);
+        index = AscRememberedRow(battler);
+    }
     AscBuildRows(battler);
     sAscMenuState = ASC_MENU_MOVES;
     sAscMenuTopDrawn = 0;
@@ -2357,6 +2397,7 @@ static bool32 AscCommandMenuInput(enum BattlerId battler)
     if (JOY_NEW(A_BUTTON))
     {
         // The usual confirm and target choice follow (HandleInputChooseMove), with the list put away.
+        AscRememberMove(battler);
         AscCloseList();
         sAscMenuState = ASC_MENU_CONFIRMED;
         return FALSE;
