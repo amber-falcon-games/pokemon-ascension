@@ -87,6 +87,7 @@
 #include "constants/rgb.h"
 #include "constants/songs.h"
 #include "ascension_gear.h"
+#include "ascension_cores.h"
 #include "item_icon.h"
 
 enum {
@@ -5843,6 +5844,9 @@ static const u8 sText_AscPanelSlot2[] = _("SLOT 2");
 static const u8 sText_AscPanelNone[] = _("None");
 static const u8 sText_AscPanelEmpty[] = _("Empty");
 static const u8 sText_AscPanelCursor[] = _("▶");
+static const u8 sText_AscCoreMastered[] = _("MASTERED");
+static const u8 sText_AscCoreCantUse[] = _("CAN'T USE");
+static const u8 sText_AscCoreUses[] = _(" USES");
 static const u8 sText_AscNotGear[] = _("The {STR_VAR_2} isn't gear.\nGive gear in this row.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscTakeItemsFirst[] = _("Take {STR_VAR_1}'s items\nbefore its gear.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscGearNoSlot[] = _("{STR_VAR_1}'s gear has no\nroom for the {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
@@ -5885,14 +5889,39 @@ static void AscGearPanel_Draw(struct Pokemon *mon)
         const u8 *name;
         u32 fontId;
 
-        AddTextPrinterParameterized3(sAscPanelWindowId, FONT_SMALL, 34, y + 1, sAscPanelLabelColors, TEXT_SKIP_DRAW, labels[i]);
+        if (i == 0 || AscCore_FromItem(item) == 0)
+            AddTextPrinterParameterized3(sAscPanelWindowId, FONT_SMALL, 34, y + 1, sAscPanelLabelColors, TEXT_SKIP_DRAW, labels[i]);
         if (item == ITEM_NONE)
         {
             name = (i == 0) ? sText_AscPanelNone : sText_AscPanelEmpty;
         }
         else
         {
-            CopyItemName(item, gStringVar1);
+            u32 core = AscCore_FromItem(item);
+            if (core != 0)
+            {
+                // F055: a Core row shows this Pokémon's progress in place of the slot label
+                // ("6/10 USES", "MASTERED", "CAN'T USE") and the Core's move
+                const u8 *progress;
+                StringCopy(gStringVar1, GetMoveName(AscCore_Move(core)));
+                if (AscCore_WornMove(mon, i - 1) == MOVE_NONE)
+                    progress = sText_AscCoreCantUse;
+                else if (AscCore_IsMastered(&mon->box, core))
+                    progress = sText_AscCoreMastered;
+                else
+                {
+                    u8 *end = ConvertIntToDecimalStringN(gStringVar2, AscCore_Uses(&mon->box, core), STR_CONV_MODE_LEFT_ALIGN, 2);
+                    *end++ = CHAR_SLASH;
+                    end = ConvertIntToDecimalStringN(end, ASC_CORE_MASTERY_USES, STR_CONV_MODE_LEFT_ALIGN, 2);
+                    StringCopy(end, sText_AscCoreUses);
+                    progress = gStringVar2;
+                }
+                AddTextPrinterParameterized3(sAscPanelWindowId, FONT_SMALL, 34, y + 1, sAscPanelLabelColors, TEXT_SKIP_DRAW, progress);
+            }
+            else
+            {
+                CopyItemName(item, gStringVar1);
+            }
             name = gStringVar1;
             sAscPanelIconIds[i] = AddItemIconSprite(ASC_PANEL_ICON_TAG + i, ASC_PANEL_ICON_TAG + i, item);
             if (sAscPanelIconIds[i] != MAX_SPRITES)
