@@ -224,6 +224,19 @@ bool32 AscCore_IsMastered(struct BoxPokemon *boxMon, u32 core)
     return GetBits(e, BITS_MASTERED + core - 1, 1);
 }
 
+// D105 (option C): a Pokémon trains one Core at a time; progress is kept while that Core comes off
+// and on again (and in the PC), and replaced only when it trains a different Core.
+u32 AscCore_Training(struct BoxPokemon *boxMon, u32 *uses)
+{
+    struct AscCoreEntry *e = FindEntry(boxMon);
+    u32 core;
+    if (e == NULL || (core = RecordCore(e, 0)) == 0 || RecordUses(e, 0) == 0 || GetBits(e, BITS_MASTERED + core - 1, 1))
+        return 0;
+    if (uses != NULL)
+        *uses = RecordUses(e, 0);
+    return core;
+}
+
 u32 AscCore_Uses(struct BoxPokemon *boxMon, u32 core)
 {
     struct AscCoreEntry *e;
@@ -263,7 +276,8 @@ u16 AscCore_WornMove(struct Pokemon *mon, u32 slot)
 {
     u16 move = AscCore_Move(AscCore_FromItem(WornItem(mon, slot)));
     if (move == MOVE_NONE || !Ascension_UsesTalentTree(mon)
-     || !CanLearnTeachableMove(GetMonData(mon, MON_DATA_SPECIES), move))
+     || !CanLearnTeachableMove(GetMonData(mon, MON_DATA_SPECIES), move)
+     || Ascension_TreeHasPassed(mon, move))   // owner 2026-12-16: a move its tree grew past stays gone
         return MOVE_NONE;
     return move;
 }
@@ -286,29 +300,81 @@ void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES
     }
 }
 
+// Tests only: fewer uses to master (battle tests cannot preset a Pokémon's progress). 0 = the rule.
+EWRAM_DATA u8 gAscCoreMasteryUsesTestOverride = 0;
+
+static u32 MasteryUses(void)
+{
+    return gAscCoreMasteryUsesTestOverride != 0 ? gAscCoreMasteryUsesTestOverride : ASC_CORE_MASTERY_USES;
+}
+
+// A record with full uses is mastered: on the Pokémon's tree by the F050 rules (the branch jumps to
+// it, committing its fork), otherwise it stays on the list. If the tree refuses it, the record stays
+// full and is tried again later.
+static bool32 TryMasterRecord(struct Pokemon *mon, struct AscCoreEntry *e, u32 r)
+{
+    u32 core = RecordCore(e, r), species = GetMonData(mon, MON_DATA_SPECIES);
+    u16 move = AscCore_Move(core);
+    bool32 mastered;
+    if (move == MOVE_NONE || RecordUses(e, r) < MasteryUses() || !CanLearnTeachableMove(species, move))
+        return FALSE;
+    if (AscCore_OnTree(species, move))
+    {
+        enum TalentTeachResult result = Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
+        mastered = (result == TALENT_TEACH_JUMPED || result == TALENT_TEACH_ALREADY_KNOWN);
+    }
+    else
+    {
+        mastered = TRUE;
+    }
+    if (mastered)
+    {
+        SetBits(e, BITS_MASTERED + core - 1, 1, 1);
+        SetRecord(e, r, 0, 0);
+    }
+    return mastered;
+}
+
+// Close the gaps so the records stay most recent first.
+static void CompactRecords(struct AscCoreEntry *e)
+{
+    u32 r, w = 0;
+    for (r = 0; r < ASC_CORE_RECORDS; r++)
+    {
+        if (RecordCore(e, r) != 0)
+        {
+            u32 c = RecordCore(e, r), u = RecordUses(e, r);
+            SetRecord(e, r, 0, 0);
+            SetRecord(e, w++, c, u);
+        }
+    }
+}
+
 // One battle use of the move a worn Core lends. Records stay most recent first; a fifth Core
-// replaces the oldest one in training.
-void AscCore_CountUse(struct Pokemon *mon, u32 slot)
+// replaces the oldest one in training. Owner (2026-12-16): the use that fills the Core masters it at
+// once; returns the move then (the battle shows "X has mastered Y!"), else MOVE_NONE.
+u16 AscCore_CountUse(struct Pokemon *mon, u32 slot)
 {
     u32 core = AscCore_FromItem(WornItem(mon, slot)), r, uses = 0;
     struct AscCoreEntry *e;
     if (core == 0 || AscCore_IsMastered(&mon->box, core) || (e = FindOrMakeEntry(&mon->box)) == NULL)
-        return;
+        return MOVE_NONE;
     for (r = 0; r < ASC_CORE_RECORDS - 1 && RecordCore(e, r) != core; r++)
         ;
     if (RecordCore(e, r) == core)
         uses = RecordUses(e, r);
     for (; r > 0; r--)
         SetRecord(e, r, RecordCore(e, r - 1), RecordUses(e, r - 1));
-    if (uses < ASC_CORE_MASTERY_USES)
+    if (uses < MasteryUses())
         uses++;
     SetRecord(e, 0, core, uses);
+    if (uses < MasteryUses() || !TryMasterRecord(mon, e, 0))
+        return MOVE_NONE;
+    CompactRecords(e);
+    Ascension_RefreshMoveCache(mon);
+    return AscCore_Move(core);
 }
 
-// At the end of a battle, every Core in training with full uses is mastered: on the Pokémon's tree by
-// the F050 rules (the branch jumps to it, committing its fork), otherwise it stays on the list. If the
-// tree refuses (the branch took the other path or grew past it), the record stays full and the Core
-// keeps lending the move.
 // After evolving: a Core mastered off the old tree whose move is on the new tree is taught by the
 // F050 rules (the branch jumps to it), as mastering it on that tree would have; otherwise the new
 // tree would hide it until the branch grew that far.
@@ -327,48 +393,20 @@ void AscCore_OnEvolve(struct Pokemon *mon, u32 oldSpecies)
     }
 }
 
+// At the end of a battle, any Core in training with full uses that could not be mastered when it
+// filled (its tree refused it then) is tried again.
 u32 AscCore_TryMasterAll(struct Pokemon *mon)
 {
     struct AscCoreEntry *e = FindEntry(&mon->box);
-    u32 r, count = 0, species = GetMonData(mon, MON_DATA_SPECIES);
+    u32 r, count = 0;
     if (e == NULL || !Ascension_UsesTalentTree(mon))
         return 0;
     for (r = 0; r < ASC_CORE_RECORDS; r++)
-    {
-        u32 core = RecordCore(e, r);
-        u16 move = AscCore_Move(core);
-        bool32 mastered = FALSE;
-        if (move == MOVE_NONE || RecordUses(e, r) < ASC_CORE_MASTERY_USES || !CanLearnTeachableMove(species, move))
-            continue;
-        if (AscCore_OnTree(species, move))
-        {
-            enum TalentTeachResult result = Ascension_TeachMove(mon, move, TALENT_SLOT_ASK);
-            mastered = (result == TALENT_TEACH_JUMPED || result == TALENT_TEACH_ALREADY_KNOWN);
-        }
-        else
-        {
-            mastered = TRUE;
-        }
-        if (mastered)
-        {
-            SetBits(e, BITS_MASTERED + core - 1, 1, 1);
-            SetRecord(e, r, 0, 0);
+        if (TryMasterRecord(mon, e, r))
             count++;
-        }
-    }
     if (count != 0)
     {
-        // close the gaps so the records stay most recent first
-        u32 w = 0;
-        for (r = 0; r < ASC_CORE_RECORDS; r++)
-        {
-            if (RecordCore(e, r) != 0)
-            {
-                u32 c = RecordCore(e, r), u = RecordUses(e, r);
-                SetRecord(e, r, 0, 0);
-                SetRecord(e, w++, c, u);
-            }
-        }
+        CompactRecords(e);
         Ascension_RefreshMoveCache(mon);
     }
     return count;

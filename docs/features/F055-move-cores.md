@@ -99,6 +99,21 @@ Revert the PR; item ids are unchanged, so old builds read Cores as TMs again (ma
   fields saved before F055 keep their offsets.
 - Removed: the F051 spike's borrow/training code and `ascTraining` fields (the two tutor tests remain).
 
+## Follow-up (D104, branch `claude/f055b-cores-followup`)
+- Grown past: `Ascension_TreeHasPassed` (the GROWN_PAST / OTHER_PATH test of `Ascension_TeachMove`, read
+  only) stops a worn Core lending a move the tree passed; the panel says OUTGROWN; uses do not count.
+- Mastery at the filling use: `AscCore_CountUse` masters the Core when it reaches 10 (tree rules as before)
+  and returns the move; `Ascension_CountMoveUse` keeps it per party slot; a new move-end step
+  (`MOVEEND_ASC_CORE_MASTERED`, before `MOVEEND_CLEAR_BITS`) prints "X has mastered Y!" with the level-up
+  fanfare. Battle end still retries a full Core the tree refused when it filled.
+- Icon: `graphics/items/icons/move_core.png` (owner art at 24×24) and `move_core_<type>.pal` (gem by type);
+  `GetItemIconPic` / `GetItemIconPalette` use them for Cores; HMs keep the disc.
+- Progress (D105, option C): one Core in training per Pokémon (`ASC_CORE_RECORDS` 1, `AscCore_Training`);
+  kept off and on, in the PC and through saves; replaced at the first battle use of another Core; the give
+  message warns. Supersedes "last 4 Cores".
+- Bag list (owner, same day): the CORES list shows only the move name (`GetItemNameFromPocket`).
+- Tests: `move_cores.c` (filling use, grown past), `move_cores_battle.c` (message in battle).
+
 ## Evidence and acceptance
 - Build: `./scripts/build.sh` ok.
 - Tests: `test/ascension/move_cores.c` 12/12, `test/save.c` 4/4, `test/ascension/gear_spike.c` 2/2,

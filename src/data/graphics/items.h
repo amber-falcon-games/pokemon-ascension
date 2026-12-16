@@ -1719,6 +1719,28 @@ const u16 gItemIconPalette_MarangaBerry[] = INCGFX_U16("graphics/items/icon_pale
 // TMs/HMs
 
 const u32 gItemIcon_TM[] = INCGFX_U32("graphics/items/icons/tm.png", ".4bpp.smol");
+// Pokémon Ascension F055: Move Core icon (owner art), one gem palette per type
+const u32 gItemIcon_MoveCore[] = INCGFX_U32("graphics/items/icons/move_core.png", ".4bpp.smol");
+const u16 gItemIconPalette_MoveCoreNormal[] = INCGFX_U16("graphics/items/icon_palettes/move_core_normal.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreFighting[] = INCGFX_U16("graphics/items/icon_palettes/move_core_fighting.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreFlying[] = INCGFX_U16("graphics/items/icon_palettes/move_core_flying.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCorePoison[] = INCGFX_U16("graphics/items/icon_palettes/move_core_poison.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreGround[] = INCGFX_U16("graphics/items/icon_palettes/move_core_ground.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreRock[] = INCGFX_U16("graphics/items/icon_palettes/move_core_rock.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreBug[] = INCGFX_U16("graphics/items/icon_palettes/move_core_bug.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreGhost[] = INCGFX_U16("graphics/items/icon_palettes/move_core_ghost.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreSteel[] = INCGFX_U16("graphics/items/icon_palettes/move_core_steel.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreMystery[] = INCGFX_U16("graphics/items/icon_palettes/move_core_mystery.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreFire[] = INCGFX_U16("graphics/items/icon_palettes/move_core_fire.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreWater[] = INCGFX_U16("graphics/items/icon_palettes/move_core_water.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreGrass[] = INCGFX_U16("graphics/items/icon_palettes/move_core_grass.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreElectric[] = INCGFX_U16("graphics/items/icon_palettes/move_core_electric.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCorePsychic[] = INCGFX_U16("graphics/items/icon_palettes/move_core_psychic.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreIce[] = INCGFX_U16("graphics/items/icon_palettes/move_core_ice.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreDragon[] = INCGFX_U16("graphics/items/icon_palettes/move_core_dragon.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreDark[] = INCGFX_U16("graphics/items/icon_palettes/move_core_dark.pal", ".gbapal");
+const u16 gItemIconPalette_MoveCoreFairy[] = INCGFX_U16("graphics/items/icon_palettes/move_core_fairy.pal", ".gbapal");
+
 
 const u32 gItemIcon_HM[] = INCGFX_U32("graphics/items/icons/hm.png", ".4bpp.smol");
 

@@ -154,6 +154,30 @@ u8 AddCustomItemIconSprite(const struct SpriteTemplate *customSpriteTemplate, u1
     }
 }
 
+// Pokémon Ascension F055: Move Core gem colours, by the move's type
+static const u16 *const sMoveCorePalettes[NUMBER_OF_MON_TYPES] =
+{
+    [TYPE_NORMAL] = gItemIconPalette_MoveCoreNormal,
+    [TYPE_FIGHTING] = gItemIconPalette_MoveCoreFighting,
+    [TYPE_FLYING] = gItemIconPalette_MoveCoreFlying,
+    [TYPE_POISON] = gItemIconPalette_MoveCorePoison,
+    [TYPE_GROUND] = gItemIconPalette_MoveCoreGround,
+    [TYPE_ROCK] = gItemIconPalette_MoveCoreRock,
+    [TYPE_BUG] = gItemIconPalette_MoveCoreBug,
+    [TYPE_GHOST] = gItemIconPalette_MoveCoreGhost,
+    [TYPE_STEEL] = gItemIconPalette_MoveCoreSteel,
+    [TYPE_MYSTERY] = gItemIconPalette_MoveCoreMystery,
+    [TYPE_FIRE] = gItemIconPalette_MoveCoreFire,
+    [TYPE_WATER] = gItemIconPalette_MoveCoreWater,
+    [TYPE_GRASS] = gItemIconPalette_MoveCoreGrass,
+    [TYPE_ELECTRIC] = gItemIconPalette_MoveCoreElectric,
+    [TYPE_PSYCHIC] = gItemIconPalette_MoveCorePsychic,
+    [TYPE_ICE] = gItemIconPalette_MoveCoreIce,
+    [TYPE_DRAGON] = gItemIconPalette_MoveCoreDragon,
+    [TYPE_DARK] = gItemIconPalette_MoveCoreDark,
+    [TYPE_FAIRY] = gItemIconPalette_MoveCoreFairy,
+};
+
 const void *GetItemIconPic(enum Item itemId)
 {
     if (itemId == ITEM_LIST_END)
@@ -164,7 +188,7 @@ const void *GetItemIconPic(enum Item itemId)
     {
         if (GetItemTMHMIndex(itemId) > NUM_TECHNICAL_MACHINES)
             return gItemIcon_HM;
-        return gItemIcon_TM;
+        return gItemIcon_MoveCore;   // Pokémon Ascension F055: TMs are Move Cores
     }
 
     return gItemsInfo[itemId].iconPic;
@@ -177,7 +201,12 @@ const u16 *GetItemIconPalette(enum Item itemId)
     if (itemId >= ITEMS_COUNT)
         return gItemsInfo[0].iconPalette;
     if (gItemsInfo[itemId].pocket == POCKET_TM_HM)
-        return gTypesInfo[GetMoveType(GetItemTMHMMoveId(itemId))].paletteTMHM;
+    {
+        enum Type type = GetMoveType(GetItemTMHMMoveId(itemId));
+        if (GetItemTMHMIndex(itemId) <= NUM_TECHNICAL_MACHINES && type < NUMBER_OF_MON_TYPES && sMoveCorePalettes[type] != NULL)
+            return sMoveCorePalettes[type];
+        return gTypesInfo[type].paletteTMHM;
+    }
 
     return gItemsInfo[itemId].iconPalette;
 }

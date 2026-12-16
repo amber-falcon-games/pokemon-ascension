@@ -2102,11 +2102,37 @@ static void Task_ReturnToChooseMonAfterText(u8 taskId)
     }
 }
 
+// F055 (D105): giving a different Core than the one in training
+static const u8 sText_AscCoreGivenNoPause[] = _("{STR_VAR_1} was given the\n{STR_VAR_2} to hold.\p");
+static const u8 sText_AscCoreIsTraining[] = _(" is training\n");
+static const u8 sText_AscCoreUsing[] = _(".\pUsing ");
+static const u8 sText_AscCoreReplaces[] = _("\nin battle replaces it.{PAUSE_UNTIL_PRESS}");
+
 static void DisplayGaveHeldItemMessage(struct Pokemon *mon, enum Item item, bool8 keepOpen, u8 unused)
 {
+    u32 uses = 0, training = AscCore_Training(&mon->box, &uses);
     GetMonNickname(mon, gStringVar1);
     CopyItemName(item, gStringVar2);
     StringExpandPlaceholders(gStringVar4, gText_PkmnWasGivenItem);
+    // F055 (D105, option C): a Pokémon trains one Core at a time; say what a different Core replaces
+    if (training != 0 && AscCore_FromItem(item) != 0 && AscCore_FromItem(item) != training)
+    {
+        u8 *end;
+        StringExpandPlaceholders(gStringVar4, sText_AscCoreGivenNoPause);
+        end = gStringVar4 + StringLength(gStringVar4);
+        end = StringCopy(end, gStringVar1);
+        end = StringCopy(end, sText_AscCoreIsTraining);
+        end = StringCopy(end, GetMoveName(AscCore_Move(training)));
+        *end++ = CHAR_SPACE;
+        *end++ = CHAR_LEFT_PAREN;
+        end = ConvertIntToDecimalStringN(end, uses, STR_CONV_MODE_LEFT_ALIGN, 2);
+        *end++ = CHAR_SLASH;
+        end = ConvertIntToDecimalStringN(end, ASC_CORE_MASTERY_USES, STR_CONV_MODE_LEFT_ALIGN, 2);
+        *end++ = CHAR_RIGHT_PAREN;
+        end = StringCopy(end, sText_AscCoreUsing);
+        end = StringCopy(end, GetMoveName(AscCore_Move(AscCore_FromItem(item))));
+        StringCopy(end, sText_AscCoreReplaces);
+    }
     DisplayPartyMenuMessage(gStringVar4, keepOpen);
     ScheduleBgCopyTilemapToVram(2);
 }
@@ -5846,6 +5872,7 @@ static const u8 sText_AscPanelEmpty[] = _("Empty");
 static const u8 sText_AscPanelCursor[] = _("▶");
 static const u8 sText_AscCoreMastered[] = _("MASTERED");
 static const u8 sText_AscCoreCantUse[] = _("CAN'T USE");
+static const u8 sText_AscCoreOutgrown[] = _("OUTGROWN");   // owner 2026-12-16: its tree grew past the move
 static const u8 sText_AscCoreUses[] = _(" USES");
 static const u8 sText_AscNotGear[] = _("The {STR_VAR_2} isn't gear.\nGive gear in this row.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscTakeItemsFirst[] = _("Take {STR_VAR_1}'s items\nbefore its gear.{PAUSE_UNTIL_PRESS}");
@@ -5901,13 +5928,13 @@ static void AscGearPanel_Draw(struct Pokemon *mon)
             if (core != 0)
             {
                 // F055: a Core row shows this Pokémon's progress in place of the slot label
-                // ("6/10 USES", "MASTERED", "CAN'T USE") and the Core's move
+                // ("6/10 USES", "MASTERED", "OUTGROWN", "CAN'T USE") and the Core's move
                 const u8 *progress;
                 StringCopy(gStringVar1, GetMoveName(AscCore_Move(core)));
-                if (AscCore_WornMove(mon, i - 1) == MOVE_NONE)
-                    progress = sText_AscCoreCantUse;
-                else if (AscCore_IsMastered(&mon->box, core))
+                if (AscCore_IsMastered(&mon->box, core))
                     progress = sText_AscCoreMastered;
+                else if (AscCore_WornMove(mon, i - 1) == MOVE_NONE)
+                    progress = Ascension_TreeHasPassed(mon, AscCore_Move(core)) ? sText_AscCoreOutgrown : sText_AscCoreCantUse;
                 else
                 {
                     u8 *end = ConvertIntToDecimalStringN(gStringVar2, AscCore_Uses(&mon->box, core), STR_CONV_MODE_LEFT_ALIGN, 2);

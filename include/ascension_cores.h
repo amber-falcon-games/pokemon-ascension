@@ -16,7 +16,8 @@
 #include "pokemon_storage_system.h"   // struct AscCoreEntry, ASC_CORE_ENTRIES
 
 #define ASC_CORE_MASTERY_USES   10   // D103 MC1, "for now"
-#define ASC_CORE_RECORDS        4    // Cores in training kept per Pokémon (most recent first)
+extern u8 gAscCoreMasteryUsesTestOverride;   // tests only: 0 = ASC_CORE_MASTERY_USES
+#define ASC_CORE_RECORDS        1    // D105 (option C): the one Core a Pokémon is training; the entry has room for 4
 
 // Battle list sources (Ascension_BuildTalentList): after the branches and the joined chains.
 #define ASC_CORE_SOURCE_WORN        (MAX_BATTLE_MOVES + TALENT_MAX_JOINS)   // + gear slot (0 or 1)
@@ -40,7 +41,8 @@ void AscCore_OnEvolve(struct Pokemon *mon, u32 oldSpecies);   // mastered moves 
 void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES]);   // on the list without the Core
 bool32 AscCore_OnTree(u32 species, u16 move);
 
-void AscCore_CountUse(struct Pokemon *mon, u32 slot);
-u32 AscCore_TryMasterAll(struct Pokemon *mon);   // at battle end: how many Cores were mastered
+u32 AscCore_Training(struct BoxPokemon *boxMon, u32 *uses);   // the Core in training (0 if none), with its uses
+u16 AscCore_CountUse(struct Pokemon *mon, u32 slot);   // the move, if this use mastered it
+u32 AscCore_TryMasterAll(struct Pokemon *mon);   // at battle end: Cores full but not yet mastered
 
 #endif // GUARD_ASCENSION_CORES_H

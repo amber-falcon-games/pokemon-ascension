@@ -587,6 +587,39 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
     return TALENT_TEACH_CANNOT;
 }
 
+// F055 (owner, 2026-12-16): a move on the Pokémon's own tree that its branch has already grown
+// past (or whose fork it took the other way) cannot come back from a Move Core. Same test as
+// Ascension_TeachMove's GROWN_PAST and OTHER_PATH, without changing anything.
+bool32 Ascension_TreeHasPassed(struct Pokemon *mon, u16 move)
+{
+    u32 species = GetMonData(mon, MON_DATA_SPECIES);
+    struct AscJumps jumps = GetJumps(mon);
+    u32 n = Ascension_TalentBranchCount(species), b, c, choice;
+    s32 node, cur, fork;
+    for (b = 0; b < n; b++)
+    {
+        const struct TalentBranch *br = &(*ASC_TREE(species)).branches[b];
+        for (node = 0; node < br->nodeCount; node++)
+        {
+            for (c = 0; c < br->nodes[node].count; c++)
+            {
+                if (br->nodes[node].moves[c] != move)
+                    continue;
+                cur = MonBranchNode(mon, species, b, &jumps);
+                fork = BranchForkNode(br);
+                choice = Ascension_GetTalentChoice(mon, b);
+                if (fork >= 0 && cur >= fork && node >= fork && br->nodes[node].count > 1
+                 && choice % br->nodes[node].count != c)
+                    return TRUE;   // OTHER_PATH
+                if (node > cur)
+                    return FALSE;  // ahead: a Core can jump the branch to it
+                return !(node == cur && choice % br->nodes[node].count == c);   // GROWN_PAST unless current
+            }
+        }
+    }
+    return FALSE;
+}
+
 bool32 Ascension_UsesTalentTree(struct Pokemon *mon)
 {
     return ASCENSION_MOVE_LIST && Ascension_TalentBranchCount(GetMonData(mon, MON_DATA_SPECIES)) > 0
@@ -1333,6 +1366,19 @@ void Ascension_ProgressionBattleStart(void)
     Ascension_SetOpponentHpTiers();   // F040 (D068, D072): gym leaders' and bosses' HP layers
 }
 
+// F055: a Core mastered during this move, announced when the move ends ("X has mastered Y!").
+static EWRAM_DATA u16 sAscCoreMastered[PARTY_SIZE] = {0};
+
+u16 Ascension_TakeCoreMastered(u32 partyIndex)
+{
+    u16 move;
+    if (partyIndex >= PARTY_SIZE)
+        return MOVE_NONE;
+    move = sAscCoreMastered[partyIndex];
+    sAscCoreMastered[partyIndex] = MOVE_NONE;
+    return move;
+}
+
 // Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).
 void Ascension_CountMoveUse(u32 partyIndex, u16 move)
 {
@@ -1350,7 +1396,10 @@ void Ascension_CountMoveUse(u32 partyIndex, u16 move)
         ;
     if (i < count && (sources[i] == ASC_CORE_SOURCE_WORN || sources[i] == ASC_CORE_SOURCE_WORN + 1))
     {
-        AscCore_CountUse(mon, sources[i] - ASC_CORE_SOURCE_WORN);   // F055: training toward mastering the Core
+        // F055: training toward mastering the Core; the use that fills it masters it at once
+        u16 mastered = AscCore_CountUse(mon, sources[i] - ASC_CORE_SOURCE_WORN);
+        if (mastered != MOVE_NONE)
+            sAscCoreMastered[partyIndex] = mastered;
         return;
     }
     if (i == count || sources[i] >= Ascension_TalentBranchCount(GetMonData(mon, MON_DATA_SPECIES)))
@@ -1376,7 +1425,8 @@ void Ascension_ProgressionBattleEnd(void)
         struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
         struct TalentGrowth growth;
         u32 iter = 0;
-        AscCore_TryMasterAll(mon);   // F055: a Core with full uses is mastered at battle end
+        sAscCoreMastered[i] = MOVE_NONE;
+        AscCore_TryMasterAll(mon);   // F055: a full Core its tree refused when it filled
         if (!Ascension_GrowthPending(i))
             continue;
         while (Ascension_NextTalentGrowthFrom(mon, &sAscSnapshot[i], GetMonData(mon, MON_DATA_LEVEL), &iter, &growth))

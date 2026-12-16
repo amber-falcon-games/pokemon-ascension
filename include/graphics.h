@@ -1526,6 +1526,27 @@ extern const u16 gItemIconPalette_MarangaBerry[];
 // TMs/HMs
 extern const u32 gItemIcon_TM[];
 extern const u32 gItemIcon_HM[];
+extern const u32 gItemIcon_MoveCore[];
+extern const u16 gItemIconPalette_MoveCoreNormal[];
+extern const u16 gItemIconPalette_MoveCoreFighting[];
+extern const u16 gItemIconPalette_MoveCoreFlying[];
+extern const u16 gItemIconPalette_MoveCorePoison[];
+extern const u16 gItemIconPalette_MoveCoreGround[];
+extern const u16 gItemIconPalette_MoveCoreRock[];
+extern const u16 gItemIconPalette_MoveCoreBug[];
+extern const u16 gItemIconPalette_MoveCoreGhost[];
+extern const u16 gItemIconPalette_MoveCoreSteel[];
+extern const u16 gItemIconPalette_MoveCoreMystery[];
+extern const u16 gItemIconPalette_MoveCoreFire[];
+extern const u16 gItemIconPalette_MoveCoreWater[];
+extern const u16 gItemIconPalette_MoveCoreGrass[];
+extern const u16 gItemIconPalette_MoveCoreElectric[];
+extern const u16 gItemIconPalette_MoveCorePsychic[];
+extern const u16 gItemIconPalette_MoveCoreIce[];
+extern const u16 gItemIconPalette_MoveCoreDragon[];
+extern const u16 gItemIconPalette_MoveCoreDark[];
+extern const u16 gItemIconPalette_MoveCoreFairy[];
+
 extern const u16 gItemIconPalette_NormalTMHM[];
 extern const u16 gItemIconPalette_FireTMHM[];
 extern const u16 gItemIconPalette_WaterTMHM[];
