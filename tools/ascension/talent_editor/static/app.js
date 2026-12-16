@@ -1214,7 +1214,7 @@ async function copyTreeFrom(src) {
     if (mb && mb.nodes[l.node]) delete mb.nodes[l.node].level;   // its own learnset level
   }
   for (const mb of mapping.branches) for (const [k, o] of Object.entries(mb.nodes)) if (!Object.keys(o).length) delete mb.nodes[k];
-  edit((m) => { m.branches = mapping.branches; m.decisions = mapping.decisions; m.abilities = mapping.abilities; delete m.keep_order; });
+  edit((m) => { m.branches = mapping.branches; m.decisions = mapping.decisions; if (!("abilities" in m)) m.abilities = mapping.abilities; delete m.keep_order; });   // its abilities are left alone
   S.sel = null; S.stage = null;
   toast(`Copied ${p.from}'s tree${chosen.length ? `; ${chosen.length} level${chosen.length > 1 ? "s" : ""} set to ${p.to}'s own` : ""}. ⌘Z to undo.`);
 }

@@ -90,9 +90,9 @@ def copy_preview(model, data, sp, src):
         work = copy.deepcopy(data)
         work["species"][src] = model.project(work, src)
     smap = work["species"][src]
+    own = data["species"].get(sp, {})   # its abilities stay its own (an empty list is a choice too)
     mapping = {"branches": [], "decisions": copy.deepcopy(smap.get("decisions", {})),
-               "abilities": copy.deepcopy(data["species"].get(sp, {}).get("abilities")
-                                          or g.trees.get(sp, {}).get("abilities", []))}
+               "abilities": copy.deepcopy(own["abilities"] if "abilities" in own else g.trees.get(sp, {}).get("abilities", []))}
     levels, moves = [], {}
     for rb in model.resolve(work, src):
         m = next(x for x in smap["branches"] if x["branch"] == rb["branch"])
