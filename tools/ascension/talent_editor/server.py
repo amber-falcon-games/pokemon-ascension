@@ -77,6 +77,48 @@ def species_view(model, data, sp):
                        "labels": {s: g.label(s) for s in members}}}
 
 
+def copy_preview(model, data, sp, src):
+    """F062 (D114): sp takes src's tree as a starting point: the same branches (an evolution line
+    shares its branches, so later edits reach every stage) with src's levels, rules and choices.
+    Lists each move whose level differs from sp's own learnset, each move sp cannot learn, and sp's
+    level-up moves the copy leaves out."""
+    g = model.game
+    if sp not in g.pool or src not in g.pool:
+        raise KeyError(src if sp in g.pool else sp)
+    work = data
+    if src not in data["species"]:
+        work = copy.deepcopy(data)
+        work["species"][src] = model.project(work, src)
+    smap = work["species"][src]
+    own = data["species"].get(sp, {})   # its abilities stay its own (an empty list is a choice too)
+    mapping = {"branches": [], "decisions": copy.deepcopy(smap.get("decisions", {})),
+               "abilities": copy.deepcopy(own["abilities"] if "abilities" in own else g.trees.get(sp, {}).get("abilities", []))}
+    levels, moves = [], {}
+    for rb in model.resolve(work, src):
+        m = next(x for x in smap["branches"] if x["branch"] == rb["branch"])
+        nodes = {nid: dict(ov) for nid, ov in m.get("nodes", {}).items()}
+        for n in rb["nodes"]:
+            moves[n["move"]] = True
+            if n["state"] != "included":
+                continue
+            nodes.setdefault(n["id"], {})["level"] = n["level"]
+            own = g.pool[sp]["own_levels"].get(n["move"])
+            if own is not None and own != n["level"]:
+                levels.append({"branch": rb["branch"], "node": n["id"], "move": n["move"], "name": model.mname(n["move"]),
+                               "copied": n["level"], "own": own})
+        mapping["branches"].append({"branch": rb["branch"], "root": m.get("root"), "skip": list(m.get("skip", [])),
+                                    "eligible": list(m.get("eligible", [])), "nodes": nodes})
+    work2 = copy.deepcopy(data)
+    work2["species"][sp] = mapping
+    for bid, br in work["branches"].items():
+        work2["branches"].setdefault(bid, br)
+    unlearnable = sorted({model.mname(n["move"]) for rb in model.resolve(work2, sp) for n in rb["nodes"]
+                          if n["move"] in moves and not g.can_learn(sp, n["move"])})
+    extra = sorted(model.mname(mv) for mv in g.pool[sp]["levelup"] if mv not in moves)
+    return {"mapping": mapping, "levels": levels, "unlearnable": unlearnable, "extra": extra,
+            "from": g.label(src), "to": g.label(sp)}
+
+
 def merge(data, changes):
     out = copy.deepcopy(data)
     for bid, br in (changes.get("branches") or {}).items():
@@ -245,6 +287,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/preview":   # live preview of a draft (nothing written)
             data = merge(M.load_data(), req.get("changes", {}))
             return self.send_json(200, species_view(model, data, req["species"]))
+        if path == "/api/copy-preview":   # F062: a relative's tree as a starting point (nothing written)
+            data = merge(M.load_data(), req.get("changes", {}))
+            return self.send_json(200, copy_preview(model, data, req["species"], req["from"]))
         if path == "/api/dashboard":
             data = merge(M.load_data(), req.get("changes", {}))
             return self.send_json(200, model.dashboard(data))
