@@ -10497,7 +10497,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .palette = gMonPalette_RapidashMega,
         .shinyPalette = gMonShinyPalette_RapidashMega,
         .iconSprite = gMonIcon_RapidashMega,
-        .iconPalIndex = 1,
+        .iconPalIndex = 3,   // 0.11.0 playtest: icon redrawn from the front poses (f044_sprites.py)
         .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
         SHADOW(-1, 12, SHADOW_SIZE_XL_BATTLE_ONLY)
         FOOTPRINT(Rapidash)

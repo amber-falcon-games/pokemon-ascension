@@ -237,9 +237,9 @@ def to_icon(img, pal, ipal):
     return out
 
 
-def front_frames(src, a, b, pal):
+def front_frames(src, a, b, pal, maxw=63, maxh=60):
     frames = np.zeros((128, 64), int)
-    s = scale_for([a, b], 63, 60)
+    s = scale_for([a, b], maxw, maxh)
     fa, fb = fit(src, a, pal, s), fit(src, b, pal, s)
     place(frames[:64], fa, 32, 62)
     place(frames[64:], fb, 32, 62)
@@ -253,6 +253,8 @@ def back_frame(src, box, pal, width=64):
     img = outline(drop_specks(downscale(labels(src, box, pal), width, round((y1 - y0) * s))), ('bottom', 'left'))
     back = np.zeros((64, 64), int)
     sub = img[max(0, img.shape[0] - 62):]           # the top 2 rows stay clear
+    if width > 64:                                  # zoomed in: keep the head, cut the left and bottom
+        sub = img[:62, img.shape[1] - 64:]
     region = back[64 - sub.shape[0]:, 64 - sub.shape[1]:]
     region[sub >= 0] = sub[sub >= 0] + 1
     return back
@@ -290,6 +292,8 @@ def write_mon(out, frames, back, ow, icon, ipal, pal16):
         write_pal(os.path.join(out, name), p)
 
 
+BACK_W = int(os.environ.get('F044_BACK_W', 80))
+
 # --- Mega Rapidash --------------------------------------------------------------------------
 D = 'graphics/pokemon/rapidash/mega'
 sheet = load(D + '/source/sheet.png')
@@ -300,8 +304,11 @@ O = find_poses(owsrc[1], grow=1)
 assert len(O) == 6, O
 pal = build_palette([(sheet, P[0]), (sheet, P[1]), (sheet, P[2])])
 pal16 = np.vstack([[152, 208, 160], pal])
-icon, ipal, n = icon_frames(sheet, P[3], P[4], pal)
-write_mon(D, front_frames(sheet, P[0], P[1], pal), back_frame(sheet, P[2], pal),
+# 0.11.0 playtest (D112): the icon is the front poses (three-quarter view, facing down-left like
+# every other icon; the sheet's icon poses are side-on), the front fills the frame, and the back
+# is drawn at Rapidash's zoom (wider than the frame, cut off at the left and bottom).
+icon, ipal, n = icon_frames(sheet, P[0], P[1], pal)
+write_mon(D, front_frames(sheet, P[0], P[1], pal, 64, 63), back_frame(sheet, P[2], pal, BACK_W),
           overworld(owsrc, [(O[0], O[1]), (O[2], O[3]), (O[4], O[5])], pal), icon, ipal, pal16)
 print('Mega Rapidash: iconPalIndex', n)
 
