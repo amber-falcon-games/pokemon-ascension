@@ -810,11 +810,32 @@ void HandleAction_Run(void)
 #define safariBaitThrowCounter safariPkblThrowCounter
 #define safariRockThrowCounter safariGoNearCounter
 
+// Pokémon Ascension F057 (D108): the Safari Pokémon's flee roll, made when its turn comes (after the
+// player's Bait or Rock this turn). Bait (eating) divides the base chance, a Rock (angry) multiplies it.
+// FRLG's own port leaves the flee rate alone; IS_FRLG builds keep that.
+bool32 Ascension_SafariMonFlees(void)
+{
+    u32 fleeRate = gBattleStruct->safariEscapeFactor * 5; // percent, as AI_Safari
+
+    if (gBattleStruct->safariRockThrowCounter != 0)
+        fleeRate *= ASCENSION_SAFARI_ROCK_FLEE_MULTIPLIER;
+    else if (gBattleStruct->safariBaitThrowCounter != 0)
+        fleeRate /= ASCENSION_SAFARI_BAIT_FLEE_DIVISOR;
+    return (Random() % 100) < fleeRate;
+}
+
 void HandleAction_WatchesCarefully(void)
 {
     gBattlerAttacker = gBattlerByTurnOrder[gCurrentTurnActionNumber];
     gBattle_BG0_X = 0;
     gBattle_BG0_Y = 0;
+    if (ASCENSION_SAFARI_BAIT_ROCK && !IS_FRLG && Ascension_SafariMonFlees())
+    {
+        // Same end as a wild Pokémon fleeing in HandleAction_Run.
+        gCurrentTurnActionNumber = gBattlersCount;
+        gBattleOutcome = B_OUTCOME_MON_FLED;
+        return;
+    }
     if (ASCENSION_SAFARI_FRLG_STYLE)
     {
         if (gBattleStruct->safariRockThrowCounter != 0)

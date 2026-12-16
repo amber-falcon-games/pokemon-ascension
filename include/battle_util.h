@@ -64,6 +64,7 @@ void HandleAction_UseItem(void);
 bool32 TryRunFromBattle(enum BattlerId battler);
 void HandleAction_Run(void);
 void HandleAction_WatchesCarefully(void);
+bool32 Ascension_SafariMonFlees(void);
 void HandleAction_SafariZoneBallThrow(void);
 void HandleAction_ThrowPokeblock(void);
 void HandleAction_GoNear(void);

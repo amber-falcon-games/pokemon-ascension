@@ -10,6 +10,7 @@ Owner, 2026-12-16 (D108, option B, "for now"): remove the Pokéblock concept fro
 - **Bait** (from the expansion's FRLG port): catch rate halved (minimum 3 of 20), the Pokémon eats for 2–6 turns ("… is eating!"). While it eats, its flee chance is divided by `ASCENSION_SAFARI_BAIT_FLEE_DIVISOR` (4): 15% → 3%.
 - **Rock** (FRLG port): catch rate doubled (maximum 20 of 20), the Pokémon is angry for 2–6 turns ("… is angry!"); when that ends the catch rate goes back to the species' base. While angry, its flee chance is multiplied by `ASCENSION_SAFARI_ROCK_FLEE_MULTIPLIER` (2): 15% → 30%. Bait and Rock cancel each other.
 - The flee change is Ascension's own: the expansion's FRLG port leaves the flee chance at 15% whatever is thrown, which makes Bait pointless. `IS_FRLG` builds keep the port as it is.
+- The flee roll happens on the Pokémon's turn, after the player's throw, so a Bait or Rock counts on the turn it is thrown (Codex review on PR #109). The battle AI decides before the player acts, so in this mode it always picks "watch" and `HandleAction_WatchesCarefully` rolls the flee (`Ascension_SafariMonFlees`); a flee ends the battle like any wild Pokémon fleeing ("The wild Oddish fled!").
 - No Pokéblock Case is needed or opened. The Pokéblock feeders in the Safari Zone do nothing when examined.
 - Switch: `ASCENSION_SAFARI_BAIT_ROCK` in `include/config/ascension.h` (FALSE restores Emerald's behaviour).
 
@@ -30,7 +31,7 @@ Owner, 2026-12-16 (D108, option B, "for now"): remove the Pokéblock concept fro
 - `src/battle_util.c`: the three Safari action handlers (watch, Pokéblock/Bait, Go Near/Rock) take the FRLG path when `ASCENSION_SAFARI_FRLG_STYLE`.
 - `src/battle_main.c`: the Bait action does not open the Pokéblock Case.
 - `src/battle_controller_safari.c`, `src/battle_message.c`: the menu text "Ball / Bait / Rock / Run".
-- `src/battle_ai_main.c` `AI_Safari`: the flee chance with the Bait/Rock factors.
+- `src/battle_ai_main.c` `AI_Safari`: in this mode always "watch"; `src/battle_util.c` `Ascension_SafariMonFlees` rolls the flee in `HandleAction_WatchesCarefully`, after the player's action.
 - `src/field_control_avatar.c`: the feeder metatile no longer runs the feeder script.
 - Risk: low; the FRLG code paths are upstream's. The anger/eating reaction animation (FRLG-only in the battle script) is not played; the messages are.
 
@@ -50,4 +51,5 @@ Set `ASCENSION_SAFARI_BAIT_ROCK` to FALSE, or revert the PR.
 - `./scripts/build.sh`: ok.
 - Headless (gbashot) on a scratch ROM whose checkpoint starts a Safari game in Safari Zone South grass (not committed): wild Oddish; the menu "Ball Bait / Rock Run"; Bait twice ("MAY threw some BAIT at the Oddish!", "Oddish is eating!"); Rock ("MAY threw a ROCK at the Oddish!", then "Odd…" angry message). Safari Balls stayed at 30 (no ball used).
 - Headless: facing the feeder in Safari Zone South and pressing A does nothing.
-- Not checked headless: the flee rates (random), catching after Rock.
+- Headless after the timing fix: Rock three times; on the third turn "BRENDAN threw a ROCK at the Oddish!" then "The wild Oddish fled!" and back to the map.
+- Not checked headless: the exact flee rates (random), catching after Rock.

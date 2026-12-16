@@ -6759,14 +6759,13 @@ static s32 AI_Safari(enum BattlerId battlerAtk, enum BattlerId battlerDef, enum 
 {
     u32 safariFleeRate = gBattleStruct->safariEscapeFactor * 5; // Safari flee rate, from 0-20.
 
-    // Pokémon Ascension F057 (D108): Bait (eating) lowers the flee chance, a Rock (angry) raises it.
-    // FRLG's own port leaves the flee rate alone; IS_FRLG builds keep that.
+    // Pokémon Ascension F057 (D108): the AI decides before the player's Bait or Rock lands, so in this
+    // mode the Pokémon always "watches" here and HandleAction_WatchesCarefully rolls the flee after
+    // the throw, with the counters it set (Ascension_SafariMonFlees).
     if (ASCENSION_SAFARI_BAIT_ROCK && !IS_FRLG)
     {
-        if (gBattleStruct->safariGoNearCounter != 0) // the Rock counter in this mode
-            safariFleeRate *= ASCENSION_SAFARI_ROCK_FLEE_MULTIPLIER;
-        else if (gBattleStruct->safariPkblThrowCounter != 0) // the Bait counter in this mode
-            safariFleeRate /= ASCENSION_SAFARI_BAIT_FLEE_DIVISOR;
+        AI_Watch();
+        return score;
     }
 
     if ((Random() % 100) < safariFleeRate)
