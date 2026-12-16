@@ -224,6 +224,29 @@ TEST("Talent migration (F058): a move a TM jump skipped stays skipped; the TM's 
     Done();
 }
 
+// 7. Codex (PR #110): a move a TM jump skipped is not "learned" for the closest match.
+static const struct TalentNode sG_Fire[] = {{4, 1, {MOVE_EMBER}}, {17, 1, {MOVE_FIRE_FANG}}};
+static const struct TalentBranch sG_NewBranches[] =
+{
+    {ARRAY_COUNT(sG_Fire), sG_Fire, ASC_ROLE_ASSAULT},
+    {ARRAY_COUNT(sF_Wisp), sF_Wisp, ASC_ROLE_TACTICS},
+};
+static const struct TalentTree sG_NewTree = {2, sG_NewBranches, 0, NULL, ARRAY_COUNT(sF_OldRules), sF_OldRules};
+
+TEST("Talent migration (F058): a removed TM move does not fall back to a move its jump skipped")
+{
+    struct Pokemon mon;
+    Setup(&mon, &sF_OldTree, 10, FALSE);
+    EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_FLAMETHROWER, TALENT_SLOT_ASK), TALENT_TEACH_JUMPED);
+    UseTree(&sG_NewTree);   // Flamethrower is gone
+    Ascension_RemapTalents(&mon, &sF_OldTree);
+    EXPECT(!ListHas(&mon, MOVE_FLAMETHROWER));
+    EXPECT(ListHas(&mon, MOVE_EMBER));
+    EXPECT(!ListHas(&mon, MOVE_FIRE_FANG));
+    EXPECT(!ListHas(&mon, MOVE_WILL_O_WISP));   // needs Fire Fang, which it never learned
+    Done();
+}
+
 TEST("Talent migration (F058): a save from before tree versions is stamped and left as it is")
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];

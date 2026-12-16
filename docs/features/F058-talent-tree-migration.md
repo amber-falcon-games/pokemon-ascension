@@ -35,7 +35,7 @@ What was built:
   5. Each old and new branch is used once, best match first (score order).
   6. **A fork's option** comes from the matched move. Otherwise it is an option the old branch had taken at that fork. Otherwise it is the Pokémon's play style (the leading role's option, as at a level-up).
   7. **Skipped moves** (F050) keep their meaning, matched by move.
-  8. A taught move that loses its free place steps aside as on evolving (F046), without a message.
+  8. A taught move that loses its free place steps aside as on evolving (F046), without a message. A taught move the player put over a branch follows that branch to its new place (Codex, PR #110). If that branch is gone, it takes a free place, or covers the last branch when the list is full.
   9. Last, the cached 4 moves are refreshed.
 
 ## Explicit exclusions
@@ -53,7 +53,7 @@ What was built:
 - [x] A removed move falls back to the closest earlier move; the next level carries on — unit test.
 - [x] Pips follow the match; an unmatched new branch is pulled back — unit test (gates on).
 - [x] A type match carries a branch with no move in common — unit test.
-- [x] A move a TM jump skipped stays skipped — unit test.
+- [x] A move a TM jump skipped stays skipped, and is never used as the closest match (Codex, PR #110) — unit tests.
 - [x] Version 0 and newer-build saves are stamped/left alone — unit test.
 - [x] Snapshots record only changes; versions and older-tree runs are right — Python test.
 - [x] The committed trees match the latest snapshot; the committed history header matches — Python tests.
@@ -66,7 +66,7 @@ What was built:
 - **Workflow risk:** forgetting `snapshot` after a tree edit. `test_talent_trees.py` fails ("the trees changed: run tools/ascension/talent_trees.py snapshot"), so `scripts/test.sh` and CI catch it. The talent editor saves the JSON; recording the snapshot is part of committing the edit.
 
 ## Automated tests and regression
-- `test/ascension/talent_migration.c`: 7 tests.
+- `test/ascension/talent_migration.c`: 8 tests.
 - `test/ascension/test_talent_trees.py`, class `TreeHistory`: 3 tests.
 - Full `./scripts/test.sh`.
 
@@ -96,7 +96,8 @@ Revert the PR. Saves keep loading; the var is unused again.
 
 ## Evidence and acceptance
 - `./scripts/build.sh`: ok, ROM 81.76%.
-- `./scripts/test.sh test/ascension/talent_migration.c`: 7/7 passed.
+- `./scripts/test.sh test/ascension/talent_migration.c`: 8/8 passed.
+  - Codex fix check: with the skipped-node filter disabled, the new test failed.
   - Mutation check: with the jump step removed, 2 tests failed as expected. Restored afterwards.
 - `python3 test/ascension/test_talent_trees.py`: 11 tests OK.
 - `./scripts/test.sh` (full): exit 0, "Tests PASSED: 5766, TOTAL: 6213" (the rest are upstream skips). Python suites 6, 8, 11 and 18 tests OK.

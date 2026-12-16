@@ -1039,22 +1039,31 @@ void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTre
     // Where the Pokémon was, read with the old tree.
     gTalentTreeOld = oldTree;
     gTalentTreeOldSpecies = species;
+    nt = TrackedMoves(species, tracked);
+    bits = GetMonData(mon, MON_DATA_ASC_SKIPPED);
+    for (t = 0; t < nt; t++)
+        if (bits & (1u << t))
+            skippedMoves[nSkipped++] = tracked[t];
     for (b = 0; b < nOld; b++)
     {
         const struct TalentBranch *ob = &oldTree->branches[b];
         u32 choice = Ascension_GetTalentChoice(mon, b);
         s32 cur = MonBranchNode(mon, species, b, &jumps), k;
         struct AscOldBranch *o = &sRemap.old[b];
-        for (k = 0; k <= cur && k < REMAP_MAX_NODES; k++)
-            o->path[o->pathCount++] = NodeMoveOnPath(&ob->nodes[k], choice);
+        for (k = 0; k <= cur && o->pathCount < REMAP_MAX_NODES; k++)
+        {
+            u16 move = NodeMoveOnPath(&ob->nodes[k], choice);
+            if (k < JUMP_NODE(&jumps, b))   // a node a TM jump skipped was never learned (Codex, PR #110)
+            {
+                s32 ti = Ascension_TrackedMoveIndex(species, move);
+                if (ti >= 0 && (bits & (1u << ti)))
+                    continue;
+            }
+            o->path[o->pathCount++] = move;
+        }
         o->pips = Ascension_GetBranchPips(mon, b);
         o->role = ob->role;
     }
-    nt = TrackedMoves(species, tracked);
-    bits = GetMonData(mon, MON_DATA_ASC_SKIPPED);
-    for (t = 0; t < nt; t++)
-        if (bits & (1u << t))
-            skippedMoves[nSkipped++] = tracked[t];
     gTalentTreeOld = NULL;
     gTalentTreeOldSpecies = SPECIES_NONE;
 
@@ -1123,6 +1132,19 @@ void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTre
     SetJumps(mon, &newJumps);
     // A taught move that loses its free place goes back as on evolving (no message on loading).
     SetAsideJoins(mon, nOld, nNew, TRUE);
+    // A taught move the player put over a branch follows that branch to its new place; if the
+    // branch is gone it takes a free place (or, with none, covers the last branch as before F046).
+    for (t = 0; t < TALENT_MAX_JOINS; t++)
+    {
+        u32 join = GetJoin(mon, t), slot;
+        if (JOIN_CHAIN(join) < 0 || JOIN_SLOT(join) >= nOld)
+            continue;
+        slot = nNew < MAX_BATTLE_MOVES ? MAX_BATTLE_MOVES - 1 : nNew - 1;
+        for (n = 0; n < nNew; n++)
+            if (sRemap.from[n] == (s32)JOIN_SLOT(join))
+                slot = n;
+        SetJoin(mon, t, MAKE_JOIN(JOIN_CHAIN(join), JOIN_POS(join), slot));
+    }
     for (t = 0; t < TALENT_MAX_JOINS; t++)
         sSetAsideMoves[t] = MOVE_NONE;
     sSetAsideRefunded = 0;
