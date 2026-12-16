@@ -6,6 +6,8 @@
 
 **F036b Leppa Berry (2026-12-16, branch `claude/f036b-leppa-energy` from main c520ebeb):** Leppa from the Bag restores 25% energy like an Ether; PP-item descriptions now say energy. Evidence: `energy.c` 4/4, `energy_battle.c` 8/8, `test/text.c` 39/39. Exact next action: PR, CI, merge; owner checks in the a056 playtest.
 
+**F056 contests closed (2026-12-16, branch `claude/f056-contests-closed` from main c520ebeb):** both Contest Hall receptionists give a closed message; contest/Artist ribbon specials do nothing while the fields hold Ascension data; the F027 old-save migration also clears the Day Care and the retired 10th box. Evidence: build ok; `contests_closed.c` 2/2, `progression.c` 15/15; headless receptionist message on a scratch ROM (not committed). Exact next action: PR, CI, merge; owner checks the message in a056.
+
 **F039e later Mega Stones (2026-12-16, branch `claude/f039e-later-mega-stones` from main c520ebeb):** the 45 Legends: Z-A stones and Rapidashite are item balls in post-League areas (Safari Zone NE/SE, Desert Underpass, Artisan Cave 1F/B1F, Battle Frontier West/East); flags 0x264–0x291. Evidence: build ok; spots from `find_item_spot.py` and map renders; headless pick-up of the Excadrite in the Desert Underpass (elevation-0 map) on a scratch ROM whose checkpoint warps beside it (not committed). Exact next action: PR, CI, merge; owner checks placements in the a056 playtest.
 
 **D101 owner answers (2026-12-15):** gear G1 (b), shops + drops + gifts + smithy (second Poké Mart clerk) upgrades to two-slot themed gear, both slots work and duplicates stack, no gear = no items, opponents with an item get basic gear, G6 as recommended; step 5: a taught move's item takes a gear slot and is not called a TM; HM relearn tutors + Move Master; PC jumps a screen; Box Link giver stays generic. Owner tests once all of this is in main, then a dashboard checklist of everything untested, then release.
@@ -90,5 +92,7 @@ Owner actions: F049 + F048 talent editor test and release (start a new game: D09
 - Known F017 findings: end-of-turn effects tick per action (re-time in F018); AI never boosts; recharge passes while sitting out; LAB-011 balance (Slaking one-shots Ninjask).
 - Exact next action: confirm CI on main (F039 and F040 merged without a CI run on their final heads). Then act on the owner's F039/F040 playtest feedback, then F039e: place the 45 Legends: Z-A stones later in the game or after the League (D074-3), using `tools/ascension/maps/find_item_spot.py` and a headless pick-up check as in F039d.
 - Follow-ups: doubles HUD art; old-save contest-field migration before release; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
+
+- Follow-ups: Leppa Berry is not an energy item; doubles HUD art; AI energy-aware move scoring if opponents exhaust themselves in the playtest.
 - F015 checks: tests 18 in test/ascension/move_list.c plus test/ascension/talent_growth_battle.c. Headless flows used a local build that adds Rare Candy to a checkpoint (never commit it). Battle tests that turn the move library on set gAscensionMoveListTestOverride; the battle test runner resets it after each test.
 - F015 tools: `python3 tools/ascension/talent_trees.py generate|check`; tests in test/ascension/test_talent_trees.py.
