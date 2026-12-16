@@ -1,0 +1,8 @@
+{
+ "version": 2,
+ "label": "",
+ "removed": [],
+ "species": {
+  "SPECIES_VENUSAUR_MEGA": {"branches":[{"nodes":[{"level":1,"moves":["MOVE_VINE_WHIP","MOVE_PETAL_BLIZZARD"]},{"level":12,"moves":["MOVE_RAZOR_LEAF"]},{"level":20,"moves":["MOVE_SEED_BOMB"]},{"level":51,"moves":["MOVE_POWER_WHIP"]}],"role":"Assault"},{"nodes":[{"level":1,"moves":["MOVE_PETAL_DANCE"]},{"level":58,"moves":["MOVE_SOLAR_BEAM"]}],"role":"Assault"},{"nodes":[{"level":1,"moves":["MOVE_TACKLE"]},{"level":25,"moves":["MOVE_TAKE_DOWN"]}],"role":"Assault"},{"nodes":[{"level":1,"moves":["MOVE_GROWL"]},{"level":30,"moves":["MOVE_SWEET_SCENT"]}],"role":"Tactics"},{"nodes":[{"level":12,"moves":["MOVE_DEFENSE_CURL"]},{"level":17,"moves":["MOVE_PROTECT","MOVE_ENDURE"]}],"role":"Defense"},{"nodes":[{"level":15,"moves":["MOVE_POISON_POWDER"]}],"role":"Tactics"},{"nodes":[{"level":9,"moves":["MOVE_LEECH_SEED"]},{"level":27,"moves":["MOVE_SYNTHESIS"]}],"role":"Tactics"},{"nodes":[{"level":15,"moves":["MOVE_SLEEP_POWDER"]},{"level":30,"moves":["MOVE_WORRY_SEED"]}],"role":"Tactics"}]}
+ }
+}
