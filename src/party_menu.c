@@ -1106,7 +1106,11 @@ static void DisplayPartyPokemonGearSlots(struct Pokemon *mon, struct PartyMenuBo
     if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
         return;
     if (left)
+    {
+        // The cleared corner reaches the top of a long nickname, so draw it again (Codex, PR #121).
         menuBox->infoRects->blitFunc(menuBox->windowId, 7, 0, 3, 2, FALSE);
+        DisplayPartyPokemonNickname(mon, menuBox, 0);
+    }
     else
         menuBox->infoRects->blitFunc(menuBox->windowId, 9, 2, 3, 1, FALSE);
     if (GetMonData(mon, MON_DATA_IS_EGG))

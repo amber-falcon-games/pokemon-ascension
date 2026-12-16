@@ -2359,17 +2359,27 @@ static bool32 TryShowAscGearReturned(TaskFunc returnTo)
 }
 
 // F064 (owner playtest): depositing a Pokémon that wears gear or holds an item asks first.
+// The Pokémon is the one being carried, if any (TryStorePartyMonInBox stores that one), else the
+// party Pokémon under the cursor (Codex, PR #121).
+static struct Pokemon *AscDepositTarget(void)
+{
+    if (sIsMonBeingMoved)
+        return &sStorage->movingMon;
+    if (sCursorArea == CURSOR_AREA_IN_PARTY && sCursorPosition < PARTY_SIZE)
+        return &gParties[B_TRAINER_PLAYER][sCursorPosition];
+    return NULL;
+}
+
 static bool32 AscDepositWouldStrip(void)
 {
-    struct Pokemon *mon;
+    struct Pokemon *mon = AscDepositTarget();
     u32 box;
-    if (sCursorArea != CURSOR_AREA_IN_PARTY || sCursorPosition >= PARTY_SIZE)
+    if (mon == NULL)
         return FALSE;
     for (box = 0; box < TOTAL_BOXES_COUNT && GetFirstFreeBoxSpot(box) == -1; box++)
         ;
     if (box == TOTAL_BOXES_COUNT)
         return FALSE;   // the PC is full: nothing will be deposited, so nothing to ask
-    mon = &gParties[B_TRAINER_PLAYER][sCursorPosition];
     return GetMonData(mon, MON_DATA_HELD_ITEM) != ITEM_NONE || AscGear_GetGear(mon) != ASC_GEAR_NONE
         || AscGear_GetItem(mon, 1) != ITEM_NONE;
 }
@@ -2379,8 +2389,8 @@ static void Task_AscConfirmDeposit(u8 taskId)
     switch (sStorage->state)
     {
     case 0:
-        StringCopy(gStringVar1, sStorage->displayMonName);
-        StringExpandPlaceholders(gStringVar4, AscGear_GetGear(&gParties[B_TRAINER_PLAYER][sCursorPosition]) != ASC_GEAR_NONE
+        GetMonNickname(AscDepositTarget(), gStringVar1);
+        StringExpandPlaceholders(gStringVar4, AscGear_GetGear(AscDepositTarget()) != ASC_GEAR_NONE
                                               ? sText_AscDepositGear : sText_AscDepositItem);
         AscPrintBig(gStringVar4);
         ShowYesNoWindow(1);
