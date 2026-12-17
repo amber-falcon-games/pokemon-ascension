@@ -326,11 +326,20 @@ class GameData:
         return self.form_base.get(sp)
 
     def egg_root(self, sp):
-        """F065: the species whose egg-move list sp hatches with: itself or its nearest pre-evolution
-        with a list (a regional form has its own)."""
-        for x in reversed(self.lineage(sp)):
+        """F065: the species whose egg-move list sp hatches with: the earliest pre-evolution with its
+        own list, which is what breeding produces (Azumarill -> Azurill, as P_INCENSE_BREEDING is
+        GEN_LATEST). Only evolution links are followed, so a regional form keeps its own line; a form
+        with no line of its own (a Mega) uses its base form's root."""
+        chain, cur, seen = [], sp, set()
+        while cur and cur not in seen:
+            seen.add(cur)
+            chain.append(cur)
+            cur = self.pre[cur][0] if cur in self.pre else None
+        for x in reversed(chain):
             if x in self.egg_upstream:
                 return x
+        if sp in self.form_base and self.form_base[sp] != sp:
+            return self.egg_root(self.form_base[sp])
         return self.lineage(sp)[0]
 
     def lineage(self, sp):

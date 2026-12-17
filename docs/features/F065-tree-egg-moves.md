@@ -16,7 +16,7 @@ that hatches from the Egg, so flags anywhere in the family add to the base form'
 breeding rules stay: which moves pass from the parents, the four-move limit and the hatch grant.
 
 The list belongs to the species that hatches from the Egg (a regional form has its own: Galarian
-Ponyta's list is separate from Ponyta's; a shared branch's flag reaches both). Defaults keep today's
+Ponyta's list is separate from Ponyta's; a shared branch's flag reaches both; a baby hatches for its whole line: a flag on Azumarill changes Azurill's list). Defaults keep today's
 game: a node whose move is in the upstream egg list counts as **Egg** until the owner turns it off; upstream egg moves that are not on the tree stay egg moves (as
 today, an inherited one joins its global chain) and are listed in the editor's Egg moves panel,
 where each can be removed. An **Egg only** node is its own one-node branch (no parent, no children),
@@ -73,3 +73,4 @@ Branch `claude/f065-egg-moves-abilities` (stacked on `claude/f064-playtest-round
 - Editor checked headless with Playwright on Ponyta: the egg select, the family egg card (Ember added) and dragging Run Away → Flash Fire all worked with no script errors. Screenshots kept out of the repo.
 
 Owner acceptance: pending playtest (Mission Control checklist).
+- PR #122 review fix: egg lists now belong to the earliest pre-evolution with its own list (the species breeding produces, e.g. Azurill for Azumarill, Bonsly, Mime Jr.), following only evolution links so regional forms keep their own. `python3 test/ascension/test_talent_editor.py` — 22 tests OK (new baby-line test); `test_talent_trees.py` OK; `talent_trees.py check` ok.

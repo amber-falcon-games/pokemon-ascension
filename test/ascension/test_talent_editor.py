@@ -175,6 +175,18 @@ class TalentEditor(unittest.TestCase):
             self.assertNotIn("SPECIES_RAPIDASH", trees["egg_moves"])   # Ponyta's list is the one breeding reads
             self.assertEqual(trees["egg_moves"]["SPECIES_PONYTA_GALAR"], galar)
 
+    def test_egg_list_belongs_to_the_species_breeding_produces(self):   # F065, PR #122 review
+        g = MODEL.game
+        for sp, root in [("SPECIES_AZUMARILL", "SPECIES_AZURILL"), ("SPECIES_MARILL", "SPECIES_AZURILL"),
+                         ("SPECIES_SUDOWOODO", "SPECIES_BONSLY"), ("SPECIES_MR_MIME", "SPECIES_MIME_JR"),
+                         ("SPECIES_RAPIDASH_GALAR", "SPECIES_PONYTA_GALAR"), ("SPECIES_RAPIDASH", "SPECIES_PONYTA")]:
+            self.assertEqual(g.egg_root(sp), root, sp)
+        data = copy.deepcopy(DATA)
+        fid = g.family_of["SPECIES_AZUMARILL"]
+        removed = g.egg_upstream["SPECIES_AZURILL"][0]
+        data["species"].setdefault("SPECIES_AZUMARILL", {})["egg_off"] = [removed]
+        self.assertEqual(list(MODEL.family_egg_moves(data, fid)), ["SPECIES_AZURILL"])
+
     def test_egg_only_node_stands_alone_and_compiles_to_the_egg_level(self):   # F065
         data = copy.deepcopy(DATA)
         data["branches"]["br_test_egg"] = {"name": "Egg", "role": "Assault",
