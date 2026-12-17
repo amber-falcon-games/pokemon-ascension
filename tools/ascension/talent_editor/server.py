@@ -72,7 +72,7 @@ def species_view(model, data, sp):
     card["current_tree"] = g.trees.get(sp)
     return {"card": card, "mapping": work["species"][sp], "saved": mapped, "resolved": resolved,
             "issues": issues, "compiled": compiled, "compile_error": compile_error,
-            "coverage": model.coverage(work, sp),
+            "coverage": model.coverage(work, sp), "eggs": model.egg_view(work, sp),
             "family": {"members": members, "need": need, "missing": missing,
                        "labels": {s: g.label(s) for s in members}}}
 

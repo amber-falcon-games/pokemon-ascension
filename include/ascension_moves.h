@@ -19,7 +19,16 @@ extern bool8 gAscensionCombatTestOverride;   // ASCENSION_COMBAT in tests (battl
 #define TALENT_MAX_CHOICES 4
 struct TalentNode { u8 level; u8 count; u16 moves[TALENT_MAX_CHOICES]; };
 struct TalentBranch { u8 nodeCount; const struct TalentNode *nodes; u8 role; };   // role: enum AscRole (F027)
-struct TalentAbilityNode { u16 ability; u8 level; u8 role; };   // F027 (D039-2)
+// F066 (D116): `from` is the ability a node grows from (a growth line in the editor); ABILITY_NONE:
+// it grows from the species' first ability. An unlocked node replaces the Pokémon's current ability
+// only when it grows from it, so a hatched Pokémon keeps an inherited ability past other nodes.
+struct TalentAbilityNode { u16 ability; u8 level; u8 role; u16 from; };   // F027 (D039-2)
+// F065 (D115-3): an Egg only node's level: no level reaches it, only hatching with its move.
+#define TALENT_LEVEL_EGG 255
+// F065: egg moves the talent editor changed for a species (NULL: its upstream list). Ends with
+// MOVE_UNAVAILABLE like gSpeciesInfo[].eggMoveLearnset. GetSpeciesEggMoves reads it first.
+extern const u16 *const gAscEggMoves[];
+const u16 *Ascension_EggMoves(u32 species);
 // F048 (D097): node rules written by the talent editor (tools/ascension/talent_editor). A rule
 // applies to the whole node (option TALENT_RULE_ALL_OPTIONS) or only while the branch's saved choice
 // is `option`. TALENT_RULE_POINTS: `points` of `role` affinity replace the node's level tier and
@@ -146,6 +155,7 @@ u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *g
 // node's role affinity must reach its tier), else its species ability. ABILITY_NONE = no override.
 u16 Ascension_TalentAbility(struct Pokemon *mon);
 u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate);   // as above, under a gate
+u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate, u32 *taken);   // F066: + nodes grown through
 // F028: the node a branch is on (gates and TM jumps included; -1 before its first), and the
 // option taken at its branch points.
 s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);

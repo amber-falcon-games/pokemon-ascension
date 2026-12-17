@@ -26,12 +26,32 @@ class TalentTrees(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
+    def test_egg_only_nodes_egg_lists_and_ability_lines(self):   # F065 (D115-3), F066 (D116)
+        data = json.load(open(tt.JSON_OUT))
+        sp = data["species"]["SPECIES_TAUROS"]   # no evolutions: its branches can change freely
+        sp["branches"].append({"name": "Egg", "role": "Assault", "nodes": [{"level": tt.TALENT_LEVEL_EGG, "moves": ["MOVE_FLARE_BLITZ"]}]})
+        sp["abilities"] = [{"level": 25, "role": "Assault", "ability": "ABILITY_ANGER_POINT", "from": "ABILITY_RUN_AWAY"}]
+        data["egg_moves"] = {"SPECIES_PONYTA": ["MOVE_FLARE_BLITZ", "MOVE_THRASH"]}
+        with tempfile.TemporaryDirectory() as d:
+            path, out = os.path.join(d, "t.json"), os.path.join(d, "t.h")
+            json.dump(data, open(path, "w"))
+            self.assertTrue(tt.check(path))
+            tt.compile_header(path, out)
+            text = open(out).read()
+            self.assertIn("{255, 1, {MOVE_FLARE_BLITZ}}", text)
+            self.assertIn("ABILITY_RUN_AWAY}", text)
+            self.assertIn("static const u16 sAscEgg_PONYTA[] = {MOVE_FLARE_BLITZ, MOVE_THRASH, MOVE_UNAVAILABLE};", text)
+            self.assertIn("[SPECIES_PONYTA] = sAscEgg_PONYTA,", text)
+            sp["branches"][-1]["nodes"].append({"level": 30, "moves": ["MOVE_STOMP"]})   # an Egg only node can't lead on
+            json.dump(data, open(path, "w"))
+            self.assertFalse(tt.check(path))
+
     def test_generated_trees_respect_limits(self):
         data = json.load(open(tt.JSON_OUT))
         for sp, tree in data["species"].items():
             self.assertLessEqual(len(tree["branches"]), tt.MAX_BRANCHES, sp)
             for b in tree["branches"]:
-                levels = [n["level"] for n in b["nodes"]]
+                levels = [n["level"] for n in b["nodes"]]   # an Egg only node (255) stands alone
                 self.assertEqual(levels, sorted(levels), sp)
 
     def test_evolved_relearn_moves_unlock_at_evolution(self):

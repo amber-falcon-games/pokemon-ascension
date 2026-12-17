@@ -157,6 +157,46 @@ class TalentEditor(unittest.TestCase):
         data["branches"]["br_ember"]["nodes"]["heat_wave"]["slot"] = 1   # before Inferno: Charmeleon's pick would shift
         self.assertIn("fork-order", codes("SPECIES_CHARIZARD", data))
 
+    def test_egg_flags_change_the_family_egg_list(self):   # F065 (D115-3)
+        data = copy.deepcopy(DATA)
+        fid = MODEL.game.family_of["SPECIES_PONYTA"]
+        upstream = MODEL.game.egg_upstream["SPECIES_PONYTA"]
+        self.assertIn("MOVE_THRASH", upstream)
+        self.assertEqual(MODEL.family_egg_moves(data, fid), {})            # unedited: the game's list
+        data["branches"]["br_ponyta_normal_status"]["nodes"]["tail_whip"]["egg"] = "also"
+        data["species"]["SPECIES_PONYTA"]["egg_off"] = ["MOVE_THRASH"]
+        eggs = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA"]
+        galar = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA_GALAR"]   # its own list, sharing the flagged branch
+        self.assertEqual(galar, MODEL.game.egg_upstream["SPECIES_PONYTA_GALAR"] + ["MOVE_TAIL_WHIP"])
+        self.assertEqual(eggs, [m for m in upstream if m != "MOVE_THRASH"] + ["MOVE_TAIL_WHIP"])
+        trees, report = MODEL.compile_all(data, only=[fid])
+        if any(c["family"] == fid for c in report["compiled"]):
+            self.assertEqual(trees["egg_moves"]["SPECIES_PONYTA"], eggs)
+            self.assertNotIn("SPECIES_RAPIDASH", trees["egg_moves"])   # Ponyta's list is the one breeding reads
+            self.assertEqual(trees["egg_moves"]["SPECIES_PONYTA_GALAR"], galar)
+
+    def test_egg_only_node_stands_alone_and_compiles_to_the_egg_level(self):   # F065
+        data = copy.deepcopy(DATA)
+        data["branches"]["br_test_egg"] = {"name": "Egg", "role": "Assault",
+                                           "nodes": {"flare_blitz": {"move": "MOVE_FLARE_BLITZ", "parent": None, "level": 1, "egg": "only"}}}
+        data["species"]["SPECIES_PONYTA"]["branches"].append({"branch": "br_test_egg", "root": None, "skip": [], "eligible": ["flare_blitz"], "nodes": {}})
+        self.assertNotIn("egg", codes("SPECIES_PONYTA", data))
+        tree = MODEL.compile_species(data, "SPECIES_PONYTA")
+        self.assertIn({"level": 255, "moves": ["MOVE_FLARE_BLITZ"]}, [n for b in tree["branches"] for n in b["nodes"]])
+        data["branches"]["br_test_egg"]["nodes"]["stomp"] = {"move": "MOVE_STOMP", "parent": "flare_blitz", "level": 30}
+        self.assertTrue(any(i["code"] == "egg" for i in MODEL.validate_branch("br_test_egg", data["branches"]["br_test_egg"])))
+
+    def test_ability_growth_lines(self):   # F066 (D116)
+        data = copy.deepcopy(DATA)
+        ab = data["species"]["SPECIES_PONYTA"]["abilities"]
+        ab[0]["from"] = "ABILITY_RUN_AWAY"
+        self.assertNotIn("ability", codes("SPECIES_PONYTA", data))
+        compiled = MODEL.compile_species(data, "SPECIES_PONYTA")["abilities"]
+        self.assertEqual(compiled[0].get("from"), "ABILITY_RUN_AWAY")
+        self.assertNotIn("from", compiled[1])
+        ab[0]["from"] = "ABILITY_LEVITATE"   # not its own ability nor an earlier node
+        self.assertIn("ability", codes("SPECIES_PONYTA", data))
+
     def test_family_compiles_only_when_every_member_is_saved(self):
         data = copy.deepcopy(DATA)
         del data["species"]["SPECIES_CHARMELEON"]

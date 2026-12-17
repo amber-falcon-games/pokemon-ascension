@@ -1425,6 +1425,8 @@ u32 Ascension_FillExtraBattleMoves(struct Pokemon *mon, enum Move moves[MAX_BATT
 // F016: the talent page of the in-battle move info (L, then L again).
 static u8 *AppendLevel(u8 *dest, u32 level)
 {
+    if (level == TALENT_LEVEL_EGG)   // F065: an Egg only node
+        return StringAppend(dest, COMPOUND_STRING("Egg"));
     dest = StringAppend(dest, COMPOUND_STRING("Lv. "));
     return ConvertIntToDecimalStringN(dest, level, STR_CONV_MODE_LEFT_ALIGN, 3);
 }
@@ -1778,29 +1780,68 @@ u16 Ascension_TalentAbility(struct Pokemon *mon)
     return Ascension_TalentAbilityAt(mon, &gate);
 }
 
+// F066 (D116): the ability a talent-tree Pokémon starts with. One that hatched keeps the slot it
+// inherited by the egg rules; any other starts with its first ability (D039-2).
+static u16 TalentStartAbility(struct Pokemon *mon, u32 species)
+{
+    if (GetMonData(mon, MON_DATA_MET_LEVEL) == 0)   // hatched, or still an Egg
+        return GetAbilityBySpecies(species, GetMonData(mon, MON_DATA_ABILITY_NUM));
+    return GetAbilityBySpecies(species, 0);
+}
+
+// F027 (D039-2) + F066 (D116): from the start ability, each unlocked ability node (by level)
+// replaces the current ability when it grows from it ("from"). A node with no line carries on the
+// default line: the first ability and the unlinked nodes after it (today's trees, unchanged).
 u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate)
 {
-    u32 species, i, affinity, level;
+    return Ascension_TalentAbilityWalk(mon, gate, NULL);
+}
+
+// As above; *taken gets a bit per ability node the Pokémon grew through (F066).
+u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate, u32 *taken)
+{
+    u32 species, i, j, affinity, level, first;
+    bool32 defaultLine;
     const struct TalentTree *tree;
-    u16 best = ABILITY_NONE;
-    u32 bestLevel = 0;
+    u16 current;
+    if (taken != NULL)
+        *taken = 0;
     if (!ASCENSION_MOVE_LIST || !Ascension_UsesTalentTree(mon))
         return ABILITY_NONE;
     species = GetMonData(mon, MON_DATA_SPECIES);
     tree = &(*ASC_TREE(species));
     affinity = gate->affinity;
     level = gate->level;
-    for (i = 0; i < tree->abilityCount; i++)
+    first = GetAbilityBySpecies(species, 0);
+    current = TalentStartAbility(mon, species);
+    defaultLine = (current == first);   // nodes with no line carry on from the first ability
+    for (j = 1; j <= MAX_LEVEL; j++)   // level order, whatever order the table has
     {
-        const struct TalentAbilityNode *node = &tree->abilities[i];
-        if (node->level > level || node->level < bestLevel)
-            continue;
-        if (ASCENSION_TALENT_GATES && Ascension_AffinityOf(affinity, node->role) < Ascension_AffinityForLevel(node->level))
-            continue;
-        best = node->ability;
-        bestLevel = node->level;
+        for (i = 0; i < tree->abilityCount; i++)
+        {
+            const struct TalentAbilityNode *node = &tree->abilities[i];
+            if (node->level != j || node->level > level)
+                continue;
+            if (node->from != ABILITY_NONE ? node->from != current : !defaultLine)
+                continue;
+            if (ASCENSION_TALENT_GATES && Ascension_AffinityOf(affinity, node->role) < Ascension_AffinityForLevel(node->level))
+                continue;
+            if (node->from != ABILITY_NONE)
+                defaultLine = FALSE;   // a drawn line leaves the default one
+            current = node->ability;
+            if (taken != NULL && i < 32)
+                *taken |= 1u << i;
+        }
     }
-    return best;
+    return current;
+}
+
+// F065 (D115-3): the egg moves the talent editor set for a species, or NULL for its upstream list.
+const u16 *Ascension_EggMoves(u32 species)
+{
+    if (!ASCENSION_MOVE_LIST || species >= NUM_SPECIES)
+        return NULL;
+    return gAscEggMoves[species];
 }
 
 s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch)
