@@ -2,6 +2,7 @@
 
 Sources (the owner's ChatGPT images, flat magenta background; the item icon on a transparent one):
   graphics/pokemon/rapidash/mega/source/sheet.png      front idle, front rearing, back, two small icon poses
+  graphics/pokemon/rapidash/mega/source/icon.png       the party icon, two frames (owner, F063)
   graphics/pokemon/rapidash/mega/source/overworld.png  overworld: down A/B, up A/B, left A/B
   graphics/pokemon/solarush/source/sheet.png           front idle, front gallop, (back, unused), then
                                                        overworld down A/B, up A/B, left A/B
@@ -307,7 +308,11 @@ pal16 = np.vstack([[152, 208, 160], pal])
 # 0.11.0 playtest (D112): the icon is the front poses (three-quarter view, facing down-left like
 # every other icon; the sheet's icon poses are side-on), the front fills the frame, and the back
 # is drawn at Rapidash's zoom (wider than the frame, cut off at the left and bottom).
-icon, ipal, n = icon_frames(sheet, P[0], P[1], pal)
+# F063 (owner): the owner's own icon art, two frames (source/icon.png).
+iconsrc = load(D + '/source/icon.png')
+I = find_poses(iconsrc[1], grow=2)
+assert len(I) == 2, I
+icon, ipal, n = icon_frames(iconsrc, I[0], I[1], pal)
 write_mon(D, front_frames(sheet, P[0], P[1], pal, 64, 63), back_frame(sheet, P[2], pal, BACK_W),
           overworld(owsrc, [(O[0], O[1]), (O[2], O[3]), (O[4], O[5])], pal), icon, ipal, pal16)
 print('Mega Rapidash: iconPalIndex', n)

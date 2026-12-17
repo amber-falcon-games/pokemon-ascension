@@ -21,7 +21,11 @@ The owner's next playtest notes (2026-12-16) and the requests that came with the
 4. **Move list padding.** This was already in F060. A screenshot from the fresh main ROM is sent to the owner;
    further spacing waits for their call.
 5. **Mega Rapidash icon and back sprite.** This needs new art (ChatGPT prompts given to the owner). The
-   current back sprite stays until the new image arrives.
+   current back sprite stays until the new image arrives. **Icon done:** the owner's two-frame icon art
+   (`graphics/pokemon/rapidash/mega/source/icon.png`) is now what `f044_sprites.py` turns into the party
+   icon (shared icon palette 3, unchanged). The back sprite still waits for new art: the owner's
+   full-body rear view would shrink the head to a few pixels at 64×64, so a closer prompt modelled on
+   Rapidash's own back sprite was given.
 6. **Debug "Find egg…"** (Give X…): type part of a name, then pick from the Pokémon that hatch from
    Eggs (regional forms marked A/G/H/P). For a Pokémon without a talent tree, pick its ability
    (hidden one marked "(H)"). Then add up to four of its egg moves, one at a time, or choose Done.
