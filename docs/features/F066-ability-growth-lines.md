@@ -10,7 +10,7 @@ better one that grows from it. In the Talent Editor the owner draws growth lines
 an ability node can grow **from** another ability (an earlier ability node, or one of the species'
 own abilities, shown as start chips). Rules at runtime, in level order over unlocked ability nodes:
 - the Pokémon starts with its start ability: its own ability slot if it hatched (met level 0),
-  else its first ability (D039-2, unchanged);
+  else its first ability (D039-2, unchanged; owner confirmed 2026-12-17, D116);
 - an unlocked node with a line replaces the current ability only when its line leads from it;
 - a node without a line carries on the default line: it replaces the ability while the Pokémon is
   still on the first ability or on abilities from other unlinked nodes (today's behaviour, so
