@@ -2600,15 +2600,24 @@ static void LabDropStaleMessages(void)
 
 static void LabQueueMessage(u32 battler, const u8 *what)
 {
-    u8 nick[POKEMON_NAME_LENGTH + 1];
-    if (StringLength(sLabMessage) + 40 >= sizeof(sLabMessage))
+    u8 nick[ASC_DISPLAY_NAME_SIZE];
+    if (StringLength(sLabMessage) + 48 >= sizeof(sLabMessage))
         return;
     if (sLabMessage[0] != EOS)
         StringAppend(sLabMessage, COMPOUND_STRING("\p"));
     if (!IsOnPlayerSide(battler))
         StringAppend(sLabMessage, (gBattleTypeFlags & BATTLE_TYPE_TRAINER) ? COMPOUND_STRING("The opposing ") : COMPOUND_STRING("The wild "));
-    GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nick);
-    StringGet_Nickname(nick);
+    // F063 (owner playtest): an un-nicknamed Mega is "Mega Rapidash" here too, as in the battle's
+    // own messages, except while its Mega Evolution is being announced.
+    if (gBattleStruct->ascMegaOldName & (1u << battler))
+    {
+        GetMonData(GetBattlerMon(battler), MON_DATA_NICKNAME, nick);
+        StringGet_Nickname(nick);
+    }
+    else
+    {
+        Ascension_MonDisplayName(nick, GetBattlerMon(battler));
+    }
     StringAppend(sLabMessage, nick);
     StringAppend(sLabMessage, what);
 }

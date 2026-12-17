@@ -492,6 +492,27 @@ Debug_EventScript_SetFriendship::
 	releaseall
 	end
 
+@ Pokémon Ascension F063: step a party Pokémon's role points (src/ascension_debug_give.c).
+Debug_EventScript_AscRolePoints::
+	special ChoosePartyMon
+	waitstate
+	lockall
+Debug_EventScript_AscRolePoints_List::
+	callnative Ascension_DebugRoleList
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_End
+	message Debug_EventScript_AscRolePoints_Text
+	waitmessage
+	dynmultistack 0, 0, FALSE, 4, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugRoleStep
+	goto_if_eq VAR_RESULT, TRUE, Debug_EventScript_AscRolePoints_List
+Debug_EventScript_AscRolePoints_End::
+	closemessage
+	releaseall
+	end
+
+Debug_EventScript_AscRolePoints_Text:
+	.string "{STR_VAR_1}'s role points. A role steps\nto the next gate: 40, 100, 180, 255.$"
+
 Debug_EventScript_FillExpBar::   @ Pokémon Ascension: 1 EXP short of the next level
 	special ChoosePartyMon
 	callnative DebugNative_Party_FillExpBar
@@ -857,6 +878,68 @@ Debug_EventScript_AscFindItem::
 Debug_EventScript_AscGive_End::
 	releaseall
 	end
+
+@ Pokémon Ascension F063 (owner request): Find egg, like Find item (src/ascension_debug_give.c).
+Debug_EventScript_AscFindEgg::
+	callnative Ascension_DebugFindEggAsk
+	waitstate
+	lockall
+	callnative Ascension_DebugEggSpeciesList
+	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindEgg_None
+	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugEggPickSpecies
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscGive_End
+	callnative Ascension_DebugEggAbilityList
+	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindEgg_Moves   @ a talent tree sets its ability
+	message Debug_EventScript_AscFindEgg_Text_Ability
+	waitmessage
+	dynmultistack 0, 0, FALSE, 4, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugEggPickAbility
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscFindEgg_Cancel
+Debug_EventScript_AscFindEgg_Moves::
+	callnative Ascension_DebugEggMoveList
+	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindEgg_Give
+	message Debug_EventScript_AscFindEgg_Text_Moves
+	waitmessage
+	dynmultistack 0, 0, FALSE, 6, FALSE, 0, DYN_MULTICHOICE_CB_NONE
+	callnative Ascension_DebugEggPickMove
+	goto_if_eq VAR_RESULT, TRUE, Debug_EventScript_AscFindEgg_Moves
+Debug_EventScript_AscFindEgg_Give::
+	callnative Ascension_DebugEggGive
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscFindEgg_Full
+	msgbox Debug_EventScript_AscFindEgg_Text_Got, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscFindEgg_Cancel::
+	closemessage
+	releaseall
+	end
+
+Debug_EventScript_AscFindEgg_None::
+	msgbox Debug_EventScript_AscFindEgg_Text_None, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscFindEgg_Full::
+	msgbox Debug_EventScript_AscFindEgg_Text_Full, MSGBOX_DEFAULT
+	releaseall
+	end
+
+Debug_EventScript_AscFindEgg_Text_Ability:
+	.string "{STR_VAR_1} Egg: which ability?$"
+
+Debug_EventScript_AscFindEgg_Text_Moves:
+	.string "Egg moves ({STR_VAR_2}/4 chosen).\nPick one, or Done.$"
+
+Debug_EventScript_AscFindEgg_Text_Got:
+	.string "Got a {STR_VAR_1} Egg\nwith {STR_VAR_3} egg move(s).\pIts ability will be {STR_VAR_2}.$"
+
+Debug_EventScript_AscFindEgg_Text_None:
+	.string "No Egg Pokémon has that in its name.$"
+
+Debug_EventScript_AscFindEgg_Text_Full:
+	.string "No room in the party or the PC.$"
 
 Debug_EventScript_AscFindItem_None::
 	msgbox Debug_EventScript_AscFindItem_Text_None, MSGBOX_DEFAULT

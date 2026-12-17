@@ -110,3 +110,7 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - Every release is checked with `scripts/save_check.sh` (step 4b of `scripts/release.sh`, and the "Save compatibility" GitHub workflow on each `v*` tag): a game saved on the previous release must load on the new build with the same party, money and PC (talent version may go up).
 - `gAscSaveCheck` (92 bytes) is EWRAM only, filled on load for the harness. No save change.
 - If a save layout change is ever intended, the check fails; that release needs a migration first, and the failure must not be waved through.
+
+## Hollow Grove map section (F063, D115)
+- No save layout change. `MAPSEC_HOLLOW_GROVE` is appended after `MAPSEC_TRAINER_HILL` (value 0xD5), so every existing map section keeps its value; `MAPSEC_NONE` moves from 0xD5 to 0xD6.
+- A Pokémon caught in the grove from this build on records met location 0xD5 (Hollow Grove); ones caught before keep Route 101. A Pokémon whose met location was stored as `MAPSEC_NONE` would now read as met in Hollow Grove; nothing in this game stores that value.
