@@ -251,4 +251,5 @@
         - [F061 Branch choice screen and PC scroll bar](./features/F061-branch-choice-pc-scrollbar.md)
         - [F062 Talent trees: clean slate and copy from another form](./features/F062-talent-clean-slate-copy.md)
         - [F064 Playtest round: PC wrap, Core fit, deposit question, gear slots, Mega button](./features/F064-playtest-round-2.md)
+        - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

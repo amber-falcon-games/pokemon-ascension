@@ -7,7 +7,7 @@ Branch: `claude/f064-playtest-round` (from main 7c1b292af8)
 ## Scope (owner notes, D115)
 1. **PC:** at a row's edge, Left/Right wrap within the row. Only L and R change the page.
 2. **Gorochu party icon:** remade from the full-body idle pose (left), not the head close-up. Uses palette 3. Provisional.
-3. **Talent editor egg moves:** not built. It needs a design (DECISION D115-3).
+3. **Talent editor egg moves:** not built here. The owner answered D115-3; it is F065.
 4. **Whispering Grove red box:** the Echo Stone release script now closes the message box before the orb effect. That effect recolours the whole of BG0, so an open box turned red. The brief line through the circle is likely the same cause; to confirm in playtest.
 5. **Iron Valiant:** before it is discovered, battle shows "????" (was "???").
 6. **Whispering Grove pond:** the bottom row uses water-edge tiles (general tileset C8/C9/CA), not the animated shoreline.
