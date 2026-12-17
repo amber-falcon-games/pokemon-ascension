@@ -13,6 +13,7 @@ enum {
     NAMING_SCREEN_CODE,
     NAMING_SCREEN_RIVAL,
     NAMING_SCREEN_ASC_FIND,   // Pokémon Ascension F037: the debug menu's Find item
+    NAMING_SCREEN_ASC_FIND_EGG,   // Pokémon Ascension F063: the debug menu's Find egg
 };
 
 extern void BattleMainCB2(void);

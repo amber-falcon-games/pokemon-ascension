@@ -3,6 +3,14 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Playtest round (F063, D115):**
+- The woodland off Route 101 is now called HOLLOW GROVE, and its name shows as you walk in.
+- Energy-battle messages call a Mega by its Mega name ("Mega Rapidash spent energy to retreat.").
+
+**Art (F063):** Mega Rapidash has a new party icon and back sprite, drawn by the owner.
+
+**Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and, for a Pokémon without a talent tree, its ability. Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
+
 **Branch choice screen and PC scroll bar (F061, D113):**
 - A talent branch point now opens one screen listing every option, with the play-style suggestion marked and a comparison against the current move (type, kind, power, accuracy, energy; better in green, worse in red) and the move's description. In battle, after a Rare Candy and after evolving.
 - Evolving no longer picks a branch's new fork silently: the old moves settle it where they can, otherwise the evolution scene asks.
