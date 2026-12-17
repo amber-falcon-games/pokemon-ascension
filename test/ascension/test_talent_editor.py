@@ -163,7 +163,9 @@ class TalentEditor(unittest.TestCase):
         upstream = MODEL.game.egg_upstream["SPECIES_PONYTA"]
         self.assertIn("MOVE_THRASH", upstream)
         self.assertEqual(MODEL.family_egg_moves(data, fid), {})            # unedited: the game's list
-        data["branches"]["br_ponyta_normal_status"]["nodes"]["tail_whip"]["egg"] = "also"
+        tail_whip = [n for m in data["species"]["SPECIES_PONYTA"]["branches"]
+                     for n in data["branches"][m["branch"]]["nodes"].values() if n["move"] == "MOVE_TAIL_WHIP"]
+        tail_whip[0]["egg"] = "also"   # its branch is shared with Galarian Ponyta
         data["species"]["SPECIES_PONYTA"]["egg_off"] = ["MOVE_THRASH"]
         eggs = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA"]
         galar = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA_GALAR"]   # its own list, sharing the flagged branch
