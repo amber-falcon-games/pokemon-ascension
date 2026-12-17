@@ -151,7 +151,10 @@ def from_sheet(path):
         for j, pose in enumerate((a, b)):
             ns['place'](ow[:, 64 * i + 32 * j:64 * i + 32 * j + 32], ns['fit'](sheet, pose, pal, ns['scale_for']([pose], 31, 29)), 16, 31)
     img = np.zeros((64, 32), int)
-    si = ns['scale_for']([icon], 31, 24)   # top row >= 5: the party slot covers higher rows
+    # F064 (owner playtest): the sheet's "party icon" pose is a head close-up, which reads as noise at
+    # 32x32. Like Raichu's, the icon is the whole Pokemon: the left-facing idle pose.
+    icon = idle['left']
+    si = ns['scale_for']([icon], 31, 25)   # top row >= 5: the party slot covers higher rows
     fi = ns['fit'](sheet, icon, pal, si)
     ns['place'](img[:32], fi, 16, 30)
     ns['place'](img[32:], fi, 16, 29)

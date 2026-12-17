@@ -282,6 +282,18 @@ u16 AscCore_WornMove(struct Pokemon *mon, u32 slot)
     return move;
 }
 
+enum AscCoreFit AscCore_Fit(struct Pokemon *mon, u32 core)
+{
+    u16 move = AscCore_Move(core);
+    if (move == MOVE_NONE || GetMonData(mon, MON_DATA_IS_EGG) || !Ascension_UsesTalentTree(mon)
+     || !CanLearnTeachableMove(GetMonData(mon, MON_DATA_SPECIES), move)
+     || Ascension_TreeHasPassed(mon, move))
+        return ASC_CORE_FIT_CANT;
+    if (AscCore_IsMastered(&mon->box, core))
+        return ASC_CORE_FIT_MASTERED;
+    return ASC_CORE_FIT_ABLE;
+}
+
 // The moves of Cores this Pokémon mastered that are not on its tree (out[core - 1]); the table is
 // searched once, since every move list is built through here.
 void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES])

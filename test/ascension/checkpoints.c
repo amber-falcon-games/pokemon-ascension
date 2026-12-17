@@ -172,3 +172,29 @@ TEST("Checkpoint Gym 8: before Juan")
     EXPECT(!FlagGet(FLAG_ITEM_ASC_MEWTWONITE_X));
     EXPECT(!FlagGet(FLAG_DEFEATED_SOOTOPOLIS_GYM));
 }
+
+// F064 (owner playtest): from Gym 1 on, a checkpoint brings the Box Link and has every tip shown.
+static bool32 AllTipsShown(void)
+{
+    return FlagGet(FLAG_ASCENSION_TIP_ENERGY) && FlagGet(FLAG_ASCENSION_TIP_COUNTER) && FlagGet(FLAG_ASCENSION_TIP_TALENTS)
+        && FlagGet(FLAG_ASCENSION_TIP_TRAP) && FlagGet(FLAG_ASCENSION_TIP_WET);
+}
+
+TEST("Checkpoints (F064): from Gym 1 on, the Box Link is in the Bag and every tip is shown")
+{
+    const u8 *state = NULL;
+    PARAMETRIZE { state = Ascension_CPState_Gym1; }
+    PARAMETRIZE { state = Ascension_CPState_Gym4; }
+    PARAMETRIZE { state = Ascension_CPState_Gym8; }
+    ApplyCheckpoint(state);
+    EXPECT(CheckBagHasItem(ITEM_POKEMON_BOX_LINK, 1));
+    EXPECT(FlagGet(FLAG_ASCENSION_BOX_LINK_GIVEN));
+    EXPECT(AllTipsShown());
+}
+
+TEST("Checkpoints (F064): the Poké Balls checkpoint is still before the Box Link and the tips")
+{
+    ApplyCheckpoint(Ascension_CPState_PokeBalls);
+    EXPECT(!CheckBagHasItem(ITEM_POKEMON_BOX_LINK, 1));
+    EXPECT(!FlagGet(FLAG_ASCENSION_TIP_ENERGY));
+}

@@ -349,3 +349,11 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 /* F062: Copy tree from… dialog */
 .copylist { max-height: 260px; overflow: auto; border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 6px 10px; }
 .copyrow { display: block; padding: 3px 0; }
+
+/* F065 / F066 */
+.tile .egg { position: absolute; left: 4px; bottom: 3px; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: #f3e2b3; color: #6b4e00; }
+.tile .egg.only { background: #6b4e00; color: #fff; }
+.mchip.struck { text-decoration: line-through; opacity: .6; }
+.mchip.start { border-style: dashed; }
+.diamond .from { opacity: .75; }
+.diamond .unlink-ab { margin-left: 4px; border: 0; background: none; color: #c33; cursor: pointer; font-weight: 700; }

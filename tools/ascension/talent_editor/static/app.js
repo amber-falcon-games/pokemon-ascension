@@ -320,6 +320,7 @@ function renderEditor() {
           <div class="scrollhint">⌄ Scroll and zoom (⌘ + wheel) through the levels · drag moves from the pool onto a row · drag a tile up or down to change its level, or sideways into another role column</div>
         </div>
         <div class="card abilities"><h3>Ability</h3><div class="chips" id="abil">${abilitiesHTML()}</div></div>
+        <div class="card abilities"><h3>Egg moves (family)</h3><div class="chips" id="eggs">${eggsHTML()}</div></div>
       </div>
       <div class="card panel">
         <div class="phead"><h3>Inspector</h3></div>
@@ -559,7 +560,7 @@ function gridHTML() {
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
       ${n.parent && tiles[t.l.rb.branch + ":" + n.parent] ? `<button class="unlink up" data-unlink="${key}" title="Remove the link from ${esc(mv(nodeIn(t.l.rb, n.parent)?.move || ""))} (${esc(mv(n.move))} starts its own path)">×</button>` : ""}
       ${(preEnds[key] || []).map((e) => `<button class="unlink pre ${e.left ? "l" : "r"}" style="top:${e.y - 9}px" data-unpre="${key}|${e.move}" title="Remove: ${esc(mv(n.move))} no longer requires ${esc(mv(e.from))}">×</button>`).join("")}
-      ${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
+      ${eggBadge(n)}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -579,8 +580,13 @@ function abilitiesHTML() {
   const m = currentMapping();
   const ab = (m.abilities || []).slice().sort((a, b) => a.level - b.level);
   const name = (a) => (S.meta.abilities[a] || {}).name || a;
-  return ab.map((a, i) => `<span class="diamond" data-ab="${(m.abilities || []).indexOf(a)}" title="${esc((S.meta.abilities[a.ability] || {}).description || "")}">${esc(name(a.ability))} <small>Lv ${a.level} · ${a.role}</small></span>`).join("")
-    + `<button class="btn sm" id="addAb">+ Ability node</button><span class="hint">Base ability: ${esc(name(S.view.card.abilities[0]))}</span>`;
+  // F066 (D116): its own abilities start the lines; each node shows the ability it grows from.
+  const starts = [...new Set(S.view.card.abilities)].map((a, i) => `<span class="mchip start" data-abname="${a}" title="Its own ability${i === 0 ? " (first: unlinked nodes grow from it)" : " (a hatched Pokémon can inherit it)"}">${esc(name(a))}</span>`).join("");
+  return `<span class="hint">Starts:</span>${starts}<span class="hint">→</span>` + ab.map((a) => {
+    const i = (m.abilities || []).indexOf(a);
+    return `<span class="diamond" draggable="true" data-ab="${i}" data-abname="${a.ability}" title="${esc((S.meta.abilities[a.ability] || {}).description || "")} · drag onto the ability it grows from">${a.from ? `<small class="from">${esc(name(a.from))} →</small> ` : ""}${esc(name(a.ability))} <small>Lv ${a.level} · ${a.role}</small>${a.from ? `<button class="unlink-ab" data-unfrom="${i}" title="Remove the growth line (it grows from ${esc(name(S.view.card.abilities[0]))})">×</button>` : ""}</span>`;
+  }).join("")
+    + `<button class="btn sm" id="addAb">+ Ability node</button><span class="hint">A node replaces the Pokémon's ability only when it grows from it; with no line it grows from ${esc(name(S.view.card.abilities[0]))}. Hatched Pokémon start with the ability they inherited.</span>`;
 }
 
 // ------------------------------------------------------------------------------- inspector
@@ -604,6 +610,33 @@ function moveHeadHTML(move) {
     <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span></div>
     ${moveStats(info)}
     <div class="desc">${esc(info.description)}</div>`;
+}
+// F065 (D115-3): a move node's egg flag. Absent: an egg move when the family's upstream list has it.
+function eggState(n) {
+  if (n.egg === "only" || n.egg === "off") return n.egg;
+  if (n.egg === "also" || (S.view.eggs && S.view.eggs.upstream.includes(n.move))) return "also";
+  return "";
+}
+function eggBadge(n) {
+  const e = eggState(n);
+  return e === "only" ? `<span class="egg only" title="Egg only: not learned by level, only by hatching with it">EGG ONLY</span>`
+       : e === "also" ? `<span class="egg" title="Also an egg move (breeding passes it on)">EGG</span>` : "";
+}
+function setEgg(key, val) {
+  const [bid, id] = keyParts(key), br = branchDef(bid), node = br && br.nodes[id];
+  if (!node) return;
+  if (val === "only" && (node.parent || Object.values(br.nodes).some((x) => x.parent === id) || Object.keys(br.nodes).length !== 1))
+    return toast("Egg only moves stand alone: unlink the moves before and after it first (it becomes its own branch).", "err");
+  edit(() => { const x = editableBranch(bid).nodes[id]; if (val) x.egg = val; else delete x.egg; });
+  toast(val === "only" ? "Egg only: no level reaches it; hatching with it does." : "Egg flag changed.");
+}
+function eggsHTML() {
+  const e = S.view.eggs; if (!e) return "";
+  const off = new Set(currentMapping().egg_off || []);
+  const name = (m) => e.names[m] || mv(m);
+  const on = e.list.map((m) => `<span class="mchip">${esc(name(m))}${e.upstream.includes(m) ? `<button data-eggoff="${m}" title="Not an egg move for this family">×</button>` : ""}</span>`).join("");
+  const removed = e.upstream.filter((m) => !e.list.includes(m)).map((m) => `<span class="mchip struck">${esc(name(m))}${off.has(m) ? `<button data-eggon="${m}" title="Restore">↺</button>` : ""}</span>`).join("");
+  return `${on || `<span class="hint">No egg moves.</span>`}${removed}<span class="hint">${e.changed ? "Changed from the game's list. " : ""}Flag a move on the tree as Egg or Egg only in the inspector.</span>`;
 }
 function inspectorHTML() {
   if (!S.sel && S.insp) {
@@ -635,6 +668,9 @@ function inspectorHTML() {
     <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
     ${n.join ? `<div class="hint">Comes after the fork below it, whichever option the player took${(() => { const j = joinSources(rb, n); return j ? ` (${esc(j.ends.map((e) => mv(e.move)).join(" / "))})` : ""; })()}.</div>` : ""}
     <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
+    <div class="field"><label>Egg move</label><select class="sel" id="iEgg" title="Breeding passes egg moves on (existing egg rules)">
+      ${[["", S.view.eggs && S.view.eggs.upstream.includes(n.move) ? "Game default (egg move)" : "Game default (not an egg move)"], ["also", "Egg: learned at its level and an egg move"], ["only", "Egg only: only by hatching with it"], ["off", "Not an egg move"]]
+        .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
       <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
     <div class="field col"><label>Moves learned</label>
@@ -799,6 +835,7 @@ function wireEditor() {
     if (is) jumpToIssue(S.view.issues[+is.dataset.issue]);
   };
   pbody.onchange = (e) => {
+    if (e.target.id === "iEgg" && S.sel) return setEgg(S.sel, e.target.value);   // F065
     if (!S.stage) return;
     if (e.target.id === "iAddPre" && e.target.value) { S.stage.prereqs.push(e.target.value); renderPanelOnly(); }
     if (e.target.id === "iMatch") S.stage.match = e.target.value;
@@ -810,7 +847,31 @@ function wireEditor() {
     if (e.target.id === "iPoints") S.stage.points = e.target.value === "" ? "" : +e.target.value;
   };
   if ($("#iApply")) $("#iApply").onclick = applyStage;
-  $("#abil").onclick = (e) => { if (e.target.id === "addAb") abilityDialog(); const d = e.target.closest("[data-ab]"); if (d) abilityDialog(+d.dataset.ab); };
+  $("#abil").onclick = (e) => {
+    if (e.target.id === "addAb") return abilityDialog();
+    const x = e.target.closest("[data-unfrom]");   // F066: remove a growth line
+    if (x) return edit((mm) => { delete mm.abilities[+x.dataset.unfrom].from; });
+    const d = e.target.closest("[data-ab]"); if (d) abilityDialog(+d.dataset.ab);
+  };
+  // F066 (D116): drag an ability node onto the ability it grows from to draw its growth line.
+  $("#abil").ondragstart = (e) => { const d = e.target.closest("[data-ab]"); if (d) e.dataTransfer.setData("text/asc-ab", d.dataset.ab); };
+  $("#abil").ondragover = (e) => { if (e.target.closest("[data-abname]")) e.preventDefault(); };
+  $("#abil").ondrop = (e) => {
+    const t = e.target.closest("[data-abname]"), src = e.dataTransfer.getData("text/asc-ab");
+    if (!t || src === "") return;
+    e.preventDefault();
+    const m = currentMapping(), a = m.abilities[+src], from = t.dataset.abname;
+    if (!a || from === a.ability) return;
+    const earlier = m.abilities.filter((b) => b.level < a.level).map((b) => b.ability);
+    if (!S.view.card.abilities.includes(from) && !earlier.includes(from)) return toast("It can only grow from one of its own abilities or an earlier ability node.", "err");
+    edit((mm) => { mm.abilities[+src].from = from; });
+    toast(`${(S.meta.abilities[a.ability] || {}).name || a.ability} grows from ${(S.meta.abilities[from] || {}).name || from}.`);
+  };
+  $("#eggs").onclick = (e) => {   // F065: the family's egg moves
+    const off = e.target.closest("[data-eggoff]"), on = e.target.closest("[data-eggon]");
+    if (off) edit((mm) => { mm.egg_off = [...new Set([...(mm.egg_off || []), off.dataset.eggoff])]; });
+    if (on) edit((mm) => { mm.egg_off = (mm.egg_off || []).filter((x) => x !== on.dataset.eggon); if (!mm.egg_off.length) delete mm.egg_off; });
+  };
 }
 function renderPanelOnly() { $("#pbody").innerHTML = inspectorHTML(); if ($("#iApply")) $("#iApply").onclick = applyStage; }
 function jumpToIssue(i) {
@@ -1166,11 +1227,12 @@ async function renameBranch(bid) {
 async function abilityDialog(index) {
   const m = currentMapping(), a = index !== undefined ? m.abilities[index] : { ability: S.view.card.abilities[1] || S.view.card.abilities[0], level: 25, role: "Assault" };
   const opts = [...new Set([...S.view.card.abilities, a.ability])];
-  const res = await modal(`<h2>${index !== undefined ? "Ability node" : "New ability node"}</h2><p class="muted">The Pokémon has its latest unlocked ability node's ability (level and that role's affinity tier).</p>
+  const res = await modal(`<h2>${index !== undefined ? "Ability node" : "New ability node"}</h2><p class="muted">Unlocked by level and that role's affinity tier. It replaces the Pokémon's ability only if it grows from it (D116).</p>
     <div class="grid2"><label>Ability<select class="sel" id="abA">${opts.map((x) => `<option value="${x}" ${x === a.ability ? "selected" : ""}>${esc((S.meta.abilities[x] || {}).name || x)}</option>`).join("")}</select></label>
     <label>Level<input class="num" type="number" id="abL" min="1" max="100" value="${a.level}"></label>
-    <label>Role<select class="sel" id="abR">${ROLES.map((r) => `<option ${a.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`,
-    [...(index !== undefined ? [{ label: "Remove", cls: "danger", value: "remove" }] : []), { label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ ability: $("#abA").value, level: +$("#abL").value, role: $("#abR").value }) }]);
+    <label>Role<select class="sel" id="abR">${ROLES.map((r) => `<option ${a.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+    <label>Grows from<select class="sel" id="abF"><option value="">${esc((S.meta.abilities[S.view.card.abilities[0]] || {}).name || "first ability")} (no line)</option>${[...new Set([...S.view.card.abilities, ...m.abilities.filter((b) => b !== a).map((b) => b.ability)])].map((x) => `<option value="${x}" ${x === a.from ? "selected" : ""}>${esc((S.meta.abilities[x] || {}).name || x)}</option>`).join("")}</select></label></div>`,
+    [...(index !== undefined ? [{ label: "Remove", cls: "danger", value: "remove" }] : []), { label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => Object.assign({ ability: $("#abA").value, level: +$("#abL").value, role: $("#abR").value }, $("#abF").value ? { from: $("#abF").value } : {}) }]);
   if (!res) return;
   edit((mm) => { if (res === "remove") mm.abilities.splice(index, 1); else if (index !== undefined) mm.abilities[index] = res; else mm.abilities.push(res); });
 }

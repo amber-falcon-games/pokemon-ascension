@@ -366,6 +366,7 @@ static bool32 AscGear_GiveNeedsSpecial(struct Pokemon *mon, enum Item item);   /
 static void AscGear_Give(u8 taskId, enum Item item, TaskFunc next);
 static void Task_AscGearGiveFromParty(u8 taskId);
 static void Task_AscGearGiveToRow(u8 taskId);
+static void Task_AscCoreRefusedFromParty(u8 taskId);   // Pokémon Ascension F064
 static void Task_HandleSwitchItemsYesNoInput(u8);
 static void Task_WriteMailToGiveMonAfterText(u8);
 static void CB2_ReturnToPartyMenuFromWritingMail(void);
@@ -1089,6 +1090,41 @@ static void RenderPartyMenuBox(u8 slot)
     }
 }
 
+// Pokémon Ascension F064 (owner playtest): each gear slot shows as a small box at the right of the
+// panel, filled when it holds an item (none without gear). The large first panel stacks them; the
+// others sit them side by side, left of the HP bar. The nickname is redrawn because a long one can
+// reach the boxes' tiles.
+static void DisplayPartyPokemonGearSlots(struct Pokemon *mon, struct PartyMenuBox *menuBox)
+{
+    // F064: one small box per gear slot, filled when the slot holds an item. The big left panel
+    // shows them in its empty top-right corner; a right-hand row on its level line, between the
+    // gender sign and the HP numbers.
+    bool32 left = (menuBox->infoRects == &sPartyBoxInfoRects[PARTY_BOX_LEFT_COLUMN]);
+    u32 x = left ? 61 : 76, y = left ? 5 : 17;
+    u32 slots, i;
+
+    if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
+        return;
+    if (left)
+    {
+        // The cleared corner reaches the top of a long nickname, so draw it again (Codex, PR #121).
+        menuBox->infoRects->blitFunc(menuBox->windowId, 7, 0, 3, 2, FALSE);
+        DisplayPartyPokemonNickname(mon, menuBox, 0);
+    }
+    else
+        menuBox->infoRects->blitFunc(menuBox->windowId, 9, 2, 3, 1, FALSE);
+    if (GetMonData(mon, MON_DATA_IS_EGG))
+        return;
+    slots = AscGear_Slots(AscGear_GetGear(mon));
+    for (i = 0; i < slots; i++)
+    {
+        u32 px = x + i * 7;
+        FillWindowPixelRect(menuBox->windowId, PIXEL_FILL(TEXT_COLOR_DARK_GRAY), px, y, 5, 5);
+        if (AscGear_GetItem(mon, i) == ITEM_NONE)
+            FillWindowPixelRect(menuBox->windowId, PIXEL_FILL(TEXT_COLOR_LIGHT_GRAY), px + 1, y + 1, 3, 3);   // the nickname's white here
+    }
+}
+
 static void DisplayPartyPokemonData(u8 slot)
 {
     struct Pokemon *mon = GetPartyMonFromPartyMenuId(slot);
@@ -1106,6 +1142,7 @@ static void DisplayPartyPokemonData(u8 slot)
         DisplayPartyPokemonHPCheck(mon, &sPartyMenuBoxes[slot], 0);
         DisplayPartyPokemonMaxHPCheck(mon, &sPartyMenuBoxes[slot], 0);
         DisplayPartyPokemonHPBarCheck(mon, &sPartyMenuBoxes[slot]);
+        DisplayPartyPokemonGearSlots(mon, &sPartyMenuBoxes[slot]);   // Pokémon Ascension F064
     }
 }
 
@@ -1195,10 +1232,19 @@ static bool8 DisplayPartyPokemonDataForMoveTutorOrEvolutionItem(u8 slot)
     struct Pokemon *currentPokemon = &gParties[B_TRAINER_PLAYER][slot];
     enum Item item = gSpecialVar_ItemId;
 
+    if (gPartyMenu.action == PARTY_ACTION_GIVE_ITEM && gPartyMenu.bagItem != ITEM_NONE)
+        item = gPartyMenu.bagItem;   // Pokémon Ascension F064: giving from the Bag
+
     if (gPartyMenu.action == PARTY_ACTION_MOVE_TUTOR)
     {
         gSpecialVar_Result = FALSE;
         DisplayPartyPokemonDataToTeachMove(slot, gSpecialVar_0x8005);
+    }
+    // Pokémon Ascension F064 (owner playtest): giving a Move Core shows who can train it, like a TM
+    else if (gPartyMenu.action == PARTY_ACTION_GIVE_ITEM && AscCore_FromItem(item) != 0)
+    {
+        static const u8 sCoreDesc[] = {[ASC_CORE_FIT_ABLE] = PARTYBOX_DESC_ABLE_2, [ASC_CORE_FIT_CANT] = PARTYBOX_DESC_NOT_ABLE_2, [ASC_CORE_FIT_MASTERED] = PARTYBOX_DESC_LEARNED};
+        DisplayPartyPokemonDescriptionData(slot, sCoreDesc[AscCore_Fit(currentPokemon, AscCore_FromItem(item))]);
     }
     else
     {
@@ -3600,9 +3646,16 @@ static void CB2_GiveHoldItem(void)
     {
         sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
 
+        // Pokémon Ascension F064: a Core it can never train is not given
+        if (AscCore_FromItem(gSpecialVar_ItemId) != 0
+         && AscCore_Fit(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], AscCore_FromItem(gSpecialVar_ItemId)) == ASC_CORE_FIT_CANT)
+        {
+            AscGearPanel_GiveTarget();   // forget the panel row
+            InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscCoreRefusedFromParty, gPartyMenu.exitCallback);
+        }
         // Pokémon Ascension F054d: a gear panel row chose where the item goes
         // (mail keeps the vanilla flow below, which opens the letter editor)
-        if (AscGearPanel_GiveTarget() && !ItemIsMail(gSpecialVar_ItemId))
+        else if (AscGearPanel_GiveTarget() && !ItemIsMail(gSpecialVar_ItemId))
         {
             InitPartyMenu(gPartyMenu.menuType, KEEP_PARTY_LAYOUT, gPartyMenu.action, TRUE, PARTY_MSG_NONE, Task_AscGearGiveToRow, gPartyMenu.exitCallback);
         }
@@ -4645,6 +4698,12 @@ static void CreatePartyMonHeldItemSpriteParameterized(enum Species species, enum
 static void UpdatePartyMonHeldItemSprite(struct Pokemon *mon, struct PartyMenuBox *menuBox)
 {
     enum Item item = GetMonData(mon, MON_DATA_HELD_ITEM);
+
+    if (gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && gPartyMenu.action == PARTY_ACTION_CHOOSE_MON)
+    {
+        DisplayPartyPokemonGearSlots(mon, menuBox);   // Pokémon Ascension F064: the gear changed
+        CopyWindowToVram(menuBox->windowId, COPYWIN_GFX);
+    }
 
     // Pokémon Ascension (0.11.0 playtest): gear with nothing in it shows a cog. (An item needs
     // gear, so the item icon already says the Pokémon is wearing some.)
@@ -5769,6 +5828,61 @@ static const u8 sText_AscGearAlreadyWearing[] = _("{STR_VAR_1} is already wearin
 static const u8 sText_AscGearPutOn[] = _("{STR_VAR_1} put on\nthe {STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 static const u8 sText_AscGearNeeded[] = _("{STR_VAR_1} needs gear\nto hold an item.{PAUSE_UNTIL_PRESS}");
 
+// Pokémon Ascension F064 (owner playtest): changing gear asks first.
+static const u8 sText_AscGearSwap[] = _("{STR_VAR_1} is wearing the\n{STR_VAR_3}. Swap it for the\l{STR_VAR_2}?");
+static EWRAM_DATA u16 sAscSwapGearItem = 0;
+static EWRAM_DATA TaskFunc sAscSwapNext = NULL;
+
+static void AscGear_DoEquip(u8 taskId, enum Item gearItem, TaskFunc next)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
+    enum AscGear gear = AscGear_FromItem(gearItem);
+    enum AscGear old = AscGear_GetGear(mon);
+    u16 item2 = AscGear_GetItem(mon, 1);
+
+    GetMonNickname(mon, gStringVar1);
+    CopyItemName(gearItem, gStringVar2);
+    PlaySE(SE_SELECT);
+    RemoveBagItem(gearItem, 1);
+    if (old != ASC_GEAR_NONE)
+        AscGear_ReturnItem(gAscGearInfo[old].item);   // Bag first, else the PC
+    if (AscGear_Slots(gear) < 2 && item2 != ITEM_NONE)
+    {
+        AscGear_ReturnItem(item2);
+        AscGear_SetItem(mon, 1, ITEM_NONE);
+    }
+    AscGear_SetGear(mon, gear);
+    StringExpandPlaceholders(gStringVar4, sText_AscGearPutOn);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = next;
+}
+
+static void Task_AscGearSwapInput(u8 taskId)
+{
+    switch (Menu_ProcessInputNoWrapClearOnChoose())
+    {
+    case 0:
+        AscGear_DoEquip(taskId, sAscSwapGearItem, sAscSwapNext);
+        break;
+    case MENU_B_PRESSED:
+        PlaySE(SE_SELECT);
+        // fallthrough
+    case 1:
+        gTasks[taskId].func = sAscSwapNext;
+        break;
+    }
+}
+
+static void Task_AscGearSwapYesNo(u8 taskId)
+{
+    if (IsPartyMenuTextPrinterActive() != TRUE)
+    {
+        PartyMenuDisplayYesNoMenu();
+        gTasks[taskId].func = Task_AscGearSwapInput;
+    }
+}
+
 static void AscGear_Equip(u8 taskId, enum Item gearItem, TaskFunc next)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
@@ -5788,20 +5902,21 @@ static void AscGear_Equip(u8 taskId, enum Item gearItem, TaskFunc next)
         PlaySE(SE_FAILURE);
         str = sText_AscGearAlreadyWearing;
     }
+    else if (old != ASC_GEAR_NONE)
+    {
+        CopyItemName(gAscGearInfo[old].item, gStringVar3);
+        StringExpandPlaceholders(gStringVar4, sText_AscGearSwap);
+        DisplayPartyMenuMessage(gStringVar4, TRUE);
+        ScheduleBgCopyTilemapToVram(2);
+        sAscSwapGearItem = gearItem;
+        sAscSwapNext = next;
+        gTasks[taskId].func = Task_AscGearSwapYesNo;
+        return;
+    }
     else
     {
-        u16 item2 = AscGear_GetItem(mon, 1);
-        PlaySE(SE_SELECT);
-        RemoveBagItem(gearItem, 1);
-        if (old != ASC_GEAR_NONE)
-            AscGear_ReturnItem(gAscGearInfo[old].item);   // Bag first, else the PC
-        if (AscGear_Slots(gear) < 2 && item2 != ITEM_NONE)
-        {
-            AscGear_ReturnItem(item2);
-            AscGear_SetItem(mon, 1, ITEM_NONE);
-        }
-        AscGear_SetGear(mon, gear);
-        str = sText_AscGearPutOn;
+        AscGear_DoEquip(taskId, gearItem, next);
+        return;
     }
     StringExpandPlaceholders(gStringVar4, str);
     DisplayPartyMenuMessage(gStringVar4, TRUE);
@@ -8025,8 +8140,34 @@ void CB2_ChooseMonToGiveItem(void)
     gPartyMenu.bagItem = gSpecialVar_ItemId;
 }
 
+// Pokémon Ascension F064 (owner playtest): a Core this Pokémon can never train is not given.
+static const u8 sText_AscCoreNoPoint[] = _("{STR_VAR_1} can't learn\n{STR_VAR_2}.\pThere's no point in it\nholding this Core.{PAUSE_UNTIL_PRESS}");
+
+static bool32 AscCore_RefuseGive(u8 taskId, struct Pokemon *mon, enum Item item, TaskFunc next)
+{
+    u32 core = AscCore_FromItem(item);
+    if (core == 0 || AscCore_Fit(mon, core) != ASC_CORE_FIT_CANT)
+        return FALSE;
+    PlaySE(SE_FAILURE);
+    GetMonNickname(mon, gStringVar1);
+    StringCopy(gStringVar2, GetMoveName(AscCore_Move(core)));
+    StringExpandPlaceholders(gStringVar4, sText_AscCoreNoPoint);
+    DisplayPartyMenuMessage(gStringVar4, TRUE);
+    ScheduleBgCopyTilemapToVram(2);
+    gTasks[taskId].func = next;
+    return TRUE;
+}
+
+static void Task_AscCoreRefusedFromParty(u8 taskId)
+{
+    if (!gPaletteFade.active)
+        AscCore_RefuseGive(taskId, &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gSpecialVar_ItemId, Task_UpdateHeldItemSprite);
+}
+
 static void TryGiveItemOrMailToSelectedMon(u8 taskId)
 {
+    if (AscCore_RefuseGive(taskId, &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gPartyMenu.bagItem, Task_ReturnToChooseMonAfterText))
+        return;
     sPartyMenuItemId = GetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_HELD_ITEM);
     if (AscGear_GiveNeedsSpecial(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], gPartyMenu.bagItem))
     {

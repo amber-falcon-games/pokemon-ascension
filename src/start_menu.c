@@ -490,6 +490,12 @@ static void RemoveExtraStartMenuWindows(void)
     }
 }
 
+// Pokémon Ascension F064 (owner playtest): nine actions (STORAGE, F053) at the usual 16-pixel rows
+// ran past the bottom of the screen. Up to eight keep the vanilla layout; more share the same
+// 18-tile window with 15-pixel rows and even padding.
+#define START_MENU_ROW_HEIGHT   (sNumStartMenuActions > 8 ? 15 : 16)
+#define START_MENU_FIRST_ROW_Y  (sNumStartMenuActions > 8 ? 5 : 9)
+
 static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
 {
     s8 index = *pIndex;
@@ -498,12 +504,12 @@ static bool32 PrintStartMenuActions(s8 *pIndex, u32 count)
     {
         if (sStartMenuItems[sCurrentStartMenuActions[index]].func.u8_void == StartMenuPlayerNameCallback)
         {
-            PrintPlayerNameOnWindow(GetStartMenuWindowId(), sStartMenuItems[sCurrentStartMenuActions[index]].text, 8, (index << 4) + 9);
+            PrintPlayerNameOnWindow(GetStartMenuWindowId(), sStartMenuItems[sCurrentStartMenuActions[index]].text, 8, index * START_MENU_ROW_HEIGHT + START_MENU_FIRST_ROW_Y);
         }
         else
         {
             StringExpandPlaceholders(gStringVar4, sStartMenuItems[sCurrentStartMenuActions[index]].text);
-            AddTextPrinterParameterized(GetStartMenuWindowId(), FONT_NORMAL, gStringVar4, 8, (index << 4) + 9, TEXT_SKIP_DRAW, NULL);
+            AddTextPrinterParameterized(GetStartMenuWindowId(), FONT_NORMAL, gStringVar4, 8, index * START_MENU_ROW_HEIGHT + START_MENU_FIRST_ROW_Y, TEXT_SKIP_DRAW, NULL);
         }
 
         index++;
@@ -552,7 +558,7 @@ static bool32 InitStartMenuStep(void)
             sInitStartMenuData[0]++;
         break;
     case 5:
-        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), FONT_NORMAL, 0, 9, 16, sNumStartMenuActions, sStartMenuCursorPos);
+        sStartMenuCursorPos = InitMenuNormal(GetStartMenuWindowId(), FONT_NORMAL, 0, START_MENU_FIRST_ROW_Y, START_MENU_ROW_HEIGHT, sNumStartMenuActions, sStartMenuCursorPos);
         CopyWindowToVram(GetStartMenuWindowId(), COPYWIN_MAP);
         return TRUE;
     }

@@ -336,3 +336,15 @@ TEST("F055: a Core mastered off the tree is taught by the new tree when evolving
     EXPECT_GT(checked, 0);
     Done();
 }
+
+TEST("F064: a Core's fit for the party screen: able, can't learn, or learned")
+{
+    struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
+    u32 dig = AscCore_FromItem(ITEM_TM_DIG);
+    EXPECT_EQ(AscCore_Fit(mon, dig), ASC_CORE_FIT_ABLE);
+    EXPECT_EQ(AscCore_Fit(mon, AscCore_FromItem(ITEM_TM_THUNDERBOLT)), ASC_CORE_FIT_CANT);   // not on Charmander's list
+    Wear(mon, ITEM_TM_DIG);
+    Use(MOVE_DIG, ASC_CORE_MASTERY_USES);
+    EXPECT_EQ(AscCore_Fit(mon, dig), ASC_CORE_FIT_MASTERED);
+    Done();
+}

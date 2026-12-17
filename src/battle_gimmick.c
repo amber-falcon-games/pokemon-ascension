@@ -111,13 +111,13 @@ void SetGimmickAsActivated(enum BattlerId battler, enum Gimmick gimmick)
         gBattleStruct->gimmick.activated[GetPartnerBattler(battler)][gimmick] = TRUE;
 }
 
-#define SINGLES_GIMMICK_TRIGGER_POS_X_OPTIMAL (30)
-#define SINGLES_GIMMICK_TRIGGER_POS_X_PRIORITY (31)
+#define SINGLES_GIMMICK_TRIGGER_POS_X_OPTIMAL (39)   // F064: the round button sits clear of the health box
+#define SINGLES_GIMMICK_TRIGGER_POS_X_PRIORITY (40)
 #define SINGLES_GIMMICK_TRIGGER_POS_X_SLIDE (15)
 #define SINGLES_GIMMICK_TRIGGER_POS_Y_DIFF (-5)
 
-#define DOUBLES_GIMMICK_TRIGGER_POS_X_OPTIMAL (30)
-#define DOUBLES_GIMMICK_TRIGGER_POS_X_PRIORITY (31)
+#define DOUBLES_GIMMICK_TRIGGER_POS_X_OPTIMAL (39)   // F064
+#define DOUBLES_GIMMICK_TRIGGER_POS_X_PRIORITY (40)
 #define DOUBLES_GIMMICK_TRIGGER_POS_X_SLIDE (15)
 #define DOUBLES_GIMMICK_TRIGGER_POS_Y_DIFF (-2)
 
