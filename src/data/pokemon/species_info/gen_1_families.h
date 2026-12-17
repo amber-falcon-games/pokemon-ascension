@@ -4400,7 +4400,7 @@ const struct SpeciesInfo gSpeciesInfoGen1[] =
         .palette = gMonPalette_Gorochu,
         .shinyPalette = gMonShinyPalette_Gorochu,
         .iconSprite = gMonIcon_Gorochu,
-        .iconPalIndex = 2,
+        .iconPalIndex = 3,   // F064: the full-body icon's closest shared palette
         .pokemonJumpType = PKMN_JUMP_TYPE_NONE,
         SHADOW(2, 10, SHADOW_SIZE_M)
         FOOTPRINT(Gorochu)

@@ -40,6 +40,10 @@ u16 AscCore_WornMove(struct Pokemon *mon, u32 slot);
 void AscCore_OnEvolve(struct Pokemon *mon, u32 oldSpecies);   // mastered moves the new tree has
 void AscCore_MasteredOffTree(struct Pokemon *mon, u16 out[NUM_TECHNICAL_MACHINES]);   // on the list without the Core
 bool32 AscCore_OnTree(u32 species, u16 move);
+// F064 (owner playtest): whether a Pokémon could train this Core, for the party menu (like a TM's
+// ABLE / NOT ABLE) and to refuse giving a Core it could never use.
+enum AscCoreFit { ASC_CORE_FIT_ABLE, ASC_CORE_FIT_CANT, ASC_CORE_FIT_MASTERED };
+enum AscCoreFit AscCore_Fit(struct Pokemon *mon, u32 core);
 
 u32 AscCore_Training(struct BoxPokemon *boxMon, u32 *uses);   // the Core in training (0 if none), with its uses
 u16 AscCore_CountUse(struct Pokemon *mon, u32 slot);   // the move, if this use mastered it

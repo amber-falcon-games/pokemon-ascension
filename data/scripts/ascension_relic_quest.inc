@@ -29,6 +29,9 @@ Ascension_RQ_EventScript_WakeUp::
 @ The energy a solved shrine releases: a chime and a pulse of light. VAR_0x8005/0x8006: where the
 @ sparkle shows (map coordinates).
 Ascension_RQ_EventScript_Release::
+	@ F064 (owner playtest): the orb light recolours all of BG0, so a message box still open (the
+	@ Whispering Grove's last pillar) turned into a red block. Close it first.
+	closemessage
 	playse SE_M_HEAL_BELL
 	dofieldeffectsparkle VAR_0x8005, VAR_0x8006, 0
 	waitse

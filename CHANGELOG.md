@@ -3,7 +3,17 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
-**Playtest round (F063, D115):**
+**Playtest round (F064, D115):**
+- PC: Left and Right wrap within a row; only L and R change the page. Depositing a Pokémon that holds an item or wears gear asks first, in a larger box.
+- The party menu shows each gear slot as a small box (filled when it holds an item). Changing gear asks before swapping.
+- Giving a Move Core shows which Pokémon can learn its move (ABLE / NOT ABLE / LEARNED), and a Pokémon that can't is not given it.
+- A round Mega Evolution button, rainbow when armed.
+- The Start menu fits all nine entries.
+- Checkpoints from Gym 1 on bring the Box Link and skip the tips.
+- Whispering Grove: no red message box when the Echo Stone glows; the pond's bottom edge is plain water edge.
+- Iron Valiant shows as "????" until discovered. Gorochu has a new party icon.
+
+**Playtest round (F063, D115a):**
 - The woodland off Route 101 is now called HOLLOW GROVE, and its name shows as you walk in.
 - Energy-battle messages call a Mega by its Mega name ("Mega Rapidash spent energy to retreat.").
 

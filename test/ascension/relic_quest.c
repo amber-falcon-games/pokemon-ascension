@@ -225,10 +225,10 @@ TEST("Relic quest: the boss has HP layers only in its own battle")
     EXPECT_EQ(Ascension_RQ_ScriptedHpLayers(), 1);
 }
 
-TEST("Relic quest: Iron Valiant is unnamed in its battles (\"a wild Pokémon\")")
+TEST("Relic quest: Iron Valiant is unnamed in its battles (\"????\", F064)")
 {
     u8 name[POKEMON_NAME_BUFFER_SIZE];
-    static const u8 sExpected[] = _("Pokémon");
+    static const u8 sExpected[] = _("????");
     Ascension_RQ_PrepareBossBattle();
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_IRON_VALIANT);
     GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_NICKNAME, name);
