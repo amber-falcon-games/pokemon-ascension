@@ -423,7 +423,10 @@ def check(path=JSON_OUT):
             if len(b["nodes"]) > MAX_NODES:
                 errors.append(f"{sp} {b['name']}: {len(b['nodes'])} nodes (max {MAX_NODES})")
             for n in b["nodes"]:
-                if not 1 <= n["level"] <= 100 or n["level"] < last:
+                if n["level"] == TALENT_LEVEL_EGG:   # F065: an Egg only node is its own one-node branch
+                    if len(b["nodes"]) != 1 or len(n["moves"]) != 1:
+                        errors.append(f"{sp} {b['name']}: an Egg only node must be a branch of its own")
+                elif not 1 <= n["level"] <= 100 or n["level"] < last:
                     errors.append(f"{sp} {b['name']}: level {n['level']} out of order")
                 last = n["level"]
                 if "affinity" in n and not (isinstance(n["affinity"], int) and 0 <= n["affinity"] <= 255):
@@ -437,6 +440,8 @@ def check(path=JSON_OUT):
         for a in tree.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= a.get("level", 0) <= 100 or not a.get("ability", "").startswith("ABILITY_"):
                 errors.append(f"{sp}: bad ability node {a}")
+            if a.get("from") is not None and not str(a["from"]).startswith("ABILITY_"):   # F066
+                errors.append(f"{sp}: ability node {a['ability']} grows from {a['from']}, not an ability")
         # F050 (D098): requirement moves are tracked for "learned vs skipped" in 10 saved bits.
         tracked = list(dict.fromkeys(m for b in br for n in b["nodes"] for r in n.get("rules", []) for m in r.get("moves", [])))
         if len(tracked) > MAX_TRACKED:
@@ -469,10 +474,24 @@ def check(path=JSON_OUT):
             last = lvl
     if len(data["global"]) > 62:
         errors.append(f"{len(data['global'])} global chains (max 62)")
+    for sp, mvs in data.get("egg_moves", {}).items():   # F065 (D115-3)
+        if not sp.startswith("SPECIES_"):
+            errors.append(f"egg moves: {sp} is not a species")
+        for mv in mvs:
+            if mv not in moves:
+                errors.append(f"{sp} egg moves: unknown move {mv}")
     for e in errors[:50]:
         print("error:", e)
     print(f"{'FAIL' if errors else 'ok'}: {len(data['species'])} species, {len(errors)} error(s)")
     return not errors
+
+
+TALENT_LEVEL_EGG = 255   # F065 (D115-3): an Egg only node (include/ascension_moves.h)
+
+
+def ability_node_c(a):
+    """C initialiser for one ability node (struct TalentAbilityNode); F066 (D116): "from"."""
+    return "{%s, %d, %s, %s}" % (a["ability"], a["level"], role_enum(a["role"]), a.get("from") or "ABILITY_NONE")
 
 
 def compile_header(path=JSON_OUT, out=H_OUT):
@@ -492,7 +511,7 @@ def compile_header(path=JSON_OUT, out=H_OUT):
         ab = tree.get("abilities", [])
         if ab:
             lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
-                "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
+                ability_node_c(a) for a in ab)))
         rules = [r for bi, b in enumerate(tree["branches"]) for ni, n in enumerate(b["nodes"]) for r in node_rules_c(bi, ni, n)]
         if rules:   # F048 (D097): editor node rules
             lines.append("static const struct TalentNodeRule %sRules[] = {%s};" % (sym, ", ".join(rules)))
@@ -500,6 +519,13 @@ def compile_header(path=JSON_OUT, out=H_OUT):
         else:
             tables.append("    [%s] = {%d, %s, %d, %s}," % (sp, len(tree["branches"]), sym, len(ab), sym + "Abilities" if ab else "NULL"))
     lines += ["", "const struct TalentTree gTalentTrees[NUM_SPECIES] =", "{"] + tables + ["};", ""]
+    # F065 (D115-3): egg-move lists the talent editor changed (others keep their upstream list).
+    eggs = data.get("egg_moves", {})
+    for sp, mvs in eggs.items():
+        lines.append("static const u16 sAscEgg_%s[] = {%s};" % (sp[len("SPECIES_"):], ", ".join(list(mvs) + ["MOVE_UNAVAILABLE"])))
+    lines += ["const u16 *const gAscEggMoves[NUM_SPECIES] =", "{", "    [SPECIES_NONE] = NULL,"]
+    lines += ["    [%s] = sAscEgg_%s," % (sp, sp[len("SPECIES_"):]) for sp in eggs]
+    lines += ["};", ""]
     # F042 (D085-1): nodes with their own gate ("affinity": role affinity needed, no mastery pips).
     overrides = ["    {%s, %d, %d, %d}," % (sp, bi, ni, n["affinity"])
                  for sp, tree in data["species"].items() for bi, b in enumerate(tree["branches"])
@@ -625,7 +651,7 @@ def compile_history(path=JSON_OUT, out=HISTORY_OUT, directory=HISTORY_DIR):
         ab = tree.get("abilities", [])
         if ab:
             lines.append("static const struct TalentAbilityNode %sAbilities[] = {%s};" % (sym, ", ".join(
-                "{%s, %d, %s}" % (a["ability"], a["level"], role_enum(a["role"])) for a in ab)))
+                ability_node_c(a) for a in ab)))
         rules = [r for bi, b in enumerate(tree["branches"]) for ni, n in enumerate(b["nodes"]) for r in node_rules_c(bi, ni, n)]
         if rules:
             lines.append("static const struct TalentNodeRule %sRules[] = {%s};" % (sym, ", ".join(rules)))

@@ -3,6 +3,10 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Egg moves and inherited abilities (F065, F066; D115-3, D116):**
+- Talent Editor: a move node can be flagged **Egg** (learned at its level and passed on by breeding) or **Egg only** (only by hatching with it; its own branch, shown as "Egg" in game). An Egg moves card lists each family's egg moves; a move can be removed from it. Unedited families keep the game's egg moves.
+- A hatched Pokémon keeps the ability it inherited by the usual breeding rules. A talent-tree ability node replaces it only when the node grows from it: drag a node onto the ability it grows from in the editor. Nodes with no line work as before for Pokémon on their first ability. The talent screen marks ability nodes it did not grow through.
+
 **Playtest round (F064, D115):**
 - PC: Left and Right wrap within a row; only L and R change the page. Depositing a Pokémon that holds an item or wears gear asks first, in a larger box.
 - The party menu shows each gear slot as a small box (filled when it holds an item). Changing gear asks before swapping.
@@ -19,7 +23,7 @@
 
 **Art (F063):** Mega Rapidash has a new party icon and back sprite, drawn by the owner.
 
-**Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and, for a Pokémon without a talent tree, its ability. Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
+**Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and its ability (talent-tree Pokémon too, since F066). Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
 
 **Branch choice screen and PC scroll bar (F061, D113):**
 - A talent branch point now opens one screen listing every option, with the play-style suggestion marked and a comparison against the current move (type, kind, power, accuracy, energy; better in green, worse in red) and the move's description. In battle, after a Rare Candy and after evolving.

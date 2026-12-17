@@ -253,4 +253,5 @@
         - [F063 Playtest round: Hollow Grove name, Mega names, debug Find egg and Role points](./features/F063-playtest-round-debug-eggs.md)
         - [F064 Playtest round: PC wrap, Core fit, deposit question, gear slots, Mega button](./features/F064-playtest-round-2.md)
         - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
+        - [F066 Ability growth lines and inherited abilities](./features/F066-ability-growth-lines.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

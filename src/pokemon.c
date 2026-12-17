@@ -3268,11 +3268,11 @@ enum Ability GetMonAbility(struct Pokemon *mon)
         return ABILITY_SPARK_KINDLER;
     if (ASCENSION_MOVE_LIST)
     {
-        u16 talent = Ascension_TalentAbility(mon);   // Pokémon Ascension F027: the latest ability node
+        u16 talent = Ascension_TalentAbility(mon);   // Pokémon Ascension F027/F066: start ability, grown by its nodes
         if (talent != ABILITY_NONE)
             return talent;
         if (Ascension_UsesTalentTree(mon))
-            return GetAbilityBySpecies(species, 0);   // starts with its first ability (D039-2)
+            return GetAbilityBySpecies(species, 0);   // a species whose first slot is empty
     }
     return GetAbilityBySpecies(species, abilityNum);
 }
@@ -3466,7 +3466,10 @@ const u16 *GetSpeciesTeachableLearnset(enum Species species)
 
 const u16 *GetSpeciesEggMoves(enum Species species)
 {
-    const u16 *learnset = gSpeciesInfo[SanitizeSpeciesId(species)].eggMoveLearnset;
+    const u16 *learnset = Ascension_EggMoves(SanitizeSpeciesId(species));   // Pokémon Ascension F065
+    if (learnset != NULL)
+        return learnset;
+    learnset = gSpeciesInfo[SanitizeSpeciesId(species)].eggMoveLearnset;
     if (learnset == NULL)
         return gSpeciesInfo[SPECIES_NONE].eggMoveLearnset;
     return learnset;

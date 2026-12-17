@@ -210,6 +210,7 @@ class GameData:
         self.species_info = parse_species_full()
         taught = tt.parse_move_lists(tt.TEACHABLE)
         eggs = tt.parse_move_lists(tt.EGG_MOVES)
+        self.egg_upstream = {}   # F065 (D115-3): root species -> its upstream egg-move list
         self.role_lists = tt.parse_role_lists()
         self.trees = tt.normalise_roles(json.load(open(tt.JSON_OUT)))["species"]
         self.species = sorted(sp for sp in self.species_core if sp in self.trees)
@@ -272,6 +273,8 @@ class GameData:
             teach = [m for m in taught.get(core["teachable"], []) if m in self.moves and m not in TRAINER_MOVES]
             root = lineage[0]
             egg = [m for m in eggs.get(self.species_core[root]["egg"] or "", []) if m in self.moves and m not in TRAINER_MOVES]
+            if core.get("egg"):   # F065: its own egg list, as the game has it (without the end marker)
+                self.egg_upstream[sp] = [m for m in eggs.get(core["egg"], []) if m != "MOVE_UNAVAILABLE"]
             own_levels, evo_level = {}, self.pre.get(sp, (None, None))[1]
             for lvl, mv in self.learnsets.get(core["learnset"], []):
                 if mv in self.moves and mv not in TRAINER_MOVES:
@@ -321,6 +324,23 @@ class GameData:
         if sp in self.pre:
             return self.pre[sp][0]
         return self.form_base.get(sp)
+
+    def egg_root(self, sp):
+        """F065: the species whose egg-move list sp hatches with: the earliest pre-evolution with its
+        own list, which is what breeding produces (Azumarill -> Azurill, as P_INCENSE_BREEDING is
+        GEN_LATEST). Only evolution links are followed, so a regional form keeps its own line; a form
+        with no line of its own (a Mega) uses its base form's root."""
+        chain, cur, seen = [], sp, set()
+        while cur and cur not in seen:
+            seen.add(cur)
+            chain.append(cur)
+            cur = self.pre[cur][0] if cur in self.pre else None
+        for x in reversed(chain):
+            if x in self.egg_upstream:
+                return x
+        if sp in self.form_base and self.form_base[sp] != sp:
+            return self.egg_root(self.form_base[sp])
+        return self.lineage(sp)[0]
 
     def lineage(self, sp):
         chain, cur, seen = [], sp, set()

@@ -148,6 +148,8 @@ static u32 AddNode(struct TalentNodeView *nodes, u32 n, const struct TalentNodeV
 // F028c (D051): a node's column comes from its level, about 10 levels a column.
 static u32 LevelColumn(u32 level)
 {
+    if (level == TALENT_LEVEL_EGG)
+        return 0;   // F065: an Egg only line starts in the first column
     return min(level / 10, MAX_COLS - 1);
 }
 
@@ -178,6 +180,10 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
     const struct TalentTree *tree = &(*ASC_TREE(species));
     u32 n = 0, row = 0, role, i, j, k;
     u8 order[ASC_MAX_BRANCHES];
+    u32 abilityTaken;
+    struct AscGate gate;
+    Ascension_MonGate(mon, &gate);
+    Ascension_TalentAbilityWalk(mon, &gate, &abilityTaken);   // F066: the ability nodes it grew through
 
     for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
@@ -284,7 +290,9 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
                 v.row = v.lineRow = row;
                 v.col = col;
                 v.reached = an->level <= level && Ascension_AffinityOf(affinity, role) >= Ascension_AffinityForLevel(an->level);
-                if (v.reached)
+                if (v.reached && !(abilityTaken & (1u << i)))
+                    v.state = TALENT_NODE_NOT_TAKEN;   // F066: it grows from an ability it doesn't have
+                else if (v.reached)
                     v.state = TALENT_NODE_REACHED;
                 else if (!nextShown)
                     v.state = TALENT_NODE_NEXT, nextShown = TRUE;
@@ -742,7 +750,8 @@ static void DrawInfo(void)
         InfoPrint(2, INFO_Y(0), sColorNormal, gStringVar4);
         if (node->state == TALENT_NODE_NOT_TAKEN)
         {
-            InfoPrint(2, INFO_Y(1), sColorNormal, COMPOUND_STRING("Not taken: its line went the other way here."));
+            InfoPrint(2, INFO_Y(1), sColorNormal, node->isAbility ? COMPOUND_STRING("Not taken: it grows from an ability it doesn't have.")
+                                                                : COMPOUND_STRING("Not taken: its line went the other way here."));
         }
         else if (node->reached)
         {
@@ -756,11 +765,18 @@ static void DrawInfo(void)
             u32 affinity = Ascension_AffinityOf(GetMonData(mon, MON_DATA_ASC_AFFINITY), node->role);
             u32 needAffinity = node->isAbility ? Ascension_AffinityForLevel(node->level)
                              : Ascension_NodeNeedAffinity(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
-            s = StringCopy(gStringVar4, COMPOUND_STRING("Level "));
-            s = ConvertIntToDecimalStringN(s, node->level, STR_CONV_MODE_LEFT_ALIGN, 3);
-            s = StringAppend(s, COMPOUND_STRING(" (now "));
-            s = ConvertIntToDecimalStringN(s, level, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringAppend(s, COMPOUND_STRING(")"));
+            if (node->level == TALENT_LEVEL_EGG)   // F065: only hatching with the move reaches it
+            {
+                StringCopy(gStringVar4, COMPOUND_STRING("Egg move"));
+            }
+            else
+            {
+                s = StringCopy(gStringVar4, COMPOUND_STRING("Level "));
+                s = ConvertIntToDecimalStringN(s, node->level, STR_CONV_MODE_LEFT_ALIGN, 3);
+                s = StringAppend(s, COMPOUND_STRING(" (now "));
+                s = ConvertIntToDecimalStringN(s, level, STR_CONV_MODE_LEFT_ALIGN, 3);
+                StringAppend(s, COMPOUND_STRING(")"));
+            }
             x = InfoPrint(2, INFO_Y(1), level >= node->level ? sColorMet : sColorUnmet, gStringVar4);
             x = InfoPrint(x, INFO_Y(1), sColorNormal, COMPOUND_STRING("   "));
             s = StringCopy(gStringVar4, gAscRoleNames[node->role]);

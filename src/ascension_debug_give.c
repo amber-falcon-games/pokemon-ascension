@@ -374,15 +374,12 @@ void Ascension_DebugEggPickSpecies(struct ScriptContext *ctx)
 }
 
 // Push the species' abilities, each once (a slot repeating an earlier one is left out). VAR_RESULT:
-// how many; 0 for a Pokémon with a talent tree, whose ability comes from its tree's ability nodes
-// (its first ability at the start, D039-2), so a chosen slot would not change it.
+// how many. Talent-tree Pokémon included: a hatched Pokémon starts with its inherited ability (F066).
 void Ascension_DebugEggAbilityList(struct ScriptContext *ctx)
 {
     u32 slot, k, found = 0;
     u8 label[ABILITY_NAME_LENGTH + 6];
     gSpecialVar_Result = 0;
-    if (ASCENSION_MOVE_LIST && Ascension_TalentBranchCount(sEggSpecies) > 0)
-        return;
     for (slot = 0; slot < NUM_ABILITY_SLOTS; slot++)
     {
         enum Ability ability = gSpeciesInfo[sEggSpecies].abilities[slot];

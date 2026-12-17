@@ -186,6 +186,7 @@ class Model:
                               "role": ov.get("role"), "points": ov.get("points"),
                               "prereqs": list(ov.get("prereqs", [])), "match": ov.get("match", "all"),
                               "join": bool(n.get("join")) and nid != root, "affinity": ov.get("affinity"),
+                              "egg": n.get("egg"),   # F065 (D115-3): "also" | "only" | "off"
                               "sources": g.move_sources(sp, mv)})
             by = {n["id"]: n for n in nodes}
             for n in nodes:   # effective parent: nearest included ancestor
@@ -269,6 +270,13 @@ class Model:
             seen_moves[n["move"]] = nid
             if n.get("parent") and n["parent"] not in br["nodes"]:
                 issues.append(Issue("error", "parent", f"{self.mname(n['move'])}: parent {n['parent']} is not in the branch", branch=bid, node=nid))
+        # F065 (D115-3): an Egg only node is its own one-node branch (levelling never reaches it)
+        kids_of = self.children(br)
+        for nid, n in br["nodes"].items():
+            if n.get("egg") not in (None, "also", "only", "off"):
+                issues.append(Issue("error", "egg", f"{self.mname(n['move'])}: unknown egg flag {n['egg']}", branch=bid, node=nid))
+            if n.get("egg") == "only" and (n.get("parent") or kids_of.get(nid) or len(br["nodes"]) != 1):
+                issues.append(Issue("error", "egg", f"{self.mname(n['move'])} is Egg only: it must be a branch of its own (no moves before or after it)", branch=bid, node=nid))
         # cycles in parent links
         for nid in br["nodes"]:
             cur, seen = nid, set()
@@ -421,9 +429,15 @@ class Model:
                 issues.append(Issue("error", "decision", f"Excluding {self.mname(d)} needs a reason", species=sp))
             if dec.get("kind") == "teach" and not g.teachable(sp, d):
                 issues.append(Issue("error", "decision", f"{self.mname(d)} is kept teach-only but {g.label(sp)} cannot be taught it", species=sp))
+        own_abilities = [x for x in g.species_core.get(sp, {}).get("abilities", []) if x != "ABILITY_NONE"]
         for a in spec.get("abilities", []):
             if a.get("role") not in ROLES or not 1 <= int(a.get("level", 0)) <= 100 or a.get("ability") not in g.abilities:
                 issues.append(Issue("error", "ability", f"Bad ability node {a}", species=sp))
+            # F066 (D116): a growth line comes from one of its own abilities or an earlier ability node
+            src = a.get("from")
+            earlier = [b["ability"] for b in spec.get("abilities", []) if int(b.get("level", 0)) < int(a.get("level", 0))]
+            if src and src not in own_abilities and src not in earlier:
+                issues.append(Issue("error", "ability", f"{a.get('ability')} grows from {src}, which this Pokémon can't have by then", species=sp))
         try:
             compiled = self.compile_species(data, sp, resolved)
             for b in compiled["branches"]:
@@ -474,7 +488,8 @@ class Model:
         out = {"branches": branches}
         ab = sorted(spec.get("abilities", []), key=lambda a: (a["level"], a["ability"]))
         if ab or ("abilities" in spec and spec.get("keep_order")):   # imported: as the game had it
-            out["abilities"] = [{"level": int(a["level"]), "role": a["role"], "ability": a["ability"]} for a in ab]
+            out["abilities"] = [dict({"level": int(a["level"]), "role": a["role"], "ability": a["ability"]},
+                                     **({"from": a["from"]} if a.get("from") else {})) for a in ab]
         return out
 
     def node_rules(self, n, ancestors, option=None):
@@ -511,7 +526,7 @@ class Model:
         path = []
 
         def plain(cur, rules_anc):
-            node = {"level": cur["level"], "moves": [cur["move"]]}
+            node = {"level": tt.TALENT_LEVEL_EGG if cur.get("egg") == "only" else cur["level"], "moves": [cur["move"]]}
             rules = self.node_rules(cur, rules_anc)
             if rules:
                 node["rules"] = rules
@@ -684,6 +699,44 @@ class Model:
                     trees[sp] = copy.deepcopy(trees[base])
         return trees
 
+    def family_egg_moves(self, data, fid, root=None):
+        """F065 (D115-3): egg moves the editor changed, per egg species of the family (a regional
+        form hatches from its own root): {root: list}. Each list is the upstream list, minus moves
+        turned off, plus moves flagged Egg or Egg only on the branches of the Pokémon hatching from
+        that root; an explicit flag beats a removal. A root left as the game has it is not listed."""
+        g = self.game
+        members = g.families.get(fid, [fid])
+        out = {}
+        for r in dict.fromkeys(g.egg_root(sp) for sp in members):
+            if root is not None and r != root:
+                continue
+            line = [sp for sp in members if g.egg_root(sp) == r]
+            upstream = list(g.egg_upstream.get(r, []))
+            on, off = [], set()
+            for sp in line:
+                off |= set(data["species"].get(sp, {}).get("egg_off", []))   # removed in the Egg moves card
+                for m in data["species"].get(sp, {}).get("branches", []):
+                    br = data["branches"].get(m.get("branch"))
+                    for n in (br or {}).get("nodes", {}).values():
+                        if n.get("egg") in ("also", "only"):
+                            on.append(n["move"])
+                        elif n.get("egg") == "off":
+                            off.add(n["move"])
+            off -= set(on)
+            eggs = [mv for mv in upstream if mv not in off] + [mv for mv in dict.fromkeys(on) if mv not in upstream]
+            if eggs != upstream:
+                out[r] = eggs
+        return out
+
+    def egg_view(self, data, sp):
+        """F065: the editor's Egg moves card for the egg species sp hatches from."""
+        g = self.game
+        root = g.egg_root(sp)
+        upstream = list(g.egg_upstream.get(root, []))
+        eggs = self.family_egg_moves(data, g.family_of.get(sp, sp), root=root).get(root)
+        return {"upstream": upstream, "list": upstream if eggs is None else eggs, "changed": eggs is not None,
+                "names": {mv: self.mname(mv) for mv in set(upstream) | set(eggs or [])}}
+
     def compile_all(self, data, lenient_families=(), trees_json=None, only=None):
         """talent_trees.json content with every compilable family replaced (only: just these families;
         the others keep the game's trees, which the editor data already matches). Returns (json, report)."""
@@ -702,6 +755,14 @@ class Model:
                 continue
             for sp, tree in trees.items():
                 base["species"][sp] = tree
+            eggs = self.family_egg_moves(data, fid)   # F065
+            for sp in g.families.get(fid, [fid]):   # the egg species' own list (GetSpeciesEggMoves)
+                if sp in eggs:
+                    base.setdefault("egg_moves", {})[sp] = eggs[sp]
+                elif sp in base.get("egg_moves", {}):
+                    del base["egg_moves"][sp]
+            if base.get("egg_moves") == {}:
+                del base["egg_moves"]
             report["compiled"].append({"family": fid, "label": g.label(fid), "species": sorted(trees)})
             report["carried"] += [{"species": sp, "label": g.label(sp), "branch": nm} for sp, nm in carried]
         return base, report
