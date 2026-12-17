@@ -2,7 +2,7 @@
 Status: BUILT (PR), waits on owner playtest (approved 2026-12-17, D117)
 Dependencies: F050 (egg hatch grants), F062 (talent editor, clean slate), F064 (D115)
 Owner decision IDs: D115-3, D117
-Branch / commit: not started
+Branch / commit: claude/f065-egg-moves-abilities, c9aba0ec3f
 
 ## Objective and scope
 The owner marks egg moves in the Talent Editor instead of relying on the hidden upstream egg-move lists.
