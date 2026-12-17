@@ -12,6 +12,7 @@
 
 TEST("Move list: the battle list holds more than four distinct moves")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     enum Move moves[MAX_BATTLE_MOVES] = {MOVE_THUNDERBOLT, MOVE_QUICK_ATTACK, MOVE_NONE, MOVE_NONE};
     u8 pp[MAX_BATTLE_MOVES] = {0};
@@ -36,6 +37,7 @@ TEST("Move list: the battle list holds more than four distinct moves")
 
 TEST("Move list: off means slots 5-8 stay empty")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     enum Move moves[MAX_BATTLE_MOVES] = {MOVE_TACKLE};
     u8 pp[MAX_BATTLE_MOVES] = {0};
@@ -51,6 +53,7 @@ TEST("Move list: off means slots 5-8 stay empty")
 
 TEST("Talent tree: a branch's move grows with level (Pikachu's Electro Ball line)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     u32 b, found = FALSE;
     // F048 (editor-made tree): Thunder Shock, Electro Ball at 12, then Discharge, Thunderbolt or Volt Switch at 36.
     for (b = 0; b < Ascension_TalentBranchCount(SPECIES_PIKACHU); b++)
@@ -70,6 +73,7 @@ TEST("Talent tree: a branch's move grows with level (Pikachu's Electro Ball line
 
 TEST("Talent tree: the battle list comes from the tree and refreshes the saved four as a cache")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     enum Move moves[MAX_BATTLE_MOVES] = {MOVE_SPLASH, MOVE_SPLASH, MOVE_SPLASH, MOVE_SPLASH};
     u8 pp[MAX_BATTLE_MOVES] = {0};
@@ -89,6 +93,7 @@ TEST("Talent tree: the battle list comes from the tree and refreshes the saved f
 
 TEST("Talent tree: a branch choice is saved with the Pokémon and picks that option")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 b, branch = MAX_BATTLE_MOVES;
     CreateMon(&mon, SPECIES_PIKACHU, 50, 0, OTID_STRUCT_PRESET(0));
@@ -120,6 +125,7 @@ static bool32 ListHas(struct Pokemon *mon, u16 move)
 
 TEST("Teaching (D027): a move ahead in its own tree jumps the branch there")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
     EXPECT(!ListHas(&mon, MOVE_THUNDERBOLT));
@@ -131,6 +137,7 @@ TEST("Teaching (D027): a move ahead in its own tree jumps the branch there")
 
 TEST("Teaching (D027): a move it has grown past is refused")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     CreateMon(&mon, SPECIES_PIKACHU, 40, 0, OTID_STRUCT_PRESET(0));   // Electro Ball grew into Discharge (first option)
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_ELECTRO_BALL, 0), TALENT_TEACH_GROWN_PAST);
@@ -139,6 +146,7 @@ TEST("Teaching (D027): a move it has grown past is refused")
 
 TEST("Teaching (D027): a move outside its tree joins that move's global chain, then grows with level")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 level = 10;
     CreateMon(&mon, SPECIES_PIKACHU, 10, 0, OTID_STRUCT_PRESET(0));
@@ -154,6 +162,7 @@ TEST("Teaching (D027): a move outside its tree joins that move's global chain, t
 
 TEST("Teaching (D027): with a full list, joining asks which move to replace, and replaces only that one")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 before[MAX_BATTLE_MOVES], after[MAX_BATTLE_MOVES];
     u8 sources[MAX_BATTLE_MOVES];
@@ -182,6 +191,7 @@ TEST("Teaching (D027): with a full list, joining asks which move to replace, and
 
 TEST("Teaching: the saved 4 move slots follow the tree after a TM")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 list[MAX_BATTLE_MOVES];
     u32 i;
@@ -210,6 +220,7 @@ static bool32 FindGrowth(struct Pokemon *mon, u32 level, u16 to, struct TalentGr
 
 TEST("Level-up growth: a branch reports the move it grows from and into, only at that level")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth g;
     CreateMon(&mon, SPECIES_PIKACHU, 12, 0, OTID_STRUCT_PRESET(0));
@@ -221,6 +232,7 @@ TEST("Level-up growth: a branch reports the move it grows from and into, only at
 
 TEST("Level-up growth: a TM jump suppresses growth into nodes it already passed")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth g;
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
@@ -232,6 +244,7 @@ TEST("Level-up growth: a TM jump suppresses growth into nodes it already passed"
 
 TEST("Level-up growth: a branch point offers its options, and the pick is what it grows into")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth g;
     u16 list[MAX_BATTLE_MOVES];
@@ -253,6 +266,7 @@ TEST("Level-up growth: a branch point offers its options, and the pick is what i
 
 TEST("Evolving keeps talent slots: a TM jump and the current move carry over to the evolved tree")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 species = SPECIES_RAICHU;
     CreateMon(&mon, SPECIES_PIKACHU, 20, 0, OTID_STRUCT_PRESET(0));
@@ -266,6 +280,7 @@ TEST("Evolving keeps talent slots: a TM jump and the current move carry over to 
 
 TEST("Talent data survives boxing (as in the PC and the save): choices, TM jumps and joined chains")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon, back;
     u16 before[MAX_BATTLE_MOVES], after[MAX_BATTLE_MOVES];
     u32 i;
@@ -284,6 +299,7 @@ TEST("Talent data survives boxing (as in the PC and the save): choices, TM jumps
 
 TEST("Talent page: next growth hidden, fully grown and TM path (F016, D036-6)")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u8 text[160];
     u8 expect[160];

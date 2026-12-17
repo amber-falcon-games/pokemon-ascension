@@ -72,7 +72,8 @@ def assign_slots(branch):
     return branch
 
 
-def load_data(path=EDITOR_JSON):
+def load_data(path=None):
+    path = path or EDITOR_JSON   # read at call time, so tests can point it at a copy
     if not os.path.exists(path):
         return empty_data()
     data = json.load(open(path))

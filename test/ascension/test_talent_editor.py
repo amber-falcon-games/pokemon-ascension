@@ -26,6 +26,21 @@ import roster         # noqa: E402
 
 MODEL = M.Model()
 DATA = M.load_data()
+FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "talent_editor_v2_families.json")
+
+
+def legacy_data():
+    """F062b: the clean slate (D114-7) left no shared branches, forks or rules in the repository's
+    trees, so tests of those mechanics use the Charmander, Pichu, Bulbasaur and Galarian Articuno
+    families as they were in tree version 2, laid over the current data."""
+    data = copy.deepcopy(DATA)
+    old = json.load(open(FIXTURE))
+    data["species"].update(old["species"])
+    data["branches"].update(old["branches"])
+    return data
+
+
+LEGACY = legacy_data()
 
 
 def codes(sp, data):
@@ -63,19 +78,19 @@ class TalentEditor(unittest.TestCase):
 
     def test_shared_branch_once_applies_to_both_families(self):
         for sp in ("SPECIES_CHARMANDER", "SPECIES_PIKACHU"):
-            rb = [m for m in DATA["species"][sp]["branches"] if m["branch"] == "br_defense_curl"]
+            rb = [m for m in LEGACY["species"][sp]["branches"] if m["branch"] == "br_defense_curl"]
             self.assertEqual(len(rb), 1, sp)
             self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17, "role": "Defense", "points": 40,
                                                           "prereqs": ["MOVE_DEFENSE_CURL"], "match": "all"})
 
     def test_conflicts_are_reported(self):
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         br = data["branches"]["br_defense_curl"]["nodes"]
         # A fork of five options.
         for mv in ("MOVE_LIGHT_SCREEN", "MOVE_REFLECT", "MOVE_SUBSTITUTE"):
             br[M.node_id(mv)] = node(mv, "defense_curl", 17)
         self.assertIn("fork", {i["code"] for i in MODEL.validate_branch("br_defense_curl", data["branches"]["br_defense_curl"])})
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         nodes = data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"]
         # Thunder Punch needs Discharge; make Discharge need Thunder Punch: a cycle.
         bid = data["species"]["SPECIES_PIKACHU"]["branches"][0]["branch"]
@@ -83,11 +98,11 @@ class TalentEditor(unittest.TestCase):
         nodes["discharge"] = {"level": 32, "prereqs": ["MOVE_THUNDER_PUNCH"], "match": "all"}
         self.assertIn("cycle", codes("SPECIES_PIKACHU", data))
         # Decreasing levels along a branch.
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         data["species"]["SPECIES_PIKACHU"]["branches"][0]["nodes"]["thunderbolt"] = {"level": 5}
         self.assertIn("level", codes("SPECIES_PIKACHU", data))
         # The same branch twice.
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         spec = data["species"]["SPECIES_RAICHU_ALOLA"]
         spec["branches"].append(copy.deepcopy(spec["branches"][0]))
         self.assertIn("duplicate", codes("SPECIES_RAICHU_ALOLA", data))
@@ -143,7 +158,7 @@ class TalentEditor(unittest.TestCase):
         self.assertEqual(MODEL.node_rules(n, set()), [{"moves": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}])
 
     def test_ineligible_move_needs_an_override(self):
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         m = [b for b in data["species"]["SPECIES_PIKACHU"]["branches"] if b["branch"] == "br_quick_attack"][0]
         m["eligible"] = []   # Pikachu cannot learn Volt Tackle by itself: the + override adds it
         states = {n["move"]: n["state"] for b in MODEL.resolve(data, "SPECIES_PIKACHU") for n in b["nodes"]}
@@ -152,7 +167,7 @@ class TalentEditor(unittest.TestCase):
                                               for x in b["nodes"] for n in x["moves"]})
 
     def test_fork_options_keep_their_order_across_evolution(self):
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         self.assertFalse(codes("SPECIES_CHARIZARD", data))
         data["branches"]["br_ember"]["nodes"]["heat_wave"]["slot"] = 1   # before Inferno: Charmeleon's pick would shift
         self.assertIn("fork-order", codes("SPECIES_CHARIZARD", data))
@@ -222,7 +237,7 @@ class TalentEditor(unittest.TestCase):
     def test_auto_populate_is_a_reviewable_draft_that_keeps_saved_decisions(self):
         # F050 maps every level-up move, so take Bulbasaur's generated Poison Powder branch away to
         # leave it something to propose
-        base = copy.deepcopy(DATA)
+        base = copy.deepcopy(LEGACY)
         spec0 = base["species"]["SPECIES_BULBASAUR"]
         spec0["branches"] = [m for m in spec0["branches"] if m["branch"] != "br_bulbasaur_poison_powder"]
         spec0.pop("generated", None)
@@ -234,8 +249,8 @@ class TalentEditor(unittest.TestCase):
         data = server.merge(copy.deepcopy(base), out["changes"])
         self.assertFalse(codes("SPECIES_BULBASAUR", data))
         self.assertEqual(base["species"].get("SPECIES_BULBASAUR"), before)   # nothing saved
-        saved = autopop.propose(MODEL, DATA, "SPECIES_PIKACHU")["changes"]["species"]["SPECIES_PIKACHU"]
-        self.assertEqual(saved["decisions"], DATA["species"]["SPECIES_PIKACHU"]["decisions"])
+        saved = autopop.propose(MODEL, LEGACY, "SPECIES_PIKACHU")["changes"]["species"]["SPECIES_PIKACHU"]
+        self.assertEqual(saved["decisions"], LEGACY["species"]["SPECIES_PIKACHU"]["decisions"])
 
     def test_save_is_atomic_and_detects_concurrent_edits(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -243,6 +258,8 @@ class TalentEditor(unittest.TestCase):
             for name, path in (("editor", M.EDITOR_JSON), ("json", server.tt.JSON_OUT), ("h", server.tt.H_OUT)):
                 paths[name] = os.path.join(tmp, os.path.basename(path))
                 shutil.copy(path, paths[name])
+            with open(paths["editor"], "w") as f:   # F062b: the version 2 families (see legacy_data)
+                f.write(M.dump_data(LEGACY))
             saved = (M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, server.WATCHED)
             M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT = paths["editor"], paths["json"], paths["h"]
             server.WATCHED[:] = [paths["editor"], paths["json"]]
@@ -250,12 +267,12 @@ class TalentEditor(unittest.TestCase):
                 old = server.token()
                 code, _ = server.save(MODEL, {}, "stale")
                 self.assertEqual(code, 409)
-                bad = {"species": {"SPECIES_PIKACHU": dict(DATA["species"]["SPECIES_PIKACHU"])}}
+                bad = {"species": {"SPECIES_PIKACHU": dict(LEGACY["species"]["SPECIES_PIKACHU"])}}
                 bad["species"]["SPECIES_PIKACHU"]["branches"] = bad["species"]["SPECIES_PIKACHU"]["branches"] * 2
                 code, out = server.save(MODEL, bad, old)
                 self.assertEqual(code, 422)
                 self.assertEqual(server.token(), old)                     # nothing written
-                spec = copy.deepcopy(DATA["species"]["SPECIES_PIKACHU"])
+                spec = copy.deepcopy(LEGACY["species"]["SPECIES_PIKACHU"])
                 [m for m in spec["branches"] if m["branch"] == "br_defense_curl"][0]["nodes"]["endure"] = {"level": 19}
                 code, out = server.save(MODEL, {"species": {"SPECIES_PIKACHU": spec}}, old)
                 self.assertEqual(code, 200, out)
@@ -276,7 +293,11 @@ class RosterTest(unittest.TestCase):
     def test_every_level_up_move_is_accounted_for(self):
         g = MODEL.game
         missing = {sp: MODEL.coverage(DATA, sp)["missing"] for sp in g.in_scope()}
-        self.assertEqual({k: v for k, v in missing.items() if v}, {})
+        # F062b: one branch per move; these are past the 32-branch limit, left for the owner to place.
+        self.assertEqual({k: sorted(v) for k, v in missing.items() if v}, {
+            "SPECIES_CALYREX_ICE": ["MOVE_TORMENT"], "SPECIES_CALYREX_SHADOW": ["MOVE_THRASH"],
+            "SPECIES_GALLADE": ["MOVE_CLOSE_COMBAT", "MOVE_WIDE_GUARD"],
+            "SPECIES_GALLADE_MEGA": ["MOVE_CLOSE_COMBAT", "MOVE_WIDE_GUARD"]})
 
     def test_hand_authored_families_are_left_alone_and_placement_is_repeatable(self):
         data = copy.deepcopy(DATA)
@@ -304,7 +325,7 @@ class RosterTest(unittest.TestCase):
         self.assertFalse(codes("SPECIES_BULBASAUR", data))
 
     def test_a_stronger_move_of_the_same_kind_extends_a_fork_free_branch(self):
-        data = copy.deepcopy(DATA)
+        data = copy.deepcopy(LEGACY)
         r = roster.Roster(MODEL, data)
         self.assertEqual(r.chain_key("MOVE_EMBER"), ("Fire", "Special"))
         self.assertIsNone(r.chain_key("MOVE_GROWL"))

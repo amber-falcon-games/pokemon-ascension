@@ -46,6 +46,8 @@
 
 **Talent editor: Copy tree from (F062a, developer):** each Pokémon has a "Copy tree from…" menu listing its evolutions and forms. Copying gives it that form's branches and levels, and lists every move it learns at a different level (ticked to use its own), moves it can't learn and moves left to place.
 
+**Talent trees reset (F062b, D114):** every Pokémon now learns each of its moves on its own branch, at the level it learns it in the main games (evolution moves when it evolves), with no upgrade chains, forks or requirements apart from Counter's Defense gate. The trees are a clean base for the owner to build on. Saves remap their talents on load.
+
 **Elite Four and Champion (F040d, D111):** each now has six fully evolved Pokémon (Sidney's Mightyena is now Omniyena), every one holding an item, and their last Pokémon Mega Evolves: Mega Absol, Mega Banette, Mega Glalie, Mega Salamence and Mega Gyarados.
 
 **Release save check (F059, developer):** each release is now checked automatically: a game saved on the previous release must load on the new one with the same team, money and PC.

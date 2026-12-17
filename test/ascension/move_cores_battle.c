@@ -28,6 +28,7 @@ SINGLE_BATTLE_TEST("F055: the use that fills a worn Core masters it in battle wi
 
 SINGLE_BATTLE_TEST("F055: a Core mastered on the tree updates the battle's move list at once")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     // Charmander Lv10's Ember branch: Ember 4 -> Fire Fang 17 -> Flamethrower 24. Mastering a
     // Flamethrower Core jumps the branch there, so Ember leaves the list in this battle.
     GIVEN {

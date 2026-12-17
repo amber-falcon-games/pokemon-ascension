@@ -8,6 +8,7 @@
 #include "random.h"
 #include "task.h"
 #include "union_room_chat.h"
+#include "ascension_moves.h"
 #include "constants/characters.h"
 #include "test_runner.h"
 #include "test/test.h"
@@ -336,6 +337,12 @@ top:
         gPersistentTestRunnerState.state = CURRENT_TEST_STATE_RUN;
         gPersistentTestRunnerState.expectCrash = FALSE;
         ResetGlobalVariables();
+        gTalentTreeTestVersion = 0;   // F062b: a test that pinned old trees never leaks them into the next
+        for (u32 t = 0; t < ASC_TREE_TEST_OVERRIDES; t++)
+        {
+            gTalentTreeTestOverride[t] = NULL;
+            gTalentTreeTestSpecies[t] = SPECIES_NONE;
+        }
         SeedRng(0);
         SeedRng2(0);
         if (gTestRunnerState.test->runner->setUp)
@@ -597,6 +604,7 @@ static void FunctionTest_Run(void *data)
 static void FunctionTest_TearDown(void *data)
 {
     (void)data;
+    gTalentTreeTestVersion = 0;   // F062b
     TestFreeConfigData();
     FREE_AND_SET_NULL(gFunctionTestRunnerState);
 }

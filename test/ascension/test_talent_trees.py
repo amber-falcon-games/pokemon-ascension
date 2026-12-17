@@ -16,7 +16,7 @@ class TalentTrees(unittest.TestCase):
     def test_checker_catches_bad_edits(self):
         data = json.load(open(tt.JSON_OUT))
         tree = data["species"]["SPECIES_PIKACHU"]["branches"]
-        tree[0]["nodes"][1]["level"] = 0                       # level out of range / order
+        tree[0]["nodes"][0]["level"] = 0                       # level out of range
         tree[1]["nodes"][0]["moves"] = ["MOVE_NOT_A_MOVE"]      # unknown move
         data["species"]["SPECIES_PIKACHU"]["branches"] = tree * 3   # too many branches
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
@@ -54,22 +54,27 @@ class TalentTrees(unittest.TestCase):
                 levels = [n["level"] for n in b["nodes"]]   # an Egg only node (255) stands alone
                 self.assertEqual(levels, sorted(levels), sp)
 
+    def _branch(self, data, sp, name):
+        return [b for b in data["species"][sp]["branches"] if b["name"] == name][0]
+
     def test_evolved_relearn_moves_unlock_at_evolution(self):
+        # F062b clean slate: an evolution move (level 0) unlocks at the evolution level.
         data = json.load(open(tt.JSON_OUT))
-        # F048 (editor-authored): Dragon Breath -> Dragon Claw, which comes with evolving at 36 and needs Slash.
-        dragon = [b for b in data["species"]["SPECIES_CHARIZARD"]["branches"] if b["name"] == "Dragon Breath"][0]
-        self.assertEqual(dragon["nodes"][1], {"level": 36, "moves": ["MOVE_DRAGON_CLAW"], "rules": [{"moves": ["MOVE_SLASH"]}]})
+        self.assertEqual(self._branch(data, "SPECIES_CHARIZARD", "Air Slash")["nodes"],
+                         [{"level": 36, "moves": ["MOVE_AIR_SLASH"]}])
+        self.assertEqual(self._branch(data, "SPECIES_CHARIZARD", "Dragon Claw")["nodes"],
+                         [{"level": 36, "moves": ["MOVE_DRAGON_CLAW"]}])
 
     def test_omniyena_slots_follow_mightyena(self):
-        # F042: Counter sits in Mightyena's Defense Path; Omniyena keeps the slots, and slots 6-7
-        # take over Fire/Ice Physical only through "evolves_from" (the checker rejects a rename).
+        # F042/F062b: Counter (Defense 60) is one of Mightyena's branches; Omniyena starts with
+        # Mightyena's slots in order, and the checker rejects a tree that breaks that.
         data = json.load(open(tt.JSON_OUT))
         mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
         omni = data["species"]["SPECIES_OMNIYENA"]["branches"]
-        self.assertIn({"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}, mighty[5]["nodes"])
-        self.assertEqual(omni[6]["evolves_from"], mighty[6]["name"])
-        self.assertEqual(omni[6]["nodes"][0], {"level": 1, "moves": ["MOVE_BRICK_BREAK"]})
-        del omni[6]["evolves_from"]
+        self.assertEqual(self._branch(data, "SPECIES_MIGHTYENA", "Counter")["nodes"],
+                         [{"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}])
+        self.assertEqual([b["name"] for b in omni[:len(mighty)]], [b["name"] for b in mighty])
+        omni[0], omni[1] = omni[1], omni[0]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(data, f)
         try:
@@ -100,17 +105,18 @@ class TalentTrees(unittest.TestCase):
     def test_counter_has_its_own_gate(self):
         # F042 (D085-1): Counter's node needs Defense 60 and no pips; the header lists it.
         header = open(tt.H_OUT).read()
-        self.assertIn("{SPECIES_MIGHTYENA, 5, 1, 60},", header)
-        self.assertIn("{SPECIES_OMNIYENA, 5, 1, 60},", header)
         data = json.load(open(tt.JSON_OUT))
-        data["species"]["SPECIES_MIGHTYENA"]["branches"][5]["nodes"][1]["affinity"] = 300
+        mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
+        slot = [i for i, b in enumerate(mighty) if b["name"] == "Counter"][0]
+        self.assertIn("{SPECIES_MIGHTYENA, %d, 0, 60}," % slot, header)
+        self.assertIn("{SPECIES_OMNIYENA, %d, 0, 60}," % slot, header)
+        mighty[slot]["nodes"][0]["affinity"] = 300
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump(data, f)
         try:
             self.assertFalse(tt.check(f.name))
         finally:
             os.unlink(f.name)
-
 
 
 class CompiledHeader(unittest.TestCase):

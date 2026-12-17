@@ -32,6 +32,8 @@ static EWRAM_DATA struct WideTree sWideTrees[ASC_TREE_TEST_OVERRIDES] = {0};
 static inline void UseWideTree(u32 which, u32 species, u32 branches)
 {
     const struct TalentTree *real = &gTalentTrees[species];
+    if (gTalentTreeTestVersion != 0 && Ascension_OldTalentTree(species, gTalentTreeTestVersion) != NULL)
+        real = Ascension_OldTalentTree(species, gTalentTreeTestVersion);   // F062b: a pinned tree version
     struct WideTree *w = &sWideTrees[which];
     u32 b;
     w->tree = *real;

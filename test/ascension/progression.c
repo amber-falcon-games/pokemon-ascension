@@ -89,6 +89,7 @@ static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
 // Squirtle's branch 1 (Assault): Water Gun (Lv 3) -> Water Pulse (Lv 15) -> Hydro Pump (Lv 33).
 TEST("Progression (F027): an upgrade needs the level, mastery pips and, past Lv 15, role affinity")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
     gAscensionTalentGatesTestOverride = TRUE;
@@ -112,6 +113,7 @@ TEST("Progression (F027): an upgrade needs the level, mastery pips and, past Lv 
 // Mudkip's branch 5 (Tactics): Growl, then at Lv 12 a branch point: Protect or Supersonic.
 TEST("Progression (F027): at a branch point, the leading role picks the option")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth growth;
     struct AscGate before;
@@ -136,6 +138,7 @@ TEST("Progression (F027): at a branch point, the leading role picks the option")
 
 TEST("Progression (F027): growth shows from mastery alone, at the same level")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentGrowth growth;
     struct AscGate before;

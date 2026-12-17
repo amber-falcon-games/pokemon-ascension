@@ -15,6 +15,7 @@
 // Pokémon evolves afterwards, as in Gen 3 (it is marked as levelled up for that).
 WILD_BATTLE_TEST("Battle evolution (D087): no evolution in battle once the battle is over")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_MUDKIP].growthRate][16] - 1;
         gAscensionMoveListTestOverride = TRUE;
@@ -36,6 +37,7 @@ WILD_BATTLE_TEST("Battle evolution (D087): no evolution in battle once the battl
 // D042: a role reaching 100 in a battle no longer evolves a Pokémon early (Mudkip evolves at 16).
 WILD_BATTLE_TEST("Battle evolution (F030): a role reaching 100 no longer evolves Mudkip early")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 affinity = 99;
         gAscensionCombatTestOverride = TRUE;
@@ -55,6 +57,7 @@ WILD_BATTLE_TEST("Battle evolution (F030): a role reaching 100 no longer evolves
 
 WILD_BATTLE_TEST("Battle evolution (F030): no trigger, no early evolution")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         gAscensionCombatTestOverride = TRUE;
         gAscensionMoveListTestOverride = TRUE;
@@ -73,6 +76,7 @@ WILD_BATTLE_TEST("Battle evolution (F030): no trigger, no early evolution")
 // D042 (0.6.0 playtest): the clutch knockout no longer evolves a Pokémon early.
 WILD_BATTLE_TEST("Battle evolution (F030): a knockout on 1 HP no longer evolves Mudkip early")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         gAscensionCombatTestOverride = TRUE;
         gAscensionMoveListTestOverride = TRUE;
@@ -94,6 +98,7 @@ WILD_BATTLE_TEST("Battle evolution (F030): a knockout on 1 HP no longer evolves 
 // (pokemon.c EVO_MODE_NORMAL, evolution_scene.c Ascension_EvolvedFormName; F034c).
 WILD_BATTLE_TEST("Battle evolution (F031/D087): a Mega level-up that ends the battle waits for after the battle")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     GIVEN {
         u32 exp = gExperienceTables[gSpeciesInfo[SPECIES_VENUSAUR].growthRate][41] - 1;
         gAscensionMoveListTestOverride = TRUE;

@@ -46,6 +46,7 @@ TEST("Guard (F022): the AI counters only with a quarter of its energy to spare")
 // Pokémon Ascension F038c-2 (D054-4a): Route 102 Youngster Allen's Machop (Lv 5) teaches COUNTER.
 TEST("Early tactics trainer (F038c-2): a Lv 5 Machop has Revenge, which it can use as a COUNTER")
 {
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u16 list[MAX_BATTLE_MOVES];
     u32 count, i;
