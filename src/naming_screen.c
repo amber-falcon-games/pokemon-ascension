@@ -1797,6 +1797,7 @@ static void (*const sDrawTextEntryBoxFuncs[])(void) =
     [NAMING_SCREEN_CODE]       = DrawNormalTextEntryBox,
     [NAMING_SCREEN_RIVAL]      = DrawNormalTextEntryBox,
     [NAMING_SCREEN_ASC_FIND]   = DrawNormalTextEntryBox,
+    [NAMING_SCREEN_ASC_FIND_EGG] = DrawNormalTextEntryBox,
 };
 
 static void DrawTextEntryBox(void)
@@ -2225,6 +2226,17 @@ static const struct NamingScreenTemplate sAscFindItemTemplate =
     .title = COMPOUND_STRING("Find which item?"),
 };
 
+static const struct NamingScreenTemplate sAscFindEggTemplate =   // F063: Find egg
+{
+    .copyExistingString = FALSE,
+    .maxChars = BOX_NAME_LENGTH,
+    .iconFunction = 0,
+    .addGenderIcon = FALSE,
+    .initialPage = KBPAGE_LETTERS_LOWER,
+    .unused = 19,
+    .title = COMPOUND_STRING("Egg of which Pokémon?"),
+};
+
 static const struct NamingScreenTemplate *const sNamingScreenTemplates[] =
 {
     [NAMING_SCREEN_PLAYER]     = &sPlayerNamingScreenTemplate,
@@ -2235,6 +2247,7 @@ static const struct NamingScreenTemplate *const sNamingScreenTemplates[] =
     [NAMING_SCREEN_CODE]       = &sCodeScreenTemplate,
     [NAMING_SCREEN_RIVAL]      = &sRivalNamingScreenTemplate,
     [NAMING_SCREEN_ASC_FIND]   = &sAscFindItemTemplate,
+    [NAMING_SCREEN_ASC_FIND_EGG] = &sAscFindEggTemplate,
 };
 
 static const struct OamData sOam_8x8 =
