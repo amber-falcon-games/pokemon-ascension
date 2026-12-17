@@ -7,7 +7,7 @@
 - The woodland off Route 101 is now called HOLLOW GROVE, and its name shows as you walk in.
 - Energy-battle messages call a Mega by its Mega name ("Mega Rapidash spent energy to retreat.").
 
-**Art (F063):** Mega Rapidash has a new party icon, drawn by the owner.
+**Art (F063):** Mega Rapidash has a new party icon and back sprite, drawn by the owner.
 
 **Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and, for a Pokémon without a talent tree, its ability. Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
 

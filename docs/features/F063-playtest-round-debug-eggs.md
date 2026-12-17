@@ -23,9 +23,11 @@ The owner's next playtest notes (2026-12-16) and the requests that came with the
 5. **Mega Rapidash icon and back sprite.** This needs new art (ChatGPT prompts given to the owner). The
    current back sprite stays until the new image arrives. **Icon done:** the owner's two-frame icon art
    (`graphics/pokemon/rapidash/mega/source/icon.png`) is now what `f044_sprites.py` turns into the party
-   icon (shared icon palette 3, unchanged). The back sprite still waits for new art: the owner's
-   full-body rear view would shrink the head to a few pixels at 64×64, so a closer prompt modelled on
-   Rapidash's own back sprite was given.
+   icon (shared icon palette 3, unchanged). **Back done:** the owner's over-the-shoulder art from a
+   prompt modelled on Rapidash's own back sprite (`source/back.png`) is the back sprite, scaled to
+   64×64 at the same framing as Rapidash's. The Mega palette now includes the back's colours, so the
+   front, icon and overworld were re-indexed (same art); Solarush and Rapidashite are byte-identical.
+   Checked headless in LAB-023 (Mega Evolve on turn 1): the back sits where Rapidash's does.
 6. **Debug "Find egg…"** (Give X…): type part of a name, then pick from the Pokémon that hatch from
    Eggs (regional forms marked A/G/H/P). For a Pokémon without a talent tree, pick its ability
    (hidden one marked "(H)"). Then add up to four of its egg moves, one at a time, or choose Done.

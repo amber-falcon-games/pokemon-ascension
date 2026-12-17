@@ -3,6 +3,7 @@
 Sources (the owner's ChatGPT images, flat magenta background; the item icon on a transparent one):
   graphics/pokemon/rapidash/mega/source/sheet.png      front idle, front rearing, back, two small icon poses
   graphics/pokemon/rapidash/mega/source/icon.png       the party icon, two frames (owner, F063)
+  graphics/pokemon/rapidash/mega/source/back.png       the back sprite, framed like Rapidash's (owner, F063)
   graphics/pokemon/rapidash/mega/source/overworld.png  overworld: down A/B, up A/B, left A/B
   graphics/pokemon/solarush/source/sheet.png           front idle, front gallop, (back, unused), then
                                                        overworld down A/B, up A/B, left A/B
@@ -303,7 +304,18 @@ assert len(P) == 5, P                              # front, front rearing, back,
 owsrc = load(D + '/source/overworld.png')
 O = find_poses(owsrc[1], grow=1)
 assert len(O) == 6, O
-pal = build_palette([(sheet, P[0]), (sheet, P[1]), (sheet, P[2])])
+# F063 (owner): the back is the owner's own over-the-shoulder art, already framed like Rapidash's.
+backsrc = load(D + '/source/back.png')
+B = find_poses(backsrc[1], grow=2)
+assert len(B) == 1, B
+# Solarush and Rapidashite share the seeded rng: run the old palette draw only to leave the rng
+# where it was, so their outputs stay byte-identical.
+start = rng.bit_generator.state
+build_palette([(sheet, P[0]), (sheet, P[1]), (sheet, P[2])])
+after = rng.bit_generator.state
+rng.bit_generator.state = start
+pal = build_palette([(sheet, P[0]), (sheet, P[1]), (backsrc, B[0])])
+rng.bit_generator.state = after
 pal16 = np.vstack([[152, 208, 160], pal])
 # 0.11.0 playtest (D112): the icon is the front poses (three-quarter view, facing down-left like
 # every other icon; the sheet's icon poses are side-on), the front fills the frame, and the back
@@ -313,7 +325,7 @@ iconsrc = load(D + '/source/icon.png')
 I = find_poses(iconsrc[1], grow=2)
 assert len(I) == 2, I
 icon, ipal, n = icon_frames(iconsrc, I[0], I[1], pal)
-write_mon(D, front_frames(sheet, P[0], P[1], pal, 64, 63), back_frame(sheet, P[2], pal, BACK_W),
+write_mon(D, front_frames(sheet, P[0], P[1], pal, 64, 63), back_frame(backsrc, B[0], pal),
           overworld(owsrc, [(O[0], O[1]), (O[2], O[3]), (O[4], O[5])], pal), icon, ipal, pal16)
 print('Mega Rapidash: iconPalIndex', n)
 
