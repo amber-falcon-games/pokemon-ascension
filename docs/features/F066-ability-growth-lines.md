@@ -42,8 +42,8 @@ replaces only the first ability; non-hatched unchanged; Spark Kindler kept. Edit
 
 ## Manual playtest
 Editor (`./scripts/talent_editor.sh`): Venusaur, drag its ability node onto Overgrow; Save, build.
-Breed a Bulbasaur with Chlorophyll (Day Care, or debug Give X > Find egg once PR #119's picker is on
-main: its ability question still skips Pokémon with trees until then); level it past the node: it
+Breed a Bulbasaur with Chlorophyll (Day Care, or debug Give X > Find egg…, which now asks for the
+ability of every Pokémon, talent trees included); level it past the node: it
 keeps Chlorophyll. One with Overgrow grows into the node's ability. Talent screen: a node it did
 not grow through shows "Not taken: it grows from an ability it doesn't have."
 

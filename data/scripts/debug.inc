@@ -890,7 +890,7 @@ Debug_EventScript_AscFindEgg::
 	callnative Ascension_DebugEggPickSpecies
 	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscGive_End
 	callnative Ascension_DebugEggAbilityList
-	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindEgg_Moves   @ a talent tree sets its ability
+	goto_if_eq VAR_RESULT, 0, Debug_EventScript_AscFindEgg_Moves   @ no abilities to choose
 	message Debug_EventScript_AscFindEgg_Text_Ability
 	waitmessage
 	dynmultistack 0, 0, FALSE, 4, FALSE, 0, DYN_MULTICHOICE_CB_NONE

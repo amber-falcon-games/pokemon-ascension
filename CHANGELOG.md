@@ -23,7 +23,7 @@
 
 **Art (F063):** Mega Rapidash has a new party icon and back sprite, drawn by the owner.
 
-**Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and, for a Pokémon without a talent tree, its ability. Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
+**Debug menu (F063, developer):** Give X… → Find egg… searches Pokémon by name like Find item, then asks for egg moves (up to four) and its ability (talent-tree Pokémon too, since F066). Party → Edit Pokemon → Role points… steps a Pokémon's role points to the next talent gate (40, 100, 180, 255).
 
 **Branch choice screen and PC scroll bar (F061, D113):**
 - A talent branch point now opens one screen listing every option, with the play-style suggestion marked and a comparison against the current move (type, kind, power, accuracy, energy; better in green, worse in red) and the move's description. In battle, after a Rare Candy and after evolving.
