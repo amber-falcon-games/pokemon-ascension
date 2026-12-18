@@ -357,3 +357,5 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .mchip.start { border-style: dashed; }
 .diamond .from { opacity: .75; }
 .diamond .unlink-ab { margin-left: 4px; border: 0; background: none; color: #c33; cursor: pointer; font-weight: 700; }
+.tile .gate { position: absolute; right: 4px; top: -8px; font-size: 9px; font-weight: 700; line-height: 14px; color: #555; background: #fff; border: 1px solid #ccd; border-radius: 4px; padding: 0 3px; }
+.tile .gate.set { color: #fff; background: #5b6bd6; border-color: #5b6bd6; }

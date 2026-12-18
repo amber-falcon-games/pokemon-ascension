@@ -42,6 +42,19 @@ function moveStats(info) {
 }
 // The role affinity a node of this level needs (D039 tiers): the playtest defaults to "played to its level".
 function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
+// Owner request (2026-12-18): show every move's role gate. Role points (or the older per-move "affinity",
+// D085-1) replace the default: the level tier in the branch's role plus mastery pips by its place on the branch.
+const PIPS = [0, 1, 3, 5];
+function gateOf(rb, n) {
+  if (n.points != null && n.role) return { role: n.role, points: +n.points, pips: 0, set: true };
+  if (n.affinity != null) return { role: rb.role, points: +n.affinity, pips: 0, set: true };
+  const on = rb.nodes.filter((x) => x.state === "included").sort((a, b) => a.level - b.level);
+  const i = Math.max(0, on.indexOf(n));
+  return { role: rb.role, points: affForLevel(n.level), pips: i < PIPS.length ? PIPS[i] : 5, set: false };
+}
+function gateText(g) {
+  return g.points || g.pips ? `${{ Assault: "Asl", Defense: "Def", Tactics: "Tac" }[g.role] || g.role} ${g.points}${g.pips ? ` +${g.pips}\u25c6` : ""}` : "";
+}
 function modal(html, buttons = [{ label: "Close", value: null }]) {
   return new Promise((resolve) => {
     $("#modalCard").innerHTML = html + `<div class="modal-actions">${buttons.map((b, i) =>
@@ -560,7 +573,7 @@ function gridHTML() {
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
       ${n.parent && tiles[t.l.rb.branch + ":" + n.parent] ? `<button class="unlink up" data-unlink="${key}" title="Remove the link from ${esc(mv(nodeIn(t.l.rb, n.parent)?.move || ""))} (${esc(mv(n.move))} starts its own path)">×</button>` : ""}
       ${(preEnds[key] || []).map((e) => `<button class="unlink pre ${e.left ? "l" : "r"}" style="top:${e.y - 9}px" data-unpre="${key}|${e.move}" title="Remove: ${esc(mv(n.move))} no longer requires ${esc(mv(e.from))}">×</button>`).join("")}
-      ${eggBadge(n)}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
+      ${eggBadge(n)}${(() => { const g = gateOf(t.l.rb, n), tx = gateText(g); return tx ? `<span class="gate ${g.set ? "set" : ""}" title="${g.set ? "Role points set for this move" : "Default gate for its level"}: ${g.role} affinity ${g.points}${g.pips ? `, ${g.pips} mastery pips` : ""}">${tx}</span>` : ""; })()}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -657,7 +670,7 @@ function inspectorHTML() {
   const found = nodeByKey(S.sel);
   if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
-  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || "", points: n.points ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
+  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || (n.affinity != null ? rb.role : ""), points: n.points ?? n.affinity ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
   const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
   const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === rb.branch)).map(([sp]) => sp);
   return `<div class="insp">
@@ -673,6 +686,8 @@ function inspectorHTML() {
         .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
       <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
+    ${(() => { const d = gateOf(rb, { ...n, points: null, affinity: null }), g = gateOf(rb, n);
+      return `<div class="hint" style="margin-top:-4px">${g.set ? `Set: ${esc(g.role)} affinity ${g.points}, no mastery pips. ` : ""}Default for Lv ${n.level}${d.pips ? `, move ${PIPS.indexOf(d.pips) + 1} on its branch` : ""}: ${d.points || d.pips ? `${esc(d.role)} affinity ${d.points}${d.pips ? ` and ${d.pips} mastery pips` : ""}` : "no gate"}. Role points replace it (0 removes the gate).</div>`; })()}
     <div class="field col"><label>Moves learned</label>
       <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
         <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
@@ -1013,6 +1028,7 @@ function applyStage() {
     const o = mb.nodes[id] = mb.nodes[id] || {};
     o.level = Math.max(1, Math.min(100, st.level | 0));
     if (st.role && st.points !== "") { o.role = st.role; o.points = +st.points; } else { delete o.role; delete o.points; }
+    delete o.affinity;   // the older per-move gate (D085-1) now lives in role points
     if (st.prereqs.length) { o.prereqs = [...st.prereqs]; o.match = st.match; } else { delete o.prereqs; delete o.match; }
   });
   S.stage = null;
