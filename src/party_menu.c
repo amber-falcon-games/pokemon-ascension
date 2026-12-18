@@ -5138,7 +5138,7 @@ static bool32 TryAscensionEconomyItem(u8 taskId, TaskFunc task)
     // F067: a move (or ability) the rise opened is announced as a level-up would.
     if (result == ASC_ITEM_USED && Ascension_UsesTalentTree(mon)
      && (Ascension_NextAffinityGrowth(mon, &sAscPMBefore, &iter, &growth)
-      || Ascension_TalentAbilityAt(mon, &sAscPMBefore) != Ascension_TalentAbility(mon)))
+      || (Ascension_AffinityNoFall(mon, &sAscPMBefore) && Ascension_TalentAbilityAt(mon, &sAscPMBefore) != Ascension_TalentAbility(mon))))
     {
         sAscPMAfterItem = gTasks[taskId].func;
         sAscPMAffinity = TRUE;
@@ -6657,7 +6657,8 @@ static void CB2_ReturnToPartyMenuWhileLearningMove(void)
 {
     if (sFinalLevel != 0)
         SetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_LEVEL, &sFinalLevel); // to avoid displaying incorrect level
-    if (GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
+    // F067: a Bag role item goes back to using the item too, while any is left.
+    if ((sAscPMAffinity || GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy) && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
         InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_USE_ITEM, TRUE, PARTY_MSG_NONE, Task_ReturnToPartyMenuWhileLearningMove, gPartyMenu.exitCallback);
     else
         InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON, TRUE, PARTY_MSG_NONE, Task_ReturnToPartyMenuWhileLearningMove, gPartyMenu.exitCallback);
@@ -7070,12 +7071,12 @@ static void Task_AscAskAfterBranchText(u8 taskId)
 // F067: after a Bag role item's growth: a new ability is announced, then the item use carries on
 // (choose another Pokémon while the item is left, else as it would have). After the branch choice
 // screen the party menu was opened afresh to choose a Pokémon.
-static const u8 sText_AscAbilityBecame[] = _("{STR_VAR_1}'s ability\nbecame {STR_VAR_2}!");
+static const u8 sText_AscAbilityBecame[] = _("{STR_VAR_1}'s ability\nbecame {STR_VAR_2}!{PAUSE_UNTIL_PRESS}");
 static void Task_AscAffinityGrowthDone(u8 taskId)
 {
-    if (IsPartyMenuTextPrinterActive() == TRUE)
+    if (IsPartyMenuTextPrinterActive() == TRUE || !IsFanfareTaskInactive())
         return;
-    if (gPartyMenu.action == PARTY_ACTION_USE_ITEM && sAscPMAfterItem != NULL)
+    if (sAscPMAfterItem != NULL)   // as the item use would have gone (kept across the branch screen)
         gTasks[taskId].func = sAscPMAfterItem;
     else
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
@@ -7085,7 +7086,7 @@ static void Task_AscAffinityGrowthDone(u8 taskId)
 static void AscFinishAffinityGrowth(u8 taskId, struct Pokemon *mon)
 {
     u16 ability = Ascension_TalentAbility(mon);
-    if (ability != ABILITY_NONE && ability != Ascension_TalentAbilityAt(mon, &sAscPMBefore))
+    if (ability != ABILITY_NONE && Ascension_AffinityNoFall(mon, &sAscPMBefore) && ability != Ascension_TalentAbilityAt(mon, &sAscPMBefore))
     {
         GetMonNickname(mon, gStringVar1);
         StringCopy(gStringVar2, gAbilitiesInfo[ability].name);

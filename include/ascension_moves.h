@@ -160,6 +160,7 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
 // F067: growth from an affinity rise outside battle and level-ups (Bag role items, debug Role
 // points): each move grown since `before` at the Pokémon's level. FALSE at once if any role fell.
 bool32 Ascension_NextAffinityGrowth(struct Pokemon *mon, const struct AscGate *before, u32 *iter, struct TalentGrowth *out);
+bool32 Ascension_AffinityNoFall(struct Pokemon *mon, const struct AscGate *before);   // F067: no role fell since `before`
 // At a branch point, play style picks (D039-7): the option of the leading role, else of the
 // branch's own role, else the saved choice. Returns the option index.
 u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *growth);

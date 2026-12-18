@@ -322,6 +322,7 @@ TEST("Progression (F067): growth from an affinity rise at the same level, none f
     SetGate(&mon, PACK(99, 0, 0), 3);                                        // a fall: nothing announced
     iter = 0;
     EXPECT(!Ascension_NextAffinityGrowth(&mon, &before, &iter, &growth));
+    EXPECT(!Ascension_AffinityNoFall(&mon, &before));                        // abilities aren't announced either
     gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }

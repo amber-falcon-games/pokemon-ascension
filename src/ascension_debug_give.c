@@ -536,7 +536,8 @@ void Ascension_DebugRoleGrowth(struct ScriptContext *ctx)
         return;
     }
     ability = Ascension_TalentAbility(mon);
-    if (!sDebugRoleAbilityShown && ability != ABILITY_NONE && ability != Ascension_TalentAbilityAt(mon, &sDebugRoleBefore))
+    if (!sDebugRoleAbilityShown && ability != ABILITY_NONE && Ascension_AffinityNoFall(mon, &sDebugRoleBefore)
+     && ability != Ascension_TalentAbilityAt(mon, &sDebugRoleBefore))
     {
         sDebugRoleAbilityShown = TRUE;
         StringCopy(gStringVar2, gAbilitiesInfo[ability].name);
