@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Missing moves restored (F068, D119):** 13 moves the tools could not read (Bite, Charm, Sand Attack, Gust, Growth, Curse, Sweet Kiss, Moonlight, Karate Chop, Snap Trap, Struggle, Water Shuriken, Stone Axe) were missing from 573 Pokémon's talent trees since the reset; Poochyena now learns Bite again. Each is its own branch at its usual level. Gorochu, Gallade, Mega Gallade and both Calyrex riders now have more moves than 32 branches; the extra ones wait in the Talent Editor. Saves carry over (talent tree version 4).
+
 **Debug Find egg fixes (developer):** the search no longer freezes the game for seconds; Pokémon whose forms share a name (Ogerpon's masks) are listed once; Ponyta, Rapidash, Blitzle and Zebstrika Eggs can be given Spark Kindler, to test the Solarush evolution.
 
 **Talent editor: stage picker on the name (developer):** the evolution-stage buttons in the header are now a dropdown on the Pokémon's name (draft/saved dots, forms in their own section), freeing room in the header row. The left panel is an accordion of Learnable moves, Abilities and Egg moves with exactly one open (it fills the panel; the choice is remembered). Egg moves with a generation-dependent type (Charm, Curse) show their names.
