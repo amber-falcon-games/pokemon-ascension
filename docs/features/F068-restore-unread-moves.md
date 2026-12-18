@@ -11,7 +11,7 @@ The tools' move reader (`parse_moves` in `tools/ascension/talent_trees.py`, `par
 
 Moves the reader skips are not in the editor's pool, so the F062b clean slate left them off every tree: 573 species never learned them (a Poochyena never learned Bite, a Pidgey never learned Gust). The game itself reads these moves correctly.
 
-1. The reader takes the first option of a config choice (the game's config is `GEN_LATEST`, so the first option is what the game uses) and ends an entry at a `},` with any indent up to four spaces. All 935 moves are read; no other move's data changes.
+1. The reader evaluates a config choice against this build's config (`include/config/general.h`, `battle.h`: `B_UPDATED_MOVE_TYPES` is `GEN_LATEST` = Gen 9, so Growth and Snap Trap, gated on `GEN_CHAMPIONS` = Gen 9 + 1, keep Normal and Grass; Codex review) and ends an entry at a `},` with any indent up to four spaces. All 935 moves are read; no other move's data changes.
 2. `tools/ascension/talent_editor/restore_moves.py` (D119 A) rebuilds every family whose trees are exactly what the clean slate makes from them with the old reader, so each missing move becomes its own branch at its learnset level, as the clean slate did. Families edited by hand since the clean slate are kept as they are; their missing moves show as undecided in the editor. Role gates set by the owner (Counter's Defense 60 on Mightyena) are kept.
 3. In the repository every family matched (540 rebuilt, 0 kept): the clean slate reset all trees (D114-7) and none was edited after it.
 

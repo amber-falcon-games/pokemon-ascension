@@ -121,20 +121,57 @@ def parse_species():
     return species
 
 
+
+def _config_defines():
+    """#define NAME value from the general and battle configs, for move-data conditions."""
+    out = {}
+    for rel in ("include/config/general.h", "include/config/battle.h"):
+        for name, val in re.findall(r"^#define\s+(\w+)\s+([^/\n]+)", open(os.path.join(ROOT, rel)).read(), re.M):
+            out[name] = val.strip()
+    return out
+
+
+def _config_value(expr, defs, depth=0):
+    """An integer config expression such as GEN_9 + 1 or GEN_LATEST."""
+    total = 0
+    for sign, tok in re.findall(r"([+-]?)\s*(\w+)", expr):
+        v = int(tok) if tok.isdigit() else _config_value(defs[tok], defs, depth + 1) if depth < 8 else 0
+        total += -v if sign == "-" else v
+    return total
+
+
+_OPS = {">=": int.__ge__, "<=": int.__le__, ">": int.__gt__, "<": int.__lt__, "==": int.__eq__, "!=": int.__ne__}
+
+
+def move_field(body, field, prefix, defs=None):
+    """A move entry's field value: a plain constant, or a config choice (B_UPDATED_MOVE_TYPES >=
+    GEN_6 ? TYPE_FAIRY : TYPE_NORMAL) evaluated against this build's config (D119, F068)."""
+    m = re.search(r"\.%s\s*=\s*([^,;\n]+)" % field, body)
+    if not m:
+        return None
+    v = m.group(1).strip()
+    c = re.match(r"(\w+)\s*(>=|<=|==|!=|>|<)\s*([\w\s+-]+?)\s*\?\s*(%s\w+)\s*:\s*(%s\w+)$" % (prefix, prefix), v)
+    if c:
+        defs = defs if defs is not None else _config_defines()
+        ok = _OPS[c.group(2)](_config_value(c.group(1), defs), _config_value(c.group(3), defs))
+        return c.group(4) if ok else c.group(5)
+    return v if re.fullmatch(r"%s\w+" % prefix, v) else None
+
+
 def parse_moves():
     text = open(MOVES).read()
-    moves = {}
+    moves, defs = {}, _config_defines()
     for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n {0,4}\},", text, re.S):
         body = m.group(2)
-        t = re.search(r"\.type\s*=\s*(?:[^,;\n]*?\?\s*)?(TYPE_\w+)", body)   # D119: a config ternary picks its first (current-gen) type
-        c = re.search(r"\.category\s*=\s*(?:[^,;\n]*?\?\s*)?(DAMAGE_CATEGORY_\w+)", body)
+        t = move_field(body, "type", "TYPE_", defs)
+        c = move_field(body, "category", "DAMAGE_CATEGORY_", defs)
         p = re.search(r"\.power\s*=\s*([^,\n]+)", body)
         power = 0
         if p:
             nums = re.findall(r"\d+", p.group(1).split("?")[1] if "?" in p.group(1) else p.group(1))
             power = int(nums[0]) if nums else 0
         if t and c:
-            moves[m.group(1)] = {"type": t.group(1), "category": c.group(1), "power": power}
+            moves[m.group(1)] = {"type": t, "category": c, "power": power}
     return moves
 
 
