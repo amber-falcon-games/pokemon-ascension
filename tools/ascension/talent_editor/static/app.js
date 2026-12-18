@@ -612,7 +612,7 @@ function moveNode(move) {
   return null;
 }
 function needsOf(rb, n, st, seen = new Set()) {
-  const out = { level: n.level, roles: {}, pips: [], any: [] };
+  const out = { level: n.level, roles: {}, pips: [], any: [] };   // any: groups of alternatives (Match any)
   const g = st ? (st.role && st.points !== "" ? { role: st.role, points: +st.points, pips: 0 } : gateOf(rb, n, true)) : gateOf(rb, n);
   const lvl = st ? +st.level || n.level : n.level;
   out.level = lvl;
@@ -620,14 +620,20 @@ function needsOf(rb, n, st, seen = new Set()) {
   add(g.role, g.points, null);
   if (g.pips) out.pips.push({ branch: rb.name, pips: g.pips, via: null });
   seen.add(n.move);
-  const pre = st ? st.prereqs : (n.prereqs || []), match = st ? st.match : (n.match || "all");
-  const subs = pre.filter((m) => !seen.has(m)).map((m) => { const f = moveNode(m); return f && { move: m, need: needsOf(f.rb, f.n, null, seen) }; }).filter(Boolean);
-  if (match === "any" && subs.length > 1) { out.any = subs; return out; }
-  for (const sub of subs) {
+  const merge = (sub) => {
     out.level = Math.max(out.level, sub.need.level);
     for (const [r, v] of Object.entries(sub.need.roles)) add(r, v.points, v.via || sub.move);
     sub.need.pips.forEach((p) => out.pips.push({ ...p, via: p.via || sub.move }));
-  }
+    out.any.push(...sub.need.any);
+  };
+  // The moves before it on its branch: the game opens a branch's moves in order and stops at the
+  // first closed gate (TalentBranchNodeG), so each one's needs count too.
+  const parent = n.parent && rb.nodes.find((x) => x.id === n.parent && x.state === "included");
+  if (parent && !seen.has(parent.move)) merge({ move: parent.move, need: needsOf(rb, parent, null, seen) });
+  const pre = st ? st.prereqs : (n.prereqs || []), match = st ? st.match : (n.match || "all");
+  const subs = pre.filter((m) => !seen.has(m)).map((m) => { const f = moveNode(m); return f && { move: m, need: needsOf(f.rb, f.n, null, seen) }; }).filter(Boolean);
+  if (match === "any" && subs.length > 1) out.any.push(subs);
+  else subs.forEach(merge);
   return out;
 }
 function needsHTML(rb, n, st) {
@@ -635,8 +641,9 @@ function needsHTML(rb, n, st) {
   const via = (m) => m ? `<small>via ${esc(mv(m))}</small>` : "";
   const roles = ROLES.filter((r) => nd.roles[r]).map((r) => `<span class="need ${ab[r]}"><b>${nd.roles[r].points}</b> ${r}${via(nd.roles[r].via)}</span>`);
   const pips = nd.pips.map((p) => `<span class="need pip"><b>${p.pips}\u25c6</b> on ${esc(p.branch)}${via(p.via)}</span>`);
-  const any = nd.any.length ? `<div class="needany">Plus one of: ${nd.any.map((x) => `<b>${esc(mv(x.move))}</b> (${[`Lv ${x.need.level}`, ...ROLES.filter((r) => x.need.roles[r]).map((r) => `${r} ${x.need.roles[r].points}`)].join(", ")})`).join(" · ")}</div>` : "";
-  return `<div class="needs"><div class="needs-h">To unlock</div><div class="needs-row"><span class="need nlvl"><b>Lv ${nd.level}</b></span>${roles.join("")}${pips.join("")}${!roles.length && !pips.length ? `<span class="need none">No role points</span>` : ""}</div>${any}</div>`;
+  const alt = (x) => `<b>${esc(mv(x.move))}</b> (${[`Lv ${x.need.level}`, ...ROLES.filter((r) => x.need.roles[r]).map((r) => `${r} ${x.need.roles[r].points}`)].join(", ")}${x.need.any.length ? ", plus more" : ""})`;
+  const any = nd.any.map((g) => `<div class="needany">Plus one of: ${g.map(alt).join(" · ")}</div>`).join("");
+  return `<div class="needs" id="needsBox"><div class="needs-h">To unlock</div><div class="needs-row"><span class="need nlvl"><b>Lv ${nd.level}</b></span>${roles.join("")}${pips.join("")}${!roles.length && !pips.length ? `<span class="need none">No role points</span>` : ""}</div>${any}</div>`;
 }
 function nodeByKey(key) {
   const [bid, id] = keyParts(key);
@@ -929,7 +936,7 @@ function wireEditor() {
       else if (S.stage.points === "" && found) S.stage.points = gateOf(found.rb, found.n, true).points;
       renderPanelOnly();
     }
-    if (e.target.id === "iPoints" || e.target.id === "iLevel") renderPanelOnly();   // refresh "To unlock"
+    if (e.target.id === "iPoints" || e.target.id === "iLevel") refreshNeeds();
   };
   pbody.oninput = (e) => {
     if (!S.stage) return;
@@ -962,6 +969,12 @@ function wireEditor() {
     if (off) edit((mm) => { mm.egg_off = [...new Set([...(mm.egg_off || []), off.dataset.eggoff])]; });
     if (on) edit((mm) => { mm.egg_off = (mm.egg_off || []).filter((x) => x !== on.dataset.eggon); if (!mm.egg_off.length) delete mm.egg_off; });
   };
+}
+// Refresh only the "To unlock" box: re-rendering the whole inspector on a field's change (which fires
+// on blur) would replace the button being clicked, such as Apply to draft.
+function refreshNeeds() {
+  const box = $("#needsBox"), found = S.sel && nodeByKey(S.sel);
+  if (box && found && found.n && S.stage) box.outerHTML = needsHTML(found.rb, found.n, S.stage);
 }
 function renderPanelOnly() { $("#pbody").innerHTML = inspectorHTML(); if ($("#iApply")) $("#iApply").onclick = applyStage; }
 // A conflict takes you to its move, or to its branch's lane; a link to a deleted branch has nothing
