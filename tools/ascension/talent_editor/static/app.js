@@ -44,13 +44,21 @@ function moveStats(info) {
 function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
 // Owner request (2026-12-18): show every move's role gate. Role points (or the older per-move "affinity",
 // D085-1) replace the default: the level tier in the branch's role plus mastery pips by its place on the branch.
-const PIPS = [0, 1, 3, 5];
-function gateOf(rb, n) {
-  if (n.points != null && n.role) return { role: n.role, points: +n.points, pips: 0, set: true };
-  if (n.affinity != null) return { role: rb.role, points: +n.affinity, pips: 0, set: true };
+const PIPS = [0, 1, 3, 5], MAX_PIPS = 7;   // Ascension_PipsForNode: 7 past the table
+// The game step a move is on: the compiled branch's first node that has it (a fork's options share one
+// step, at the fork's level). Falls back to counting the branch's moves when it does not compile.
+function stepOf(rb, n) {
+  const cb = S.view.compiled && (S.view.compiled.branches || []).find((b) => b.name === rb.name);
+  const i = cb ? cb.nodes.findIndex((x) => (x.moves || []).includes(n.move)) : -1;
+  if (i >= 0) return { index: i, level: cb.nodes[i].level };
   const on = rb.nodes.filter((x) => x.state === "included").sort((a, b) => a.level - b.level);
-  const i = Math.max(0, on.indexOf(n));
-  return { role: rb.role, points: affForLevel(n.level), pips: i < PIPS.length ? PIPS[i] : 5, set: false };
+  return { index: Math.max(0, on.findIndex((x) => x.id === n.id)), level: n.level };
+}
+function gateOf(rb, n, defaultOnly = false) {
+  if (!defaultOnly && n.points != null && n.role) return { role: n.role, points: +n.points, pips: 0, set: true };
+  if (!defaultOnly && n.affinity != null) return { role: rb.role, points: +n.affinity, pips: 0, set: true };
+  const st = stepOf(rb, n);
+  return { role: rb.role, points: affForLevel(st.level), pips: st.index < PIPS.length ? PIPS[st.index] : MAX_PIPS, step: st.index, set: false };
 }
 function gateText(g) {
   return g.points || g.pips ? `${{ Assault: "Asl", Defense: "Def", Tactics: "Tac" }[g.role] || g.role} ${g.points}${g.pips ? ` +${g.pips}\u25c6` : ""}` : "";
@@ -686,8 +694,8 @@ function inspectorHTML() {
         .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
       <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
-    ${(() => { const d = gateOf(rb, { ...n, points: null, affinity: null }), g = gateOf(rb, n);
-      return `<div class="hint" style="margin-top:-4px">${g.set ? `Set: ${esc(g.role)} affinity ${g.points}, no mastery pips. ` : ""}Default for Lv ${n.level}${d.pips ? `, move ${PIPS.indexOf(d.pips) + 1} on its branch` : ""}: ${d.points || d.pips ? `${esc(d.role)} affinity ${d.points}${d.pips ? ` and ${d.pips} mastery pips` : ""}` : "no gate"}. Role points replace it (0 removes the gate).</div>`; })()}
+    ${(() => { const d = gateOf(rb, n, true), g = gateOf(rb, n);
+      return `<div class="hint" style="margin-top:-4px">${g.set ? `Set: ${esc(g.role)} affinity ${g.points}, no mastery pips. ` : ""}Default for Lv ${n.level}${d.step ? `, step ${d.step + 1} on its branch` : ""}: ${d.points || d.pips ? `${esc(d.role)} affinity ${d.points}${d.pips ? ` and ${d.pips} mastery pips` : ""}` : "no gate"}. Role points replace it (0 removes the gate).</div>`; })()}
     <div class="field col"><label>Moves learned</label>
       <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
         <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
