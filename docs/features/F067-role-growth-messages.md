@@ -1,5 +1,5 @@
 # F067 — Role growth outside level-ups is announced
-Status: In progress
+Status: Merged (PR #125, owner OK in chat); waits on owner playtest
 Dependencies: F027 (growth from affinity in battle), F034b (vitamins change role affinity), F063 (debug Role points)
 Owner decision IDs: none new (owner playtest report, 2026-12-18: "bumping up the role points auto learns the moves in the background without actually saying anything")
 Branch / commit: `claude/f067-growth-messages`
