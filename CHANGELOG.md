@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Role growth announced outside battle (F067):** raising role points with a vitamin or feather from the Bag, or with the debug Role points option, now shows each move it opens ("X learned Y!" / "X's A grew into B!") with the level-up fanfare, as battles already did. A branch point opens the branch choice screen from the Bag. A new ability from an ability line is announced too. Lowering role points announces nothing.
+
 **Egg moves and inherited abilities (F065, F066; D115-3, D116):**
 - Talent Editor: a move node can be flagged **Egg** (learned at its level and passed on by breeding) or **Egg only** (only by hatching with it; its own branch, shown as "Egg" in game). An Egg moves card lists each family's egg moves; a move can be removed from it. Unedited families keep the game's egg moves.
 - A hatched Pokémon keeps the ability it inherited by the usual breeding rules. A talent-tree ability node replaces it only when the node grows from it: drag a node onto the ability it grows from in the editor. Nodes with no line work as before for Pokémon on their first ability. The talent screen marks ability nodes it did not grow through.

@@ -647,6 +647,22 @@ bool32 Ascension_NextTalentGrowth(struct Pokemon *mon, u32 level, u32 *iter, str
     return Ascension_NextTalentGrowthFrom(mon, &before, level, iter, out);
 }
 
+bool32 Ascension_AffinityNoFall(struct Pokemon *mon, const struct AscGate *before)
+{
+    u32 now = GetMonData(mon, MON_DATA_ASC_AFFINITY), role;
+    for (role = 0; role < ASC_ROLE_COUNT; role++)
+        if (Ascension_AffinityOf(now, role) < Ascension_AffinityOf(before->affinity, role))
+            return FALSE;
+    return TRUE;
+}
+
+bool32 Ascension_NextAffinityGrowth(struct Pokemon *mon, const struct AscGate *before, u32 *iter, struct TalentGrowth *out)
+{
+    if (!Ascension_AffinityNoFall(mon, before))
+        return FALSE;
+    return Ascension_NextTalentGrowthFrom(mon, before, GetMonData(mon, MON_DATA_LEVEL), iter, out);
+}
+
 // One growth step: a branch (or joined chain) whose move under the Pokémon's gate at `level`
 // differs from the move under `before`.
 bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate *before, u32 level, u32 *iter, struct TalentGrowth *out)

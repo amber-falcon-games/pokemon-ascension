@@ -501,6 +501,51 @@ void Ascension_DebugRoleList(struct ScriptContext *ctx)
     gSpecialVar_Result = TRUE;
 }
 
+static EWRAM_DATA struct AscGate sDebugRoleBefore = {0};   // F067: the gate before the last step
+static EWRAM_DATA u32 sDebugRoleIter = 0;
+static EWRAM_DATA bool8 sDebugRoleAbilityShown = FALSE;
+
+// F067: after a step, VAR_RESULT TRUE with gStringVar4 = the next move (or ability) it opened, as a
+// level-up says it; FALSE when there is no more. A branch point takes the play-style option.
+void Ascension_DebugRoleGrowth(struct ScriptContext *ctx)
+{
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gSpecialVar_0x8004 < PARTY_SIZE ? gSpecialVar_0x8004 : 0];
+    struct TalentGrowth growth;
+    u32 option = 0;
+    u16 ability;
+    gSpecialVar_Result = FALSE;
+    if (gSpecialVar_0x8004 >= PARTY_SIZE || !Ascension_UsesTalentTree(mon))
+        return;
+    GetMonNickname(mon, gStringVar1);
+    if (Ascension_NextAffinityGrowth(mon, &sDebugRoleBefore, &sDebugRoleIter, &growth))
+    {
+        if (growth.count > 1)
+        {
+            option = Ascension_RoleGrowthOption(mon, &growth) % growth.count;
+            if (growth.source < MAX_BATTLE_MOVES)
+                Ascension_SetTalentChoice(mon, growth.source, option);
+        }
+        Ascension_RefreshMoveCache(mon);
+        StringCopy(gStringVar2, GetMoveName(growth.options[option]));
+        StringCopy(gStringVar3, GetMoveName(growth.from));
+        StringExpandPlaceholders(gStringVar4, growth.from != MOVE_NONE ? COMPOUND_STRING("{STR_VAR_1}'s {STR_VAR_3}\ngrew into {STR_VAR_2}!")
+                                                                     : COMPOUND_STRING("{STR_VAR_1} learned\n{STR_VAR_2}!"));
+        if (growth.count > 1)
+            StringAppend(gStringVar4, COMPOUND_STRING("\p(Branch point: play style picked.)"));
+        gSpecialVar_Result = TRUE;
+        return;
+    }
+    ability = Ascension_TalentAbility(mon);
+    if (!sDebugRoleAbilityShown && ability != ABILITY_NONE && Ascension_AffinityNoFall(mon, &sDebugRoleBefore)
+     && ability != Ascension_TalentAbilityAt(mon, &sDebugRoleBefore))
+    {
+        sDebugRoleAbilityShown = TRUE;
+        StringCopy(gStringVar2, gAbilitiesInfo[ability].name);
+        StringExpandPlaceholders(gStringVar4, COMPOUND_STRING("{STR_VAR_1}'s ability\nbecame {STR_VAR_2}!"));
+        gSpecialVar_Result = TRUE;
+    }
+}
+
 // After the list: VAR_RESULT TRUE if a role was stepped (show the list again), FALSE when done.
 void Ascension_DebugRoleStep(struct ScriptContext *ctx)
 {
@@ -513,6 +558,9 @@ void Ascension_DebugRoleStep(struct ScriptContext *ctx)
         gSpecialVar_Result = FALSE;
         return;
     }
+    Ascension_MonGate(mon, &sDebugRoleBefore);
+    sDebugRoleIter = 0;
+    sDebugRoleAbilityShown = FALSE;
     packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);
     value = Ascension_AffinityOf(packed, role);
     others = 0;

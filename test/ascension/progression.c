@@ -296,3 +296,33 @@ TEST("Progression (F032b): Tate & Liza are a yin and yang of Assault and Defense
     EXPECT_EQ(Ascension_YinYangRole(3), ASC_ROLE_ASSAULT);          // Solrock, Tate's sun
     EXPECT_EQ(Ascension_YinYangRole(2), ASC_ROLE_DEFENCE);          // Lunatone, Liza's moon
 }
+
+// F067: an affinity rise outside battle (Bag role item, debug Role points) finds what it opened;
+// a fall or no change finds nothing.
+TEST("Progression (F067): growth from an affinity rise at the same level, none from a fall")
+{
+    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
+    struct Pokemon mon;
+    struct TalentGrowth growth;
+    struct AscGate before;
+    u32 iter = 0;
+    gAscensionMoveListTestOverride = TRUE;
+    gAscensionTalentGatesTestOverride = TRUE;
+    CreateMon(&mon, SPECIES_SQUIRTLE, 35, 0, OTID_STRUCT_PRESET(0));
+    SetGate(&mon, PACK(99, 0, 0), 3);
+    Ascension_MonGate(&mon, &before);
+    EXPECT(!Ascension_NextAffinityGrowth(&mon, &before, &iter, &growth));   // no change
+    SetGate(&mon, PACK(100, 0, 0), 3);                                       // +1 Assault: Lv 33 gate opens
+    iter = 0;
+    EXPECT(Ascension_NextAffinityGrowth(&mon, &before, &iter, &growth));
+    EXPECT_EQ(growth.from, MOVE_WATER_PULSE);
+    EXPECT_EQ(growth.options[0], MOVE_HYDRO_PUMP);
+    EXPECT(!Ascension_NextAffinityGrowth(&mon, &before, &iter, &growth));
+    Ascension_MonGate(&mon, &before);
+    SetGate(&mon, PACK(99, 0, 0), 3);                                        // a fall: nothing announced
+    iter = 0;
+    EXPECT(!Ascension_NextAffinityGrowth(&mon, &before, &iter, &growth));
+    EXPECT(!Ascension_AffinityNoFall(&mon, &before));                        // abilities aren't announced either
+    gAscensionTalentGatesTestOverride = FALSE;
+    gAscensionMoveListTestOverride = FALSE;
+}
