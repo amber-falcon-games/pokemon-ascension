@@ -254,4 +254,5 @@
         - [F064 Playtest round: PC wrap, Core fit, deposit question, gear slots, Mega button](./features/F064-playtest-round-2.md)
         - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
         - [F066 Ability growth lines and inherited abilities](./features/F066-ability-growth-lines.md)
+        - [F067 Role growth outside level-ups is announced](./features/F067-role-growth-messages.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

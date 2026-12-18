@@ -504,7 +504,17 @@ Debug_EventScript_AscRolePoints_List::
 	waitmessage
 	dynmultistack 0, 0, FALSE, 4, FALSE, 0, DYN_MULTICHOICE_CB_NONE
 	callnative Ascension_DebugRoleStep
-	goto_if_eq VAR_RESULT, TRUE, Debug_EventScript_AscRolePoints_List
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_End
+@ F067: announce each move (or ability) the step opened, as a level-up does.
+Debug_EventScript_AscRolePoints_Growth::
+	callnative Ascension_DebugRoleGrowth
+	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_List
+	playfanfare MUS_LEVEL_UP
+	message gStringVar4
+	waitmessage
+	waitfanfare
+	waitbuttonpress
+	goto Debug_EventScript_AscRolePoints_Growth
 Debug_EventScript_AscRolePoints_End::
 	closemessage
 	releaseall
