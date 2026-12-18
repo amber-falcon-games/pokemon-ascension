@@ -357,3 +357,30 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .mchip.start { border-style: dashed; }
 .diamond .from { opacity: .75; }
 .diamond .unlink-ab { margin-left: 4px; border: 0; background: none; color: #c33; cursor: pointer; font-weight: 700; }
+.tile .gate { position: absolute; right: 4px; top: -8px; font-size: 9px; font-weight: 700; line-height: 14px; color: #555; background: #fff; border: 1px solid #ccd; border-radius: 4px; padding: 0 3px; }
+.tile .gate.set { color: #fff; background: #5b6bd6; border-color: #5b6bd6; }
+/* Owner's layout (2026-12-18): compact header, pool + abilities + egg moves on the left, tree first */
+.ed-head.compact { flex-wrap: nowrap; gap: 10px; padding: 4px 0 10px; }
+.ed-head.compact .hero { width: 48px; height: 48px; }
+.ed-head.compact .hero div { width: 48px; height: 48px; background-size: 48px 96px; }
+.ed-head.compact .name { font-size: 26px; white-space: nowrap; }
+.ed-head.compact .edprog { margin: 0; flex-wrap: nowrap; }
+.ed-head.compact .edprog .bar { width: 110px; }
+.ed-head.compact .relatives { margin: 0; flex-wrap: nowrap; overflow-x: auto; min-width: 0; }
+.ed-head.compact .vsep { width: 1px; align-self: stretch; background: var(--line); margin: 4px 2px; }
+.ed-head.compact .btn { white-space: nowrap; }
+.ed-head.compact #copyReset { max-width: 150px; }
+.toolbar .ttl { margin: 0; font-size: 17px; font-weight: 800; }
+.learns .lfoot { flex: none; border-top: 1px solid var(--line); padding: 4px 12px 8px; max-height: 45%; overflow: auto; }
+.learns details.side summary { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.learns details.side .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px; align-items: center; }
+.learns details.side .diamond { font-size: 13px; }
+.learns details.side .hint { font-size: 11px; flex-basis: 100%; }
+.pbody .row .step { padding: 2px 9px; }
+.pbody h2.mhead { display: flex; align-items: center; gap: 8px; margin: 14px 0 8px; font-size: 22px; }
+.pbody h2.mhead small { font-size: 13px; font-weight: 600; margin-left: auto; }
+.ed-head.compact .chip { padding: 4px 10px; font-size: 14px; }
+.workspace:has(.ed-head) , main .workspace { grid-template-columns: 250px minmax(0, 1fr) 330px; gap: 14px; }
+.pbody #iPoints { width: 60px; text-align: center; }
+.pbody .field .row { flex-wrap: nowrap; gap: 4px; }
+.pbody #iRole { min-width: 0; flex: 1; }

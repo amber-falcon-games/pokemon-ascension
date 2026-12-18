@@ -6,7 +6,7 @@ const TILE_MIN_W = 84, TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD
 const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
-  sp: null, view: null, sel: null, stage: null, insp: null, pending: false, issuesOpen: false, hideMapped: localStorage.getItem("ascHideMapped") === "1", learnQ: "", learnClosed: {},
+  sp: null, view: null, sel: null, stage: null, insp: null, pending: false, issuesOpen: false, hideMapped: localStorage.getItem("ascHideMapped") === "1", learnQ: "", learnClosed: {}, sideOpen: JSON.parse(localStorage.getItem("ascSideOpen") || "{}"),
   zoom: 1, allLevels: false, hideCompleted: true, search: "", limit: 150,
 };
 
@@ -42,6 +42,27 @@ function moveStats(info) {
 }
 // The role affinity a node of this level needs (D039 tiers): the playtest defaults to "played to its level".
 function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
+// Owner request (2026-12-18): show every move's role gate. Role points (or the older per-move "affinity",
+// D085-1) replace the default: the level tier in the branch's role plus mastery pips by its place on the branch.
+const PIPS = [0, 1, 3, 5], MAX_PIPS = 7;   // Ascension_PipsForNode: 7 past the table
+// The game step a move is on: the compiled branch's first node that has it (a fork's options share one
+// step, at the fork's level). Falls back to counting the branch's moves when it does not compile.
+function stepOf(rb, n) {
+  const cb = S.view.compiled && (S.view.compiled.branches || []).find((b) => b.name === rb.name);
+  const i = cb ? cb.nodes.findIndex((x) => (x.moves || []).includes(n.move)) : -1;
+  if (i >= 0) return { index: i, level: cb.nodes[i].level };
+  const on = rb.nodes.filter((x) => x.state === "included").sort((a, b) => a.level - b.level);
+  return { index: Math.max(0, on.findIndex((x) => x.id === n.id)), level: n.level };
+}
+function gateOf(rb, n, defaultOnly = false) {
+  if (!defaultOnly && n.points != null && n.role) return { role: n.role, points: +n.points, pips: 0, set: true };
+  if (!defaultOnly && n.affinity != null) return { role: rb.role, points: +n.affinity, pips: 0, set: true };
+  const st = stepOf(rb, n);
+  return { role: rb.role, points: affForLevel(st.level), pips: st.index < PIPS.length ? PIPS[st.index] : MAX_PIPS, step: st.index, set: false };
+}
+function gateText(g) {
+  return g.points || g.pips ? `${{ Assault: "Asl", Defense: "Def", Tactics: "Tac" }[g.role] || g.role} ${g.points}${g.pips ? ` +${g.pips}\u25c6` : ""}` : "";
+}
 function modal(html, buttons = [{ label: "Close", value: null }]) {
   return new Promise((resolve) => {
     $("#modalCard").innerHTML = html + `<div class="modal-actions">${buttons.map((b, i) =>
@@ -285,45 +306,53 @@ function renderEditor() {
   const fam = c.relatives;
   const main = fam.filter((r) => !r.follower), forms = fam.filter((r) => r.follower);
   const scrollPos = $(".scroller") ? { t: $(".scroller").scrollTop, l: $(".scroller").scrollLeft } : null;
+  const cov = v.coverage, sc = cov.scope || 1, pct = Math.round(100 * cov.decided / sc), st = editStatus();
+  const others = (v.family?.members || []).filter((s) => s !== c.id);
+  const nAb = (currentMapping().abilities || []).length, nEgg = v.eggs ? v.eggs.list.length : 0;
+  // Owner's layout (2026-12-18): one compact header row, the pool with abilities and egg moves on the
+  // left, the tree as large as possible, the inspector on the right.
   $("#app").innerHTML = `
-    <div class="ed-head">
+    <div class="ed-head compact">
       <div class="hero"><div style="background-image:url('/sprite/front/${c.id}.png')"></div></div>
-      <div class="ed-title"><div class="watermark">${esc(c.label)}</div>
-        <div class="row"><span class="name">${esc(c.label)}</span>${statusPill()}<span class="pill st-${editStatus().replace(" ", "-")}" title="Completion as the dashboard counts it">${editStatus()}</span>
-          <span class="types">${c.types.map((t) => `<img class="type" src="${typeImg(t)}" title="${t}" style="width:40px;height:20px">`).join("")}</span></div>
-        <div class="muted small">${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}family ${v.family.missing.length ? `<b>${v.family.missing.length} member(s) not yet saved</b>` : "fully saved"}</div>
-        ${progressHTML()}
-      </div>
+      <span class="name" title="${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}family ${v.family.missing.length ? v.family.missing.length + " member(s) not yet saved" : "fully saved"}">${esc(c.label)}</span>
+      ${hasDraft(c.id) ? statusPill() : ""}<span class="pill st-${st.replace(" ", "-")}" title="Completion as the dashboard counts it">${st}</span>
+      <span class="types">${c.types.map((t) => `<img class="type" src="${typeImg(t)}" title="${t}" style="width:40px;height:20px">`).join("")}</span>
+      <div class="edprog" title="Learnset moves decided: ${cov.tree} on tree · ${cov.teach} teach · ${cov.exclude} excluded of ${cov.scope}${cov.missing.length ? ` · ${cov.missing.length} left` : ""}${hasUnsaved(c.id) && st === "Complete" ? " · save to count it" : ""}">
+        <b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * cov.tree / sc}%"></i><i class="h" style="width:${100 * cov.teach / sc}%"></i><i class="x" style="width:${100 * cov.exclude / sc}%"></i></div></div>
+      <span class="vsep"></span>
+      <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
+        ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} form${forms.length > 1 ? "s" : ""}</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
       <span class="grow"></span>
-      <button class="btn" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
-      <button class="btn" id="bRedo" ${S.redo.length ? "" : "disabled"} title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
-      <button class="btn" id="bDiscard" ${hasDraft(c.id) ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Discard</button>
-      ${(v.family?.members || []).length > 1 ? `<select class="sel" id="copyFrom" title="Start this Pokémon's tree from another form's: its branches, with your choice of levels"><option value="">Copy tree from…</option>${v.family.members.filter((s) => s !== c.id).map((s) => `<option value="${s}">${esc(v.family.labels[s] || s)}</option>`).join("")}</select>` : ""}
-      <button class="btn" id="bReset" ${v.saved ? "" : "disabled"} title="Return this form to an unreviewed draft"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset</button>
-      <button class="btn" id="bPlay"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest in mGBA</button>
+      <button class="btn sm" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+      <button class="btn sm" id="bRedo" ${S.redo.length ? "" : "disabled"} title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
+      <select class="sel" id="copyReset" title="Copy another form's tree, reset this form, or discard the draft"><option value="">Copy / Reset</option>
+        ${others.map((s) => `<option value="copy:${s}">Copy tree from ${esc(v.family.labels[s] || s)}…</option>`).join("")}
+        <option value="reset" ${v.saved ? "" : "disabled"}>Reset to an unreviewed draft</option>
+        <option value="discard" ${hasDraft(c.id) ? "" : "disabled"}>Discard unsaved changes</option></select>
+      <button class="btn" id="bPlay" title="Playtest in mGBA"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r=".8"/><circle cx="18" cy="13.5" r=".8"/></svg>Playtest</button>
       <button class="btn primary" id="bSave" ${hasUnsaved(c.id) ? "" : `disabled title="No changes to save"`}>Save mapping</button>
       <div class="status-wrap" id="statusWrap">${statusHTML()}</div>
     </div>
-    <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
-      ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} cosmetic form${forms.length > 1 ? "s" : ""} (follow their base)</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
     <div class="workspace">
-      <div class="card learns" id="learns">${learnsHTML()}</div>
+      <div class="card learns" id="learns">${learnsHTML()}
+        <div class="lfoot">
+          <details class="side" data-side="abil" ${S.sideOpen.abil ? "open" : ""}><summary>Abilities · ${nAb}</summary><div class="chips" id="abil">${abilitiesHTML()}</div></details>
+          <details class="side" data-side="eggs" ${S.sideOpen.eggs ? "open" : ""}><summary>Egg moves · ${nEgg}</summary><div class="chips" id="eggs">${eggsHTML()}</div></details>
+        </div></div>
       <div class="canvas-col">
         <div class="card canvas-card">
           <div class="toolbar">
-            <span class="muted small conn-help"><span class="hdl-demo top"></span> Drag the top handle up to a move to make it the next move · <span class="hdl-demo pre">★</span> drag the bottom star down to a move to require it</span>
+            <h3 class="ttl">Talent tree</h3>
             <span class="grow"></span>
             <button class="btn sm" id="zOut">−</button><span class="small muted">${Math.round(S.zoom * 100)}%</span><button class="btn sm" id="zIn">+</button>
-            <button class="btn sm" id="allLv">${S.allLevels ? "Fit levels" : "All levels"}</button>
+            <button class="btn sm" id="zFit" title="Back to 100% and the levels in use">Fit</button>
+            <button class="btn sm" id="allLv">${S.allLevels ? "Used levels" : "All levels"}</button>
           </div>
           <div class="scroller" id="scroller">${gridHTML()}</div>
-          <div class="scrollhint">⌄ Scroll and zoom (⌘ + wheel) through the levels · drag moves from the pool onto a row · drag a tile up or down to change its level, or sideways into another role column</div>
+          <div class="scrollhint" title="Drag the top handle of a move up to another move to make it the next move; drag the bottom star down to a move to require it">Drag moves to place them on the tree · <span class="hdl-demo top"></span> handle up: next move · <span class="hdl-demo pre">★</span> star down: requires · drag a tile to change its level or role · ⌘ + wheel to zoom</div>
         </div>
-        <div class="card abilities"><h3>Ability</h3><div class="chips" id="abil">${abilitiesHTML()}</div></div>
-        <div class="card abilities"><h3>Egg moves (family)</h3><div class="chips" id="eggs">${eggsHTML()}</div></div>
       </div>
       <div class="card panel">
-        <div class="phead"><h3>Inspector</h3></div>
         <div class="pbody" id="pbody">${inspectorHTML()}</div>
         <div class="pfoot"><span class="muted small">Fill the tree from the learnset</span>
           <button class="btn outline-blue" id="bAuto">✦ Auto-populate</button></div>
@@ -339,7 +368,7 @@ function renderEditor() {
 // Lay the grid out, then narrow the tiles (down to a readable minimum) until it fits the visible width.
 function layout() {
   const sc = $("#scroller");
-  const avail = (sc && sc.clientWidth) || Math.max(600, window.innerWidth - 270 - 360 - 140);
+  const avail = (sc && sc.clientWidth) || Math.max(600, window.innerWidth - 250 - 330 - 120);
   let L = layoutWith(null);
   for (let tw = L.tw - 6; L.width > avail && tw >= TILE_MIN_W; tw -= 6) L = layoutWith(tw);
   return L;
@@ -560,7 +589,7 @@ function gridHTML() {
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
       ${n.parent && tiles[t.l.rb.branch + ":" + n.parent] ? `<button class="unlink up" data-unlink="${key}" title="Remove the link from ${esc(mv(nodeIn(t.l.rb, n.parent)?.move || ""))} (${esc(mv(n.move))} starts its own path)">×</button>` : ""}
       ${(preEnds[key] || []).map((e) => `<button class="unlink pre ${e.left ? "l" : "r"}" style="top:${e.y - 9}px" data-unpre="${key}|${e.move}" title="Remove: ${esc(mv(n.move))} no longer requires ${esc(mv(e.from))}">×</button>`).join("")}
-      ${eggBadge(n)}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
+      ${eggBadge(n)}${(() => { const g = gateOf(t.l.rb, n), tx = gateText(g); return tx ? `<span class="gate ${g.set ? "set" : ""}" title="${g.set ? "Role points set for this move" : "Default gate for its level"}: ${g.role} affinity ${g.points}${g.pips ? `, ${g.pips} mastery pips` : ""}">${tx}</span>` : ""; })()}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -606,8 +635,7 @@ function originHTML(move) {
 }
 function moveHeadHTML(move) {
   const info = S.meta.moves[move] || {};
-  return `<h2>${esc(mv(move))}</h2>
-    <div class="row" style="margin:6px 0"><span class="tag">${info.type ? `<img src="${typeImg(info.type)}" style="width:32px;height:16px;image-rendering:pixelated">` : ""}${esc(info.type)} · ${esc(info.category)}</span></div>
+  return `<h2 class="mhead">${info.type ? `<img src="${typeImg(info.type)}" title="${esc(info.type)}" style="width:40px;height:20px;image-rendering:pixelated">` : ""}${esc(mv(move))}<small class="muted">${esc(info.category || "")}</small></h2>
     ${moveStats(info)}
     <div class="desc">${esc(info.description)}</div>`;
 }
@@ -657,7 +685,7 @@ function inspectorHTML() {
   const found = nodeByKey(S.sel);
   if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
-  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || "", points: n.points ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
+  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || (n.affinity != null ? rb.role : ""), points: n.points ?? n.affinity ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
   const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
   const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === rb.branch)).map(([sp]) => sp);
   return `<div class="insp">
@@ -672,7 +700,9 @@ function inspectorHTML() {
       ${[["", S.view.eggs && S.view.eggs.upstream.includes(n.move) ? "Game default (egg move)" : "Game default (not an egg move)"], ["also", "Egg: learned at its level and an egg move"], ["only", "Egg only: only by hatching with it"], ["off", "Not an egg move"]]
         .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
     <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
-      <input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"></div></div>
+      <button class="btn sm step" data-pstep="-5" title="5 fewer">−</button><input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"><button class="btn sm step" data-pstep="5" title="5 more">+</button></div></div>
+    ${(() => { const d = gateOf(rb, n, true), g = gateOf(rb, n);
+      return `<div class="hint" style="margin-top:-4px">${g.set ? `Set: ${esc(g.role)} affinity ${g.points}, no mastery pips. ` : ""}Default for Lv ${n.level}${d.step ? `, step ${d.step + 1} on its branch` : ""}: ${d.points || d.pips ? `${esc(d.role)} affinity ${d.points}${d.pips ? ` and ${d.pips} mastery pips` : ""}` : "no gate"}. Role points replace it (0 removes the gate).</div>`; })()}
     <div class="field col"><label>Moves learned</label>
       <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
         <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
@@ -757,13 +787,17 @@ function wireEditor() {
   app.querySelectorAll(".relatives .chip").forEach((el) => el.onclick = () => location.hash = "#/p/" + el.dataset.sp);
   if ($("#formSel")) $("#formSel").onchange = (e) => e.target.value && (location.hash = "#/p/" + e.target.value);
   $("#bUndo").onclick = undo; $("#bRedo").onclick = redo;
-  $("#bDiscard").onclick = discard; $("#bReset").onclick = resetSpecies;
-  if ($("#copyFrom")) $("#copyFrom").onchange = (e) => { const src = e.target.value; e.target.value = ""; if (src) copyTreeFrom(src); };
+  $("#copyReset").onchange = (e) => {
+    const v = e.target.value; e.target.value = "";
+    if (v.startsWith("copy:")) copyTreeFrom(v.slice(5)); else if (v === "reset") resetSpecies(); else if (v === "discard") discard();
+  };
+  app.querySelectorAll("details.side").forEach((d) => d.ontoggle = () => { S.sideOpen[d.dataset.side] = d.open; localStorage.setItem("ascSideOpen", JSON.stringify(S.sideOpen)); });
   $("#bSave").onclick = saveMapping; $("#bPlay").onclick = playtestDialog; $("#bAuto").onclick = autoPopulate;
   wireStatus();
   $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
   $("#zOut").onclick = () => { S.zoom = Math.max(.5, S.zoom - .15); renderEditor(); };
   $("#allLv").onclick = () => { S.allLevels = !S.allLevels; renderEditor(); };
+  $("#zFit").onclick = () => { S.zoom = 1; S.allLevels = false; renderEditor(); scrollToContent(); };
   $("#scroller").addEventListener("wheel", (e) => { if (e.metaKey || e.ctrlKey) { e.preventDefault(); S.zoom = Math.max(.5, Math.min(2, S.zoom - Math.sign(e.deltaY) * .1)); renderEditor(); } }, { passive: false });
   const grid = $("#grid");
   grid.onclick = (e) => {
@@ -831,6 +865,12 @@ function wireEditor() {
     else if (d.undec) edit((m) => { delete m.decisions[d.undec]; });
     else if (d.rmpre !== undefined) { S.stage.prereqs.splice(+d.rmpre, 1); renderPanelOnly(); }
     else if (d.act) nodeAction(d.act);
+    else if (d.pstep && S.stage) {   // role points stepper: starts from the default gate
+      const found = nodeByKey(S.sel), base = S.stage.points === "" && found ? gateOf(found.rb, found.n, true).points : +S.stage.points;
+      S.stage.points = Math.max(0, Math.min(255, base + +d.pstep));
+      if (!S.stage.role && found) S.stage.role = found.rb.role;
+      renderPanelOnly();
+    }
     const is = e.target.closest("[data-issue]");
     if (is) jumpToIssue(S.view.issues[+is.dataset.issue]);
   };
@@ -1013,6 +1053,7 @@ function applyStage() {
     const o = mb.nodes[id] = mb.nodes[id] || {};
     o.level = Math.max(1, Math.min(100, st.level | 0));
     if (st.role && st.points !== "") { o.role = st.role; o.points = +st.points; } else { delete o.role; delete o.points; }
+    delete o.affinity;   // the older per-move gate (D085-1) now lives in role points
     if (st.prereqs.length) { o.prereqs = [...st.prereqs]; o.match = st.match; } else { delete o.prereqs; delete o.match; }
   });
   S.stage = null;

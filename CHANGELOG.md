@@ -44,6 +44,8 @@
 
 **Talent editor (developer):** hovering a move shows a red × on each link coming into it: on the line from the move before (unlinks it, so it starts its own path) and where each dashed prerequisite line arrives (removes that requirement). One click; ⌘Z undoes it.
 
+**Talent editor: role gates shown (D118, developer):** each move tile shows the role affinity it needs ("Def 60": set for that move; grey: the default for its level and place on the branch), and the inspector's Role points shows the move's gate and its default (with a −/+ stepper). Layout puts the tree first: one-row header, Abilities and Egg moves fold away under the move list, Fit button on the tree toolbar.
+
 **Talent editor: Copy tree from (F062a, developer):** each Pokémon has a "Copy tree from…" menu listing its evolutions and forms. Copying gives it that form's branches and levels, and lists every move it learns at a different level (ticked to use its own), moves it can't learn and moves left to place.
 
 **Talent trees reset (F062b, D114):** every Pokémon now learns each of its moves on its own branch, at the level it learns it in the main games (evolution moves when it evolves), with no upgrade chains, forks or requirements apart from Counter's Defense gate. The trees are a clean base for the owner to build on. Saves remap their talents on load.
