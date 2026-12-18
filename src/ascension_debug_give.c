@@ -305,15 +305,36 @@ void Ascension_DebugTalentGrantKit(struct ScriptContext *ctx)
 // time. The Egg gets the moves as the Day Care would leave inherited ones, so it hatches on the
 // talent path those moves sit on.
 #define EGG_DONE_ID LIST_ID(0x7FFF)
+#define EGG_SPARK_KINDLER NUM_ABILITY_SLOTS   // ability choice past the slots
 static EWRAM_DATA u16 sEggSpecies = 0;
-static EWRAM_DATA u8 sEggAbilityNum = 0;
+static EWRAM_DATA u8 sEggAbilityNum = 0;   // EGG_SPARK_KINDLER: the inherited Spark Kindler (F044)
 static EWRAM_DATA u8 sEggMoveCount = 0;
 static EWRAM_DATA u16 sEggMoves[MAX_MON_MOVES] = {0};
 
-static bool32 HatchesFromEgg(u32 species)
+// One pass over every evolution marks the species something evolves into (GetSpeciesPreEvolution
+// scans all species for each call: too slow for a whole list, the owner saw the game freeze).
+static void MarkEvolutionTargets(u8 *isTarget)
+{
+    u32 i, j;
+    memset(isTarget, 0, (NUM_SPECIES + 7) / 8);
+    for (i = SPECIES_BULBASAUR; i < NUM_SPECIES; i++)
+    {
+        const struct Evolution *evolutions;
+        if (!IsSpeciesEnabled(i) || (evolutions = GetSpeciesEvolutions(i)) == NULL)
+            continue;
+        for (j = 0; evolutions[j].method != EVOLUTIONS_END; j++)
+        {
+            u32 target = SanitizeSpeciesId(evolutions[j].targetSpecies);
+            if (IsSpeciesEnabled(target))
+                isTarget[target / 8] |= 1 << (target % 8);
+        }
+    }
+}
+
+static bool32 HatchesFromEgg(u32 species, const u8 *isTarget)
 {
     const struct SpeciesInfo *info = &gSpeciesInfo[species];
-    if (!IsSpeciesEnabled(species) || GetSpeciesPreEvolution(species) != SPECIES_NONE)
+    if (!IsSpeciesEnabled(species) || (isTarget[species / 8] & (1 << (species % 8))))
         return FALSE;
     return !(info->isMegaEvolution || info->isGigantamax || info->isPrimalReversion || info->isUltraBurst
           || info->isTeraForm || info->isTotem);
@@ -334,6 +355,12 @@ static void EggSpeciesLabel(u8 *dest, u32 species)
         StringCopy(end, COMPOUND_STRING(" P"));
 }
 
+void Ascension_DebugSetFindText(const u8 *text)
+{
+    StringCopyN(sFindText, text, BOX_NAME_LENGTH);
+    sFindText[BOX_NAME_LENGTH] = EOS;
+}
+
 // callnative, then waitstate: type part of the Pokémon's name.
 void Ascension_DebugFindEggAsk(struct ScriptContext *ctx)
 {
@@ -342,18 +369,41 @@ void Ascension_DebugFindEggAsk(struct ScriptContext *ctx)
 }
 
 // After the search text: push every Egg Pokémon whose name contains it. VAR_RESULT: how many.
+// The game froze for seconds (owner playtest 2026-12-18): each species looked up its pre-evolution
+// by scanning every species; now one pass marks them all. Forms that share a label
+// (Ogerpon's masks, Vivillon's patterns) are listed once, as the first form; regional forms keep
+// their letter ("Ponyta G").
 void Ascension_DebugEggSpeciesList(struct ScriptContext *ctx)
 {
-    u32 species, found = 0;
+    u32 species, k, found = 0;
     u8 label[POKEMON_NAME_LENGTH + 4];
+    u8 other[POKEMON_NAME_LENGTH + 4];
+    u16 listed[FIND_MAX_MATCHES];
+    u8 *isTarget = Alloc((NUM_SPECIES + 7) / 8);
+    if (isTarget == NULL)
+    {
+        gSpecialVar_Result = 0;
+        return;
+    }
+    MarkEvolutionTargets(isTarget);
     for (species = 1; species < NUM_SPECIES && found < FIND_MAX_MATCHES; species++)
     {
-        if (!HatchesFromEgg(species) || !Ascension_DebugTextContains(GetSpeciesName(species), sFindText))
+        bool32 repeat = FALSE;
+        if (!IsSpeciesEnabled(species) || !Ascension_DebugTextContains(GetSpeciesName(species), sFindText)
+         || !HatchesFromEgg(species, isTarget))
             continue;
         EggSpeciesLabel(label, species);
+        for (k = 0; k < found && !repeat; k++)
+        {
+            EggSpeciesLabel(other, listed[k]);
+            repeat = (StringCompare(label, other) == 0);
+        }
+        if (repeat)
+            continue;
+        listed[found++] = species;
         PushEntry(label, LIST_ID(species));
-        found++;
     }
+    Free(isTarget);
     gSpecialVar_Result = found;
 }
 
@@ -396,12 +446,19 @@ void Ascension_DebugEggAbilityList(struct ScriptContext *ctx)
         PushEntry(label, LIST_ID(slot));
         found++;
     }
+    // F044: Ponyta and Blitzle lines can inherit Spark Kindler from the Day Care cross (owner
+    // playtest 2026-12-18: needed to test the Solarush path), as Battle Lab offers it.
+    if (Ascension_IsSparkKindlerSpecies(sEggSpecies) && gSpeciesInfo[sEggSpecies].abilities[0] != ABILITY_SPARK_KINDLER)
+    {
+        PushEntry(gAbilitiesInfo[ABILITY_SPARK_KINDLER].name, LIST_ID(EGG_SPARK_KINDLER));
+        found++;
+    }
     gSpecialVar_Result = found;
 }
 
 void Ascension_DebugEggPickAbility(struct ScriptContext *ctx)
 {
-    if (gSpecialVar_Result == MULTI_B_PRESSED || LIST_VALUE(gSpecialVar_Result) >= NUM_ABILITY_SLOTS)
+    if (gSpecialVar_Result == MULTI_B_PRESSED || LIST_VALUE(gSpecialVar_Result) > EGG_SPARK_KINDLER)
     {
         gSpecialVar_Result = FALSE;
         return;
@@ -462,10 +519,12 @@ void Ascension_DebugEggPickMove(struct ScriptContext *ctx)
 void Ascension_DebugEggGive(struct ScriptContext *ctx)
 {
     struct Pokemon *mon = &sKitMon;
-    u32 i, abilityNum = sEggAbilityNum;
+    u32 i, abilityNum = (sEggAbilityNum == EGG_SPARK_KINDLER) ? 0 : sEggAbilityNum;
+    u32 sparkKindler = (sEggAbilityNum == EGG_SPARK_KINDLER);
     ZeroMonData(mon);
     CreateEgg(mon, sEggSpecies, TRUE);
     SetMonData(mon, MON_DATA_ABILITY_NUM, &abilityNum);
+    SetMonData(mon, MON_DATA_ASC_SPARK_KINDLER, &sparkKindler);
     for (i = 0; i < sEggMoveCount; i++)   // as the Day Care leaves inherited egg moves
         if (GiveMoveToMon(mon, sEggMoves[i]) == MON_HAS_MAX_MOVES)
             DeleteFirstMoveAndGiveMoveToMon(mon, sEggMoves[i]);

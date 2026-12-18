@@ -74,3 +74,63 @@ TEST("Debug give (F063): Role points steps a role through the gates")
     Ascension_DebugRoleStep(NULL);
     EXPECT(gSpecialVar_Result == FALSE);
 }
+
+#include "script_menu.h"
+#include "string_util.h"
+#include "ascension_solarush.h"
+#include "constants/abilities.h"
+#include "malloc.h"
+
+static void FreeDynamicList(void)   // the menu frees each entry's name when it closes
+{
+    u32 i;
+    for (i = 0; i < MultichoiceDynamic_StackSize(); i++)
+        Free((void *)MultichoiceDynamic_PeekElementAt(i)->name);
+    MultichoiceDynamic_DestroyStack();
+}
+
+// Owner playtest 2026-12-18: "Pon" was slow and listed Ogerpon four times (its masks). Ponyta and
+// Galarian Ponyta are listed, each form label once.
+TEST("Debug give: Find egg lists Ponyta for \"Pon\" and each form label once")
+{
+    u32 i, ponyta = 0, ponytaG = 0, ogerpon = 0;
+    Ascension_DebugSetFindText(COMPOUND_STRING("Pon"));
+    MultichoiceDynamic_InitStack(8);
+    Ascension_DebugEggSpeciesList(NULL);
+    EXPECT_EQ(gSpecialVar_Result, MultichoiceDynamic_StackSize());
+    for (i = 0; i < MultichoiceDynamic_StackSize(); i++)
+    {
+        u32 species = MultichoiceDynamic_PeekElementAt(i)->id & 0x7FFF;
+        ponyta += (species == SPECIES_PONYTA);
+        ponytaG += (species == SPECIES_PONYTA_GALAR);
+        ogerpon += (StringCompare(GetSpeciesName(species), GetSpeciesName(SPECIES_OGERPON)) == 0);
+    }
+    FreeDynamicList();
+    EXPECT_EQ(ponyta, 1);
+    EXPECT_EQ(ponytaG, 1);
+    EXPECT_EQ(ogerpon, 1);
+}
+
+// Owner playtest 2026-12-18: a Ponyta Egg can be given Spark Kindler (the Solarush path, F044).
+TEST("Debug give: Find egg offers Spark Kindler for Ponyta and the Egg carries it")
+{
+    u32 i, offered = FALSE;
+    ZeroPlayerPartyMons();
+    gSpecialVar_Result = LIST_CHOICE(SPECIES_PONYTA);
+    Ascension_DebugEggPickSpecies(NULL);
+    MultichoiceDynamic_InitStack(8);
+    Ascension_DebugEggAbilityList(NULL);
+    for (i = 0; i < MultichoiceDynamic_StackSize(); i++)
+        offered |= (MultichoiceDynamic_PeekElementAt(i)->id == LIST_CHOICE(NUM_ABILITY_SLOTS));
+    FreeDynamicList();
+    EXPECT(offered);
+    gSpecialVar_Result = LIST_CHOICE(NUM_ABILITY_SLOTS);
+    Ascension_DebugEggPickAbility(NULL);
+    EXPECT(gSpecialVar_Result == TRUE);
+    gSpecialVar_Result = LIST_CHOICE(0x7FFF);   // no egg moves
+    Ascension_DebugEggPickMove(NULL);
+    Ascension_DebugEggGive(NULL);
+    EXPECT(gSpecialVar_Result == TRUE);
+    EXPECT(Ascension_MonHasSparkKindler(&gParties[B_TRAINER_PLAYER][0]));
+    EXPECT_EQ(GetMonAbility(&gParties[B_TRAINER_PLAYER][0]), ABILITY_SPARK_KINDLER);
+}
