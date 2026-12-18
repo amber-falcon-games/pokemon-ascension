@@ -426,3 +426,27 @@ input.num.dflt { background: #f2f4f7; color: var(--ink2); border-style: dashed; 
 .nm-item .dot, .nm-item .ok { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .nm-item .dot { background: #f59e0b; }
 .nm-item .ok { background: #22c55e; }
+/* Left panel accordion (owner request): learnable moves | abilities | egg moves, one open at a time */
+.learns.acc { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.acc-pane { display: flex; flex-direction: column; min-height: 0; flex: none; border-top: 1px solid var(--line); }
+.acc-pane:first-child { border-top: 0; }
+.acc-pane.open { flex: 1; }
+.acc-h { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; border: 0; background: #f6f7f9; font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); cursor: pointer; text-align: left; }
+.acc-pane.open .acc-h { cursor: default; }
+.acc-moves .acc-h { border-left: 4px solid var(--blue); }
+.acc-abil .acc-h { border-left: 4px solid #f5b300; }
+.acc-eggs .acc-h { border-left: 4px solid #e0a63f; }
+.acc-pane.open .acc-h { background: #fff; border-bottom: 1px solid var(--line); }
+.acc-pane:not(.open) .acc-h:hover { background: #eef1f6; }
+.acc-h .chev { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; color: var(--ink2); transition: transform .12s; }
+.acc-pane.open .acc-h .chev { transform: rotate(90deg); }
+.acc-h .t { flex: 1; }
+.acc-h .n { font-size: 12px; font-weight: 800; color: var(--ink2); background: #e9ebef; border-radius: 999px; padding: 2px 9px; }
+.acc-b { display: none; min-height: 0; }
+.acc-pane.open .acc-b { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.acc-moves .acc-b .lhead { flex: none; }
+.acc-moves .acc-b .lbody { flex: 1; min-height: 0; overflow: auto; }
+.acc-abil .acc-b, .acc-eggs .acc-b { overflow: auto; }
+.acc .chips#abil, .acc .chips#eggs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; align-items: center; }
+.acc .chips .diamond { font-size: 13px; }
+.acc .chips .hint { font-size: 12px; flex-basis: 100%; }

@@ -3,7 +3,7 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
-**Talent editor: stage picker on the name (developer):** the evolution-stage buttons in the header are now a dropdown on the Pokémon's name (draft/saved dots, forms in their own section), freeing room in the header row.
+**Talent editor: stage picker on the name (developer):** the evolution-stage buttons in the header are now a dropdown on the Pokémon's name (draft/saved dots, forms in their own section), freeing room in the header row. The left panel is an accordion of Learnable moves, Abilities and Egg moves with exactly one open (it fills the panel; the choice is remembered). Egg moves with a generation-dependent type (Charm, Curse) show their names.
 
 **Talent editor: conflicts and role points (developer):** clicking a conflict scrolls to and highlights its move or branch. Links to branches that no longer exist (left in drafts from before the clean slate) get a Remove button, or Remove all. Role points shows the default gate greyed out until you pick a role or press −/+, and a "To unlock" summary gives the level and the most of each role needed, counting the moves it requires ("40 Tactics via Worry Seed") and mastery pips.
 

@@ -6,7 +6,7 @@ const TILE_MIN_W = 84, TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD
 const S = {
   meta: null, data: null, token: null, dash: null,
   drafts: loadDrafts(), undo: [], redo: [],
-  sp: null, view: null, sel: null, stage: null, insp: null, pending: false, issuesOpen: false, hideMapped: localStorage.getItem("ascHideMapped") === "1", learnQ: "", learnClosed: {}, sideOpen: JSON.parse(localStorage.getItem("ascSideOpen") || "{}"),
+  sp: null, view: null, sel: null, stage: null, insp: null, pending: false, issuesOpen: false, hideMapped: localStorage.getItem("ascHideMapped") === "1", learnQ: "", learnClosed: {}, leftOpen: ["moves", "abil", "eggs"].includes(localStorage.getItem("ascLeftOpen")) ? localStorage.getItem("ascLeftOpen") : "moves",
   zoom: 1, allLevels: false, hideCompleted: true, search: "", limit: 150,
 };
 
@@ -308,6 +308,14 @@ function progressHTML() {
     <b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * cov.tree / sc}%"></i><i class="h" style="width:${100 * cov.teach / sc}%"></i><i class="x" style="width:${100 * cov.exclude / sc}%"></i></div>
     <span class="muted small">${cov.tree} on tree · ${cov.teach} teach · ${cov.exclude} excluded of ${cov.scope}${left ? ` · <b>${left} left</b>` : ""}${hasUnsaved(S.view.card.id) && st === "Complete" ? " · save to count it" : ""}</span></div>`;
 }
+// Owner request (2026-12-18): the left panel is an accordion of learnable moves, abilities and egg
+// moves, with exactly one open at a time (the open one fills the panel).
+function accPane(key, title, sub, n, body) {
+  const open = S.leftOpen === key;
+  return `<section class="acc-pane ${open ? "open" : ""} acc-${key}" data-acc="${key}">
+    <button class="acc-h" data-acc-h="${key}" aria-expanded="${open}" title="${esc(sub)}"><svg viewBox="0 0 24 24" class="chev"><path d="m9 6 6 6-6 6"/></svg><span class="t">${esc(title)}</span><span class="n">${n}</span></button>
+    <div class="acc-b">${body}</div></section>`;
+}
 // Owner request (2026-12-18): the family's evolution stages and forms are a dropdown on the name.
 function namePickHTML(c, main, forms, v) {
   const mark = (r) => hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : `<span class="none"></span>`;
@@ -349,11 +357,10 @@ function renderEditor() {
       <div class="status-wrap" id="statusWrap">${statusHTML()}</div>
     </div>
     <div class="workspace">
-      <div class="card learns" id="learns">${learnsHTML()}
-        <div class="lfoot">
-          <details class="side" data-side="abil" ${S.sideOpen.abil ? "open" : ""}><summary>Abilities · ${nAb}</summary><div class="chips" id="abil">${abilitiesHTML()}</div></details>
-          <details class="side" data-side="eggs" ${S.sideOpen.eggs ? "open" : ""}><summary>Egg moves · ${nEgg}</summary><div class="chips" id="eggs">${eggsHTML()}</div></details>
-        </div></div>
+      <div class="card learns acc" id="learns">${accPane("moves", "Learnable moves", "Moves " + c.label + " can learn: drag onto the tree", c.pool ? new Set([...Object.keys(c.pool.levelup), ...c.pool.tm, ...c.pool.hm, ...c.pool.tutor, ...c.pool.egg]).size : 0, learnsHTML())}
+        ${accPane("abil", "Abilities", "Ability nodes this Pokémon grows into", nAb, `<div class="chips" id="abil">${abilitiesHTML()}</div>`)}
+        ${accPane("eggs", "Egg moves", "Moves passed on by breeding", nEgg, `<div class="chips" id="eggs">${eggsHTML()}</div>`)}
+      </div>
       <div class="canvas-col">
         <div class="card canvas-card">
           <div class="toolbar">
@@ -716,7 +723,7 @@ function setEgg(key, val) {
 function eggsHTML() {
   const e = S.view.eggs; if (!e) return "";
   const off = new Set(currentMapping().egg_off || []);
-  const name = (m) => e.names[m] || mv(m);
+  const name = (m) => (e.names[m] && e.names[m] !== m ? e.names[m] : mv(m));
   const on = e.list.map((m) => `<span class="mchip">${esc(name(m))}${e.upstream.includes(m) ? `<button data-eggoff="${m}" title="Not an egg move for this family">×</button>` : ""}</span>`).join("");
   const removed = e.upstream.filter((m) => !e.list.includes(m)).map((m) => `<span class="mchip struck">${esc(name(m))}${off.has(m) ? `<button data-eggon="${m}" title="Restore">↺</button>` : ""}</span>`).join("");
   return `${on || `<span class="hint">No egg moves.</span>`}${removed}<span class="hint">${e.changed ? "Changed from the game's list. " : ""}Flag a move on the tree as Egg or Egg only in the inspector.</span>`;
@@ -808,7 +815,7 @@ function learnsHTML() {
   const mapped = (x) => onTree.has(x) || !!dec[x];
   const badge = (x) => dec[x] ? `<span class="dec ${dec[x].kind}" title="${esc(dec[x].reason || "")}">${dec[x].kind === "teach" ? "Teach" : "Excl"}</span>`
     : missing.has(x) ? `<span class="todo" title="Learnset move with no decision yet: place it, keep it teach-only or exclude it"></span>` : "";
-  return `<div class="lhead"><h3>Moves ${esc(c.label)} learns</h3>
+  return `<div class="lhead">
       <input id="learnQ" type="search" placeholder="Filter moves…" value="${esc(S.learnQ)}">
       <label class="tgl" title="Hide moves already on the tree, kept teach-only or excluded"><input type="checkbox" id="hideMapped" ${S.hideMapped ? "checked" : ""}><span class="sw"></span>Hide mapped</label></div>
     <div class="lbody">${groups.map(([k, label, list, pre]) => {
@@ -854,7 +861,11 @@ function wireEditor() {
     const v = e.target.value; e.target.value = "";
     if (v.startsWith("copy:")) copyTreeFrom(v.slice(5)); else if (v === "reset") resetSpecies(); else if (v === "discard") discard();
   };
-  app.querySelectorAll("details.side").forEach((d) => d.ontoggle = () => { S.sideOpen[d.dataset.side] = d.open; localStorage.setItem("ascSideOpen", JSON.stringify(S.sideOpen)); });
+  app.querySelectorAll("[data-acc-h]").forEach((h) => h.onclick = (e) => {   // exactly one open
+    e.stopPropagation();
+    S.leftOpen = h.dataset.accH; localStorage.setItem("ascLeftOpen", S.leftOpen);
+    app.querySelectorAll(".acc-pane").forEach((p) => { const on = p.dataset.acc === S.leftOpen; p.classList.toggle("open", on); p.querySelector(".acc-h").setAttribute("aria-expanded", on); });
+  });
   $("#bSave").onclick = saveMapping; $("#bPlay").onclick = playtestDialog; $("#bAuto").onclick = autoPopulate;
   wireStatus();
   $("#zIn").onclick = () => { S.zoom = Math.min(2, S.zoom + .15); renderEditor(); };
@@ -888,7 +899,7 @@ function wireEditor() {
   const learns = $("#learns");
   learns.addEventListener("dragstart", (e) => { const p = e.target.closest("[data-move]"); if (p) { e.dataTransfer.setData("text/asc-move", p.dataset.move); e.dataTransfer.effectAllowed = "copy"; dragBegin("move"); } });
   $("#learnQ").oninput = (e) => { S.learnQ = e.target.value; filterLearns(); };
-  learns.querySelectorAll("details").forEach((d) => d.ontoggle = () => { S.learnClosed[d.dataset.grp] = !d.open; });
+  learns.querySelectorAll("details[data-grp]").forEach((d) => d.ontoggle = () => { S.learnClosed[d.dataset.grp] = !d.open; });
   $("#hideMapped").onchange = (e) => { S.hideMapped = e.target.checked; localStorage.setItem("ascHideMapped", S.hideMapped ? "1" : "0"); renderEditor(); };
   learns.onclick = (e) => { const it = e.target.closest("[data-move]"); if (it) inspectMove(it.dataset.move); };
   filterLearns();
