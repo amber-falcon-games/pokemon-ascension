@@ -255,4 +255,5 @@
         - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
         - [F066 Ability growth lines and inherited abilities](./features/F066-ability-growth-lines.md)
         - [F067 Role growth outside level-ups is announced](./features/F067-role-growth-messages.md)
+        - [F068 Moves the tools could not read go back on the trees](./features/F068-restore-unread-moves.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

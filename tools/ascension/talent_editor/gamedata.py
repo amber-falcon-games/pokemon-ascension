@@ -70,10 +70,10 @@ def energy_cost(mv):
 def parse_moves_full():
     text = open(tt.MOVES).read()
     moves = {}
-    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n    \},", text, re.S):
+    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n {0,4}\},", text, re.S):
         body = m.group(2)
-        t = re.search(r"\.type\s*=\s*(TYPE_\w+)", body)
-        c = re.search(r"\.category\s*=\s*(DAMAGE_CATEGORY_\w+)", body)
+        t = re.search(r"\.type\s*=\s*(?:[^,;\n]*?\?\s*)?(TYPE_\w+)", body)   # D119: a config ternary picks its first (current-gen) type
+        c = re.search(r"\.category\s*=\s*(?:[^,;\n]*?\?\s*)?(DAMAGE_CATEGORY_\w+)", body)
         e = re.search(r"\.effect\s*=\s*(EFFECT_\w+)", body)
         if not (t and c):
             continue

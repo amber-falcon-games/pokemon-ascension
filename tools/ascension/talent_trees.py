@@ -124,10 +124,10 @@ def parse_species():
 def parse_moves():
     text = open(MOVES).read()
     moves = {}
-    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n    \},", text, re.S):
+    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n {0,4}\},", text, re.S):
         body = m.group(2)
-        t = re.search(r"\.type\s*=\s*(TYPE_\w+)", body)
-        c = re.search(r"\.category\s*=\s*(DAMAGE_CATEGORY_\w+)", body)
+        t = re.search(r"\.type\s*=\s*(?:[^,;\n]*?\?\s*)?(TYPE_\w+)", body)   # D119: a config ternary picks its first (current-gen) type
+        c = re.search(r"\.category\s*=\s*(?:[^,;\n]*?\?\s*)?(DAMAGE_CATEGORY_\w+)", body)
         p = re.search(r"\.power\s*=\s*([^,\n]+)", body)
         power = 0
         if p:
