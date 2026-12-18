@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Talent editor: conflicts and role points (developer):** clicking a conflict scrolls to and highlights its move or branch. Links to branches that no longer exist (left in drafts from before the clean slate) get a Remove button, or Remove all. Role points shows the default gate greyed out until you pick a role or press −/+, and a "To unlock" summary gives the level and the most of each role needed, counting the moves it requires ("40 Tactics via Worry Seed") and mastery pips.
+
 **Role growth announced outside battle (F067):** raising role points with a vitamin or feather from the Bag, or with the debug Role points option, now shows each move it opens ("X learned Y!" / "X's A grew into B!") with the level-up fanfare, as battles already did. A branch point opens the branch choice screen from the Bag. A new ability from an ability line is announced too. Lowering role points announces nothing.
 
 **Egg moves and inherited abilities (F065, F066; D115-3, D116):**

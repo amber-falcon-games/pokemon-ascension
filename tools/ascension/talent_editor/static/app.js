@@ -280,7 +280,12 @@ function wireStatus() {
   const b = $("#statusBtn"); if (!b) return;
   b.onclick = (e) => { e.stopPropagation(); S.issuesOpen = !S.issuesOpen; paintStatus(); };
   const pop = $("#issuesPop");
-  if (pop) pop.onclick = (e) => { e.stopPropagation(); const is = e.target.closest("[data-issue]"); if (is) { S.issuesOpen = false; jumpToIssue(S.view.issues[+is.dataset.issue]); } };
+  if (pop) pop.onclick = (e) => {
+    e.stopPropagation();
+    const rm = e.target.closest("[data-rmstale]");
+    if (rm) { removeStale(rm.dataset.rmstale); return; }
+    const is = e.target.closest("[data-issue]"); if (is) { S.issuesOpen = false; jumpToIssue(S.view.issues[+is.dataset.issue]); }
+  };
 }
 function statusPill() {
   if (hasDraft(S.sp)) return `<span class="pill draft">Draft</span>`;
@@ -600,6 +605,46 @@ function scrollToContent() {
   sc.scrollTop = Math.max(0, yOf(LAYOUT, maxLv) - 80);
 }
 function keyParts(key) { const i = key.indexOf(":"); return [key.slice(0, i), key.slice(i + 1)]; }
+// Everything a move needs before it opens: its level, its gate (the staged role points if any) and,
+// through the moves it requires (recursively), theirs. Shown as the most of each role.
+function moveNode(move) {
+  for (const rb of S.view.resolved) { if (rb.missing) continue; const n = rb.nodes.find((x) => x.state === "included" && x.move === move); if (n) return { rb, n }; }
+  return null;
+}
+function needsOf(rb, n, st, seen = new Set()) {
+  const out = { level: n.level, roles: {}, pips: [], any: [] };   // any: groups of alternatives (Match any)
+  const g = st ? (st.role && st.points !== "" ? { role: st.role, points: +st.points, pips: 0 } : gateOf(rb, n, true)) : gateOf(rb, n);
+  const lvl = st ? +st.level || n.level : n.level;
+  out.level = lvl;
+  const add = (role, pts, via) => { if (pts > 0 && (!out.roles[role] || pts > out.roles[role].points)) out.roles[role] = { points: pts, via }; };
+  add(g.role, g.points, null);
+  if (g.pips) out.pips.push({ branch: rb.name, pips: g.pips, via: null });
+  seen.add(n.move);
+  const merge = (sub) => {
+    out.level = Math.max(out.level, sub.need.level);
+    for (const [r, v] of Object.entries(sub.need.roles)) add(r, v.points, v.via || sub.move);
+    sub.need.pips.forEach((p) => out.pips.push({ ...p, via: p.via || sub.move }));
+    out.any.push(...sub.need.any);
+  };
+  // The moves before it on its branch: the game opens a branch's moves in order and stops at the
+  // first closed gate (TalentBranchNodeG), so each one's needs count too.
+  const parent = n.parent && rb.nodes.find((x) => x.id === n.parent && x.state === "included");
+  if (parent && !seen.has(parent.move)) merge({ move: parent.move, need: needsOf(rb, parent, null, seen) });
+  const pre = st ? st.prereqs : (n.prereqs || []), match = st ? st.match : (n.match || "all");
+  const subs = pre.filter((m) => !seen.has(m)).map((m) => { const f = moveNode(m); return f && { move: m, need: needsOf(f.rb, f.n, null, seen) }; }).filter(Boolean);
+  if (match === "any" && subs.length > 1) out.any.push(subs);
+  else subs.forEach(merge);
+  return out;
+}
+function needsHTML(rb, n, st) {
+  const nd = needsOf(rb, n, st), ab = { Assault: "assault", Defense: "defense", Tactics: "tactics" };
+  const via = (m) => m ? `<small>via ${esc(mv(m))}</small>` : "";
+  const roles = ROLES.filter((r) => nd.roles[r]).map((r) => `<span class="need ${ab[r]}"><b>${nd.roles[r].points}</b> ${r}${via(nd.roles[r].via)}</span>`);
+  const pips = nd.pips.map((p) => `<span class="need pip"><b>${p.pips}\u25c6</b> on ${esc(p.branch)}${via(p.via)}</span>`);
+  const alt = (x) => `<b>${esc(mv(x.move))}</b> (${[`Lv ${x.need.level}`, ...ROLES.filter((r) => x.need.roles[r]).map((r) => `${r} ${x.need.roles[r].points}`)].join(", ")}${x.need.any.length ? ", plus more" : ""})`;
+  const any = nd.any.map((g) => `<div class="needany">Plus one of: ${g.map(alt).join(" · ")}</div>`).join("");
+  return `<div class="needs" id="needsBox"><div class="needs-h">To unlock</div><div class="needs-row"><span class="need nlvl"><b>Lv ${nd.level}</b></span>${roles.join("")}${pips.join("")}${!roles.length && !pips.length ? `<span class="need none">No role points</span>` : ""}</div>${any}</div>`;
+}
 function nodeByKey(key) {
   const [bid, id] = keyParts(key);
   const rb = S.view.resolved.find((b) => b.branch === bid);
@@ -699,10 +744,11 @@ function inspectorHTML() {
     <div class="field"><label>Egg move</label><select class="sel" id="iEgg" title="Breeding passes egg moves on (existing egg rules)">
       ${[["", S.view.eggs && S.view.eggs.upstream.includes(n.move) ? "Game default (egg move)" : "Game default (not an egg move)"], ["also", "Egg: learned at its level and an egg move"], ["only", "Egg only: only by hatching with it"], ["off", "Not an egg move"]]
         .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-    <div class="field"><label>Role points</label><div class="row"><select class="sel" id="iRole"><option value="">None</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
-      <button class="btn sm step" data-pstep="-5" title="5 fewer">−</button><input class="num" type="number" min="0" max="255" id="iPoints" value="${st.points}" placeholder="—"><button class="btn sm step" data-pstep="5" title="5 more">+</button></div></div>
-    ${(() => { const d = gateOf(rb, n, true), g = gateOf(rb, n);
-      return `<div class="hint" style="margin-top:-4px">${g.set ? `Set: ${esc(g.role)} affinity ${g.points}, no mastery pips. ` : ""}Default for Lv ${n.level}${d.step ? `, step ${d.step + 1} on its branch` : ""}: ${d.points || d.pips ? `${esc(d.role)} affinity ${d.points}${d.pips ? ` and ${d.pips} mastery pips` : ""}` : "no gate"}. Role points replace it (0 removes the gate).</div>`; })()}
+    ${(() => { const d = gateOf(rb, n, true), custom = !!st.role;
+      return `<div class="field col"><label>Role points</label><div class="row rp"><select class="sel" id="iRole"><option value="">Default</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
+      <button class="btn sm step" data-pstep="-5" title="5 fewer (starts a custom gate)">−</button><input class="num ${custom ? "" : "dflt"}" type="number" min="0" max="255" id="iPoints" value="${custom ? st.points : d.points}" ${custom ? "" : "disabled"} title="${custom ? "Role points for this move" : "The default gate: pick a role or use − / + to set your own"}"><button class="btn sm step" data-pstep="5" title="5 more (starts a custom gate)">+</button></div></div>
+      <div class="hint" style="margin-top:-4px">${custom ? `Custom: replaces the default (${esc(d.role)} ${d.points}${d.pips ? ` + ${d.pips}\u25c6` : ""}) and needs no mastery pips. 0 removes the gate.` : `Default for Lv ${n.level}${d.step ? `, step ${d.step + 1} on its branch` : ""}${d.pips ? `, plus ${d.pips} mastery pips on this branch` : ""}. Pick a role or use − / + to set your own.`}</div>
+      ${needsHTML(rb, n, st)}`; })()}
     <div class="field col"><label>Moves learned</label>
       <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
         <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
@@ -777,8 +823,12 @@ function filterLearns() {
 function issuesHTML() {
   const is = S.view.issues;
   if (!is.length) return `<div class="hint" style="padding:16px 0">✓ No conflicts. Checked: cycles, duplicate moves, unreachable prerequisites, decreasing level gates, fork limits, capacity, inheritance and fork choices that close later options.</div>`;
-  return is.map((i, k) => `<div class="issue ${i.level}" data-issue="${k}"><b>${i.level === "error" ? "Conflict" : "Warning"}</b><span>${esc(i.text)}</span></div>`).join("")
-    + (S.view.compile_error ? `<div class="issue error"><b>Game</b><span>${esc(S.view.compile_error)}</span></div>` : "");
+  const stale = is.filter((i) => i.code === "missing" && i.branch);
+  const staleOf = (i) => i.code === "missing" && i.branch ? i.branch : ((/^branch (\S+) does not exist$/.exec(i.text) || [])[1] || "");
+  const fix = (i) => staleOf(i) ? `<button class="btn sm" data-rmstale="${esc(staleOf(i))}" title="This Pokémon's mapping still lists a branch that was deleted (for example by the clean slate). Remove the link.">Remove</button>` : "";
+  return (stale.length > 1 ? `<div class="issues-act"><span>${stale.length} links to deleted branches</span><button class="btn sm" data-rmstale="*">Remove all</button></div>` : "")
+    + is.map((i, k) => `<div class="issue ${i.level}" data-issue="${k}" title="${i.node || i.branch ? "Show it" : ""}"><b>${i.level === "error" ? "Conflict" : "Warning"}</b><span>${esc(i.text)}</span>${fix(i)}</div>`).join("")
+    + (S.view.compile_error && !stale.length ? `<div class="issue error"><b>Game</b><span>${esc(S.view.compile_error)}</span></div>` : "");
 }
 
 // ------------------------------------------------------------------------------- wiring
@@ -878,8 +928,15 @@ function wireEditor() {
     if (e.target.id === "iEgg" && S.sel) return setEgg(S.sel, e.target.value);   // F065
     if (!S.stage) return;
     if (e.target.id === "iAddPre" && e.target.value) { S.stage.prereqs.push(e.target.value); renderPanelOnly(); }
-    if (e.target.id === "iMatch") S.stage.match = e.target.value;
-    if (e.target.id === "iRole") S.stage.role = e.target.value;
+    if (e.target.id === "iMatch") { S.stage.match = e.target.value; renderPanelOnly(); }
+    if (e.target.id === "iRole") {   // a role starts a custom gate from the default; Default drops it
+      const found = nodeByKey(S.sel);
+      S.stage.role = e.target.value;
+      if (!S.stage.role) S.stage.points = "";
+      else if (S.stage.points === "" && found) S.stage.points = gateOf(found.rb, found.n, true).points;
+      renderPanelOnly();
+    }
+    if (e.target.id === "iPoints" || e.target.id === "iLevel") refreshNeeds();
   };
   pbody.oninput = (e) => {
     if (!S.stage) return;
@@ -913,12 +970,34 @@ function wireEditor() {
     if (on) edit((mm) => { mm.egg_off = (mm.egg_off || []).filter((x) => x !== on.dataset.eggon); if (!mm.egg_off.length) delete mm.egg_off; });
   };
 }
+// Refresh only the "To unlock" box: re-rendering the whole inspector on a field's change (which fires
+// on blur) would replace the button being clicked, such as Apply to draft.
+function refreshNeeds() {
+  const box = $("#needsBox"), found = S.sel && nodeByKey(S.sel);
+  if (box && found && found.n && S.stage) box.outerHTML = needsHTML(found.rb, found.n, S.stage);
+}
 function renderPanelOnly() { $("#pbody").innerHTML = inspectorHTML(); if ($("#iApply")) $("#iApply").onclick = applyStage; }
+// A conflict takes you to its move, or to its branch's lane; a link to a deleted branch has nothing
+// to show, so it offers to remove the link.
 function jumpToIssue(i) {
-  if (!i.node) return toast(i.text);
-  S.sel = i.branch + ":" + i.node; S.insp = null; S.stage = null; renderEditor();
-  const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`);
-  if (el) el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+  const gone = i.code === "missing" && i.branch ? i.branch : (/^branch (\S+) does not exist$/.exec(i.text) || [])[1];
+  if (gone) { S.issuesOpen = true; paintStatus(); return toast(`${gone} was deleted; use Remove to drop the link.`); }
+  if (i.node) {
+    S.sel = i.branch + ":" + i.node; S.insp = null; S.stage = null; renderEditor();
+    const el = document.querySelector(`.tile[data-key="${CSS.escape(S.sel)}"]`);
+    if (el) { el.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" }); flashEl(el); }
+    return;
+  }
+  const lane = i.branch && document.querySelector(`.lane[data-branch="${CSS.escape(i.branch)}"]`);
+  if (lane) { lane.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); flashEl(lane); return; }
+  toast(i.text);
+}
+function flashEl(el) { el.classList.remove("jumped"); void el.offsetWidth; el.classList.add("jumped"); setTimeout(() => el.classList.remove("jumped"), 1800); }
+function removeStale(bid) {
+  const gone = new Set(bid === "*" ? S.view.issues.filter((i) => i.code === "missing" && i.branch).map((i) => i.branch) : [bid]);
+  if (!gone.size) return;
+  edit((m) => { m.branches = m.branches.filter((b) => !gone.has(b.branch)); });
+  toast(`Removed ${gone.size} link${gone.size === 1 ? "" : "s"} to deleted branches.`);
 }
 
 // ------------------------------------------------------------------------- drag feedback

@@ -384,3 +384,28 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .pbody #iPoints { width: 60px; text-align: center; }
 .pbody .field .row { flex-wrap: nowrap; gap: 4px; }
 .pbody #iRole { min-width: 0; flex: 1; }
+
+/* Conflicts: jump target flash, stale-link actions */
+.issue > span { flex: 1; }
+.issue .btn.sm { flex: none; padding: 3px 10px; font-size: 13px; }
+.issues-act { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 10px; font-size: 13px; color: var(--ink2); }
+.jumped { animation: jumped 1.6s ease-out; }
+@keyframes jumped { 0%, 40% { box-shadow: 0 0 0 4px rgba(220, 38, 38, .55); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
+/* Role points: the default shown greyed out; "To unlock" summary */
+input.num.dflt { background: #f2f4f7; color: var(--ink2); border-style: dashed; }
+.needs { margin: 6px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; }
+.needs-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); margin-bottom: 7px; }
+.needs-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.need { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 13px; background: #eef0f3; color: var(--ink); }
+.need b { font-size: 14px; }
+.need small { color: var(--ink2); font-size: 11px; }
+.need.assault { background: #fde4dc; color: #8a2a0c; }
+.need.defense { background: #dde7fb; color: #1d3f8f; }
+.need.tactics { background: #dcf3e1; color: #1b6131; }
+.need.pip { background: #ece6fb; color: #4b2a9a; }
+.need.none { color: var(--ink2); }
+.needany { margin-top: 7px; font-size: 13px; color: var(--ink2); }
+.pbody .row.rp { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: nowrap; }
+.pbody .row.rp #iRole { flex: 1; min-width: 0; }
+.pbody .row.rp #iPoints { width: 64px; flex: none; text-align: center; padding: 8px 4px; }
+.need.nlvl { background: #e9ebef; }
