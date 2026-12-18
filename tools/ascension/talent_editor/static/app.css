@@ -409,3 +409,20 @@ input.num.dflt { background: #f2f4f7; color: var(--ink2); border-style: dashed; 
 .pbody .row.rp #iRole { flex: 1; min-width: 0; }
 .pbody .row.rp #iPoints { width: 64px; flex: none; text-align: center; padding: 8px 4px; }
 .need.nlvl { background: #e9ebef; }
+/* Evolution stages and forms: a dropdown on the name (owner request) */
+.namepick { position: relative; }
+.namepick .name { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 26px; font-weight: 800; color: var(--ink); background: none; border: 0; padding: 2px 8px; margin-left: -8px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.namepick .name:hover:not(:disabled) { background: #eef1f6; }
+.namepick .name:disabled { cursor: default; }
+.namepick .caret { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; color: var(--ink2); }
+.nm-menu { position: absolute; left: -8px; top: calc(100% + 6px); min-width: 220px; max-height: 60vh; overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(16,24,40,.18); padding: 6px; z-index: 60; }
+.nm-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: none; border-radius: 9px; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
+.nm-item span:not(.dot):not(.ok):not(.none) { flex: 1; }
+.nm-item:hover { background: #f2f4f7; }
+.nm-item.on { background: #eaf1ff; color: #1d4ed8; }
+.nm-item .tick { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.nm-item .none { width: 8px; height: 8px; }
+.nm-sec { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); padding: 10px 12px 4px; }
+.nm-item .dot, .nm-item .ok { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.nm-item .dot { background: #f59e0b; }
+.nm-item .ok { background: #22c55e; }

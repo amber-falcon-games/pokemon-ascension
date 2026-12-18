@@ -153,6 +153,7 @@ async function boot() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && S.sp && !/INPUT|SELECT/.test(e.target.tagName)) {
       e.preventDefault(); e.shiftKey ? redo() : undo();
     }
+    if (e.key === "Escape" && $("#nameMenu") && !$("#nameMenu").hidden) { $("#nameMenu").hidden = true; return; }
     if (e.key === "Escape" && S.issuesOpen && S.sp) { S.issuesOpen = false; paintStatus(); return; }
     if (e.key === "Escape" && (S.sel || S.insp) && S.sp && $("#modal").classList.contains("hidden") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) deselect();
   });
@@ -160,6 +161,7 @@ async function boot() {
   $("#app").addEventListener("click", (e) => {
     if (!location.hash.startsWith("#/p/") || !document.contains(e.target)) return;
     if (S.issuesOpen && !e.target.closest(".status-wrap")) { S.issuesOpen = false; paintStatus(); }
+    if (!e.target.closest(".namepick") && $("#nameMenu")) $("#nameMenu").hidden = true;
     if (!S.sel && !S.insp) return;
     if (e.target.closest(".tile, [data-plus], [data-handle], .panel, button, input, select, textarea, a, label, summary, [data-move], .lane")) return;
     deselect();
@@ -306,6 +308,17 @@ function progressHTML() {
     <b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * cov.tree / sc}%"></i><i class="h" style="width:${100 * cov.teach / sc}%"></i><i class="x" style="width:${100 * cov.exclude / sc}%"></i></div>
     <span class="muted small">${cov.tree} on tree · ${cov.teach} teach · ${cov.exclude} excluded of ${cov.scope}${left ? ` · <b>${left} left</b>` : ""}${hasUnsaved(S.view.card.id) && st === "Complete" ? " · save to count it" : ""}</span></div>`;
 }
+// Owner request (2026-12-18): the family's evolution stages and forms are a dropdown on the name.
+function namePickHTML(c, main, forms, v) {
+  const mark = (r) => hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : `<span class="none"></span>`;
+  const item = (r) => `<button class="nm-item ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${mark(r)}<span>${esc(r.label)}</span>${r.id === c.id ? `<svg viewBox="0 0 24 24" class="tick"><path d="m5 12.5 4.5 4.5L19 7"/></svg>` : ""}</button>`;
+  const title = `${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}family ${v.family.missing.length ? v.family.missing.length + " member(s) not yet saved" : "fully saved"}`;
+  const many = main.length + forms.length > 1;
+  return `<div class="namepick">
+    <button class="name" id="nameBtn" title="${title}${many ? " · switch to another stage or form" : ""}" ${many ? "" : "disabled"}>${esc(c.label)}${many ? `<svg viewBox="0 0 24 24" class="caret"><path d="m6 9 6 6 6-6"/></svg>` : ""}</button>
+    ${many ? `<div class="nm-menu" id="nameMenu" hidden>${main.map(item).join("")}${forms.length ? `<div class="nm-sec">Forms</div>${forms.map(item).join("")}` : ""}</div>` : ""}
+  </div>`;
+}
 function renderEditor() {
   const v = S.view, c = v.card;
   const fam = c.relatives;
@@ -319,14 +332,11 @@ function renderEditor() {
   $("#app").innerHTML = `
     <div class="ed-head compact">
       <div class="hero"><div style="background-image:url('/sprite/front/${c.id}.png')"></div></div>
-      <span class="name" title="${c.mega ? "Mega form · " : ""}${c.follower ? "Cosmetic form: follows " + esc(c.base) + " · " : ""}family ${v.family.missing.length ? v.family.missing.length + " member(s) not yet saved" : "fully saved"}">${esc(c.label)}</span>
+      ${namePickHTML(c, main, forms, v)}
       ${hasDraft(c.id) ? statusPill() : ""}<span class="pill st-${st.replace(" ", "-")}" title="Completion as the dashboard counts it">${st}</span>
       <span class="types">${c.types.map((t) => `<img class="type" src="${typeImg(t)}" title="${t}" style="width:40px;height:20px">`).join("")}</span>
       <div class="edprog" title="Learnset moves decided: ${cov.tree} on tree · ${cov.teach} teach · ${cov.exclude} excluded of ${cov.scope}${cov.missing.length ? ` · ${cov.missing.length} left` : ""}${hasUnsaved(c.id) && st === "Complete" ? " · save to count it" : ""}">
         <b>${pct}%</b><div class="bar"><i class="t" style="width:${100 * cov.tree / sc}%"></i><i class="h" style="width:${100 * cov.teach / sc}%"></i><i class="x" style="width:${100 * cov.exclude / sc}%"></i></div></div>
-      <span class="vsep"></span>
-      <div class="relatives">${main.map((r) => `<button class="chip ${r.id === c.id ? "on" : ""}" data-sp="${r.id}">${hasDraft(r.id) ? `<span class="dot" title="Draft"></span>` : S.data.species[r.id] ? `<span class="ok" title="Saved"></span>` : ""}${esc(r.label)}</button>`).join("")}
-        ${forms.length ? `<select class="sel" id="formSel" style="min-width:0"><option value="">+${forms.length} form${forms.length > 1 ? "s" : ""}</option>${forms.map((r) => `<option value="${r.id}" ${r.id === c.id ? "selected" : ""}>${esc(r.label)}</option>`).join("")}</select>` : ""}</div>
       <span class="grow"></span>
       <button class="btn sm" id="bUndo" ${S.undo.length ? "" : "disabled"} title="Undo (⌘Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
       <button class="btn sm" id="bRedo" ${S.redo.length ? "" : "disabled"} title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>Redo</button>
@@ -827,8 +837,11 @@ function issuesHTML() {
 // ------------------------------------------------------------------------------- wiring
 function wireEditor() {
   const app = $("#app");
-  app.querySelectorAll(".relatives .chip").forEach((el) => el.onclick = () => location.hash = "#/p/" + el.dataset.sp);
-  if ($("#formSel")) $("#formSel").onchange = (e) => e.target.value && (location.hash = "#/p/" + e.target.value);
+  const nb = $("#nameBtn"), nm = $("#nameMenu");
+  if (nb && nm) {
+    nb.onclick = (e) => { e.stopPropagation(); nm.hidden = !nm.hidden; };
+    nm.onclick = (e) => { const it = e.target.closest("[data-sp]"); if (it) { nm.hidden = true; location.hash = "#/p/" + it.dataset.sp; } };
+  }
   $("#bUndo").onclick = undo; $("#bRedo").onclick = redo;
   $("#copyReset").onchange = (e) => {
     const v = e.target.value; e.target.value = "";
