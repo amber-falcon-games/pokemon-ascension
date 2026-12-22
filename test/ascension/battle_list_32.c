@@ -212,7 +212,11 @@ AI_DOUBLE_BATTLE_TEST("Battle list 32 (F049): AI thinking time with 8, 16 and 32
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     u32 branches, ceiling;
-    PARAMETRIZE { branches = 8; ceiling = 34; }
+    // 8 moves: 32 frames alone and in most runner orders, 37 when this is the runner's first battle
+    // after the Battle Lab tests (measured 2026-12-22 when a new test file shifted the runners; the
+    // same build gives 32 alone; 16 and 32 moves measure 75 and 178 either way, so it is a one-time
+    // cost of that order). The ceiling allows it; 16 and 32 still guard growth.
+    PARAMETRIZE { branches = 8; ceiling = 40; }
     PARAMETRIZE { branches = 16; ceiling = 76; }
     PARAMETRIZE { branches = MAX_BATTLE_MOVES; ceiling = 184; }
     GIVEN {
