@@ -8,6 +8,8 @@
 
 **Roles removed (F071, D121):** Assault, Defense and Tactics are gone. A move tree node opens at its level once the moves it needs are learned; ability nodes open by level. At a fork the player always picks (no suggestion; the screen starts on the first option). Battle actions no longer build anything outside battle, and with role affinity gone there are no EVs for now: vitamins, feathers and EV berries say they won't have any effect (to be redesigned). The TALENTS screen and the summary's moves page show one list; the debug Role points option is gone. Gym leaders keep their boss styles. Birch's questions offer the same starters. Talent editor: one column of branches, no role badges (the growth handle on a tile's top is no longer hidden), no Role points; older files and drafts still open.
 
+**Solarush party icon:** Solarush's party icon is now the owner's own two-frame art (converted by `f044_sprites.py`, shared icon palette 1).
+
 **PC box names Megas (F073):** the PC's data panel shows a Mega Rapidash as "Mega Rapidash" (species line "/Mega Rapidash"), shortened to "M." when a name is too wide.
 
 **Taught moves grow sensibly (F072):** a move taught by TM, tutor or Core grows with the Pokémon only into moves it can learn. Ponyta and Rapidash no longer pick up Thrash, Explosion or Egg Bomb at Lv 48–50.

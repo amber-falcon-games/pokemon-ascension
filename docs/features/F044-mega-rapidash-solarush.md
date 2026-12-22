@@ -34,7 +34,7 @@ Two additions to the Rapidash family (D089).
   - The AI's damage estimates use the same calculation, so it sees the bonus.
 
 ### 3. Graphics (the owner's art, a056, 2026-12-11)
-- Sources: `graphics/pokemon/rapidash/mega/source/{sheet,overworld}.png`, `graphics/pokemon/solarush/source/{sheet,back}.png` (the owner's separate right-facing back sprite replaces the sheet's), `graphics/items/source/rapidashite.png`. Converted by `python3 -I tools/ascension/assets/f044_sprites.py` (re-run after changing a source).
+- Sources: `graphics/pokemon/rapidash/mega/source/{sheet,overworld}.png`, `graphics/pokemon/solarush/source/{sheet,back,icon}.png` (the owner's separate right-facing back sprite replaces the sheet's), `graphics/items/source/rapidashite.png`. Converted by `python3 -I tools/ascension/assets/f044_sprites.py` (re-run after changing a source).
 - Mega Rapidash: front idle and rearing frames, over-the-shoulder back, icon from the sheet's two small poses, overworld from its own sheet (down, up, left, two frames each).
 - Solarush: front idle and gallop frames, the separate back sprite, overworld from the sheet. The icon is made from the side walk frames, since the sheet has none. The light cyan electric arcs are left out because at GBA size they became stray outlined squiggles; the fire, horn and star stay.
 - Icons: both use shared icon palette 1 (the closest of the six); `iconPalIndex` 1. Solarush's back offset is now 0 (the back sprite fills the frame).
