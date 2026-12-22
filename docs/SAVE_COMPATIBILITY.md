@@ -125,3 +125,6 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 - Talent nodes open by level and prerequisites only, so a Pokémon in an existing save can gain moves on its next refresh (moves a role gate held back). Nothing is lost.
 - Lab scenario files: `talent.affinity` and `talent.mastery` are rejected by `lab_scenario.py`; the packed record keeps their bytes as zero.
 - Talent editor data: role keys are stripped on load, so older files and browser drafts still open.
+
+## Taught move chains (F072)
+- No save change. A joined chain's current move is worked out from the level, now skipping moves the Pokémon cannot learn; a Pokémon whose chain had grown into one shows the furthest learnable move instead.

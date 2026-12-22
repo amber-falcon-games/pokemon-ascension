@@ -356,14 +356,44 @@ static void SetJoin(struct Pokemon *mon, u32 k, u32 join)
 #define JOIN_SLOT(j)  (((j) >> 13) & 0x1F)   // 3 bits + 2 (F049)
 #define MAKE_JOIN(chain, pos, slot) (((chain) + 1) | ((pos) << 6) | ((slot) << 13))
 
-// On a joined global chain: the furthest move whose typical level it has reached, never before pos.
-static u16 GlobalChainMove(u32 chain, u32 pos, u32 level)
+// F072 (owner playtest: Ponyta and Rapidash grew into Explosion, Double-Edge and Egg Bomb at Lv 48-50):
+// a joined chain grows only into moves this Pokémon can learn (its level-up learnset, TMs and tutors).
+static bool32 ChainMoveLearnable(u32 species, u16 move)
+{
+    const struct LevelUpMove *learnset = GetSpeciesLevelUpLearnset(species);
+    u32 i;
+    for (i = 0; learnset[i].move != LEVEL_UP_MOVE_END; i++)
+        if (learnset[i].move == move)
+            return TRUE;
+    return CanLearnTeachableMove(species, move);
+}
+
+// On a joined global chain: the furthest move it can learn whose typical level it has reached, never
+// before pos (the move it was taught).
+static u32 GlobalChainIndex(u32 species, u32 chain, u32 pos, u32 level)
 {
     const struct TalentGlobalMove *c = gTalentGlobalChains[chain];
-    u32 i = pos;
-    while (c[i + 1].move != MOVE_NONE && c[i + 1].level <= level)
-        i++;
-    return c[i].move;
+    u32 i = pos, j;
+    for (j = pos + 1; c[j].move != MOVE_NONE && c[j].level <= level; j++)
+        if (ChainMoveLearnable(species, c[j].move))
+            i = j;
+    return i;
+}
+
+static u16 GlobalChainMove(u32 species, u32 chain, u32 pos, u32 level)
+{
+    return gTalentGlobalChains[chain][GlobalChainIndex(species, chain, pos, level)].move;
+}
+
+// The next move the chain would grow into after index at, or 0 when there is none.
+static u32 GlobalChainNext(u32 species, u32 chain, u32 at)
+{
+    const struct TalentGlobalMove *c = gTalentGlobalChains[chain];
+    u32 j;
+    for (j = at + 1; c[j].move != MOVE_NONE; j++)
+        if (ChainMoveLearnable(species, c[j].move))
+            return j;
+    return 0;
 }
 
 u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], u8 *sources)
@@ -387,9 +417,9 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
         if (JOIN_CHAIN(join) < 0)
             continue;
         if (JOIN_SLOT(join) < n)
-            list[JOIN_SLOT(join)] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            list[JOIN_SLOT(join)] = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
         else
-            list[MAX_BATTLE_MOVES + k] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            list[MAX_BATTLE_MOVES + k] = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
     }
     // F055: Cores mastered off the tree, then the worn Cores (last, so a move the Pokémon already has
     // keeps its own place).
@@ -479,7 +509,7 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
                 u32 join = GetJoin(mon, k);
                 if (JOIN_CHAIN(join) == (s32)c)
                 {
-                    u16 current = GlobalChainMove(c, JOIN_POS(join), level);
+                    u16 current = GlobalChainMove(species, c, JOIN_POS(join), level);
                     if (current == move)
                         return TALENT_TEACH_ALREADY_KNOWN;
                     if (pos <= JOIN_POS(join) || gTalentGlobalChains[c][pos].level <= level)
@@ -631,8 +661,8 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
             u16 from, to;
             if (JOIN_CHAIN(join) < 0)
                 continue;
-            from = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), before->level);
-            to = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            from = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), before->level);
+            to = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
             if (from == to)
                 continue;
             out->source = src;
@@ -1225,8 +1255,7 @@ bool32 Ascension_KnowsMoveOrLineUpgrade(struct Pokemon *mon, u16 move)
         if (JOIN_SLOT(join) < n)
             hidden |= 1u << JOIN_SLOT(join);   // the branch it replaced is not being used
         c = gTalentGlobalChains[JOIN_CHAIN(join)];
-        for (at = JOIN_POS(join); c[at + 1].move != MOVE_NONE && c[at + 1].level <= level; at++)
-            ;
+        at = GlobalChainIndex(species, JOIN_CHAIN(join), JOIN_POS(join), level);
         for (pos = 0; c[pos].move != MOVE_NONE && c[pos].move != move; pos++)
             ;
         if (c[pos].move == move && pos >= JOIN_POS(join) && at >= pos)
@@ -1365,20 +1394,21 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
         u32 k;
         for (k = 0; k < TALENT_MAX_JOINS; k++)
         {
-            u32 join = GetJoin(mon, k), pos;
+            u32 join = GetJoin(mon, k), pos, next;
             const struct TalentGlobalMove *c;
-            if (JOIN_CHAIN(join) < 0 || GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level) != move)
+            if (JOIN_CHAIN(join) < 0 || GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level) != move)
                 continue;
             c = gTalentGlobalChains[JOIN_CHAIN(join)];
             for (pos = JOIN_POS(join); c[pos].move != move; pos++)
                 ;
             dest = StringAppend(dest, COMPOUND_STRING("Talent path from a Core.\n"));
-            if (c[pos + 1].move == MOVE_NONE)
+            next = GlobalChainNext(species, JOIN_CHAIN(join), pos);   // F072: a move it can learn
+            if (next == 0)
                 StringAppend(dest, COMPOUND_STRING("Fully grown."));
             else
             {
                 dest = StringAppend(dest, COMPOUND_STRING("Next: ??? at "));   // D036-6: future moves stay hidden
-                dest = AppendLevel(dest, c[pos + 1].level);
+                dest = AppendLevel(dest, c[next].level);
                 StringAppend(dest, COMPOUND_STRING("."));
             }
             return TRUE;
