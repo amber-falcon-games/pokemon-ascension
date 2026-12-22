@@ -135,6 +135,7 @@ def copy_preview(model, data, sp, src):
 
 def merge(data, changes):
     out = copy.deepcopy(data)
+    changes = M.strip_editor_roles(copy.deepcopy(changes))   # F071: drafts made before roles went
     for bid, br in (changes.get("branches") or {}).items():
         if br is None:
             out["branches"].pop(bid, None)
@@ -216,7 +217,7 @@ def save(model, changes, base_token):
             tt.compile_header(cand, header)
         files = [(M.EDITOR_JSON, M.dump_data(new)), (tt.JSON_OUT, open(cand).read()), (tt.H_OUT, open(header).read())]
         M.atomic_write_many(files)
-        model.game.trees = tt.normalise_roles(json.load(open(tt.JSON_OUT)))["species"]
+        model.game.trees = tt.strip_roles(json.load(open(tt.JSON_OUT)))["species"]
         return 200, {"token": token(), "report": report, "warnings": [i for i in issues if i["level"] == "warning"]}
 
 

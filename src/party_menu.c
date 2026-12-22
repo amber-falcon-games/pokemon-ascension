@@ -419,10 +419,6 @@ static void Task_AscTalentGrowthNext(u8 taskId);
 static EWRAM_DATA struct TalentGrowth sAscPMGrowth = {0};
 static EWRAM_DATA u32 sAscPMIter = 0;
 static EWRAM_DATA u8 sAscPMOption = 0;
-static EWRAM_DATA struct AscGate sAscPMBefore = {0};   // F067: the gate before a Bag role item
-static EWRAM_DATA bool8 sAscPMAffinity = FALSE;   // F067: growing from that item, not a level-up
-static EWRAM_DATA TaskFunc sAscPMAfterItem = NULL;   // F067: where the item use goes once growth is shown
-static void Task_AscAffinityGrowthAfterText(u8 taskId);
 static void Task_HandleReplaceMoveYesNoInput(u8);
 static void Task_ShowSummaryScreenToForgetMove(u8);
 static void StopLearningMovePrompt(u8);
@@ -5104,15 +5100,13 @@ void ItemUseCB_BattleChooseMove(u8 taskId, TaskFunc task)
     gTasks[taskId].func = Task_HandleWhichMoveInput;
 }
 
-// Pokémon Ascension F034b (D050): vitamins, feathers and EV berries change role affinity, and PP Up
-// and PP Max raise maximum energy (Ascension_UseEconomyItem). TRUE if it handled the item.
+// Pokémon Ascension F034b (D050): PP Up and PP Max raise maximum energy; F071 (D121): vitamins,
+// feathers and EV berries have no effect (Ascension_UseEconomyItem). TRUE if it handled the item.
 static bool32 TryAscensionEconomyItem(u8 taskId, TaskFunc task)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
     enum Item item = gSpecialVar_ItemId;
-    u32 result, iter = 0;
-    struct TalentGrowth growth;
-    Ascension_MonGate(mon, &sAscPMBefore);
+    u32 result;
     result = Ascension_UseEconomyItem(mon, item);
     if (result == ASC_ITEM_NOT_OURS)
         return FALSE;
@@ -5135,25 +5129,7 @@ static bool32 TryAscensionEconomyItem(u8 taskId, TaskFunc task)
         gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
     else
         gTasks[taskId].func = task;
-    // F067: a move (or ability) the rise opened is announced as a level-up would.
-    if (result == ASC_ITEM_USED && Ascension_UsesTalentTree(mon)
-     && (Ascension_NextAffinityGrowth(mon, &sAscPMBefore, &iter, &growth)
-      || (Ascension_AffinityNoFall(mon, &sAscPMBefore) && Ascension_TalentAbilityAt(mon, &sAscPMBefore) != Ascension_TalentAbility(mon))))
-    {
-        sAscPMAfterItem = gTasks[taskId].func;
-        sAscPMAffinity = TRUE;
-        sInitialLevel = sFinalLevel = GetMonData(mon, MON_DATA_LEVEL);
-        sAscPMIter = 0;
-        gPartyMenu.learnMoveState = 1;
-        gTasks[taskId].func = Task_AscAffinityGrowthAfterText;
-    }
     return TRUE;
-}
-
-static void Task_AscAffinityGrowthAfterText(u8 taskId)
-{
-    if (IsPartyMenuTextPrinterActive() != TRUE)
-        Task_AscTalentGrowthNext(taskId);
 }
 
 void ItemUseCB_Medicine(u8 taskId, TaskFunc task)
@@ -6657,8 +6633,7 @@ static void CB2_ReturnToPartyMenuWhileLearningMove(void)
 {
     if (sFinalLevel != 0)
         SetMonData(&gParties[B_TRAINER_PLAYER][gPartyMenu.slotId], MON_DATA_LEVEL, &sFinalLevel); // to avoid displaying incorrect level
-    // F067: a Bag role item goes back to using the item too, while any is left.
-    if ((sAscPMAffinity || GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy) && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
+    if ((GetItemFieldFunc(gSpecialVar_ItemId) == ItemUseOutOfBattle_RareCandy) && gPartyMenu.menuType == PARTY_MENU_TYPE_FIELD && CheckBagHasItem(gSpecialVar_ItemId, 1))
         InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_USE_ITEM, TRUE, PARTY_MSG_NONE, Task_ReturnToPartyMenuWhileLearningMove, gPartyMenu.exitCallback);
     else
         InitPartyMenu(PARTY_MENU_TYPE_FIELD, PARTY_LAYOUT_SINGLE, PARTY_ACTION_CHOOSE_MON, TRUE, PARTY_MSG_NONE, Task_ReturnToPartyMenuWhileLearningMove, gPartyMenu.exitCallback);
@@ -7054,9 +7029,7 @@ static void CB2_AscReturnFromBranchChoice(void)
 static void CB2_AscShowBranchChoice(void)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
-    u32 suggested = ASCENSION_TALENT_GATES ? Ascension_RoleGrowthOption(mon, &sAscPMGrowth) : sAscPMGrowth.count;
-    Ascension_ShowBranchChoice(mon, &sAscPMGrowth, suggested < sAscPMGrowth.count ? suggested : sAscPMOption, suggested,
-                               CB2_AscReturnFromBranchChoice);
+    Ascension_ShowBranchChoice(mon, &sAscPMGrowth, sAscPMOption, CB2_AscReturnFromBranchChoice);
 }
 
 static void Task_AscAskAfterBranchText(u8 taskId)
@@ -7068,44 +7041,13 @@ static void Task_AscAskAfterBranchText(u8 taskId)
     }
 }
 
-// F067: after a Bag role item's growth: a new ability is announced, then the item use carries on
-// (choose another Pokémon while the item is left, else as it would have). After the branch choice
-// screen the party menu was opened afresh to choose a Pokémon.
-static const u8 sText_AscAbilityBecame[] = _("{STR_VAR_1}'s ability\nbecame {STR_VAR_2}!{PAUSE_UNTIL_PRESS}");
-static void Task_AscAffinityGrowthDone(u8 taskId)
-{
-    if (IsPartyMenuTextPrinterActive() == TRUE || !IsFanfareTaskInactive())
-        return;
-    if (sAscPMAfterItem != NULL)   // as the item use would have gone (kept across the branch screen)
-        gTasks[taskId].func = sAscPMAfterItem;
-    else
-        gTasks[taskId].func = Task_ReturnToChooseMonAfterText;
-    sAscPMAfterItem = NULL;
-}
-
-static void AscFinishAffinityGrowth(u8 taskId, struct Pokemon *mon)
-{
-    u16 ability = Ascension_TalentAbility(mon);
-    if (ability != ABILITY_NONE && Ascension_AffinityNoFall(mon, &sAscPMBefore) && ability != Ascension_TalentAbilityAt(mon, &sAscPMBefore))
-    {
-        GetMonNickname(mon, gStringVar1);
-        StringCopy(gStringVar2, gAbilitiesInfo[ability].name);
-        StringExpandPlaceholders(gStringVar4, sText_AscAbilityBecame);
-        DisplayPartyMenuMessage(gStringVar4, TRUE);
-        ScheduleBgCopyTilemapToVram(2);
-        PlayFanfare(MUS_LEVEL_UP);
-    }
-    gTasks[taskId].func = Task_AscAffinityGrowthDone;
-}
-
 static void Task_AscTalentGrowthNext(u8 taskId)
 {
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][gPartyMenu.slotId];
 
     for (; sInitialLevel <= sFinalLevel; sInitialLevel++, sAscPMIter = 0)
     {
-        if (sAscPMAffinity ? !Ascension_NextAffinityGrowth(mon, &sAscPMBefore, &sAscPMIter, &sAscPMGrowth)
-                           : !Ascension_NextTalentGrowth(mon, sInitialLevel, &sAscPMIter, &sAscPMGrowth))
+        if (!Ascension_NextTalentGrowth(mon, sInitialLevel, &sAscPMIter, &sAscPMGrowth))
             continue;
         sAscPMOption = sAscPMGrowth.source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, sAscPMGrowth.source) % sAscPMGrowth.count : 0;
         if (sAscPMGrowth.count > 1)
@@ -7122,12 +7064,6 @@ static void Task_AscTalentGrowthNext(u8 taskId)
         return;
     }
     Ascension_RefreshMoveCache(mon);
-    if (sAscPMAffinity)
-    {
-        sAscPMAffinity = FALSE;
-        AscFinishAffinityGrowth(taskId, mon);
-        return;
-    }
     PartyMenuTryEvolution(taskId);
 }
 

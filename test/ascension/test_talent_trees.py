@@ -29,8 +29,8 @@ class TalentTrees(unittest.TestCase):
     def test_egg_only_nodes_egg_lists_and_ability_lines(self):   # F065 (D115-3), F066 (D116)
         data = json.load(open(tt.JSON_OUT))
         sp = data["species"]["SPECIES_TAUROS"]   # no evolutions: its branches can change freely
-        sp["branches"].append({"name": "Egg", "role": "Assault", "nodes": [{"level": tt.TALENT_LEVEL_EGG, "moves": ["MOVE_FLARE_BLITZ"]}]})
-        sp["abilities"] = [{"level": 25, "role": "Assault", "ability": "ABILITY_ANGER_POINT", "from": "ABILITY_RUN_AWAY"}]
+        sp["branches"].append({"name": "Egg", "nodes": [{"level": tt.TALENT_LEVEL_EGG, "moves": ["MOVE_FLARE_BLITZ"]}]})
+        sp["abilities"] = [{"level": 25, "ability": "ABILITY_ANGER_POINT", "from": "ABILITY_RUN_AWAY"}]
         data["egg_moves"] = {"SPECIES_PONYTA": ["MOVE_FLARE_BLITZ", "MOVE_THRASH"]}
         with tempfile.TemporaryDirectory() as d:
             path, out = os.path.join(d, "t.json"), os.path.join(d, "t.h")
@@ -66,13 +66,13 @@ class TalentTrees(unittest.TestCase):
                          [{"level": 36, "moves": ["MOVE_DRAGON_CLAW"]}])
 
     def test_omniyena_slots_follow_mightyena(self):
-        # F042/F062b: Counter (Defense 60) is one of Mightyena's branches; Omniyena starts with
+        # F042/F062b: Counter is one of Mightyena's branches; Omniyena starts with
         # Mightyena's slots in order, and the checker rejects a tree that breaks that.
         data = json.load(open(tt.JSON_OUT))
         mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
         omni = data["species"]["SPECIES_OMNIYENA"]["branches"]
         self.assertEqual(self._branch(data, "SPECIES_MIGHTYENA", "Counter")["nodes"],
-                         [{"level": 33, "moves": ["MOVE_COUNTER"], "affinity": 60}])
+                         [{"level": 33, "moves": ["MOVE_COUNTER"]}])
         self.assertEqual([b["name"] for b in omni[:len(mighty)]], [b["name"] for b in mighty])
         omni[0], omni[1] = omni[1], omni[0]
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
@@ -102,21 +102,20 @@ class TalentTrees(unittest.TestCase):
         finally:
             os.unlink(f.name)
 
-    def test_counter_has_its_own_gate(self):
-        # F042 (D085-1): Counter's node needs Defense 60 and no pips; the header lists it.
-        header = open(tt.H_OUT).read()
+    def test_no_roles_left(self):
+        # F071 (D121): roles, role points and mastery gates are gone from the data and the header.
         data = json.load(open(tt.JSON_OUT))
-        mighty = data["species"]["SPECIES_MIGHTYENA"]["branches"]
-        slot = [i for i, b in enumerate(mighty) if b["name"] == "Counter"][0]
-        self.assertIn("{SPECIES_MIGHTYENA, %d, 0, 60}," % slot, header)
-        self.assertIn("{SPECIES_OMNIYENA, %d, 0, 60}," % slot, header)
-        mighty[slot]["nodes"][0]["affinity"] = 300
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-            json.dump(data, f)
-        try:
-            self.assertFalse(tt.check(f.name))
-        finally:
-            os.unlink(f.name)
+        for sp in data["species"].values():
+            for b in sp.get("branches", []):
+                self.assertNotIn("role", b)
+                for n in b["nodes"]:
+                    self.assertNotIn("affinity", n)
+                    self.assertNotIn("pips", n)
+            for a in sp.get("abilities", []):
+                self.assertNotIn("role", a)
+        header = open(tt.H_OUT).read()
+        self.assertNotIn("ASC_ROLE", header)
+        self.assertNotIn("TalentGateOverride", header)
 
 
 class CompiledHeader(unittest.TestCase):

@@ -48,7 +48,6 @@ struct BranchChoice
     struct Pokemon *mon;
     struct TalentGrowth growth;
     u8 cursor;
-    u8 suggested;
     u8 iconSprite;
 };
 
@@ -119,12 +118,7 @@ static void DrawList(void)
         if (i == sChoice->cursor)
             AddTextPrinterParameterized3(WIN_LIST, FONT_NORMAL, 0, y, sColorNormal, TEXT_SKIP_DRAW, gText_SelectorArrow2);
         AddTextPrinterParameterized3(WIN_LIST, FONT_NARROW, 8, y, sColorNormal, TEXT_SKIP_DRAW, GetMoveName(sChoice->growth.options[i]));
-        if (i == sChoice->suggested)   // the play-style suggestion (F027, D087)
-            AddTextPrinterParameterized3(WIN_LIST, FONT_SMALL, 78, y + 2, sColorBetter, TEXT_SKIP_DRAW, COMPOUND_STRING("{STAR}"));
     }
-    // The key, below the options (a fourth option takes its place).
-    if (sChoice->suggested < sChoice->growth.count && sChoice->growth.count < 4)
-        AddTextPrinterParameterized3(WIN_LIST, FONT_SMALL, 2, 52, sColorBetter, TEXT_SKIP_DRAW, COMPOUND_STRING("{STAR} suits its style"));
     PutWindowTilemap(WIN_LIST);
     CopyWindowToVram(WIN_LIST, COPYWIN_FULL);
 }
@@ -351,7 +345,7 @@ static void CB2_BranchChoiceInit(void)
     }
 }
 
-void Ascension_ShowBranchChoice(struct Pokemon *mon, const struct TalentGrowth *growth, u32 startOption, u32 suggested, MainCallback exitCallback)
+void Ascension_ShowBranchChoice(struct Pokemon *mon, const struct TalentGrowth *growth, u32 startOption, MainCallback exitCallback)
 {
     gAscBranchChoiceResult = startOption;
     sChoice = AllocZeroed(sizeof(*sChoice));
@@ -365,7 +359,6 @@ void Ascension_ShowBranchChoice(struct Pokemon *mon, const struct TalentGrowth *
     sChoice->mon = mon;
     sChoice->growth = *growth;
     sChoice->cursor = startOption < growth->count ? startOption : 0;
-    sChoice->suggested = suggested;
     gMain.state = 0;
     SetMainCallback2(CB2_BranchChoiceInit);
 }

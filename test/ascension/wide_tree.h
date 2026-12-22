@@ -42,7 +42,7 @@ static inline void UseWideTree(u32 which, u32 species, u32 branches)
     for (; b < branches; b++)
     {
         w->nodes[b] = (struct TalentNode) {1, 1, {sWideFillerMoves[b]}};
-        w->branches[b] = (struct TalentBranch) {1, &w->nodes[b], ASC_ROLE_TACTICS};
+        w->branches[b] = (struct TalentBranch) {1, &w->nodes[b]};
     }
     w->tree.branchCount = branches;
     w->tree.branches = w->branches;

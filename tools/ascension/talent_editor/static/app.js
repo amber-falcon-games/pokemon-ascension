@@ -1,7 +1,7 @@
 // Pokémon Ascension talent tree editor (F048). Plain JS, no build step.
 "use strict";
 
-const ROLES = ["Assault", "Defense", "Tactics"];
+const COLS = ["Moves"];   // F071 (D121): one column of branches, no roles
 const TILE_MIN_W = 84, TILE_W = 132, TILE_H = 44, LANE_GAP = 18, LVL_W = 64, PAD = 16;
 const S = {
   meta: null, data: null, token: null, dash: null,
@@ -39,29 +39,6 @@ function moveStats(info) {
   return `<div class="mstats">${cell("Power", info.power > 1 ? info.power : "—")}${cell("Accuracy", info.accuracy ? info.accuracy + "%" : "—")}${cell("PP", info.pp || "—")}${cell("Priority", pri)}${cell("Energy", (info.energy ?? "—") + (info.energy != null ? "%" : ""))}</div>`
     + (fx ? `<div class="fxs"><span class="k">Effects</span>${fx}</div>` : "")
     + (info.healing ? `<div class="hint">Healing move: costs no energy.</div>` : "");
-}
-// The role affinity a node of this level needs (D039 tiers): the playtest defaults to "played to its level".
-function affForLevel(l) { return l <= 15 ? 0 : l <= 30 ? 40 : l <= 45 ? 100 : 180; }
-// Owner request (2026-12-18): show every move's role gate. Role points (or the older per-move "affinity",
-// D085-1) replace the default: the level tier in the branch's role plus mastery pips by its place on the branch.
-const PIPS = [0, 1, 3, 5], MAX_PIPS = 7;   // Ascension_PipsForNode: 7 past the table
-// The game step a move is on: the compiled branch's first node that has it (a fork's options share one
-// step, at the fork's level). Falls back to counting the branch's moves when it does not compile.
-function stepOf(rb, n) {
-  const cb = S.view.compiled && (S.view.compiled.branches || []).find((b) => b.name === rb.name);
-  const i = cb ? cb.nodes.findIndex((x) => (x.moves || []).includes(n.move)) : -1;
-  if (i >= 0) return { index: i, level: cb.nodes[i].level };
-  const on = rb.nodes.filter((x) => x.state === "included").sort((a, b) => a.level - b.level);
-  return { index: Math.max(0, on.findIndex((x) => x.id === n.id)), level: n.level };
-}
-function gateOf(rb, n, defaultOnly = false) {
-  if (!defaultOnly && n.points != null && n.role) return { role: n.role, points: +n.points, pips: 0, set: true };
-  if (!defaultOnly && n.affinity != null) return { role: rb.role, points: +n.affinity, pips: 0, set: true };
-  const st = stepOf(rb, n);
-  return { role: rb.role, points: affForLevel(st.level), pips: st.index < PIPS.length ? PIPS[st.index] : MAX_PIPS, step: st.index, set: false };
-}
-function gateText(g) {
-  return g.points || g.pips ? `${{ Assault: "Asl", Defense: "Def", Tactics: "Tac" }[g.role] || g.role} ${g.points}${g.pips ? ` +${g.pips}\u25c6` : ""}` : "";
 }
 function modal(html, buttons = [{ label: "Close", value: null }]) {
   return new Promise((resolve) => {
@@ -413,11 +390,11 @@ function joinSources(rb, j) {
 }
 function layoutWith(twFit) {
   const v = S.view;
-  const lanes = [];   // {role, rb, x, w, pos: {nodeId: col}}
+  const lanes = [];   // {role (the column), rb, x, w, pos: {nodeId: col}}
   let maxL = 1;
-  for (const role of ROLES) {
+  for (const role of COLS) {
     for (const rb of v.resolved) {
-      if (rb.missing || rb.role !== role) continue;
+      if (rb.missing) continue;
       const kids = {};
       rb.nodes.forEach((n) => { if (n.parent && !n.join) (kids[n.parent] ??= []).push(n); });
       Object.values(kids).forEach((k) => k.sort((a, b) => a.level - b.level || a.id.localeCompare(b.id)));
@@ -455,12 +432,12 @@ function layoutWith(twFit) {
   }
   const rowH = Math.round(50 * S.zoom), tw = twFit || Math.round(TILE_W * Math.min(1, Math.max(.75, S.zoom)));
   const top = S.allLevels ? 100 : Math.min(100, Math.max(30, maxL + 6));
-  // columns: each role at least wide enough for its lanes, plus room to drop new branches
+  // columns: wide enough for its lanes, plus room to drop new branches
   // Branches share columns when their levels do not overlap, so the grid stays narrow:
   // each branch takes the leftmost columns that are free over its level range (plus a row of margin).
   const roleX = {}; let x = LVL_W;
   const colW = tw + 10;
-  for (const role of ROLES) {
+  for (const role of COLS) {
     const ls = lanes.filter((l) => l.role === role).sort((a, b) => b.cols - a.cols || a.lo - b.lo);
     const placed = [];
     let used = 0;
@@ -488,7 +465,7 @@ function laneHeads(L, role) {
   return Object.values(groups).map((g) => {
     const left = g[0].x - L.roleX[role], w = Math.max(...g.map((l) => l.w)) - 12;
     return `<div class="lanegrp" style="left:${left}px;width:${w}px">${g.sort((a, b) => b.lo - a.lo).map((l) =>
-      `<span class="lane" data-branch="${l.rb.branch}" title="Branch ${esc(l.rb.name)} (${esc(l.rb.branch)}) · Lv ${l.lo}–${l.hi} · click to rename or change role">${esc(l.rb.name)}</span>`).join("")}</div>`;
+      `<span class="lane" data-branch="${l.rb.branch}" title="Branch ${esc(l.rb.name)} (${esc(l.rb.branch)}) · Lv ${l.lo}–${l.hi} · click to rename">${esc(l.rb.name)}</span>`).join("")}</div>`;
   }).join("");
 }
 function yOf(L, level) { return (L.top - level) * L.rowH + 10; }
@@ -498,13 +475,13 @@ function gridHTML() {
   const L = LAYOUT = layout(), v = S.view;
   const issuesBy = {};
   v.issues.forEach((i) => { if (i.node) issuesBy[i.branch + ":" + i.node] = issuesBy[i.branch + ":" + i.node] === "error" ? "error" : i.level; });
-  let h = `<div class="colhead" style="width:${L.width}px"><div class="lvlhead"></div>${ROLES.map((r) =>
+  let h = `<div class="colhead" style="width:${L.width}px"><div class="lvlhead"></div>${COLS.map((r) =>
     `<div class="role ${r}" style="width:${L.roleX[r + "W"]}px"><h3>${r}</h3><div class="lanes" style="height:${laneStack(L) * 19}px">${laneHeads(L, r)}</div></div>`).join("")}</div>`;
   h += `<div class="grid ${L.tw < 112 ? "compact" : ""}" id="grid" style="width:${L.width}px;height:${L.height}px">`;
   h += `<div class="levels" style="height:${L.height}px">`;
   for (let lv = L.top; lv >= 1; lv--) h += `<div class="lvl" style="top:${yOf(L, lv)}px;height:${L.rowH}px">Lv ${lv}</div>`;
   h += `</div>`;
-  for (const r of ROLES) h += `<div class="band ${r}" style="left:${L.roleX[r]}px;width:${L.roleX[r + "W"]}px"></div>`;
+  for (const r of COLS) h += `<div class="band ${r}" style="left:${L.roleX[r]}px;width:${L.roleX[r + "W"]}px"></div>`;
   for (let lv = L.top; lv >= 1; lv--) h += `<div class="rowline" style="top:${yOf(L, lv)}px"></div>`;
   h += `<div class="dropmark" id="dropmark" style="height:${L.rowH}px"></div>`;
   // edges
@@ -515,7 +492,7 @@ function gridHTML() {
     if (n.state === "included") byMove[n.move] = t;
   }
   let svg = `<svg class="edges" width="${L.width}" height="${L.height}"><defs>
-    ${ROLES.map((r) => `<marker id="ar-${r}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--${r.toLowerCase()}-line)" stroke="none"/></marker>`).join("")}
+    ${COLS.map((r) => `<marker id="ar-${r}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--${r.toLowerCase()}-line)" stroke="none"/></marker>`).join("")}
     <marker id="ar-pre" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><circle cx="5" cy="5" r="4" fill="var(--prereq)" stroke="none"/></marker></defs>`;
   // progression: parent top -> junction -> child bottom, right angles only; a fork shares one junction
   const kidsOf = {};
@@ -602,7 +579,7 @@ function gridHTML() {
   for (const [key, t] of Object.entries(tiles)) {
     const n = t.n, info = S.meta.moves[n.move] || {};
     const sel = S.sel === key, iss = issuesBy[key];
-    const reqs = (n.prereqs || []).length + (n.points != null ? 1 : 0), opt = optionOf[key];
+    const reqs = (n.prereqs || []).length, opt = optionOf[key];
     h += `<div class="tile ${t.l.role} ${n.state} ${n.override ? "override" : ""} ${sel ? "sel" : ""} ${iss === "error" ? "err" : iss ? "warn" : ""} ${n.id === t.l.rb.root && n.parent ? "root-mark" : ""} ${opt ? "option" : ""}"
       data-key="${key}" draggable="true" style="left:${t.x}px;top:${t.y}px;width:${L.tw}px;height:${TILE_H}px" title="${esc(mv(n.move))} · Lv ${n.level} · ${esc(n.sources.join(", ") || "not learnable")}">
       <div class="nm">${esc(mv(n.move))}</div><div class="sub">${info.type ? `<img src="${typeImg(info.type)}">` : ""}${esc(info.category || "")}</div>
@@ -610,7 +587,7 @@ function gridHTML() {
       ${n.state === "included" ? `<span class="handle" draggable="true" data-handle="${key}" data-mode="progression" title="Drag up to another move: it becomes the next move after ${esc(mv(n.move))}"></span><span class="handle pre" draggable="true" data-handle="${key}" data-mode="prereq" title="Drag down to another move: ${esc(mv(n.move))} requires it">★</span>` : ""}
       ${n.parent && tiles[t.l.rb.branch + ":" + n.parent] ? `<button class="unlink up" data-unlink="${key}" title="Remove the link from ${esc(mv(nodeIn(t.l.rb, n.parent)?.move || ""))} (${esc(mv(n.move))} starts its own path)">×</button>` : ""}
       ${(preEnds[key] || []).map((e) => `<button class="unlink pre ${e.left ? "l" : "r"}" style="top:${e.y - 9}px" data-unpre="${key}|${e.move}" title="Remove: ${esc(mv(n.move))} no longer requires ${esc(mv(e.from))}">×</button>`).join("")}
-      ${eggBadge(n)}${(() => { const g = gateOf(t.l.rb, n), tx = gateText(g); return tx ? `<span class="gate ${g.set ? "set" : ""}" title="${g.set ? "Role points set for this move" : "Default gate for its level"}: ${g.role} affinity ${g.points}${g.pips ? `, ${g.pips} mastery pips` : ""}">${tx}</span>` : ""; })()}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
+      ${eggBadge(n)}${reqs ? `<span class="req" title="Requirements">${reqs} req</span>` : ""}${opt ? `<span class="opt" title="Option ${opt.letter} of ${opt.of}${opt.parent ? `: replaces ${esc(mv(opt.parent.move))} if the player picks it` : ": the player picks one"}">${opt.letter}</span>` : ""}</div>`;
   }
   return h + `</div>`;
 }
@@ -621,29 +598,17 @@ function scrollToContent() {
   sc.scrollTop = Math.max(0, yOf(LAYOUT, maxLv) - 80);
 }
 function keyParts(key) { const i = key.indexOf(":"); return [key.slice(0, i), key.slice(i + 1)]; }
-// Everything a move needs before it opens: its level, its gate (the staged role points if any) and,
-// through the moves it requires (recursively), theirs. Shown as the most of each role.
+// Everything a move needs before it opens: its level (the staged one if any) and, through the
+// moves it requires (recursively) and the moves before it on its branch, theirs. F071: no roles.
 function moveNode(move) {
   for (const rb of S.view.resolved) { if (rb.missing) continue; const n = rb.nodes.find((x) => x.state === "included" && x.move === move); if (n) return { rb, n }; }
   return null;
 }
 function needsOf(rb, n, st, seen = new Set()) {
-  const out = { level: n.level, roles: {}, pips: [], any: [] };   // any: groups of alternatives (Match any)
-  const g = st ? (st.role && st.points !== "" ? { role: st.role, points: +st.points, pips: 0 } : gateOf(rb, n, true)) : gateOf(rb, n);
-  const lvl = st ? +st.level || n.level : n.level;
-  out.level = lvl;
-  const add = (role, pts, via) => { if (pts > 0 && (!out.roles[role] || pts > out.roles[role].points)) out.roles[role] = { points: pts, via }; };
-  add(g.role, g.points, null);
-  if (g.pips) out.pips.push({ branch: rb.name, pips: g.pips, via: null });
+  const out = { level: st ? +st.level || n.level : n.level, any: [] };   // any: groups of alternatives (Match any)
   seen.add(n.move);
-  const merge = (sub) => {
-    out.level = Math.max(out.level, sub.need.level);
-    for (const [r, v] of Object.entries(sub.need.roles)) add(r, v.points, v.via || sub.move);
-    sub.need.pips.forEach((p) => out.pips.push({ ...p, via: p.via || sub.move }));
-    out.any.push(...sub.need.any);
-  };
-  // The moves before it on its branch: the game opens a branch's moves in order and stops at the
-  // first closed gate (TalentBranchNodeG), so each one's needs count too.
+  const merge = (sub) => { out.level = Math.max(out.level, sub.need.level); out.any.push(...sub.need.any); };
+  // The moves before it on its branch: the game opens a branch's moves in order.
   const parent = n.parent && rb.nodes.find((x) => x.id === n.parent && x.state === "included");
   if (parent && !seen.has(parent.move)) merge({ move: parent.move, need: needsOf(rb, parent, null, seen) });
   const pre = st ? st.prereqs : (n.prereqs || []), match = st ? st.match : (n.match || "all");
@@ -653,13 +618,10 @@ function needsOf(rb, n, st, seen = new Set()) {
   return out;
 }
 function needsHTML(rb, n, st) {
-  const nd = needsOf(rb, n, st), ab = { Assault: "assault", Defense: "defense", Tactics: "tactics" };
-  const via = (m) => m ? `<small>via ${esc(mv(m))}</small>` : "";
-  const roles = ROLES.filter((r) => nd.roles[r]).map((r) => `<span class="need ${ab[r]}"><b>${nd.roles[r].points}</b> ${r}${via(nd.roles[r].via)}</span>`);
-  const pips = nd.pips.map((p) => `<span class="need pip"><b>${p.pips}\u25c6</b> on ${esc(p.branch)}${via(p.via)}</span>`);
-  const alt = (x) => `<b>${esc(mv(x.move))}</b> (${[`Lv ${x.need.level}`, ...ROLES.filter((r) => x.need.roles[r]).map((r) => `${r} ${x.need.roles[r].points}`)].join(", ")}${x.need.any.length ? ", plus more" : ""})`;
+  const nd = needsOf(rb, n, st);
+  const alt = (x) => `<b>${esc(mv(x.move))}</b> (Lv ${x.need.level}${x.need.any.length ? ", plus more" : ""})`;
   const any = nd.any.map((g) => `<div class="needany">Plus one of: ${g.map(alt).join(" · ")}</div>`).join("");
-  return `<div class="needs" id="needsBox"><div class="needs-h">To unlock</div><div class="needs-row"><span class="need nlvl"><b>Lv ${nd.level}</b></span>${roles.join("")}${pips.join("")}${!roles.length && !pips.length ? `<span class="need none">No role points</span>` : ""}</div>${any}</div>`;
+  return `<div class="needs" id="needsBox"><div class="needs-h">To unlock</div><div class="needs-row"><span class="need nlvl"><b>Lv ${nd.level}</b></span></div>${any}</div>`;
 }
 function nodeByKey(key) {
   const [bid, id] = keyParts(key);
@@ -674,7 +636,7 @@ function abilitiesHTML() {
   const starts = [...new Set(S.view.card.abilities)].map((a, i) => `<span class="mchip start" data-abname="${a}" title="Its own ability${i === 0 ? " (first: unlinked nodes grow from it)" : " (a hatched Pokémon can inherit it)"}">${esc(name(a))}</span>`).join("");
   return `<span class="hint">Starts:</span>${starts}<span class="hint">→</span>` + ab.map((a) => {
     const i = (m.abilities || []).indexOf(a);
-    return `<span class="diamond" draggable="true" data-ab="${i}" data-abname="${a.ability}" title="${esc((S.meta.abilities[a.ability] || {}).description || "")} · drag onto the ability it grows from">${a.from ? `<small class="from">${esc(name(a.from))} →</small> ` : ""}${esc(name(a.ability))} <small>Lv ${a.level} · ${a.role}</small>${a.from ? `<button class="unlink-ab" data-unfrom="${i}" title="Remove the growth line (it grows from ${esc(name(S.view.card.abilities[0]))})">×</button>` : ""}</span>`;
+    return `<span class="diamond" draggable="true" data-ab="${i}" data-abname="${a.ability}" title="${esc((S.meta.abilities[a.ability] || {}).description || "")} · drag onto the ability it grows from">${a.from ? `<small class="from">${esc(name(a.from))} →</small> ` : ""}${esc(name(a.ability))} <small>Lv ${a.level}</small>${a.from ? `<button class="unlink-ab" data-unfrom="${i}" title="Remove the growth line (it grows from ${esc(name(S.view.card.abilities[0]))})">×</button>` : ""}</span>`;
   }).join("")
     + `<button class="btn sm" id="addAb">+ Ability node</button><span class="hint">A node replaces the Pokémon's ability only when it grows from it; with no line it grows from ${esc(name(S.view.card.abilities[0]))}. Hatched Pokémon start with the ability they inherited.</span>`;
 }
@@ -746,25 +708,21 @@ function inspectorHTML() {
   const found = nodeByKey(S.sel);
   if (!found || !found.n) { S.sel = null; return inspectorHTML(); }
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
-  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || (n.affinity != null ? rb.role : ""), points: n.points ?? n.affinity ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
+  const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, prereqs: [...(n.prereqs || [])], match: n.match || "all" });
   const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
   return `<div class="insp">
     ${moveHeadHTML(n.move)}
     ${originHTML(n.move)}
     <div class="sec">Requirements</div>
     <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
-    <div class="hint">Branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
+    <div class="hint">Branch <b>${esc(rb.name)}</b> · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
     ${n.join ? `<div class="hint">Comes after the fork below it, whichever option the player took${(() => { const j = joinSources(rb, n); return j ? ` (${esc(j.ends.map((e) => mv(e.move)).join(" / "))})` : ""; })()}.</div>` : ""}
     ${growsIntoHTML(rb, n)}
     <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
     <div class="field"><label>Egg move</label><select class="sel" id="iEgg" title="Breeding passes egg moves on (existing egg rules)">
       ${[["", S.view.eggs && S.view.eggs.upstream.includes(n.move) ? "Game default (egg move)" : "Game default (not an egg move)"], ["also", "Egg: learned at its level and an egg move"], ["only", "Egg only: only by hatching with it"], ["off", "Not an egg move"]]
         .map(([v, l]) => `<option value="${v}" ${(n.egg || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-    ${(() => { const d = gateOf(rb, n, true), custom = !!st.role;
-      return `<div class="field col"><label>Role points</label><div class="row rp"><select class="sel" id="iRole"><option value="">Default</option>${ROLES.map((r) => `<option ${st.role === r ? "selected" : ""}>${r}</option>`).join("")}</select>
-      <button class="btn sm step" data-pstep="-5" title="5 fewer (starts a custom gate)">−</button><input class="num ${custom ? "" : "dflt"}" type="number" min="0" max="255" id="iPoints" value="${custom ? st.points : d.points}" ${custom ? "" : "disabled"} title="${custom ? "Role points for this move" : "The default gate: pick a role or use − / + to set your own"}"><button class="btn sm step" data-pstep="5" title="5 more (starts a custom gate)">+</button></div></div>
-      <div class="hint" style="margin-top:-4px">${custom ? `Custom: replaces the default (${esc(d.role)} ${d.points}${d.pips ? ` + ${d.pips}\u25c6` : ""}) and needs no mastery pips. 0 removes the gate.` : `Default for Lv ${n.level}${d.step ? `, step ${d.step + 1} on its branch` : ""}${d.pips ? `, plus ${d.pips} mastery pips on this branch` : ""}. Pick a role or use − / + to set your own.`}</div>
-      ${needsHTML(rb, n, st)}`; })()}
+    ${needsHTML(rb, n, st)}
     <div class="field col"><label>Moves learned</label>
       <div class="chips" style="margin-top:8px">${st.prereqs.map((p, i) => `<span class="mchip">${esc(mv(p))}<button data-rmpre="${i}" title="Remove">×</button></span>`).join("")}
         <select class="sel" id="iAddPre" style="min-width:150px"><option value="">+ Add move</option>${[...new Set(onTree)].filter((x) => !st.prereqs.includes(x)).sort((a, b) => mv(a).localeCompare(mv(b))).map((x) => `<option value="${x}">${esc(mv(x))}</option>`).join("")}</select></div></div>
@@ -785,7 +743,7 @@ function inspectorHTML() {
       ${n.join ? `<button class="btn sm" data-act="unjoin" title="Make it follow ${esc(mv(nodeIn(rb, n.parent)?.move || ""))} only, as another option">Follow one option only</button>` : n.parent && joinSources(rb, n) ? `<button class="btn sm" data-act="join" title="It follows whichever option of the fork was taken">Follow every option (join)</button>` : ""}
       ${n.parent ? `<button class="btn sm" data-act="detach" title="Make it a new root? No: moves it to start a separate path">Unlink from ${esc(mv(rb.nodes.find((x) => x.id === n.parent)?.move || ""))}</button>` : ""}
       <button class="btn sm danger" data-act="delete">Delete from branch</button>
-      <button class="btn sm" data-act="rename">Rename / role…</button></div>
+      <button class="btn sm" data-act="rename">Rename…</button></div>
   </div>`;
 }
 // Grows into (owner request): the moves this one grows into, and a list to draw a new line, the
@@ -930,8 +888,7 @@ function wireEditor() {
   grid.addEventListener("dragleave", (e) => { if (!grid.contains(e.relatedTarget)) $("#dropmark").style.display = "none"; });
   grid.addEventListener("drop", (e) => {
     e.preventDefault(); $("#dropmark").style.display = "none"; dragEnd();
-    const r = grid.getBoundingClientRect(), x = e.clientX - r.left, lv = levelAt(LAYOUT, e.clientY - r.top);
-    const role = ROLES.find((ro) => x >= LAYOUT.roleX[ro] && x < LAYOUT.roleX[ro] + LAYOUT.roleX[ro + "W"]) || "Assault";
+    const r = grid.getBoundingClientRect(), lv = levelAt(LAYOUT, e.clientY - r.top);
     const target = e.target.closest(".tile");
     const link = e.dataTransfer.getData("text/asc-link"), tile = e.dataTransfer.getData("text/asc-tile"), move = e.dataTransfer.getData("text/asc-move");
     if (link) {
@@ -939,9 +896,9 @@ function wireEditor() {
       if (!target || target.dataset.key === src) return;
       return mode === "prereq" ? connect(target.dataset.key, src, "prereq") : connect(src, target.dataset.key, "progression");
     }
-    if (tile && !target) return moveTile(tile, role, lv);
+    if (tile && !target) return setLevel(tile, lv);   // empty grid space: a new level
     if (tile && target && tile !== target.dataset.key) return connect(target.dataset.key, tile, "progression");
-    if (move) return placeMove(move, target ? target.dataset.key : null, role, lv);
+    if (move) return placeMove(move, target ? target.dataset.key : null, lv);
   });
   // panel
   pbody.onclick = (e) => {
@@ -953,12 +910,6 @@ function wireEditor() {
     else if (d.rmpre !== undefined) { S.stage.prereqs.splice(+d.rmpre, 1); renderPanelOnly(); }
     else if (d.ungrow) { const sel = S.sel; unlinkParent(d.ungrow); S.sel = sel; }
     else if (d.act) nodeAction(d.act);
-    else if (d.pstep && S.stage) {   // role points stepper: starts from the default gate
-      const found = nodeByKey(S.sel), base = S.stage.points === "" && found ? gateOf(found.rb, found.n, true).points : +S.stage.points;
-      S.stage.points = Math.max(0, Math.min(255, base + +d.pstep));
-      if (!S.stage.role && found) S.stage.role = found.rb.role;
-      renderPanelOnly();
-    }
     const is = e.target.closest("[data-issue]");
     if (is) jumpToIssue(S.view.issues[+is.dataset.issue]);
   };
@@ -968,19 +919,11 @@ function wireEditor() {
     if (!S.stage) return;
     if (e.target.id === "iAddPre" && e.target.value) { S.stage.prereqs.push(e.target.value); renderPanelOnly(); }
     if (e.target.id === "iMatch") { S.stage.match = e.target.value; renderPanelOnly(); }
-    if (e.target.id === "iRole") {   // a role starts a custom gate from the default; Default drops it
-      const found = nodeByKey(S.sel);
-      S.stage.role = e.target.value;
-      if (!S.stage.role) S.stage.points = "";
-      else if (S.stage.points === "" && found) S.stage.points = gateOf(found.rb, found.n, true).points;
-      renderPanelOnly();
-    }
-    if (e.target.id === "iPoints" || e.target.id === "iLevel") refreshNeeds();
+    if (e.target.id === "iLevel") refreshNeeds();
   };
   pbody.oninput = (e) => {
     if (!S.stage) return;
     if (e.target.id === "iLevel") S.stage.level = +e.target.value;
-    if (e.target.id === "iPoints") S.stage.points = e.target.value === "" ? "" : +e.target.value;
   };
   if ($("#iApply")) $("#iApply").onclick = applyStage;
   $("#abil").onclick = (e) => {
@@ -1147,8 +1090,7 @@ function drawGhost() {
   g.classList.toggle("pre", pre);
   g.classList.toggle("snap", !!(h && dropAllowed(h)));
   g.classList.toggle("bad", !!(h && !dropAllowed(h) && h.dataset.key !== DRAG.src));
-  const role = ["Assault", "Defense", "Tactics"].find((ro) => st.classList.contains(ro)) || "Assault";
-  g.style.setProperty("--ghost", pre ? "var(--prereq)" : `var(--${role.toLowerCase()})`);
+  g.style.setProperty("--ghost", pre ? "var(--prereq)" : "var(--moves)");
   path.setAttribute("marker-end", "url(#ar-ghost)");
 }
 // After a link is made: both moves pulse and a bright line runs from one to the other.
@@ -1165,13 +1107,11 @@ function playFlash(f) {
 // ------------------------------------------------------------------------------- editing
 function applyStage() {
   const st = S.stage, [bid, id] = keyParts(st.key);
-  if (st.points !== "" && !st.role) return toast("Pick a role for the role points.", "err");
   edit((m) => {
     const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false;
     const o = mb.nodes[id] = mb.nodes[id] || {};
     o.level = Math.max(1, Math.min(100, st.level | 0));
-    if (st.role && st.points !== "") { o.role = st.role; o.points = +st.points; } else { delete o.role; delete o.points; }
-    delete o.affinity;   // the older per-move gate (D085-1) now lives in role points
+    delete o.role; delete o.points; delete o.affinity;   // F071 (D121): no role gates
     if (st.prereqs.length) { o.prereqs = [...st.prereqs]; o.match = st.match; } else { delete o.prereqs; delete o.match; }
   });
   S.stage = null;
@@ -1188,12 +1128,12 @@ function allowNode(key) {
   toast(`Eligibility override added for ${S.view.card.label}.`);
 }
 // Split a move (and the moves after it) out of its branch into a new branch.
-function detachSubtree(m, bid, id, role) {
+function detachSubtree(m, bid, id) {
   const br = editableBranch(bid), ids = subtreeIds(br, id);
   const nb = newBranchId(id);
   const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
   nodes[id].parent = null; delete nodes[id].join;
-  S.drafts.branches[nb] = { name: mv(nodes[id].move), role: role || br.role, nodes };
+  S.drafts.branches[nb] = { name: mv(nodes[id].move), nodes };
   const mb = m.branches.find((b) => b.branch === bid);
   const moved = { branch: nb, root: null, skip: mb.skip.filter((k) => ids.includes(k)), eligible: mb.eligible.filter((k) => ids.includes(k)), nodes: {} };
   ids.forEach((k) => { if (mb.nodes[k]) { moved.nodes[k] = mb.nodes[k]; delete mb.nodes[k]; } });
@@ -1201,24 +1141,6 @@ function detachSubtree(m, bid, id, role) {
   if (ids.includes(mb.root)) mb.root = null;
   m.branches.push(moved);
   return nb;
-}
-// A tile dropped on empty grid space: a new level, and a new role if it landed in another column.
-function moveTile(key, role, lv) {
-  const [bid, id] = keyParts(key), br = branchDef(bid);
-  if (!br || br.role === role) return setLevel(key, lv);
-  const name = mv(br.nodes[id].move);
-  if (!br.nodes[id].parent) {   // the start of the branch: the whole branch changes role
-    edit((m) => { editableBranch(bid).role = role; const mb = m.branches.find((b) => b.branch === bid); (mb.nodes[id] ??= {}).level = lv; });
-    S.sel = key; S.stage = null;
-    return toast(`${br.name} is now ${role}.`);
-  }
-  let nb = null;
-  edit((m) => {
-    if (m.branches.length >= S.meta.limits.branches) { toast(`${S.view.card.label} already has ${S.meta.limits.branches} branches.`, "err"); return false; }
-    nb = detachSubtree(m, bid, id, role);
-    (m.branches.find((b) => b.branch === nb).nodes[id] ??= {}).level = lv;
-  });
-  if (nb) { S.sel = nb + ":" + id; S.stage = null; toast(`${name} and the moves after it now form a ${role} branch.`); }
 }
 // F070: every Pokémon owns its branches, so a new branch id names the Pokémon (br_ponyta_ember).
 function newBranchId(root) {
@@ -1262,7 +1184,7 @@ async function nodeAction(act) {
     S.sel = null;
   }
 }
-function placeMove(move, targetKey, role, lv) {
+function placeMove(move, targetKey, lv) {
   const used = S.view.resolved.find((b) => b.nodes.some((n) => n.move === move && n.state === "included"));
   if (used) return toast(`${mv(move)} is already on ${used.name}.`, "err");
   edit((m) => {
@@ -1279,10 +1201,10 @@ function placeMove(move, targetKey, role, lv) {
       mb.nodes[id] = { level };
       delete m.decisions[move];
       S.sel = bid + ":" + id;
-    } else {   // empty space: a new branch in that role column
+    } else {   // empty space: a new branch
       if (m.branches.length >= S.meta.limits.branches) { toast(`${S.view.card.label} already has ${S.meta.limits.branches} branches.`, "err"); return false; }
       const bid = newBranchId(nid(move));
-      S.drafts.branches[bid] = { name: mv(move), role, nodes: { [nid(move)]: { move, parent: null, level: lv } } };
+      S.drafts.branches[bid] = { name: mv(move), nodes: { [nid(move)]: { move, parent: null, level: lv } } };
       m.branches.push({ branch: bid, root: null, skip: [], eligible: [], nodes: { [nid(move)]: { level: lv } } });
       delete m.decisions[move];
       S.sel = bid + ":" + nid(move);
@@ -1385,19 +1307,18 @@ async function excludeMove(move) {
 async function renameBranch(bid) {
   const br = branchDef(bid);
   const res = await modal(`<h2>Branch ${esc(br.name)}</h2><p class="muted">${esc(S.view.card.label)}'s own branch. Id <code>${esc(bid)}</code> (stable).</p>
-    <div class="grid2"><label>Name<input class="txt" id="bnName" value="${esc(br.name)}"></label><label>Role<select class="sel" id="bnRole">${ROLES.map((r) => `<option ${br.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`,
-    [{ label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ name: $("#bnName").value.trim() || br.name, role: $("#bnRole").value }) }]);
-  if (res) edit(() => { const b = editableBranch(bid); b.name = res.name; b.role = res.role; });
+    <div class="grid2"><label>Name<input class="txt" id="bnName" value="${esc(br.name)}"></label></div>`,
+    [{ label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ name: $("#bnName").value.trim() || br.name }) }]);
+  if (res) edit(() => { const b = editableBranch(bid); b.name = res.name; delete b.role; });
 }
 async function abilityDialog(index) {
-  const m = currentMapping(), a = index !== undefined ? m.abilities[index] : { ability: S.view.card.abilities[1] || S.view.card.abilities[0], level: 25, role: "Assault" };
+  const m = currentMapping(), a = index !== undefined ? m.abilities[index] : { ability: S.view.card.abilities[1] || S.view.card.abilities[0], level: 25 };
   const opts = [...new Set([...S.view.card.abilities, a.ability])];
-  const res = await modal(`<h2>${index !== undefined ? "Ability node" : "New ability node"}</h2><p class="muted">Unlocked by level and that role's affinity tier. It replaces the Pokémon's ability only if it grows from it (D116).</p>
+  const res = await modal(`<h2>${index !== undefined ? "Ability node" : "New ability node"}</h2><p class="muted">Unlocked by level. It replaces the Pokémon's ability only if it grows from it (D116).</p>
     <div class="grid2"><label>Ability<select class="sel" id="abA">${opts.map((x) => `<option value="${x}" ${x === a.ability ? "selected" : ""}>${esc((S.meta.abilities[x] || {}).name || x)}</option>`).join("")}</select></label>
     <label>Level<input class="num" type="number" id="abL" min="1" max="100" value="${a.level}"></label>
-    <label>Role<select class="sel" id="abR">${ROLES.map((r) => `<option ${a.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label>
     <label>Grows from<select class="sel" id="abF"><option value="">${esc((S.meta.abilities[S.view.card.abilities[0]] || {}).name || "first ability")} (no line)</option>${[...new Set([...S.view.card.abilities, ...m.abilities.filter((b) => b !== a).map((b) => b.ability)])].map((x) => `<option value="${x}" ${x === a.from ? "selected" : ""}>${esc((S.meta.abilities[x] || {}).name || x)}</option>`).join("")}</select></label></div>`,
-    [...(index !== undefined ? [{ label: "Remove", cls: "danger", value: "remove" }] : []), { label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => Object.assign({ ability: $("#abA").value, level: +$("#abL").value, role: $("#abR").value }, $("#abF").value ? { from: $("#abF").value } : {}) }]);
+    [...(index !== undefined ? [{ label: "Remove", cls: "danger", value: "remove" }] : []), { label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => Object.assign({ ability: $("#abA").value, level: +$("#abL").value }, $("#abF").value ? { from: $("#abF").value } : {}) }]);
   if (!res) return;
   edit((mm) => { if (res === "remove") mm.abilities.splice(index, 1); else if (index !== undefined) mm.abilities[index] = res; else mm.abilities.push(res); });
 }
@@ -1502,7 +1423,6 @@ async function playtestDialog() {
   const cfg = S.meta.config || {};
   // The Lab record holds branches 1-8 (F049): later branches start on their first fork option.
   const forks = tree.branches.slice(0, 8).map((b, i) => ({ i, b, opts: (b.nodes.find((n) => n.moves.length > 1 && !n.follows) || {}).moves }));
-  setTimeout(() => { const lv = $("#ptLv"); if (lv) lv.oninput = () => ROLES.forEach((r) => { $("#ptAff" + r).value = affForLevel(+lv.value); }); }, 0);
   const res = await modal(`<h2>Playtest ${esc(v.card.label)} in mGBA</h2>
     <p class="muted small">Builds a separate ROM under build/talent-playtest/ and boots straight into a Battle Lab scenario with this Pokémon. Your saves, the normal build and the repo files are not touched.</p>
     <div class="grid2">
@@ -1510,8 +1430,6 @@ async function playtestDialog() {
       <label>Level<input class="num" type="number" id="ptLv" min="1" max="100" value="50"></label>
       <label>Ability slot<select class="sel" id="ptAb">${v.card.abilities.map((a, i) => `<option value="${i === 2 ? "hidden" : i + 1}">${esc((S.meta.abilities[a] || {}).name || a)}</option>`).join("")}</select></label>
       <label>Held item<input class="txt" id="ptItem" placeholder="e.g. LIGHT_BALL"></label>
-      ${ROLES.map((r) => `<label>${r} affinity<input class="num" type="number" id="ptAff${r}" min="0" max="255" value="${affForLevel(50)}"></label>`).join("")}
-      <label>Move mastery (pips per branch)<input class="num" type="number" id="ptMas" min="0" max="7" value="7"></label>
       <label>Opponent<input class="txt" id="ptOpp" value="CHANSEY"></label>
       <label>Opponent level<input class="num" type="number" id="ptOppLv" min="1" max="100" value="50"></label>
       <label>mGBA (blank = find it)<input class="txt" id="ptMgba" value="${esc(cfg.mgba || "")}" placeholder="/Applications/mGBA.app"></label>
@@ -1520,7 +1438,7 @@ async function playtestDialog() {
     <p class="hint">Repeatable battle: fixed seed 4242, trainer battle against the opponent. After the battle the Lab comes back: start TREE-1 again for the same battle.</p>`,
     [{ label: "Cancel", value: null }, { label: "Build and launch", cls: "primary", value: () => ({
       species: S.sp, source: $("#ptSrc").value, level: +$("#ptLv").value, ability: isNaN(+$("#ptAb").value) ? $("#ptAb").value : +$("#ptAb").value,
-      item: $("#ptItem").value.trim(), affinity: Object.fromEntries(ROLES.map((r) => [r, +$("#ptAff" + r).value])), mastery: +$("#ptMas").value,
+      item: $("#ptItem").value.trim(),
       opponent: $("#ptOpp").value.trim() || "CHANSEY", opponent_level: +$("#ptOppLv").value, mgba: $("#ptMgba").value.trim(),
       choices: tree.branches.map((b, i) => { const s = document.querySelector(`[data-fork="${i}"]`); return s ? +s.value : 0; }),
     }) }]);

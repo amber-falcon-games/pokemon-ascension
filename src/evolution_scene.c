@@ -930,9 +930,9 @@ static void Task_EvolutionScene(u8 taskId)
         case 1:
             if (!gPaletteFade.active)
             {
-                u32 suggested = Ascension_GetTalentChoice(mon, sAscEvoFork.source) % max(1, sAscEvoFork.count);
+                u32 start = Ascension_GetTalentChoice(mon, sAscEvoFork.source) % max(1, sAscEvoFork.count);
                 FreeAllWindowBuffers();
-                Ascension_ShowBranchChoice(mon, &sAscEvoFork, suggested, suggested, CB2_EvolutionSceneLoadGraphics);
+                Ascension_ShowBranchChoice(mon, &sAscEvoFork, start, CB2_EvolutionSceneLoadGraphics);
                 gTasks[taskId].tLearnMoveState++;
             }
             break;

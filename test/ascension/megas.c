@@ -7,22 +7,19 @@
 
 enum Species GetFormChangeTargetSpecies(struct Pokemon *mon, enum FormChanges method);   // pokemon.c
 
-#define PACK(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
-
-static void Make(struct Pokemon *mon, u32 species, u32 level, u32 affinity)
+static void Make(struct Pokemon *mon, u32 species, u32 level, u32 unused)
 {
     CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
 }
 
-// Pokémon Ascension F039 (D059-4): the stone picks the form, X or Y, whatever the role lean.
+// Pokémon Ascension F039 (D059-4): the stone picks the form, X or Y.
 TEST("Megas (F039): the stone picks the Mega form")
 {
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    Make(&mon, SPECIES_CHARIZARD, 50, PACK(0, 60, 10));   // Defence lean
+    Make(&mon, SPECIES_CHARIZARD, 50, 0);
     EXPECT_EQ(Ascension_MegaTargetForStone(&mon, ITEM_CHARIZARDITE_Y), SPECIES_CHARIZARD_MEGA_Y);
-    Make(&mon, SPECIES_CHARIZARD, 50, PACK(60, 10, 0));   // Assault lean
+    Make(&mon, SPECIES_CHARIZARD, 50, 0);
     EXPECT_EQ(Ascension_MegaTargetForStone(&mon, ITEM_CHARIZARDITE_X), SPECIES_CHARIZARD_MEGA_X);
     Make(&mon, SPECIES_VENUSAUR, 32, 0);
     EXPECT_EQ(Ascension_MegaTargetForStone(&mon, ITEM_VENUSAURITE), SPECIES_VENUSAUR_MEGA);

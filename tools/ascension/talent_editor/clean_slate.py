@@ -8,7 +8,7 @@ a Pokémon with more moves than the 32 battle slots keeps the rest in the Talent
 Every Pokémon gets one branch per move, with a single node learned at the level it learns that move
 today: its level-up moves (its own learnset level, else the line's) and any other move its current
 tree teaches (Protect on a guard path, for example) at the level the tree teaches it now. No chains,
-forks, requirements or role gates (bar the one below). Within a family a move has one shared branch, so a later edit to
+forks or requirements. Within a family a move has one shared branch, so a later edit to
 it reaches every form that uses it (D114-6).
 
 Branch slots follow evolution, as the game requires: an evolution (or a Mega, or another form) starts
@@ -18,7 +18,7 @@ and remain in the editor's pool to place. Solarush (two pre-evolutions, F044) ma
 slots to both parents' slots by name ("evolves_from").
 
 Abilities are kept, and so are decisions that cite an owner decision (a "D" number) and a move's own
-role gate set by the owner (Counter's Defense 60 on Mightyena and Omniyena, D085-1). Other decisions
+role gate set by the owner (Counter's Defense 60, D085-1; gone since F071, D121). Other decisions
 (F050's "no room" fallbacks, older exclusion rules) are dropped, as there are no rules.
 
     python3 tools/ascension/talent_editor/clean_slate.py            # report only (dry run)
@@ -84,14 +84,14 @@ class CleanSlate:
         while bid in self.data["branches"]:
             bid, n = f"{base}_{n}", n + 1
         name = self.g.moves[mv].get("name") or mv[5:].replace("_", " ").title()
-        self.data["branches"][bid] = {"name": name, "role": self.g.move_role(mv),
+        self.data["branches"][bid] = {"name": name,
                                       "nodes": {M.node_id(mv): {"level": level, "move": mv, "parent": None, "slot": 0}}}
         self.family_branch[key] = bid
         return bid
 
     def slot(self, sp, bid, want_level, gates=None):
         """sp's mapping entry for a branch: its level when the branch's default differs, and the
-        move's role gate where its old tree had one."""
+        F071 (D121): role gates are gone, so `gates` is ignored."""
         br = self.data["branches"][bid]
         nid = next(iter(br["nodes"]))
         entry = {"branch": bid, "eligible": [], "nodes": {}, "root": None, "skip": []}
@@ -103,20 +103,11 @@ class CleanSlate:
             entry["eligible"] = [nid]   # the old tree admitted it by an explicit override (Codex, PR #120)
         if self.m.default_level(sp, br, nid) != want_level:
             entry["nodes"][nid] = {"level": want_level}
-        aff = (gates or {}).get(br["nodes"][nid]["move"])
-        if aff is not None:
-            entry["nodes"].setdefault(nid, {})["affinity"] = aff
         return entry
 
     def gates_of(self, sp):
-        """{move: affinity} for nodes the old tree gave their own role gate (D085-1)."""
-        out = {}
-        if sp in self.old["species"]:
-            for rb in self.m.resolve(self.old, sp):
-                for n in rb["nodes"]:
-                    if n["state"] == "included" and n.get("affinity") is not None:
-                        out[n["move"]] = n["affinity"]
-        return out
+        """Moves the old tree gave their own role gate (D085-1): none since F071 (D121)."""
+        return {}
 
     # -- one family -------------------------------------------------------------------------------
     def run_family(self, fid):
@@ -181,7 +172,7 @@ class CleanSlate:
         while bid in self.data["branches"]:
             bid, n = f"{base}_{n}", n + 1
         name = self.g.moves[mv].get("name") or mv[5:].replace("_", " ").title()
-        self.data["branches"][bid] = {"name": name, "role": self.g.move_role(mv), "evolves_from": ef,
+        self.data["branches"][bid] = {"name": name, "evolves_from": ef,
                                       "nodes": {M.node_id(mv): {"level": level, "move": mv, "parent": None, "slot": 0}}}
         return bid
 

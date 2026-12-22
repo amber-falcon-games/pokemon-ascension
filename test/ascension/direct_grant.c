@@ -33,16 +33,16 @@ static const struct TalentNode sWispNodes[] = {{1, 1, {MOVE_WILL_O_WISP}}};
 static const struct TalentNode sCutNodes[] = {{1, 1, {MOVE_CUT}}, {30, 1, {MOVE_NIGHT_SLASH}}};
 static const struct TalentBranch sBranches[] =
 {
-    {ARRAY_COUNT(sEmberNodes), sEmberNodes, ASC_ROLE_ASSAULT},
-    {ARRAY_COUNT(sScratchNodes), sScratchNodes, ASC_ROLE_ASSAULT},
-    {ARRAY_COUNT(sHeatWaveNodes), sHeatWaveNodes, ASC_ROLE_ASSAULT},
-    {ARRAY_COUNT(sWispNodes), sWispNodes, ASC_ROLE_TACTICS},
-    {ARRAY_COUNT(sCutNodes), sCutNodes, ASC_ROLE_ASSAULT},
+    {ARRAY_COUNT(sEmberNodes), sEmberNodes},
+    {ARRAY_COUNT(sScratchNodes), sScratchNodes},
+    {ARRAY_COUNT(sHeatWaveNodes), sHeatWaveNodes},
+    {ARRAY_COUNT(sWispNodes), sWispNodes},
+    {ARRAY_COUNT(sCutNodes), sCutNodes},
 };
 static const struct TalentNodeRule sRules[] =
 {
-    {2, 0, TALENT_RULE_ALL_OPTIONS, 0, 0, 0, {MOVE_EMBER}},
-    {3, 0, TALENT_RULE_ALL_OPTIONS, 0, 0, 0, {MOVE_FIRE_FANG}},
+    {2, 0, TALENT_RULE_ALL_OPTIONS, 0, {MOVE_EMBER}},
+    {3, 0, TALENT_RULE_ALL_OPTIONS, 0, {MOVE_FIRE_FANG}},
 };
 static const struct TalentTree sTree = {ARRAY_COUNT(sBranches), sBranches, 0, NULL, ARRAY_COUNT(sRules), sRules};
 
@@ -59,7 +59,6 @@ static bool32 ListHas(struct Pokemon *mon, u16 move)
 static void Setup(struct Pokemon *mon, u32 level)
 {
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = FALSE;
     gTalentTreeTestOverride[0] = &sTree;
     gTalentTreeTestSpecies[0] = SPECIES_CHARMANDER;
     gTalentTreeTestOverride[1] = &sTree;

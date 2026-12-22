@@ -10,13 +10,9 @@
 
 // Pokémon Ascension F048 (D097): node rules written by the talent tree editor, on the Charmander and
 // Pikachu families as mapped for the editor's acceptance check. Rules: moves that must have been
-// unlocked first (an upgrade still counts), role points in place of the tier and pips, and fork
-// continuations (an option's own next move). Branch slots are found by move, not by number, so
+// unlocked first (an upgrade still counts) and fork continuations (F071, D121: role points are gone) (an option's own next move). Branch slots are found by move, not by number, so
 // the tests follow the mapping rather than its slot order.
 
-#define GATE(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
-#define ALL_PIPS 0xFFFFFF
-#define OPEN GATE(255, 255, 255)
 
 static bool32 ListHas(struct Pokemon *mon, u16 move)
 {
@@ -28,12 +24,9 @@ static bool32 ListHas(struct Pokemon *mon, u16 move)
     return FALSE;
 }
 
-static struct Pokemon *Make(struct Pokemon *mon, u32 species, u32 level, u32 affinity)
+static struct Pokemon *Make(struct Pokemon *mon, u32 species, u32 level)
 {
-    u32 mastery = ALL_PIPS;
     CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
     return mon;
 }
 
@@ -73,18 +66,16 @@ static void Evolve(struct Pokemon *mon, u32 to)
 static void Begin(void)
 {
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
 }
 
 static void End(void)
 {
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
 // Acceptance 1: Defense Curl -> Protect or Endure, defined once and applied to both families;
-// Protect at Lv 17 needs 40 Defense points (in place of the tier and pips) and Defense Curl.
-TEST("Talent editor rules (F048): Protect needs Lv 17 and 40 Defense points after Defense Curl")
+// Protect at Lv 17 needs Defense Curl (F071: no Defense points any more).
+TEST("Talent editor rules (F048): Protect needs Lv 17 after Defense Curl")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
@@ -97,17 +88,11 @@ TEST("Talent editor rules (F048): Protect needs Lv 17 and 40 Defense points afte
     EXPECT_GE(branch, 0);
     EXPECT_EQ(FindBranch(species, MOVE_ENDURE, NULL), branch);      // a fork of the same branch
     EXPECT_EQ(FindBranch(species, MOVE_DEFENSE_CURL, NULL), branch);
-    EXPECT_EQ(Ascension_NodeNeedAffinity(species, branch, 1), 40);
-    EXPECT_EQ(Ascension_NodeNeedPips(species, branch, 1), 0);
-    Make(&mon, species, 17, GATE(255, 40, 255));
+    Make(&mon, species, 17);
     Choose(&mon, MOVE_PROTECT);
     EXPECT(ListHas(&mon, MOVE_PROTECT));
     EXPECT(!ListHas(&mon, MOVE_DEFENSE_CURL));   // the upgrade replaces it
-    Make(&mon, species, 17, GATE(255, 39, 255));
-    Choose(&mon, MOVE_PROTECT);
-    EXPECT(!ListHas(&mon, MOVE_PROTECT));
-    EXPECT(ListHas(&mon, MOVE_DEFENSE_CURL));
-    Make(&mon, species, 16, GATE(255, 40, 255));
+    Make(&mon, species, 16);
     Choose(&mon, MOVE_PROTECT);
     EXPECT(!ListHas(&mon, MOVE_PROTECT));
     End();
@@ -124,7 +109,7 @@ TEST("Talent editor rules (F048): Thunder Punch needs Discharge and Volt Tackle 
     PARAMETRIZE { pick = MOVE_THUNDERBOLT; }
     PARAMETRIZE { pick = MOVE_VOLT_SWITCH; }
     Begin();
-    Make(&mon, SPECIES_PIKACHU, 43, OPEN);
+    Make(&mon, SPECIES_PIKACHU, 43);
     Choose(&mon, pick);
     EXPECT(ListHas(&mon, pick));
     EXPECT(!ListHas(&mon, MOVE_ELECTRO_BALL));
@@ -143,7 +128,7 @@ TEST("Talent editor rules (F048): Alolan Raichu keeps Electric Terrain after Dis
     PARAMETRIZE { pick = MOVE_DISCHARGE; }
     PARAMETRIZE { pick = MOVE_THUNDERBOLT; }
     Begin();
-    Make(&mon, SPECIES_RAICHU_ALOLA, 50, OPEN);
+    Make(&mon, SPECIES_RAICHU_ALOLA, 50);
     Choose(&mon, pick);
     if (pick == MOVE_DISCHARGE)
     {
@@ -169,14 +154,14 @@ TEST("Talent editor rules (F048): Dragon Claw after Slash becomes Air Slash; Meg
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     Begin();
-    Make(&mon, SPECIES_CHARIZARD, 40, OPEN);
+    Make(&mon, SPECIES_CHARIZARD, 40);
     EXPECT(ListHas(&mon, MOVE_AIR_SLASH));
     EXPECT(!ListHas(&mon, MOVE_SLASH));
     EXPECT(ListHas(&mon, MOVE_DRAGON_CLAW));
-    Make(&mon, SPECIES_CHARIZARD, 60, OPEN);
+    Make(&mon, SPECIES_CHARIZARD, 60);
     EXPECT(!ListHas(&mon, MOVE_OUTRAGE));
     EXPECT(ListHas(&mon, MOVE_DRAGON_CLAW));
-    Make(&mon, SPECIES_CHARIZARD_MEGA_X, 50, OPEN);
+    Make(&mon, SPECIES_CHARIZARD_MEGA_X, 50);
     EXPECT(ListHas(&mon, MOVE_OUTRAGE));
     EXPECT(!ListHas(&mon, MOVE_DRAGON_CLAW));
     End();
@@ -189,7 +174,7 @@ TEST("Talent editor rules (F048): an early move is kept on evolving into a Pokem
     struct Pokemon mon;
     s32 branch;
     Begin();
-    Make(&mon, SPECIES_CHARMANDER, 22, OPEN);
+    Make(&mon, SPECIES_CHARMANDER, 22);
     branch = FindBranch(SPECIES_CHARMANDER, MOVE_SLASH, NULL);
     EXPECT_EQ(Ascension_TalentBranchMove(SPECIES_CHARMELEON, FindBranch(SPECIES_CHARMELEON, MOVE_SLASH, NULL), 22, 0), MOVE_SCRATCH);
     EXPECT(ListHas(&mon, MOVE_SLASH));
@@ -200,15 +185,15 @@ TEST("Talent editor rules (F048): an early move is kept on evolving into a Pokem
     End();
 }
 
-// The editor's playtest slot (lab_scenario.py "talent"): choices, affinity and mastery packed into
-// the four move fields; the battle list then comes from the tree (Pikachu Lv 45, Discharge picked,
-// 100 Assault and 40 Defense points: Discharge, Thunder Punch and Protect are open).
+// The editor's playtest slot (lab_scenario.py "talent"): branch choices in the first move field; the
+// battle list then comes from the tree (Pikachu Lv 45, Discharge picked: Discharge, Thunder Punch and
+// Protect are open). F071: the other fields (once affinity and mastery) are ignored.
 TEST("Talent editor rules (F048): a Lab talent-setup slot builds the playtest Pokemon from its tree")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct LabSlot slot = {0};
-    u32 choice = 0, affinity = GATE(100, 40, 0), mastery = ALL_PIPS, choices;
+    u32 choice = 0, choices;
     s32 eb = FindBranch(SPECIES_PIKACHU, MOVE_DISCHARGE, &choice), dc = FindBranch(SPECIES_PIKACHU, MOVE_PROTECT, NULL);
     u32 protectChoice = 0;
     FindBranch(SPECIES_PIKACHU, MOVE_PROTECT, &protectChoice);
@@ -218,16 +203,12 @@ TEST("Talent editor rules (F048): a Lab talent-setup slot builds the playtest Po
     slot.level = 45;
     slot.flags = LAB_SLOT_ACTIVE | LAB_SLOT_TALENT_SETUP;
     slot.moves[0] = choices;
-    slot.moves[1] = affinity & 0xFFFF;
-    slot.moves[2] = (affinity >> 16) | ((mastery & 0xFF) << 8);
-    slot.moves[3] = mastery >> 8;
+    slot.moves[1] = slot.moves[2] = slot.moves[3] = 0xFFFF;   // ignored
     slot.ivs = 31;
     slot.hpPercent = 100;
     BattleLab_BuildMonFromSlot(&mon, &slot);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_TALENT_CHOICES), choices);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_AFFINITY), affinity);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MASTERY), mastery);
-    gAscensionTalentGatesTestOverride = TRUE;
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_AFFINITY), 0);
     EXPECT(ListHas(&mon, MOVE_DISCHARGE));
     EXPECT(ListHas(&mon, MOVE_THUNDER_PUNCH));
     EXPECT(ListHas(&mon, MOVE_PROTECT));
@@ -241,7 +222,7 @@ TEST("Talent editor rules (F048): the talent page reads a fork continuation as t
     struct Pokemon mon;
     u8 text[160];
     Begin();
-    Make(&mon, SPECIES_PIKACHU, 40, OPEN);
+    Make(&mon, SPECIES_PIKACHU, 40);
     Choose(&mon, MOVE_DISCHARGE);
     EXPECT(Ascension_DescribeTalentMove(&mon, MOVE_DISCHARGE, text));
     EXPECT_EQ(StringCompare(text, COMPOUND_STRING("Talent branch 1.\nFully grown.")), 0);

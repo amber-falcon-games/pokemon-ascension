@@ -35,7 +35,7 @@ def legacy_data():
     trees, so tests of those mechanics use the Charmander, Pichu, Bulbasaur and Galarian Articuno
     families as they were in tree version 2, laid over the current data."""
     data = copy.deepcopy(DATA)
-    old = json.load(open(FIXTURE))
+    old = M.strip_editor_roles(json.load(open(FIXTURE)))   # F071 (D121): the fixture predates it
     data["species"].update(old["species"])
     data["branches"].update(old["branches"])
     return data
@@ -81,7 +81,7 @@ class TalentEditor(unittest.TestCase):
         for sp in ("SPECIES_CHARMANDER", "SPECIES_PIKACHU"):
             rb = [m for m in LEGACY["species"][sp]["branches"] if m["branch"] == "br_defense_curl"]
             self.assertEqual(len(rb), 1, sp)
-            self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17, "role": "Defense", "points": 40,
+            self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17,
                                                           "prereqs": ["MOVE_DEFENSE_CURL"], "match": "all"})
 
     def test_conflicts_are_reported(self):
@@ -153,7 +153,7 @@ class TalentEditor(unittest.TestCase):
         self.assertEqual(capacity(33), ["error"])
 
     def test_match_any_met_by_an_ancestor_needs_nothing_more(self):
-        n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any", "points": None, "role": None}
+        n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}
         self.assertEqual(MODEL.node_rules(n, {"MOVE_SCRATCH"}), [])
         self.assertEqual(MODEL.node_rules(dict(n, match="all"), {"MOVE_SCRATCH"}), [{"moves": ["MOVE_PROTECT"]}])
         self.assertEqual(MODEL.node_rules(n, set()), [{"moves": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}])
@@ -206,7 +206,7 @@ class TalentEditor(unittest.TestCase):
 
     def test_egg_only_node_stands_alone_and_compiles_to_the_egg_level(self):   # F065
         data = copy.deepcopy(DATA)
-        data["branches"]["br_test_egg"] = {"name": "Egg", "role": "Assault",
+        data["branches"]["br_test_egg"] = {"name": "Egg",
                                            "nodes": {"flare_blitz": {"move": "MOVE_FLARE_BLITZ", "parent": None, "level": 1, "egg": "only"}}}
         data["species"]["SPECIES_PONYTA"]["branches"].append({"branch": "br_test_egg", "root": None, "skip": [], "eligible": ["flare_blitz"], "nodes": {}})
         self.assertNotIn("egg", codes("SPECIES_PONYTA", data))
@@ -278,14 +278,13 @@ class TalentEditor(unittest.TestCase):
                 self.assertEqual(code, 200, out)
                 self.assertNotEqual(server.token(), old)
                 game = json.load(open(paths["json"]))
-                # Options keep their order (slots) when a level changes; the fork is gated as a whole.
-                self.assertIn({"level": 19, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"],
-                               "rules": [{"role": "Defense", "points": 40}]},
+                # Options keep their order (slots) when a level changes; F071: no role points to gate it.
+                self.assertIn({"level": 19, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"]},
                               [n for b in game["species"]["SPECIES_PIKACHU"]["branches"] for n in b["nodes"]])
             finally:
                 M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, watched = saved
                 server.WATCHED[:] = [M.EDITOR_JSON, server.tt.JSON_OUT]
-                MODEL.game.trees = server.tt.normalise_roles(json.load(open(server.tt.JSON_OUT)))["species"]
+                MODEL.game.trees = server.tt.strip_roles(json.load(open(server.tt.JSON_OUT)))["species"]
 
 
 class IndependentTreesTest(unittest.TestCase):
@@ -408,7 +407,7 @@ class ImportGameTest(unittest.TestCase):
 
     def setUp(self):
         with open(os.path.join(HERE, "..", "..", "data", "ascension", "talent_trees.json")) as f:
-            self.game = M.tt.normalise_roles(json.load(f))
+            self.game = M.tt.strip_roles(json.load(f))
         self.fams = sorted({MODEL.game.family_of[s] for s in self.SAMPLE})
 
     def test_import_round_trip(self):

@@ -3185,10 +3185,6 @@ BattleScript_AscAbilityGrew::
 	callnative BS_AscTryTalentsTip
 	return
 
-BattleScript_AscRoleGrowth::
-	handlelearnnewmove BattleScript_LearnedNewMove, BattleScript_LearnMoveReturn, TRUE
-	goto BattleScript_AskToLearnMove
-
 @ Pokémon Ascension F015: talent growth on level-up (see AscTalentGrowth).
 BattleScript_AscTalentGrew::
 	buffermovetolearn

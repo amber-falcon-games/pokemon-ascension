@@ -1,9 +1,7 @@
 :root {
   --ink: #101828; --ink2: #475467; --ink3: #98a2b3; --line: #e4e9f2; --bg: #f6f8fc; --card: #fff;
   --blue: #1463ff; --blue-soft: #e8f0ff;
-  --assault: #c2410c; --assault-bg: #fff1eb; --assault-line: #f59e7a;
-  --defense: #1d4ed8; --defense-bg: #e9f1ff; --defense-line: #7aa2f5;
-  --tactics: #15803d; --tactics-bg: #e7f8ec; --tactics-line: #74c792;
+  --moves: #1d4ed8; --moves-bg: #e9f1ff; --moves-line: #7aa2f5;   /* F071 (D121): one column, no roles */
   --prereq: #7c3aed; --warn: #b45309; --warn-bg: #fff6e0; --err: #d92d20; --err-bg: #fef0ef;
   --radius: 16px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.06);
 }
@@ -119,15 +117,11 @@ table.mons tr.r:hover td { background: #f8faff; }
 .colhead .lanes { position: relative; min-height: 20px; margin-top: 4px; }
 .colhead .lanegrp { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .colhead .lane { font-size: 11px; font-weight: 700; color: var(--ink2); background: rgba(255,255,255,.75); border-radius: 7px; padding: 1px 7px; cursor: pointer; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.role.Assault { background: var(--assault-bg); } .role.Assault h3 { color: var(--assault); }
-.role.Defense { background: var(--defense-bg); } .role.Defense h3 { color: var(--defense); }
-.role.Tactics { background: var(--tactics-bg); } .role.Tactics h3 { color: var(--tactics); }
+.role.Moves { background: var(--moves-bg); } .role.Moves h3 { color: var(--moves); }
 .levels { position: sticky; left: 0; width: 64px; z-index: 4; background: #fff; box-shadow: 1px 0 0 var(--line); }
 .lvl { position: absolute; left: 0; width: 100%; font-weight: 700; color: #344054; font-size: 14px; display: flex; align-items: center; padding-left: 12px; border-top: 1px solid #eef1f6; }
 .band { position: absolute; top: 0; bottom: 0; }
-.band.Assault { background: linear-gradient(var(--assault-bg), #fff6f2); }
-.band.Defense { background: linear-gradient(var(--defense-bg), #f3f7ff); }
-.band.Tactics { background: linear-gradient(var(--tactics-bg), #f2fbf5); }
+.band.Moves { background: linear-gradient(var(--moves-bg), #f3f7ff); }
 .band::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(16,24,40,.06) 1px, transparent 1px); background-size: 16px 16px; }
 .rowline { position: absolute; left: 64px; right: 0; border-top: 1px solid rgba(16,24,40,.06); }
 .dropmark { position: absolute; left: 64px; right: 0; background: rgba(20,99,255,.08); border: 1px dashed rgba(20,99,255,.5); pointer-events: none; display: none; }
@@ -136,7 +130,7 @@ svg.edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow:
 .tile .nm { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .sub { font-size: 11px; color: var(--ink2); display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
 .tile .sub img { width: 24px; height: 12px; image-rendering: pixelated; }
-.tile.Assault { border-color: var(--assault-line); } .tile.Defense { border-color: var(--defense-line); } .tile.Tactics { border-color: var(--tactics-line); }
+.tile.Moves { border-color: var(--moves-line); }
 .tile.sel { box-shadow: 0 0 0 3px rgba(20,99,255,.35), 0 4px 12px rgba(20,99,255,.18); background: #f3f7ff; }
 .tile.ineligible, .tile.skipped { opacity: .42; border-style: dashed; background: #fbfcfe; }
 .tile.ineligible:hover, .tile.skipped:hover { opacity: .8; }
@@ -266,9 +260,9 @@ main.fit .learns .lhead { flex: none; }
 /* forks: one junction, "Choose 1 of N" and option letters */
 .forkpill { position: absolute; transform: translate(10px, -50%); z-index: 3; font-size: 10.5px; font-weight: 800; color: #fff; border-radius: 8px; padding: 1px 7px; white-space: nowrap; pointer-events: auto; cursor: help; box-shadow: 0 1px 3px rgba(16,24,40,.2); }
 .forkpill.muted { background: #98a2b3; }
-.forkpill.Assault { background: var(--assault); } .forkpill.Defense { background: var(--defense); } .forkpill.Tactics { background: var(--tactics); }
+.forkpill.Moves { background: var(--moves); }
 .tile .opt { position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; background: var(--ink2); }
-.tile.Assault .opt { background: var(--assault); } .tile.Defense .opt { background: var(--defense); } .tile.Tactics .opt { background: var(--tactics); }
+.tile.Moves .opt { background: var(--moves); }
 .tile.option { border-style: double; border-width: 3px; }
 .grid.compact .tile .nm { font-size: 12px; }
 .grid.compact .tile .sub { font-size: 10px; }
@@ -357,8 +351,6 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .mchip.start { border-style: dashed; }
 .diamond .from { opacity: .75; }
 .diamond .unlink-ab { margin-left: 4px; border: 0; background: none; color: #c33; cursor: pointer; font-weight: 700; }
-.tile .gate { position: absolute; right: 4px; top: -8px; font-size: 9px; font-weight: 700; line-height: 14px; color: #555; background: #fff; border: 1px solid #ccd; border-radius: 4px; padding: 0 3px; }
-.tile .gate.set { color: #fff; background: #5b6bd6; border-color: #5b6bd6; }
 /* Owner's layout (2026-12-18): compact header, pool + abilities + egg moves on the left, tree first */
 .ed-head.compact { flex-wrap: nowrap; gap: 10px; padding: 4px 0 10px; }
 .ed-head.compact .hero { width: 48px; height: 48px; }
@@ -392,22 +384,13 @@ svg.zap.pre path { stroke: var(--prereq); filter: drop-shadow(0 0 4px rgba(124,5
 .jumped { animation: jumped 1.6s ease-out; }
 @keyframes jumped { 0%, 40% { box-shadow: 0 0 0 4px rgba(220, 38, 38, .55); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } }
 /* Role points: the default shown greyed out; "To unlock" summary */
-input.num.dflt { background: #f2f4f7; color: var(--ink2); border-style: dashed; }
 .needs { margin: 6px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fafbfc; }
 .needs-h { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); margin-bottom: 7px; }
 .needs-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .need { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 13px; background: #eef0f3; color: var(--ink); }
 .need b { font-size: 14px; }
 .need small { color: var(--ink2); font-size: 11px; }
-.need.assault { background: #fde4dc; color: #8a2a0c; }
-.need.defense { background: #dde7fb; color: #1d3f8f; }
-.need.tactics { background: #dcf3e1; color: #1b6131; }
-.need.pip { background: #ece6fb; color: #4b2a9a; }
-.need.none { color: var(--ink2); }
 .needany { margin-top: 7px; font-size: 13px; color: var(--ink2); }
-.pbody .row.rp { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: nowrap; }
-.pbody .row.rp #iRole { flex: 1; min-width: 0; }
-.pbody .row.rp #iPoints { width: 64px; flex: none; text-align: center; padding: 8px 4px; }
 .need.nlvl { background: #e9ebef; }
 /* Evolution stages and forms: a dropdown on the name (owner request) */
 .namepick { position: relative; }

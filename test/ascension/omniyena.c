@@ -11,12 +11,8 @@
 
 // Pokémon Ascension F042 (D084): Omniyena, Mightyena's evolution at Lv 36+ knowing Counter or an
 // upgrade in Counter's talent line. F062b (D114-7): the clean slate gives Counter a branch of its
-// own (Lv 33, Defense 60); tests of the older Defense Path (Protect/Endure 17 -> Counter 33 ->
-// Iron Tail 48) read tree version 2.
-
-#define PACK(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
-#define PIPS(branch, n) ((n) << (3 * (branch)))
-#define DEFENSE_PATH 5   // tree version 2
+// own (Lv 33; F071, D121: no Defense gate any more); tests of the older Defense Path (Protect/Endure
+// 17 -> Counter 33 -> Iron Tail 48) read tree version 2.
 
 static u32 CounterSlot(void)   // the current tree: Counter's own branch
 {
@@ -42,12 +38,6 @@ static bool32 ListHas(struct Pokemon *mon, u16 move)
         if (list[i] == move)
             return TRUE;
     return FALSE;
-}
-
-static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
-{
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
 }
 
 static void Evolve(struct Pokemon *mon)
@@ -90,30 +80,17 @@ TEST("Omniyena (F042): Mightyena learns Counter at Lv 33 on its own branch (F062
     gAscensionMoveListTestOverride = FALSE;
 }
 
-TEST("Omniyena (F042): Counter's own gate is Lv 33 and Defense 60, with no mastery pips (D085-1)")
+TEST("Omniyena (F071): Counter's gate is Lv 33 alone")
 {
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    u32 slot = CounterSlot();
-    EXPECT_LT(slot, MAX_BATTLE_MOVES);
-    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_MIGHTYENA, slot, 0), 60);
-    EXPECT_EQ(Ascension_NodeNeedPips(SPECIES_MIGHTYENA, slot, 0), 0);
-    EXPECT_EQ(Ascension_NodeNeedAffinity(SPECIES_OMNIYENA, slot, 0), 60);
-    // Both conditions: Lv 32 with plenty of Defense has no Counter; Lv 33 with 59 has none; 60 has it.
+    EXPECT_LT(CounterSlot(), MAX_BATTLE_MOVES);
     CreateMon(&mon, SPECIES_MIGHTYENA, 32, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(0, 200, 0), 0);
     EXPECT(!ListHas(&mon, MOVE_COUNTER));
     CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(150, 59, 0), 0);
-    EXPECT(!ListHas(&mon, MOVE_COUNTER));
-    SetGate(&mon, PACK(150, 60, 0), 0);
     EXPECT(ListHas(&mon, MOVE_COUNTER));
-    // An ordinary Mightyena (affinity by base stats, as trainers' are seasoned) has it at Lv 33.
-    CreateMon(&mon, SPECIES_MIGHTYENA, 33, 0, OTID_STRUCT_PRESET(0));
-    Ascension_SeasonMon(&mon, FALSE);
+    Ascension_SeasonMon(&mon, FALSE);   // a trainer's Mightyena too
     EXPECT(ListHas(&mon, MOVE_COUNTER));
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -141,34 +118,10 @@ TEST("Omniyena (F042): an upgrade in Counter's line (Iron Tail, Lv 48) still qua
     gAscensionMoveListTestOverride = FALSE;
 }
 
-TEST("Omniyena (F062b): with Counter on its own branch, Iron Tail is not an upgrade of it")
-{
-    struct Pokemon mon;
-    gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    CreateMon(&mon, SPECIES_MIGHTYENA, 49, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(200, 59, 200), 0);   // one short of Counter's Defense gate
-    EXPECT(!ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    gAscensionTalentGatesTestOverride = FALSE;
-    gAscensionMoveListTestOverride = FALSE;
-}
-
 TEST("Omniyena (F042): no qualifying move, no evolution")
 {
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    // Gates closed: Lv 40, but no Defense affinity, so the Defense Path never reached Counter.
-    CreateMon(&mon, SPECIES_MIGHTYENA, 40, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(150, 0, 60), 0);
-    EXPECT(!ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    // Reached Protect but not Counter (Defense 59, one short of Counter's own gate).
-    SetGate(&mon, PACK(0, 59, 0), 0);
-    EXPECT(ListHas(&mon, MOVE_PROTECT));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    gAscensionTalentGatesTestOverride = FALSE;
     // Counter's branch replaced by a joined global chain from a TM: that line is no longer used.
     // F049: only a full list lets a TM replace a branch, so Mightyena gets a 32-branch test tree.
     UseWideTree(0, SPECIES_MIGHTYENA, MAX_BATTLE_MOVES);
@@ -200,33 +153,16 @@ TEST("Omniyena (F042): classic moves (no talent tree) need Counter in the four m
     EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
 }
 
-TEST("Omniyena (F042): a Mightyena that reaches Counter after Lv 36 evolves at its next check")
-{
-    struct Pokemon mon;
-    gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    CreateMon(&mon, SPECIES_MIGHTYENA, 41, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(0, 59, 0), 0);   // one short of Counter's Defense gate
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_NONE);
-    SetGate(&mon, PACK(0, 60, 0), 0);   // enough defensive play: the Defense Path grows into Counter
-    EXPECT(ListHas(&mon, MOVE_COUNTER));
-    EXPECT_EQ(EvoTarget(&mon), SPECIES_OMNIYENA);
-    gAscensionTalentGatesTestOverride = FALSE;
-    gAscensionMoveListTestOverride = FALSE;
-}
-
 TEST("Omniyena (F042): evolving keeps Counter and gives Brick Break at once, at 36 and later")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     u32 level;
-    static const u8 sLevels[] = {36, 44, 55};
+    static const u8 sLevels[] = {36, 44, 47};   // F071: from Lv 48 Counter's line grows into Iron Tail (tree version 2)
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     for (level = 0; level < ARRAY_COUNT(sLevels); level++)
     {
         CreateMon(&mon, SPECIES_MIGHTYENA, sLevels[level], 0, OTID_STRUCT_PRESET(0));
-        SetGate(&mon, PACK(0, 100, 40), PIPS(DEFENSE_PATH, 1));   // no Assault affinity at all
         EXPECT(ListHas(&mon, MOVE_COUNTER));
         EXPECT(!ListHas(&mon, MOVE_BRICK_BREAK));
         Evolve(&mon);
@@ -234,7 +170,6 @@ TEST("Omniyena (F042): evolving keeps Counter and gives Brick Break at once, at 
         EXPECT(ListHas(&mon, MOVE_BRICK_BREAK));
         EXPECT(ListHas(&mon, MOVE_COUNTER));
     }
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -287,26 +222,21 @@ TEST("Omniyena (F042): ability nodes carry over on evolving (talent trees: Quick
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    // Neither node reached: Intimidate, as Mightyena.
-    CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(0, 100, 0), PIPS(DEFENSE_PATH, 1));
+    // F071: ability nodes open by level alone. Neither node reached: Intimidate, as Mightyena.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 24, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_INTIMIDATE);
-    // The Lv 25 Tactics node: Quick Feet becomes Strong Jaw.
-    CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(0, 100, 40), PIPS(DEFENSE_PATH, 1));
+    // The Lv 25 node: Quick Feet becomes Strong Jaw.
+    CreateMon(&mon, SPECIES_MIGHTYENA, 30, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_QUICK_FEET);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_STRONG_JAW);
-    // The Lv 40 Assault node: Moxie stays Moxie.
+    // The Lv 40 node: Moxie stays Moxie.
     CreateMon(&mon, SPECIES_MIGHTYENA, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, PACK(100, 100, 40), PIPS(DEFENSE_PATH, 1));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_MOXIE);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_MOXIE);
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 

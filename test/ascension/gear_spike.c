@@ -17,7 +17,6 @@
 static struct Pokemon *Setup(u32 species, u32 level)
 {
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionGearSpikeTestOverride = TRUE;
     ZeroPlayerPartyMons();
     CreateMon(&gParties[B_TRAINER_PLAYER][0], species, level, 0, OTID_STRUCT_PRESET(0));

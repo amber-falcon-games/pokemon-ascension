@@ -194,9 +194,9 @@ static void LogParty(const char *when)
         struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
         if (GetMonData(mon, MON_DATA_SPECIES) == SPECIES_NONE)
             continue;
-        DebugPrintf("RQ %s: %S lv %d exp %d hp %d/%d affinity %d item %d", when, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)),
+        DebugPrintf("RQ %s: %S lv %d exp %d hp %d/%d item %d", when, GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)),
                     GetMonData(mon, MON_DATA_LEVEL), GetMonData(mon, MON_DATA_EXP), GetMonData(mon, MON_DATA_HP),
-                    GetMonData(mon, MON_DATA_MAX_HP), GetMonData(mon, MON_DATA_ASC_AFFINITY), GetMonData(mon, MON_DATA_HELD_ITEM));
+                    GetMonData(mon, MON_DATA_MAX_HP), GetMonData(mon, MON_DATA_HELD_ITEM));
     }
     DebugPrintf("RQ %s: money %d", when, GetMoney(&gSaveBlock1Ptr->money));
 #endif

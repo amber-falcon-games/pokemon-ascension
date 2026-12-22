@@ -160,7 +160,7 @@ def main():
     print(f"branches: {len(before['branches'])} -> {len(data['branches'])}; copies made {stats['copies']}, "
           f"trimmed to the Pokémon's own moves {stats['trimmed']}, unused dropped {len(stats['dropped'])}; still shared {len(shared)}")
     if a.check:
-        base = tt.normalise_roles(json.load(open(tt.JSON_OUT)))
+        base = tt.strip_roles(json.load(open(tt.JSON_OUT)))
         t1, r1 = model.compile_all(before, trees_json=base)
         t2, r2 = model.compile_all(data, trees_json=base)
         diff = [sp for sp in set(t1["species"]) | set(t2["species"]) if t1["species"].get(sp) != t2["species"].get(sp)]
