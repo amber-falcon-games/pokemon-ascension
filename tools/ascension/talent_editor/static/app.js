@@ -113,7 +113,7 @@ function redo() {
   if (!S.redo.length) return;
   S.undo.push(snapshot()); S.drafts = JSON.parse(S.redo.pop()); persist(); refreshPreview();
 }
-// Changes the server should apply for this species: its mapping and the shared branches it uses
+// Changes the server should apply for this species: its mapping and its own branches
 // (plus branches deleted in the draft).
 function changesFor(sp) {
   const out = { branches: {}, species: {} };
@@ -178,10 +178,9 @@ function route() {
   const h = location.hash.replace(/^#/, "") || "/";
   $("#app").classList.toggle("fit", h.startsWith("/p/"));
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on",
-    (h === "/" && a.dataset.nav === "dashboard") || (h.startsWith("/p") && a.dataset.nav === "pokemon") || (h.startsWith("/branches") && a.dataset.nav === "branches")));
+    (h === "/" && a.dataset.nav === "dashboard") || (h.startsWith("/p") && a.dataset.nav === "pokemon")));
   if (h.startsWith("/p/")) return openSpecies(decodeURIComponent(h.slice(3)));
   if (h === "/p") { const next = nextUnfinished(); if (next) location.hash = "#/p/" + next; return; }
-  if (h.startsWith("/branches")) return renderBranches();
   S.sp = null;
   renderDashboard();
 }
@@ -205,14 +204,14 @@ function renderDashboard() {
   const d = S.dash;
   const drafts = Object.keys(S.drafts.species).length;
   $("#app").innerHTML = `
-    <div class="row"><h1 class="grow">Mapping progress</h1>
+    <div class="row"><h1 class="grow">Pokémon trees</h1>
       ${drafts ? `<span class="pill draft">${drafts} unsaved draft${drafts > 1 ? "s" : ""}</span>` : ""}
-      <span class="sample">${d.pokemon_total} Pokémon · ${d.moves_total} moves in scope</span></div>
+      <span class="sample">${d.pokemon_total} Pokémon, each with its own tree</span></div>
     <div class="stats">
-      <div class="stat c1">${ICON_SVG.bolt}<div class="k">Moves mapped</div><div class="v" id="sMapped">${d.moves_mapped}<small>/ ${d.moves_total}</small></div></div>
-      <div class="stat c2">${ICON_SVG.bolt}<div class="k">Moves unmapped</div><div class="v" id="sUnmapped">${d.moves_unmapped}</div></div>
-      <div class="stat c3">${ICON_SVG.bolt}<div class="k">Pokémon complete</div><div class="v" id="sComplete">${d.pokemon_complete}<small>/ ${d.pokemon_total}</small></div></div>
-      <div class="stat c4">${ICON_SVG.bolt}<div class="k">Pokémon remaining</div><div class="v" id="sRemaining">${d.pokemon_remaining}</div></div>
+      <div class="stat c1">${ICON_SVG.bolt}<div class="k">Trees complete</div><div class="v" id="sComplete">${d.pokemon_complete}<small>/ ${d.pokemon_total}</small></div></div>
+      <div class="stat c2">${ICON_SVG.bolt}<div class="k">In progress</div><div class="v" id="sProgress">${d.pokemon_in_progress}</div></div>
+      <div class="stat c3">${ICON_SVG.bolt}<div class="k">Not reviewed yet</div><div class="v" id="sUnreviewed">${d.pokemon_unreviewed}</div></div>
+      <div class="stat c4">${ICON_SVG.bolt}<div class="k">Unsaved drafts</div><div class="v" id="sDrafts">${drafts}</div></div>
     </div>
     <div class="card list">
       <div class="row"><h2>Pokémon</h2>
@@ -489,7 +488,7 @@ function laneHeads(L, role) {
   return Object.values(groups).map((g) => {
     const left = g[0].x - L.roleX[role], w = Math.max(...g.map((l) => l.w)) - 12;
     return `<div class="lanegrp" style="left:${left}px;width:${w}px">${g.sort((a, b) => b.lo - a.lo).map((l) =>
-      `<span class="lane" data-branch="${l.rb.branch}" title="Shared branch ${esc(l.rb.name)} (${esc(l.rb.branch)}) · Lv ${l.lo}–${l.hi} · click to rename or change role">${esc(l.rb.name)}</span>`).join("")}</div>`;
+      `<span class="lane" data-branch="${l.rb.branch}" title="Branch ${esc(l.rb.name)} (${esc(l.rb.branch)}) · Lv ${l.lo}–${l.hi} · click to rename or change role">${esc(l.rb.name)}</span>`).join("")}</div>`;
   }).join("");
 }
 function yOf(L, level) { return (L.top - level) * L.rowH + 10; }
@@ -535,7 +534,7 @@ function gridHTML() {
       svg += `<rect x="${x1 - 6}" y="${jy - 6}" width="12" height="12" transform="rotate(45 ${x1} ${jy})" fill="#fff" stroke="${col}" stroke-width="2.5"/>`;
       kids.sort((a, b) => a.x - b.x).forEach((k, i) => optionOf[k.l.rb.branch + ":" + k.n.id] = { letter: "ABCD"[i], of: kids.length, parent: p.n });
       const real = live.length > 1;
-      forkBadges.push(`<div class="forkpill ${real ? p.l.role : "muted"}" style="left:${x1}px;top:${jy}px" title="${real ? `Fork: the player picks one of ${esc(live.map((k) => mv(k.n.move)).join(", "))} to replace ${esc(mv(p.n.move))}` : `Fork in the shared branch; ${S.view.card.label} can take only ${esc(live.map((k) => mv(k.n.move)).join(", ") || "none of the options")}`}">${real ? `Choose 1 of ${live.length}` : `${live.length} of ${kids.length} for this Pokémon`}</div>`);
+      forkBadges.push(`<div class="forkpill ${real ? p.l.role : "muted"}" style="left:${x1}px;top:${jy}px" title="${real ? `Fork: the player picks one of ${esc(live.map((k) => mv(k.n.move)).join(", "))} to replace ${esc(mv(p.n.move))}` : `Fork; ${S.view.card.label} can take only ${esc(live.map((k) => mv(k.n.move)).join(", ") || "none of the options")}`}">${real ? `Choose 1 of ${live.length}` : `${live.length} of ${kids.length} for this Pokémon`}</div>`);
     }
     for (const k of kids) {
       const faded = k.n.state !== "included" || p.n.state !== "included";
@@ -749,14 +748,14 @@ function inspectorHTML() {
   const { rb, n } = found, info = S.meta.moves[n.move] || {};
   const st = S.stage && S.stage.key === S.sel ? S.stage : (S.stage = { key: S.sel, level: n.level, role: n.role || (n.affinity != null ? rb.role : ""), points: n.points ?? n.affinity ?? "", prereqs: [...(n.prereqs || [])], match: n.match || "all" });
   const onTree = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included" && x.move !== n.move).map((x) => x.move));
-  const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === rb.branch)).map(([sp]) => sp);
   return `<div class="insp">
     ${moveHeadHTML(n.move)}
     ${originHTML(n.move)}
     <div class="sec">Requirements</div>
     <div class="src">${n.sources.map((s) => `<span class="${s.split(" ")[0]}">${esc(s)}</span>`).join("") || `<span>Not learnable</span>`}${n.override ? `<span class="Tutor">Eligibility override</span>` : ""}</div>
-    <div class="hint">Shared branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · used by ${users.length} saved Pokémon · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
+    <div class="hint">Branch <b>${esc(rb.name)}</b> (${esc(rb.role)}) · node <code>${esc(n.id)}</code>${n.state !== "included" ? ` · <b>${n.state === "skipped" ? "skipped for this Pokémon" : "this Pokémon cannot learn it"}</b>` : ""}</div>
     ${n.join ? `<div class="hint">Comes after the fork below it, whichever option the player took${(() => { const j = joinSources(rb, n); return j ? ` (${esc(j.ends.map((e) => mv(e.move)).join(" / "))})` : ""; })()}.</div>` : ""}
+    ${growsIntoHTML(rb, n)}
     <div class="field"><label>Minimum level</label><input class="num" type="number" min="1" max="100" id="iLevel" value="${st.level}"></div>
     <div class="field"><label>Egg move</label><select class="sel" id="iEgg" title="Breeding passes egg moves on (existing egg rules)">
       ${[["", S.view.eggs && S.view.eggs.upstream.includes(n.move) ? "Game default (egg move)" : "Game default (not an egg move)"], ["also", "Egg: learned at its level and an egg move"], ["only", "Egg only: only by hatching with it"], ["off", "Not an egg move"]]
@@ -781,13 +780,27 @@ function inspectorHTML() {
       ${n.parent && n.state === "included" ? `<button class="btn sm" data-act="root" title="This Pokémon starts the branch here">Start branch here</button>` : ""}
       ${n.id === rb.root && rb.nodes.some((x) => x.id !== n.id && !x.parent) === false && n.parent ? `<button class="btn sm" data-act="unroot">Start from the top</button>` : ""}
       <button class="btn sm" data-act="unmap" title="Remove the whole branch from this Pokémon">Unmap branch</button></div>
-    <div class="sec">Shared branch (all Pokémon using it)</div>
+    <div class="sec">Branch</div>
     <div class="chips">
       ${n.join ? `<button class="btn sm" data-act="unjoin" title="Make it follow ${esc(mv(nodeIn(rb, n.parent)?.move || ""))} only, as another option">Follow one option only</button>` : n.parent && joinSources(rb, n) ? `<button class="btn sm" data-act="join" title="It follows whichever option of the fork was taken">Follow every option (join)</button>` : ""}
       ${n.parent ? `<button class="btn sm" data-act="detach" title="Make it a new root? No: moves it to start a separate path">Unlink from ${esc(mv(rb.nodes.find((x) => x.id === n.parent)?.move || ""))}</button>` : ""}
       <button class="btn sm danger" data-act="delete">Delete from branch</button>
       <button class="btn sm" data-act="rename">Rename / role…</button></div>
   </div>`;
+}
+// Grows into (owner request): the moves this one grows into, and a list to draw a new line, the
+// same as dragging its growth handle onto a move. Only moves that link cleanly are offered.
+function growsIntoHTML(rb, n) {
+  if (n.state !== "included") return "";
+  const key = rb.branch + ":" + n.id;
+  const kids = rb.nodes.filter((x) => x.parent === n.id && x.state === "included");
+  const kidKeys = new Set(kids.map((x) => rb.branch + ":" + x.id));
+  const opts = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included").map((x) => ({ k: b.branch + ":" + x.id, x })))
+    .filter(({ k, x }) => k !== key && !kidKeys.has(k) && x.move !== n.move && !linkProblem(key, k))
+    .sort((a, b) => a.x.level - b.x.level || mv(a.x.move).localeCompare(mv(b.x.move)));
+  return `<div class="field col"><label>Grows into</label>
+    <div class="chips" style="margin-top:8px">${kids.map((x) => `<span class="mchip">${esc(mv(x.move))} <small class="muted">Lv ${x.level}</small><button data-ungrow="${esc(rb.branch + ":" + x.id)}" title="Remove this line (${esc(mv(x.move))} no longer follows ${esc(mv(n.move))})">×</button></span>`).join("")}
+      <select class="sel" id="iGrow" style="min-width:150px"><option value="">+ Grows into…</option>${opts.map(({ k, x }) => `<option value="${esc(k)}">${esc(mv(x.move))} (Lv ${x.level})</option>`).join("")}</select></div></div>`;
 }
 function onTreeMoves() {
   return new Set(S.view.resolved.flatMap((b) => b.nodes.filter((n) => n.state === "included").map((n) => n.move)));
@@ -938,6 +951,7 @@ function wireEditor() {
     else if (d.excl) excludeMove(d.excl);
     else if (d.undec) edit((m) => { delete m.decisions[d.undec]; });
     else if (d.rmpre !== undefined) { S.stage.prereqs.splice(+d.rmpre, 1); renderPanelOnly(); }
+    else if (d.ungrow) { const sel = S.sel; unlinkParent(d.ungrow); S.sel = sel; }
     else if (d.act) nodeAction(d.act);
     else if (d.pstep && S.stage) {   // role points stepper: starts from the default gate
       const found = nodeByKey(S.sel), base = S.stage.points === "" && found ? gateOf(found.rb, found.n, true).points : +S.stage.points;
@@ -950,6 +964,7 @@ function wireEditor() {
   };
   pbody.onchange = (e) => {
     if (e.target.id === "iEgg" && S.sel) return setEgg(S.sel, e.target.value);   // F065
+    if (e.target.id === "iGrow" && S.sel && e.target.value) { const from = S.sel; connect(from, e.target.value); S.sel = from; return; }
     if (!S.stage) return;
     if (e.target.id === "iAddPre" && e.target.value) { S.stage.prereqs.push(e.target.value); renderPanelOnly(); }
     if (e.target.id === "iMatch") { S.stage.match = e.target.value; renderPanelOnly(); }
@@ -1172,10 +1187,10 @@ function allowNode(key) {
   edit((m) => { const mb = m.branches.find((b) => b.branch === bid); if (!mb) return false; if (!mb.eligible.includes(id)) mb.eligible.push(id); mb.skip = mb.skip.filter((x) => x !== id); });
   toast(`Eligibility override added for ${S.view.card.label}.`);
 }
-// Split a move (and the moves after it) out of its shared branch into a new branch.
+// Split a move (and the moves after it) out of its branch into a new branch.
 function detachSubtree(m, bid, id, role) {
   const br = editableBranch(bid), ids = subtreeIds(br, id);
-  let nb = "br_" + id; while (branchDef(nb)) nb += "_2";
+  const nb = newBranchId(id);
   const nodes = {}; ids.forEach((k) => { nodes[k] = clone(br.nodes[k]); delete br.nodes[k]; });
   nodes[id].parent = null; delete nodes[id].join;
   S.drafts.branches[nb] = { name: mv(nodes[id].move), role: role || br.role, nodes };
@@ -1195,7 +1210,7 @@ function moveTile(key, role, lv) {
   if (!br.nodes[id].parent) {   // the start of the branch: the whole branch changes role
     edit((m) => { editableBranch(bid).role = role; const mb = m.branches.find((b) => b.branch === bid); (mb.nodes[id] ??= {}).level = lv; });
     S.sel = key; S.stage = null;
-    return toast(`${br.name} (shared branch) is now ${role}.`);
+    return toast(`${br.name} is now ${role}.`);
   }
   let nb = null;
   edit((m) => {
@@ -1204,6 +1219,13 @@ function moveTile(key, role, lv) {
     (m.branches.find((b) => b.branch === nb).nodes[id] ??= {}).level = lv;
   });
   if (nb) { S.sel = nb + ":" + id; S.stage = null; toast(`${name} and the moves after it now form a ${role} branch.`); }
+}
+// F070: every Pokémon owns its branches, so a new branch id names the Pokémon (br_ponyta_ember).
+function newBranchId(root) {
+  const base = "br_" + S.sp.replace(/^SPECIES_/, "").toLowerCase() + "_" + root;
+  let bid = base, i = 2;
+  while (branchDef(bid) !== undefined) bid = base + "_" + i++;
+  return bid;
 }
 function subtreeIds(br, id) { const out = [id]; for (let i = 0; i < out.length; i++) for (const [k, n] of Object.entries(br.nodes)) if (n.parent === out[i]) out.push(k); return out; }
 async function nodeAction(act) {
@@ -1219,13 +1241,13 @@ async function nodeAction(act) {
   if (act === "unmap") edit((m) => { m.branches = m.branches.filter((b) => b.branch !== bid); }), S.sel = null;
   if (act === "rename") renameBranch(bid);
   if (act === "detach") {
-    const ok = await modal(`<h2>Unlink ${esc(mv(n.move))}?</h2><p>It becomes the start of its own shared branch (with the moves after it). Every Pokémon using <b>${esc(rb.name)}</b> is affected; you will see the list before saving.</p>`, [{ label: "Cancel", value: false }, { label: "Unlink", value: true, cls: "primary" }]);
+    const ok = await modal(`<h2>Unlink ${esc(mv(n.move))}?</h2><p>It becomes the start of a new branch of ${esc(S.view.card.label)}'s (with the moves after it).</p>`, [{ label: "Cancel", value: false }, { label: "Unlink", value: true, cls: "primary" }]);
     if (!ok) return;
     edit((m) => { detachSubtree(m, bid, id); });
     S.sel = null;
   }
   if (act === "delete") {
-    const ok = await modal(`<h2>Delete ${esc(mv(n.move))} from ${esc(rb.name)}?</h2><p>The moves after it move up to its parent. This changes the shared branch for every Pokémon using it (you will see the list before saving).</p>`, [{ label: "Cancel", value: false }, { label: "Delete", value: true, cls: "primary" }]);
+    const ok = await modal(`<h2>Delete ${esc(mv(n.move))} from ${esc(rb.name)}?</h2><p>The moves after it move up to its parent. Only ${esc(S.view.card.label)}'s tree changes.</p>`, [{ label: "Cancel", value: false }, { label: "Delete", value: true, cls: "primary" }]);
     if (!ok) return;
     edit((m) => {
       const br = editableBranch(bid), par = br.nodes[id].parent;
@@ -1257,9 +1279,9 @@ function placeMove(move, targetKey, role, lv) {
       mb.nodes[id] = { level };
       delete m.decisions[move];
       S.sel = bid + ":" + id;
-    } else {   // empty space: a new shared branch in that role column
+    } else {   // empty space: a new branch in that role column
       if (m.branches.length >= S.meta.limits.branches) { toast(`${S.view.card.label} already has ${S.meta.limits.branches} branches.`, "err"); return false; }
-      let bid = "br_" + nid(move); while (branchDef(bid)) bid += "_2";
+      const bid = newBranchId(nid(move));
       S.drafts.branches[bid] = { name: mv(move), role, nodes: { [nid(move)]: { move, parent: null, level: lv } } };
       m.branches.push({ branch: bid, root: null, skip: [], eligible: [], nodes: { [nid(move)]: { level: lv } } });
       delete m.decisions[move];
@@ -1362,8 +1384,7 @@ async function excludeMove(move) {
 }
 async function renameBranch(bid) {
   const br = branchDef(bid);
-  const users = Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === bid)).map(([sp]) => sp);
-  const res = await modal(`<h2>Shared branch ${esc(br.name)}</h2><p class="muted">Used by ${users.length} saved Pokémon. Id <code>${esc(bid)}</code> (stable).</p>
+  const res = await modal(`<h2>Branch ${esc(br.name)}</h2><p class="muted">${esc(S.view.card.label)}'s own branch. Id <code>${esc(bid)}</code> (stable).</p>
     <div class="grid2"><label>Name<input class="txt" id="bnName" value="${esc(br.name)}"></label><label>Role<select class="sel" id="bnRole">${ROLES.map((r) => `<option ${br.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>`,
     [{ label: "Cancel", value: null }, { label: "Apply to draft", cls: "primary", value: () => ({ name: $("#bnName").value.trim() || br.name, role: $("#bnRole").value }) }]);
   if (res) edit(() => { const b = editableBranch(bid); b.name = res.name; b.role = res.role; });
@@ -1383,7 +1404,7 @@ async function abilityDialog(index) {
 
 // ---------------------------------------------------------------------- draft lifecycle
 async function discard() {
-  const ok = await modal(`<h2>Discard the draft?</h2><p>${esc(S.view.card.label)} goes back to its ${S.view.saved ? "saved mapping" : "unreviewed projection"}. Shared-branch drafts that no other draft uses are discarded too.</p>`,
+  const ok = await modal(`<h2>Discard the draft?</h2><p>${esc(S.view.card.label)} goes back to its ${S.view.saved ? "saved mapping" : "unreviewed projection"}. Its branch drafts are discarded too.</p>`,
     [{ label: "Keep editing", value: false }, { label: "Discard", cls: "primary", value: true }]);
   if (!ok) return;
   S.undo.push(snapshot()); S.redo = [];
@@ -1393,7 +1414,7 @@ async function discard() {
   for (const bid of Object.keys(S.drafts.branches)) if ((used.has(bid) || S.drafts.branches[bid] === null) && !stillUsed.has(bid)) delete S.drafts.branches[bid];
   persist(); S.sel = null; refreshPreview(); toast("Draft discarded.");
 }
-// F062 (D114): this Pokémon starts from another form's tree (same branches, so later edits reach both).
+// F062 (D114), F070: this Pokémon starts from a copy of another form's tree (its own branches).
 // Moves whose level differs from this Pokémon's own learnset are listed, ticked to take its own level.
 async function copyTreeFrom(src) {
   let p;
@@ -1401,7 +1422,7 @@ async function copyTreeFrom(src) {
   catch (e) { return toast(e.message, "err"); }
   const rows = p.levels.map((l, i) => `<label class="copyrow"><input type="checkbox" data-lv="${i}" checked> <b>${esc(l.name)}</b>: ${esc(p.from)} Lv ${l.copied} → ${esc(p.to)} learns it at <b>Lv ${l.own}</b></label>`).join("");
   const html = `<h2>Copy ${esc(p.from)}'s tree to ${esc(p.to)}?</h2>
-    <p>${esc(p.to)}'s tree is replaced by ${esc(p.from)}'s branches (⌘Z undoes it). The branches are shared, so later changes to them reach both.</p>
+    <p>${esc(p.to)}'s tree is replaced by a copy of ${esc(p.from)}'s (⌘Z undoes it). The copy is ${esc(p.to)}'s own: later changes to either tree do not touch the other.</p>
     ${p.levels.length ? `<h3>Levels that differ (${p.levels.length})</h3><p class="muted small">Ticked: use ${esc(p.to)}'s own level. Unticked: keep ${esc(p.from)}'s.</p><div class="copylist">${rows}</div>
       <p><button class="btn sm" id="copyAll">Tick all</button> <button class="btn sm" id="copyNone">Untick all</button></p>` : `<p class="muted">Every level matches ${esc(p.to)}'s learnset.</p>`}
     ${p.unlearnable.length ? `<p><b>${esc(p.to)} can't learn:</b> ${esc(p.unlearnable.join(", "))} (shown greyed).</p>` : ""}
@@ -1420,7 +1441,7 @@ async function copyTreeFrom(src) {
     if (mb && mb.nodes[l.node]) delete mb.nodes[l.node].level;   // its own learnset level
   }
   for (const mb of mapping.branches) for (const [k, o] of Object.entries(mb.nodes)) if (!Object.keys(o).length) delete mb.nodes[k];
-  edit((m) => { m.branches = mapping.branches; m.decisions = mapping.decisions; if (!("abilities" in m)) m.abilities = mapping.abilities; delete m.keep_order; });   // its abilities are left alone
+  edit((m) => { Object.assign(S.drafts.branches, clone(p.branches || {})); m.branches = mapping.branches; m.decisions = mapping.decisions; if (!("abilities" in m)) m.abilities = mapping.abilities; delete m.keep_order; });   // its abilities are left alone
   S.sel = null; S.stage = null;
   toast(`Copied ${p.from}'s tree${chosen.length ? `; ${chosen.length} level${chosen.length > 1 ? "s" : ""} set to ${p.to}'s own` : ""}. ⌘Z to undo.`);
 }
@@ -1441,15 +1462,6 @@ async function saveMapping() {
   const changes = changesFor(S.sp);
   const errs = S.view.issues.filter((i) => i.level === "error");
   if (errs.length) { S.issuesOpen = true; paintStatus(); return toast(`Fix ${errs.length} conflict(s) before saving.`, "err"); }
-  if (Object.keys(changes.branches).length) {
-    const imp = await api("/api/impact", { changes });
-    const others = imp.rows.filter((r) => r.id !== S.sp);
-    const ok = await modal(`<h2>Shared branch changes</h2><p>These Pokémon and forms use the changed shared branches. Their trees are checked and saved with this change.</p>
-      <table class="mtable"><tr><th>Branch</th><th>Pokémon</th><th>Tree changes</th><th>Forms that follow</th></tr>${imp.rows.map((r) => `<tr><td>${esc((branchDef(r.branch) || S.data.branches[r.branch] || {}).name || r.branch)}</td><td>${esc(r.label)}${r.id === S.sp ? " (this one)" : ""}</td><td>${r.changed ? "<b>yes</b>" : "no"}</td><td class="small">${esc(r.followers.join(", "))}</td></tr>`).join("")}</table>
-      ${others.length ? "" : `<p class="muted">No other saved Pokémon uses them.</p>`}`,
-      [{ label: "Cancel", value: false }, { label: "Save", cls: "primary", value: true }]);
-    if (!ok) return;
-  }
   try {
     const r = await api("/api/save", { token: S.token, changes });
     S.token = r.token;
@@ -1531,26 +1543,6 @@ async function runPlaytest(id) {
       return;
     }
   }
-}
-
-// -------------------------------------------------------------------------------- branches
-function renderBranches() {
-  S.sp = null;
-  const all = { ...S.data.branches };
-  for (const [k, b] of Object.entries(S.drafts.branches)) if (b) all[k] = b; else delete all[k];
-  const users = (bid) => Object.entries(S.data.species).filter(([, s]) => s.branches.some((b) => b.branch === bid)).map(([sp]) => sp);
-  const pathText = (b) => {
-    const kids = {}; Object.entries(b.nodes).forEach(([k, n]) => (kids[n.parent || ""] ??= []).push(k));
-    const walk = (k) => esc(mv(b.nodes[k].move)) + (kids[k] ? (kids[k].length > 1 ? " → (" + kids[k].map(walk).join(" | ") + ")" : " → " + walk(kids[k][0])) : "");
-    return (kids[""] || []).map(walk).join(" ; ");
-  };
-  $("#app").innerHTML = `<div class="row"><h1 class="grow">Move branches</h1><span class="sample">${Object.keys(all).length} shared branches</span></div>
-    <p class="muted">Define a progression once and map all or part of it onto any Pokémon. Edit a branch from a Pokémon that uses it; renames and roles apply everywhere.</p>
-    <div class="card list"><table class="mons btable"><thead><tr><th>Branch</th><th>Role</th><th>Progression</th><th>Used by</th></tr></thead><tbody>
-    ${Object.entries(all).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([bid, b]) => `<tr><td><b>${esc(b.name)}</b><div class="muted small"><code>${esc(bid)}</code>${bid in S.drafts.branches ? ` <span class="pill draft">Draft</span>` : ""}</div></td>
-      <td><span class="pill" style="background:var(--${b.role.toLowerCase()}-bg);color:var(--${b.role.toLowerCase()})">${b.role}</span></td><td class="small">${pathText(b)}</td>
-      <td>${users(bid).map((sp) => `<a class="chip" style="margin:2px" href="#/p/${sp}"><span class="icon" style="${iconStyle(sp)};width:28px;height:28px;background-size:28px 56px"></span>${esc(S.dash.rows.find((r) => r.id === sp)?.label || sp)}</a>`).join("") || `<span class="muted small">unused</span>`}</td></tr>`).join("") || `<tr><td colspan="4" class="muted" style="padding:30px;text-align:center">No shared branches yet. Open a Pokémon and drag a move onto the tree.</td></tr>`}
-    </tbody></table></div>`;
 }
 
 boot().catch((e) => { $("#app").innerHTML = `<div class="loading">Could not start: ${esc(e.message)}</div>`; });

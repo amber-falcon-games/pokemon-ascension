@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import model as M          # noqa: E402
 import autopop             # noqa: E402
+import independent         # noqa: E402
 import playtest            # noqa: E402
 import sprites             # noqa: E402
 from gamedata import tt    # noqa: E402
@@ -78,8 +79,8 @@ def species_view(model, data, sp):
 
 
 def copy_preview(model, data, sp, src):
-    """F062 (D114): sp takes src's tree as a starting point: the same branches (an evolution line
-    shares its branches, so later edits reach every stage) with src's levels, rules and choices.
+    """F062 (D114), F070: sp takes a copy of src's tree as a starting point: its own copies of src's
+    branches (only the moves src has on them), with src's levels, rules and choices.
     Lists each move whose level differs from sp's own learnset, each move sp cannot learn, and sp's
     level-up moves the copy leaves out."""
     g = model.game
@@ -89,6 +90,19 @@ def copy_preview(model, data, sp, src):
     if src not in data["species"]:
         work = copy.deepcopy(data)
         work["species"][src] = model.project(work, src)
+    work = copy.deepcopy(work)
+    taken = set(work["branches"])
+    own_branches = {}
+    for i in range(len(work["species"][src].get("branches", []))):   # sp's own copies (F070)
+        if work["species"][src]["branches"][i].get("branch") not in work["branches"]:
+            continue
+        br, mp = independent.materialize(model, work, src, i)
+        root = model.branch_root(br) or "fork"
+        nid = independent.fresh_id(sp, root, taken)
+        own_branches[nid] = br
+        mp["branch"] = nid
+        work["species"][src]["branches"][i] = mp
+    work["branches"].update(own_branches)
     smap = work["species"][src]
     own = data["species"].get(sp, {})   # its abilities stay its own (an empty list is a choice too)
     mapping = {"branches": [], "decisions": copy.deepcopy(smap.get("decisions", {})),
@@ -115,7 +129,7 @@ def copy_preview(model, data, sp, src):
     unlearnable = sorted({model.mname(n["move"]) for rb in model.resolve(work2, sp) for n in rb["nodes"]
                           if n["move"] in moves and not g.can_learn(sp, n["move"])})
     extra = sorted(model.mname(mv) for mv in g.pool[sp]["levelup"] if mv not in moves)
-    return {"mapping": mapping, "levels": levels, "unlearnable": unlearnable, "extra": extra,
+    return {"mapping": mapping, "branches": own_branches, "levels": levels, "unlearnable": unlearnable, "extra": extra,
             "from": g.label(src), "to": g.label(sp)}
 
 
@@ -159,6 +173,8 @@ def save(model, changes, base_token):
         if base_token != token():
             return 409, {"error": "The talent files changed on disk since you opened them (another editor, a Git checkout or a hand edit). Reload to see the current data; your drafts are kept."}
         data = M.load_data()
+        changes = copy.deepcopy(changes)
+        independent.isolate(data, changes)   # F070: a save changes only the saved Pokémon's own branches
         new = merge(data, changes)
         issues = []
         for bid in (changes.get("branches") or {}):
@@ -310,7 +326,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"saved": False, "summary": "Nothing saved for this Pokémon."})
             cov = model.coverage(data, sp)
             return self.send_json(200, {"saved": True, "mapping": data["species"][sp], "coverage": cov,
-                                        "summary": f"Removes {model.game.label(sp)}'s saved mapping ({len(data['species'][sp].get('branches', []))} branch mappings, {len(data['species'][sp].get('decisions', {}))} decisions). Shared branches and other Pokémon stay as they are. Its family is no longer fully mapped, so the game keeps the family's previous trees until it is saved again."})
+                                        "summary": f"Removes {model.game.label(sp)}'s saved mapping ({len(data['species'][sp].get('branches', []))} branch mappings, {len(data['species'][sp].get('decisions', {}))} decisions). Other Pokémon stay as they are. Its family is no longer fully mapped, so the game keeps the family's previous trees until it is saved again."})
         if path == "/api/autopopulate":
             data = merge(M.load_data(), req.get("changes", {}))
             return self.send_json(200, autopop.propose(model, data, req["species"]))

@@ -3,7 +3,8 @@
 Authoring data lives in data/ascension/talent_editor.json:
 
   branches: {branch id: {name, role, nodes: {node id: {move, parent (node id or null), level}}}}
-      A shared move branch: one role, a tree of moves (at most 4 options at a fork). Up to 4 roots
+      A move branch of one Pokémon (F070: every Pokémon owns its branches; ids name it, e.g.
+      br_ponyta_ember; tools/ascension/talent_editor/independent.py made the shared ones private): one role, a tree of moves (at most 4 options at a fork). Up to 4 roots
       make a fork at the start. "join": true on a node whose parent is a fork option means it follows
       the fork whichever option was taken (the options converge; several joining nodes are a new
       choice). Node ids are stable (the move's name in lower case, "_2"... when a move repeats on
@@ -610,7 +611,7 @@ class Model:
         missing = [s for s in need if s not in data["species"]]
         return members, need, missing
 
-    def _keep_parent_slots(self, work, sp, par, carried):
+    def _keep_parent_slots(self, work, sp, par, carried, own_copy=False):
         """An evolution keeps its pre-evolution's branch slots, in order, matched by name as the game
         does (or by "evolves_from", F042). A slot the evolution lacks (the owner added a branch to the
         pre-evolution) is carried into it; its own other branches follow, in its order."""
@@ -631,7 +632,14 @@ class Model:
         for i, w in enumerate(want):
             j = next((k for k, m in enumerate(own) if k not in used and name(m, par) == w), None)
             if j is None:
-                ordered.append(copy.deepcopy(pspec["branches"][i]))
+                m = copy.deepcopy(pspec["branches"][i])
+                if own_copy and m.get("branch") in work["branches"]:   # F070: the evolution's own copy
+                    import independent
+                    br = work["branches"][m["branch"]]
+                    root = self.branch_root(br) or "fork"
+                    m["branch"] = independent.fresh_id(sp, root, set(work["branches"]))
+                    work["branches"][m["branch"]] = copy.deepcopy(br)
+                ordered.append(m)
                 carried.append((sp, w))
             else:
                 used.add(j)
@@ -647,7 +655,7 @@ class Model:
             for sp in sorted(g.families.get(fid, []), key=g.depth):
                 par = g.pre.get(sp, (None,))[0]
                 if par and sp in data["species"] and par in data["species"] and data["species"][sp].get("keep_order"):
-                    self._keep_parent_slots(data, sp, par, c := [])
+                    self._keep_parent_slots(data, sp, par, c := [], own_copy=True)
                     carried += [{"species": s, "label": g.label(s), "branch": nm} for s, nm in c]
         return carried
 
@@ -669,14 +677,8 @@ class Model:
             while par and par in g.followers:
                 par = g.parent(par)
             spec = work["species"][sp]
-            if par in trees and not spec.get("keep_order"):   # keep the parent's slots first, in order (imported trees keep the game's order)
-                own = [m["branch"] for m in spec.get("branches", [])]
-                parent_ids = [m["branch"] for m in work["species"][par].get("branches", [])]
-                inherited = [copy.deepcopy(next(m for m in work["species"][par]["branches"] if m["branch"] == b)) for b in parent_ids if b not in own]
-                ordered = [next((m for m in spec["branches"] if m["branch"] == b), None) for b in parent_ids]
-                ordered = [m if m is not None else inherited.pop(0) for m in ordered]
-                rest = [m for m in spec["branches"] if m["branch"] not in parent_ids]
-                spec["branches"] = ordered + rest
+            if par in trees and not spec.get("keep_order"):   # keep the parent's slots first, in order, matched by name (F070: ids are each Pokémon's own)
+                self._keep_parent_slots(work, sp, par, carried)
             elif par in trees and sp in g.pre:   # imported order: an evolution still starts with every slot of its pre-evolution (the game's check; forms and Megas are not checked)
                 self._keep_parent_slots(work, sp, par, carried)
             issues = [i for i in self.validate_species(work, sp) if i["level"] == "error"]
@@ -787,14 +789,9 @@ class Model:
     def dashboard(self, data):
         g = self.game
         rows = []
-        # A move is mapped once a mapped Pokémon's branch holds it (a branch no Pokémon uses does not count).
-        used = {m["branch"] for spm in data["species"].values() for m in spm.get("branches", [])}
-        mapped_moves = {n["move"] for bid, br in data["branches"].items() if bid in used for n in br["nodes"].values()}
-        all_scope = set()
-        complete = 0
+        complete = progress = unreviewed = 0
         for sp in sorted(g.in_scope(), key=lambda s: g.order[s]):
             cov = self.coverage(data, sp)
-            all_scope |= set(g.scope_moves(sp))
             if sp not in data["species"]:
                 status = "Unmapped"
             elif data["species"][sp].get("imported"):
@@ -804,16 +801,15 @@ class Model:
             else:
                 errs = [i for i in self.validate_species(data, sp) if i["level"] == "error"]
                 status = "Needs review" if errs else "Complete"
-            if status == "Complete":
-                complete += 1
+            complete += status == "Complete"
+            progress += status in ("In progress", "Needs review")
+            unreviewed += status in ("Unmapped", "Imported")
             rows.append({"id": sp, "label": g.label(sp), "family": g.family_of[sp], "status": status,
                          "coverage": cov["decided"] / cov["scope"] if cov["scope"] else 1.0,
                          "tree": cov["tree"], "teach": cov["teach"], "exclude": cov["exclude"], "scope": cov["scope"],
                          "icon": g.species_info.get(sp, {}).get("icon"), "types": g.species_info.get(sp, {}).get("types", [])})
-        scope_total = len(all_scope)
-        return {"moves_mapped": len(mapped_moves), "moves_unmapped": len(all_scope - mapped_moves),
-                "pokemon_complete": complete, "pokemon_remaining": len(rows) - complete,
-                "pokemon_total": len(rows), "moves_total": scope_total, "rows": rows}
+        return {"pokemon_complete": complete, "pokemon_in_progress": progress, "pokemon_unreviewed": unreviewed,
+                "pokemon_remaining": len(rows) - complete, "pokemon_total": len(rows), "rows": rows}
 
 
 class CompileError(Exception):
