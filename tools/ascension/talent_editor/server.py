@@ -195,6 +195,10 @@ def save(model, changes, base_token):
         fams = {g.family_of[sp] for sp in (changes.get("species") or {}) if sp in g.family_of}
         fams |= {g.family_of[sp] for sp, spec in new["species"].items()
                  if sp in g.family_of and any(m.get("branch") in touched for m in spec.get("branches", []))}
+        # F070: an evolution with a pre-evolution in another family (Solarush from Zebstrika) is
+        # recompiled too, so its slots stay paired with the changed pre-evolution.
+        fams |= {g.family_of[evo] for evo, pres in g.pres.items() if evo in g.family_of
+                 and any(g.family_of.get(p) in fams for p in pres)}
         carried = model.carry_parent_slots(new, fams)   # an evolution keeps its pre-evolution's new branches
         trees, report = model.compile_all(new, only=fams)
         report["carried"] = carried + report.get("carried", [])

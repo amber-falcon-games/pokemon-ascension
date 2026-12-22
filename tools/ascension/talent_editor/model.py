@@ -659,7 +659,34 @@ class Model:
                     carried += [{"species": s, "label": g.label(s), "branch": nm} for s, nm in c]
         return carried
 
-    def compile_family(self, data, fid, lenient=False, carried=None):
+    def _pair_other_parents(self, sp, tree, used, others):
+        """F044/F070: a species with several pre-evolutions (Solarush: Rapidash and Zebstrika) keeps
+        each one's progress by slot, so its "evolves_from" names are positional: slot i takes over
+        pre-evolution P's slot i. Its order follows `used`; the others' names are re-paired by slot
+        (the game ignores the names; the tree check reads them)."""
+        pres = self.game.pres.get(sp, [])
+        if len(pres) < 2:
+            return
+        for P in pres:
+            if P == used:
+                continue
+            ptree = others.get(P)
+            if not ptree:
+                continue
+            plist = [b["name"] for b in ptree.get("branches", [])]
+            for i, b in enumerate(tree["branches"]):
+                ef = b.get("evolves_from")
+                ef = dict(ef) if isinstance(ef, dict) else ({used: ef} if ef is not None else {})
+                if i < len(plist) and plist[i] != b["name"]:
+                    ef[P] = plist[i]
+                else:
+                    ef.pop(P, None)
+                if ef:
+                    b["evolves_from"] = ef
+                else:
+                    b.pop("evolves_from", None)
+
+    def compile_family(self, data, fid, lenient=False, carried=None, others=None):
         """{species: tree} for a family, slots kept along evolutions. Raises CompileError with the
         exact blocker. lenient (playtest): unmapped members get their projected draft."""
         g = self.game
@@ -686,6 +713,7 @@ class Model:
                 problems.append(f"{g.label(sp)}: " + "; ".join(i["text"] for i in issues))
                 continue
             trees[sp] = self.compile_species(work, sp)
+            self._pair_other_parents(sp, trees[sp], par, dict(others or self.game.trees, **trees))
         if problems:
             raise CompileError(" | ".join(problems))
         for sp in members:
@@ -752,7 +780,7 @@ class Model:
         for fid in fams:
             carried = []
             try:
-                trees = self.compile_family(data, fid, lenient=fid in lenient_families, carried=carried)
+                trees = self.compile_family(data, fid, lenient=fid in lenient_families, carried=carried, others=base["species"])
             except CompileError as e:
                 report["blocked"].append({"family": fid, "label": g.label(fid), "reason": str(e)})
                 continue

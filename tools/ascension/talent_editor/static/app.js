@@ -796,7 +796,7 @@ function growsIntoHTML(rb, n) {
   const kids = rb.nodes.filter((x) => x.parent === n.id && x.state === "included");
   const kidKeys = new Set(kids.map((x) => rb.branch + ":" + x.id));
   const opts = S.view.resolved.flatMap((b) => b.nodes.filter((x) => x.state === "included").map((x) => ({ k: b.branch + ":" + x.id, x })))
-    .filter(({ k, x }) => k !== key && !kidKeys.has(k) && x.move !== n.move && !linkProblem(key, k))
+    .filter(({ k, x }) => k !== key && !kidKeys.has(k) && x.move !== n.move && x.level >= n.level && !linkProblem(key, k))
     .sort((a, b) => a.x.level - b.x.level || mv(a.x.move).localeCompare(mv(b.x.move)));
   return `<div class="field col"><label>Grows into</label>
     <div class="chips" style="margin-top:8px">${kids.map((x) => `<span class="mchip">${esc(mv(x.move))} <small class="muted">Lv ${x.level}</small><button data-ungrow="${esc(rb.branch + ":" + x.id)}" title="Remove this line (${esc(mv(x.move))} no longer follows ${esc(mv(n.move))})">×</button></span>`).join("")}

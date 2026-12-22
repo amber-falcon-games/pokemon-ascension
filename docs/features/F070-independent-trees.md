@@ -14,7 +14,7 @@ Built:
 2. **Saving changes only the saved Pokémon** (`independent.isolate`, called by the server's save): if the saved Pokémon still references a branch another uses (an unsaved projection, an old draft), it gets its own copy; the others keep theirs, and a deletion of a branch others use is not applied. The "Shared branch changes" dialog is gone.
 3. **Copy from another form** (kept): the copy is the Pokémon's own (new branch ids), with its own learnset levels ticked by default, as before.
 4. **New branches** are named for the Pokémon (`br_ponyta_ember`), in the editor, auto-populate and evolution slot carrying.
-5. **Evolutions** still start with their pre-evolution's branch slots in order (the game keeps progress per slot); a slot the evolution lacks is carried in as its own copy, matched by name.
+5. **Evolutions** still start with their pre-evolution's branch slots in order (the game keeps progress per slot); a slot the evolution lacks is carried in as its own copy, matched by name. Deleting or merging a Ponyta branch therefore moves Rapidash's copy of it after Ponyta's slots (its moves do not change). Solarush has two pre-evolutions: its slots follow Rapidash's, and its "evolves_from" names for Zebstrika are re-paired by slot (the game pairs slots by position; only the tree check reads the names); saving either family recompiles Solarush.
 6. **The app is about Pokémon trees**: the dashboard shows Trees complete / In progress / Not reviewed yet / Unsaved drafts (no "moves mapped"); the Move branches page and the "shared branch" wording are gone.
 7. **Inspector "Grows into"**: lists the moves the selected move grows into (× removes a line) and a list to draw a new line, the same as dragging its growth handle.
 
@@ -44,4 +44,7 @@ Editor data only; the game's trees and save data do not change.
 Revert the PR (the editor file returns to shared branches).
 
 ## Evidence and acceptance
-See the PR.
+- `independent.py --check` on the shared data (main 158b2d48): 540 families compiled before and after, 0 species differ, egg lists equal.
+- After the migration, compiling every family from the editor file reproduces `data/ascension/talent_trees.json` exactly (540 compiled, 0 blocked, 0 differ).
+- `python3 -I test/ascension/test_talent_editor.py`: 26 tests OK. `test_talent_trees.py` OK; `talent_trees.py check` ok (1337 species).
+- Playwright against the editor (port 8799): Sam's failing case replayed as a draft (Ponyta without its Endure branch, the branch deleted), plus Grows into Ember → Flame Wheel from the Inspector: saved ("Saved and compiled"), Galarian Ponyta and Galarian Rapidash unchanged, Rapidash and Solarush only reordered (same branches), tree check passed. The test save was reverted, not committed. No script errors.
