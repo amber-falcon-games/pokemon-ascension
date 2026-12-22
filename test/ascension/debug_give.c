@@ -53,28 +53,6 @@ TEST("Debug give (F063): Find egg gives an Egg with the chosen egg moves")
     EXPECT(hasCurse);
 }
 
-// F063 (owner question): Role points steps a role to the next talent gate, then back to 0.
-TEST("Debug give (F063): Role points steps a role through the gates")
-{
-    static const u32 sExpected[] = {40, 100, 180, 255, 0};
-    u32 i, zero = 0;
-    ZeroPlayerPartyMons();
-    CreateMon(&gParties[B_TRAINER_PLAYER][0], SPECIES_RIOLU, 20, 0, OTID_STRUCT_PLAYER_ID);
-    SetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY, &zero);
-    gSpecialVar_0x8004 = 0;
-    for (i = 0; i < ARRAY_COUNT(sExpected); i++)
-    {
-        gSpecialVar_Result = LIST_CHOICE(ASC_ROLE_DEFENCE);
-        Ascension_DebugRoleStep(NULL);
-        EXPECT(gSpecialVar_Result == TRUE);
-        EXPECT_EQ(Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), ASC_ROLE_DEFENCE), sExpected[i]);
-        EXPECT_EQ(Ascension_AffinityOf(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_ASC_AFFINITY), ASC_ROLE_ASSAULT), 0);
-    }
-    gSpecialVar_Result = LIST_CHOICE(0x7FFF);   // Done
-    Ascension_DebugRoleStep(NULL);
-    EXPECT(gSpecialVar_Result == FALSE);
-}
-
 #include "script_menu.h"
 #include "string_util.h"
 #include "ascension_solarush.h"

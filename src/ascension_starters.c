@@ -62,7 +62,9 @@ static u32 StarterStyle(u32 species)
     u32 hp = GetSpeciesBaseStat(species, STAT_HP), spe = GetSpeciesBaseStat(species, STAT_SPEED);
     u32 offence = max(GetSpeciesBaseStat(species, STAT_ATK), GetSpeciesBaseStat(species, STAT_SPATK)) + spe / 2;
     u32 bulk = hp / 2 + (GetSpeciesBaseStat(species, STAT_DEF) + GetSpeciesBaseStat(species, STAT_SPDEF)) / 2;
-    u32 tempo = spe / 2 + 40;
+    u32 tempo = spe / 2 + 40, sum = offence + bulk + tempo;
+    // Shares of 300, rounded down as the old level-50 affinity split was, so the picks are unchanged.
+    offence = 300 * offence / sum, bulk = 300 * bulk / sum, tempo = 300 * tempo / sum;
     if (offence >= bulk && offence >= tempo)   // ties go to the earlier style
         return ASC_STARTER_STYLE_OFFENCE;
     return bulk >= tempo ? ASC_STARTER_STYLE_BULK : ASC_STARTER_STYLE_TEMPO;

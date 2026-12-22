@@ -6,42 +6,31 @@
 #include "ascension_talent_screen.h"
 #include "text.h"
 
-// Pokémon Ascension F028b (D044): the TALENTS model. Each branch is a row (a move line) in its role's
-// section, its nodes in columns along it; role sections start with a row for the role's name.
-static void Build(struct Pokemon *mon, u32 species, u32 level, u32 affinity, u32 mastery,
-                  struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *roleRow)
+// Pokémon Ascension F028b (D044): the TALENTS model. Each branch is a row (a move line), its nodes in
+// columns along it (F071, D121: one section, no role headings).
+static void Build(struct Pokemon *mon, u32 species, u32 level, struct TalentNodeView *nodes, u8 *count, u8 *rows)
 {
     CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
-    AscensionTalents_BuildModel(mon, nodes, count, rows, roleRow);
+    AscensionTalents_BuildModel(mon, nodes, count, rows);
 }
 
-// Mudkip Lv 15, no affinity or mastery: Water Gun is reached in Assault; the Lv 12 branch point
-// (Protect or Supersonic) is next (it needs a pip): both options show ???, stacked in one column.
+// Mudkip Lv 11: Water Gun is reached; the Lv 12 branch point (Protect or Supersonic) is next: both
+// options show ???, stacked in one column.
 // F028c (D051): columns follow level (about 10 a column) and always move right along a line.
-TEST("Talent screen (F028c): lines go in their role's section, columns follow level along them")
+TEST("Talent screen (F028c): one row per line, columns follow level along them")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u8 count, rows;
     u32 i, j;
     bool32 waterGun = FALSE, lockedFork = FALSE;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    Build(&mon, SPECIES_MUDKIP, 15, 0, 0, nodes, &count, &rows, roleRow);
+    Build(&mon, SPECIES_MUDKIP, 11, nodes, &count, &rows);
     EXPECT_GT(count, 0);
-    EXPECT_EQ(roleRow[ASC_ROLE_ASSAULT], 0);
-    EXPECT_LT(roleRow[ASC_ROLE_ASSAULT], roleRow[ASC_ROLE_DEFENCE]);
-    EXPECT_LT(roleRow[ASC_ROLE_DEFENCE], roleRow[ASC_ROLE_TACTICS]);
     for (i = 0; i < count; i++)
     {
         EXPECT_LT(nodes[i].row, rows);
-        // A node sits below its role's name, and above the next role's.
-        EXPECT_GT(nodes[i].row, roleRow[nodes[i].role]);
-        if (nodes[i].role + 1 < ASC_ROLE_COUNT)
-            EXPECT_LT(nodes[i].row, roleRow[nodes[i].role + 1]);
         if (!nodes[i].isAbility && !nodes[i].isGhost)
         {
             EXPECT_GE(nodes[i].col, min(nodes[i].level / 10, 15));
@@ -50,8 +39,8 @@ TEST("Talent screen (F028c): lines go in their role's section, columns follow le
                     EXPECT_GT(nodes[j].col, nodes[i].col);
         }
         if (!nodes[i].isAbility && nodes[i].id == MOVE_WATER_GUN)
-            waterGun = nodes[i].state == TALENT_NODE_REACHED && nodes[i].role == ASC_ROLE_ASSAULT;
-        if (!nodes[i].isAbility && nodes[i].level == 12 && nodes[i].role == ASC_ROLE_TACTICS)
+            waterGun = nodes[i].state == TALENT_NODE_REACHED;
+        if (!nodes[i].isAbility && !nodes[i].isGhost && nodes[i].level == 12 && nodes[i].branch == 4)
         {
             lockedFork |= nodes[i].state == TALENT_NODE_NEXT;   // next (drawn ???), both options
             EXPECT_EQ(nodes[i].col, 1);   // Lv 12: the second column, both options
@@ -62,7 +51,6 @@ TEST("Talent screen (F028c): lines go in their role's section, columns follow le
     }
     EXPECT(waterGun);
     EXPECT(lockedFork);
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -74,14 +62,13 @@ TEST("Talent screen (F028c): a settled fork's options stack in one column and me
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u8 count, rows;
     u32 i, j, taken = 0, notTaken = 0, screech = 0;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    Build(&mon, SPECIES_MUDKIP, 15, 36 | (30 << 8) | (24 << 16), 0xFFFFFF, nodes, &count, &rows, roleRow);
+    Build(&mon, SPECIES_MUDKIP, 15, nodes, &count, &rows);
     for (i = 0; i < count; i++)
     {
-        if (nodes[i].isAbility || nodes[i].level != 12 || nodes[i].role != ASC_ROLE_TACTICS)
+        if (nodes[i].isAbility || nodes[i].isGhost || nodes[i].level != 12 || nodes[i].branch != 4)
             continue;
         if (nodes[i].state == TALENT_NODE_REACHED)
         {
@@ -115,19 +102,18 @@ TEST("Talent screen (F028c): a settled fork's options stack in one column and me
                 next++;
         EXPECT_LE(next, 1);
     }
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
-// Abilities: one row of diamonds at the end of their role's section, in level order.
-TEST("Talent screen (F028b): abilities are a row at the end of their role's section")
+// Abilities: one row of diamonds at the end, in level order.
+TEST("Talent screen (F028b): abilities are a row at the end")
 {
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u8 count, rows;
     u32 i, j, abilities = 0;
     gAscensionMoveListTestOverride = TRUE;
-    Build(&mon, SPECIES_MUDKIP, 15, 0, 0, nodes, &count, &rows, roleRow);
+    Build(&mon, SPECIES_MUDKIP, 15, nodes, &count, &rows);
     for (i = 0; i < count; i++)
     {
         if (!nodes[i].isAbility)
@@ -135,7 +121,7 @@ TEST("Talent screen (F028b): abilities are a row at the end of their role's sect
         abilities++;
         for (j = 0; j < count; j++)
         {
-            if (nodes[j].role != nodes[i].role || j == i || nodes[j].isGhost)
+            if (j == i || nodes[j].isGhost)
                 continue;
             if (nodes[j].isAbility)
                 EXPECT_EQ(nodes[j].row, nodes[i].row);
@@ -155,63 +141,38 @@ TEST("Talent screen (F028): a checkpoint party is seasoned: nodes up to its leve
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
-    u32 i, zero = 0;
+    u8 count, rows;
+    u32 i;
     struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0];
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     ZeroPlayerPartyMons();
     CreateMon(mon, SPECIES_TAILLOW, 13, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &zero);
-    SetMonData(mon, MON_DATA_ASC_MASTERY, &zero);
     Ascension_SeasonCheckpointParty();
     EXPECT_EQ(GetMonData(mon, MON_DATA_MET_LEVEL), 5);
-    EXPECT_GT(GetMonData(mon, MON_DATA_ASC_AFFINITY), 0);
-    AscensionTalents_BuildModel(mon, nodes, &count, &rows, roleRow);
+    AscensionTalents_BuildModel(mon, nodes, &count, &rows);
     for (i = 0; i < count; i++)
         if (!nodes[i].isAbility && nodes[i].level <= 13 && nodes[i].state != TALENT_NODE_NOT_TAKEN)
             EXPECT(nodes[i].reached);
     ZeroPlayerPartyMons();
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
-// F028b (D044): the summary moves page lists the whole battle move list grouped by role: a header
-// row per role that has moves, in role order, then that role's moves (each move once).
-TEST("Talent screen (F028b): the summary moves page groups the battle moves by role")
+// F028b (D044): the summary moves page lists the whole battle move list (F071: in list order, no role
+// headers), each move once.
+TEST("Talent screen (F071): the summary moves page lists the battle moves in order")
 {
     struct Pokemon mon;
     u16 rows[ASC_SUMMARY_MAX_ROWS], list[MAX_BATTLE_MOVES];
-    u32 count, moves = 0, listCount, i, role = 0, lastRole = 0;
-    bool32 seenHeader = FALSE;
+    u32 count, listCount, i;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_MUDKIP, 30, 0, OTID_STRUCT_PRESET(0));
     Ascension_SeasonMon(&mon, FALSE);
     count = Ascension_SummaryMoveRows(&mon, rows);
     listCount = Ascension_BuildTalentList(&mon, list, NULL);
     EXPECT_GT(count, 0);
-    EXPECT_GE(rows[0], ASC_SUMMARY_ROLE_ROW);   // it starts with a header
+    EXPECT_EQ(count, listCount);
     for (i = 0; i < count; i++)
-    {
-        if (rows[i] >= ASC_SUMMARY_ROLE_ROW)
-        {
-            role = rows[i] & 0xFF;
-            if (seenHeader)
-                EXPECT_GT(role, lastRole);   // roles in order, each once
-            lastRole = role;
-            seenHeader = TRUE;
-            EXPECT_LT(i + 1, count);         // and never empty
-            EXPECT_LT(rows[i + 1], ASC_SUMMARY_ROLE_ROW);
-        }
-        else
-        {
-            moves++;
-            EXPECT_EQ(Ascension_MoveRole(&mon, rows[i]), role);
-        }
-    }
-    EXPECT_EQ(moves, listCount);
-    gAscensionTalentGatesTestOverride = FALSE;
+        EXPECT_EQ(rows[i], list[i]);
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -223,12 +184,12 @@ TEST("Talent screen (F028b): a later node with more options shows the option act
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u8 count, rows;
     u32 i, teleport = 0, guardSplitReached = 0;
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_CLAYDOL, 40, 0, OTID_STRUCT_PRESET(0));
     Ascension_SetTalentChoice(&mon, 5, 2);
-    AscensionTalents_BuildModel(&mon, nodes, &count, &rows, roleRow);
+    AscensionTalents_BuildModel(&mon, nodes, &count, &rows);
     for (i = 0; i < count; i++)
     {
         if (nodes[i].isAbility || nodes[i].branch != 5)
@@ -243,31 +204,22 @@ TEST("Talent screen (F028b): a later node with more options shows the option act
     gAscensionMoveListTestOverride = FALSE;
 }
 
-// F033c (D049-3): the pacing readout. Mudkip Lv 15 with no affinity or mastery: Water Gun is
-// reached, and the Lv 12 branch point (Protect or Supersonic) is due (Lv 15 >= 12) but held by mastery.
-TEST("Talent screen (F033c): the pacing readout counts nodes and what holds the next ones")
+// F033c (D049-3): the pacing readout. Mudkip Lv 11: Water Gun is reached, the Lv 12 branch point is
+// next but not due. F071: with no role or mastery gates, a node at or below the level is reached
+// unless a prerequisite holds it.
+TEST("Talent screen (F033c): the pacing readout counts nodes reached and next")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     struct AscPacing pacing;
-    u32 zero = 0;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    CreateMon(&mon, SPECIES_MUDKIP, 15, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(&mon, MON_DATA_ASC_AFFINITY, &zero);
-    SetMonData(&mon, MON_DATA_ASC_MASTERY, &zero);
+    CreateMon(&mon, SPECIES_MUDKIP, 11, 0, OTID_STRUCT_PRESET(0));
     Ascension_PacingOf(&mon, &pacing);
     EXPECT_GT(pacing.reached, 0);
     EXPECT_GT(pacing.total, pacing.reached);
     EXPECT_GT(pacing.next, 0);
     EXPECT_LE(pacing.next, pacing.total - pacing.reached);
-    EXPECT_LE(pacing.due, pacing.next);
-    EXPECT_GT(pacing.due, 0);                    // the Lv 12 branch point
-    EXPECT_GT(pacing.heldByMastery, 0);
-    EXPECT_LE(pacing.heldByMastery, pacing.due);
-    EXPECT_LE(pacing.heldByRole, pacing.due);
-    EXPECT_LE(pacing.heldInMainRole, pacing.heldByRole);
-    gAscensionTalentGatesTestOverride = FALSE;
+    EXPECT_EQ(pacing.due, 0);
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -276,9 +228,8 @@ TEST("Talent screen (F033c): the pacing readout lines fit the message box")
 {
     struct Pokemon mon;
     u8 text[200], line[64];
-    u32 affinity = 180 | (180 << 8) | (180 << 16), i, j = 0;
+    u32 i, j = 0;
     CreateMon(&mon, SPECIES_CRAWDAUNT, 100, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(&mon, MON_DATA_ASC_AFFINITY, &affinity);
     Ascension_PacingText(text, &mon);
     for (i = 0; ; i++)
     {
@@ -303,11 +254,10 @@ TEST("Talent screen (F028c): a late line starts with a ghost marking its level")
 {
     struct Pokemon mon;
     struct TalentNodeView nodes[MAX_TALENT_NODES];
-    u8 count, rows, roleRow[ASC_ROLE_COUNT];
+    u8 count, rows;
     u32 i, j, ghosts = 0;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    Build(&mon, SPECIES_TAILLOW, 13, 0, 0, nodes, &count, &rows, roleRow);
+    Build(&mon, SPECIES_TAILLOW, 13, nodes, &count, &rows);
     for (i = 0; i < count; i++)
     {
         bool32 found = FALSE;
@@ -324,6 +274,5 @@ TEST("Talent screen (F028c): a late line starts with a ghost marking its level")
         EXPECT(found);
     }
     EXPECT_GT(ghosts, 0);
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }

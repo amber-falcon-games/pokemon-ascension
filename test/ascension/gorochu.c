@@ -24,9 +24,6 @@
 // 7 Fire Punch, new. A TM move Raichu had in its spare 8th place steps aside for it (F046, D095).
 // F048 (D097-6): the slots above were replaced by the talent editor's mapping; see the tree tests below.
 
-#define GATE(a, d, t) ((a) | ((d) << 8) | ((t) << 16))
-#define PIPS(branch, n) ((n) << (3 * (branch)))
-#define ALL_PIPS 0xFFFFFF   // 7 pips on every branch
 #define SLOT_ELEC_PHYS 1
 #define SLOT_RUSH 5
 #define SLOT_FIRE_PHYS 6
@@ -44,12 +41,6 @@ static bool32 ListHas(struct Pokemon *mon, u16 move)
         if (list[i] == move)
             return TRUE;
     return FALSE;
-}
-
-static void SetGate(struct Pokemon *mon, u32 affinity, u32 mastery)
-{
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-    SetMonData(mon, MON_DATA_ASC_MASTERY, &mastery);
 }
 
 // What the evolution scene does once the stone's evolution goes ahead.
@@ -188,9 +179,7 @@ TEST("Gorochu (F045): talent trees, a low-level evolution keeps Raichu's lines a
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_RAICHU, 26, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(40, 40, 40), ALL_PIPS);
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_RAICHU), 7);
     EXPECT_EQ(Ascension_TalentBranchCount(SPECIES_GOROCHU), 8);
     EXPECT(ListHas(&mon, MOVE_ELECTRO_BALL));
@@ -203,7 +192,6 @@ TEST("Gorochu (F045): talent trees, a low-level evolution keeps Raichu's lines a
     EXPECT(ListHas(&mon, MOVE_PROTECT) || ListHas(&mon, MOVE_ENDURE));   // the shared Defense Curl line
     EXPECT(ListHas(&mon, MOVE_FLAME_CHARGE));    // the new 8th line, at its level
     EXPECT(!ListHas(&mon, MOVE_THUNDER_PUNCH));  // needs Discharge (Lv 36)
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -212,9 +200,7 @@ TEST("Gorochu (F045): talent trees, a late evolution reaches the top of each lin
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_RAICHU, 60, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(180, 100, 100), ALL_PIPS);
     ChooseMove(&mon, MOVE_DISCHARGE);
     Evolve(&mon);
     EXPECT(ListHas(&mon, MOVE_DISCHARGE));
@@ -222,7 +208,6 @@ TEST("Gorochu (F045): talent trees, a late evolution reaches the top of each lin
     EXPECT(ListHas(&mon, MOVE_ELECTRIC_TERRAIN));
     EXPECT(ListHas(&mon, MOVE_FLAMETHROWER));    // the first option at 48
     EXPECT(!ListHas(&mon, MOVE_VOLT_TACKLE));    // needs Volt Switch
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -231,9 +216,7 @@ TEST("Gorochu (F045): Raichu's Volt Switch pick opens Volt Tackle; the Fire Punc
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_RAICHU, 60, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(180, 100, 100), ALL_PIPS);
     ChooseMove(&mon, MOVE_VOLT_SWITCH);
     Evolve(&mon);
     ChooseMove(&mon, MOVE_FLARE_BLITZ);
@@ -242,7 +225,6 @@ TEST("Gorochu (F045): Raichu's Volt Switch pick opens Volt Tackle; the Fire Punc
     EXPECT(ListHas(&mon, MOVE_VOLT_TACKLE));
     EXPECT(ListHas(&mon, MOVE_FLARE_BLITZ));
     EXPECT(!ListHas(&mon, MOVE_THUNDER_PUNCH));  // needs Discharge
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -262,30 +244,25 @@ TEST("Gorochu (F045): ability slots carry over on evolving (classic slots)")
     }
 }
 
-TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> Flash Fire; Reckless at 45 Assault)")
+TEST("Gorochu (F045): ability nodes carry over (talent trees: Lightning Rod -> Flash Fire; Reckless at 45)")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
-    // No node: Static, as Raichu.
-    CreateMon(&mon, SPECIES_RAICHU, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(40, 40, 40), 0);
+    // F071: ability nodes open by level alone. No node: Static, as Raichu.
+    CreateMon(&mon, SPECIES_RAICHU, 39, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_STATIC);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_STATIC);
-    // Raichu's Lv 40 Defense node (Lightning Rod) is Gorochu's Flash Fire.
-    CreateMon(&mon, SPECIES_RAICHU, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(40, 100, 40), 0);
+    // Raichu's Lv 40 node (Lightning Rod) is Gorochu's Flash Fire.
+    CreateMon(&mon, SPECIES_RAICHU, 42, 0, OTID_STRUCT_PRESET(0));
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_LIGHTNING_ROD);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_FLASH_FIRE);
-    // An Assault-led Gorochu at 45 is Reckless.
+    // At 45 Gorochu is Reckless.
     CreateMon(&mon, SPECIES_RAICHU, 45, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(100, 40, 40), 0);
     Evolve(&mon);
     EXPECT_EQ(GetMonAbility(&mon), ABILITY_RECKLESS);
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
 
@@ -296,16 +273,13 @@ TEST("Gorochu (F045): a TM move Raichu joined does not hide Fire Punch after evo
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon mon;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = TRUE;
     CreateMon(&mon, SPECIES_RAICHU, 30, 0, OTID_STRUCT_PRESET(0));
-    SetGate(&mon, GATE(40, 40, 40), 0);
     UseWideTree(0, SPECIES_GOROCHU, MAX_BATTLE_MOVES);   // F049: a full list after evolving (wide_tree.h)
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, TALENT_SLOT_ASK), TALENT_TEACH_JOINED);
     EXPECT(ListHas(&mon, MOVE_SURF));
     Evolve(&mon);
-    EXPECT(ListHas(&mon, MOVE_FIRE_PUNCH));
+    EXPECT(ListHas(&mon, MOVE_FLAME_CHARGE));   // the Fire Punch line at Lv 30 (F071: no pips hold it at Fire Punch)
     EXPECT(!ListHas(&mon, MOVE_SURF));
     StopWideTrees();
-    gAscensionTalentGatesTestOverride = FALSE;
     gAscensionMoveListTestOverride = FALSE;
 }
