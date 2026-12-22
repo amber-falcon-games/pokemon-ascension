@@ -673,7 +673,6 @@ static void DrawInfo(void)
     struct Pokemon *mon = CurrentMon();
     const struct TalentNodeView *node = sTalents->count ? &sTalents->nodes[sTalents->cursor] : NULL;
     u8 *s = gStringVar4;
-    u32 x;
     FillWindowPixelBuffer(WIN_INFO, PIXEL_FILL(1));
     if (node == NULL || node->isGhost)
     {
