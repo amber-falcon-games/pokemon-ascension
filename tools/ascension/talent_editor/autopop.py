@@ -103,7 +103,7 @@ def propose(model, data, sp):
         for _, _, mv, why in items[tt.MAX_NODES:]:
             review.append({"move": mv, "why": f"{key} line is full ({tt.MAX_NODES} levels): {why}"})
         root_mv = chain[0][2]
-        bid = "br_" + node_id(root_mv)
+        bid = f"br_{sp[8:].lower()}_{node_id(root_mv)}"   # F070: the Pokémon's own branch
         while bid in work["branches"] or bid in new_branches:
             bid += "_2"
         nodes, prev, fork_at = {}, None, None
