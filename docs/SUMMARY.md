@@ -255,4 +255,5 @@
         - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
         - [F066 Ability growth lines and inherited abilities](./features/F066-ability-growth-lines.md)
         - [F067 Role growth outside level-ups is announced](./features/F067-role-growth-messages.md)
+        - [F069 Battle heap: no out-of-memory on terrain and big move animations](./features/F069-battle-heap.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)

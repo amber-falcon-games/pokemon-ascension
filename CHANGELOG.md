@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Battle crash fix (F069):** switching in Solarush (whose Spark Kindler sets Electric Terrain) could crash the game with "out of memory", as could other terrains and some big move animations. Move backgrounds no longer borrow battle memory, and battles have 8 KB more room.
+
 **Debug Find egg fixes (developer):** the search no longer freezes the game for seconds; Pokémon whose forms share a name (Ogerpon's masks) are listed once; Ponyta, Rapidash, Blitzle and Zebstrika Eggs can be given Spark Kindler, to test the Solarush evolution.
 
 **Talent editor: stage picker on the name (developer):** the evolution-stage buttons in the header are now a dropdown on the Pokémon's name (draft/saved dots, forms in their own section), freeing room in the header row. The left panel is an accordion of Learnable moves, Abilities and Egg moves with exactly one open (it fills the panel; the choice is remembered). Egg moves with a generation-dependent type (Charm, Curse) show their names.

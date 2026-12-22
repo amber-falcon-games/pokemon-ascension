@@ -1,0 +1,12 @@
+{
+  "id": "LAB-027",
+  "name": "Raichu X to Solarush",
+  "rules": {"format": "wild_single", "ai": "random", "seed": 2700, "moves": "set"},
+  "player": [
+    {"species": "RAICHU", "level": 50, "item": "RAICHUNITE_X", "moves": ["CELEBRATE", "QUICK_ATTACK"]},
+    {"species": "SOLARUSH", "level": 51, "moves": ["FLAMETHROWER", "THUNDERBOLT"]}
+  ],
+  "opponent": [
+    {"species": "MIGHTYENA", "level": 18, "moves": ["CELEBRATE"]}
+  ]
+}
