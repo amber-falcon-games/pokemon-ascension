@@ -47,7 +47,15 @@ void Ascension_MarkSaveMigrated(void)
 void Ascension_MigrateSaveIfNeeded(void)
 {
     u32 i, box;
-    if (!ASCENSION_MOVE_LIST || FlagGet(FLAG_ASCENSION_SAVE_MIGRATED))
+    if (!ASCENSION_MOVE_LIST)
+        return;
+    // F071 (D121; Codex review on PR #132): a party Pokémon's stats are saved with it, and saves made
+    // before F071 hold stats raised by affinity-derived EVs. Recalculate on every load: the stats are
+    // derived values, so this changes nothing once they match (boxed Pokémon recalculate on withdrawal).
+    for (i = 0; i < PARTY_SIZE; i++)
+        if (GetMonData(&gParties[B_TRAINER_PLAYER][i], MON_DATA_SPECIES) != SPECIES_NONE)
+            CalculateMonStats(&gParties[B_TRAINER_PLAYER][i]);
+    if (FlagGet(FLAG_ASCENSION_SAVE_MIGRATED))
         return;
     for (i = 0; i < PARTY_SIZE; i++)
     {
