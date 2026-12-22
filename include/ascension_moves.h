@@ -9,20 +9,16 @@
 // move library: the species' most recent level-up moves it doesn't already know).
 #if TESTING
 extern bool8 gAscensionMoveListTestOverride;
-extern bool8 gAscensionTalentGatesTestOverride;   // F027 gates in tests (off unless a test turns them on)
-#define ASCENSION_TALENT_GATES (gAscensionTalentGatesTestOverride)
 extern bool8 gAscensionCombatTestOverride;   // ASCENSION_COMBAT in tests (battle_lab.c)
-#else
-#define ASCENSION_TALENT_GATES TRUE
 #endif
 // Talent trees (F015, D027): generated ROM tables, see tools/ascension/talent_trees.py.
 #define TALENT_MAX_CHOICES 4
 struct TalentNode { u8 level; u8 count; u16 moves[TALENT_MAX_CHOICES]; };
-struct TalentBranch { u8 nodeCount; const struct TalentNode *nodes; u8 role; };   // role: enum AscRole (F027)
+struct TalentBranch { u8 nodeCount; const struct TalentNode *nodes; };
 // F066 (D116): `from` is the ability a node grows from (a growth line in the editor); ABILITY_NONE:
 // it grows from the species' first ability. An unlocked node replaces the Pokémon's current ability
 // only when it grows from it, so a hatched Pokémon keeps an inherited ability past other nodes.
-struct TalentAbilityNode { u16 ability; u8 level; u8 role; u16 from; };   // F027 (D039-2)
+struct TalentAbilityNode { u16 ability; u8 level; u16 from; };   // F027 (D039-2)
 // F065 (D115-3): an Egg only node's level: no level reaches it, only hatching with its move.
 #define TALENT_LEVEL_EGG 255
 // F065: egg moves the talent editor changed for a species (NULL: its upstream list). Ends with
@@ -31,16 +27,14 @@ extern const u16 *const gAscEggMoves[];
 const u16 *Ascension_EggMoves(u32 species);
 // F048 (D097): node rules written by the talent editor (tools/ascension/talent_editor). A rule
 // applies to the whole node (option TALENT_RULE_ALL_OPTIONS) or only while the branch's saved choice
-// is `option`. TALENT_RULE_POINTS: `points` of `role` affinity replace the node's level tier and
-// mastery pips. prereqs: moves the Pokémon must have unlocked (all, or any with TALENT_RULE_ANY); a
+// is `option`. prereqs: moves the Pokémon must have unlocked (all, or any with TALENT_RULE_ANY); a
 // move counts once its node was reached on the chosen option, even after it was upgraded.
 // TALENT_RULE_FOLLOWS: the node continues the branch's fork (no new choice; the saved one picks).
 #define TALENT_RULE_ANY         1
-#define TALENT_RULE_POINTS      2
 #define TALENT_RULE_FOLLOWS     4
 #define TALENT_RULE_MAX_PREREQS 4
 #define TALENT_RULE_ALL_OPTIONS 0xFF
-struct TalentNodeRule { u8 branch; u8 node; u8 option; u8 flags; u8 role; u8 points; u16 prereqs[TALENT_RULE_MAX_PREREQS]; };
+struct TalentNodeRule { u8 branch; u8 node; u8 option; u8 flags; u16 prereqs[TALENT_RULE_MAX_PREREQS]; };
 struct TalentTree { u8 branchCount; const struct TalentBranch *branches; u8 abilityCount; const struct TalentAbilityNode *abilities; u8 ruleCount; const struct TalentNodeRule *rules; };
 bool32 Ascension_NodeFollowsFork(u32 species, u32 branch, u32 node);
 extern const struct TalentTree gTalentTrees[];
@@ -82,13 +76,6 @@ u32 Ascension_TalentTreeVersion(void);   // the version saves made with this ROM
 void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTree);
 struct TalentGlobalMove { u16 move; u8 level; };   // level: the move's typical (median) learn level
 extern const struct TalentGlobalMove *const gTalentGlobalChains[];
-// F042 (D085-1): a node with its own gate (JSON "affinity"): it needs this role affinity instead of
-// its level's tier, and no mastery pips. Mightyena's and Omniyena's Counter.
-struct TalentGateOverride { u16 species; u8 branch; u8 node; u8 affinity; };
-extern const struct TalentGateOverride gTalentGateOverrides[];
-extern const u8 gTalentGateOverrideCount;
-u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node);   // the affinity a tree node needs
-u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node);       // the branch pips it needs
 
 // Teaching a move (TM, tutor, egg) per D027.
 enum TalentTeachResult
@@ -149,31 +136,23 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest);
 struct TalentGrowth { u8 source; u8 count; u16 from; u16 options[TALENT_MAX_CHOICES]; };
 bool32 Ascension_NextTalentGrowth(struct Pokemon *mon, u32 level, u32 *iter, struct TalentGrowth *out);
 
-// F027 (D039): talent nodes unlock with the level, the branch role's affinity and the branch's
-// mastery pips. A gate is that state; growth compares a "before" gate with the Pokémon's own.
-struct AscGate { u8 level; u32 affinity; u8 pips[ASC_MAX_BRANCHES]; };   // F049: pips per branch
-bool32 Ascension_GatesEqual(const struct AscGate *a, const struct AscGate *b);   // affinity and pips
-u32 Ascension_GetBranchPips(struct Pokemon *mon, u32 branch);   // F049: a branch's mastery pips (0-7)
-void Ascension_SetBranchPips(struct Pokemon *mon, u32 branch, u32 pips);
+// Talent nodes unlock with the level and their prerequisites (F071, D121: no roles or mastery pips).
+// A gate is the Pokémon's level; growth compares a "before" gate with the Pokémon's own.
+struct AscGate { u8 level; };
 void Ascension_MonGate(struct Pokemon *mon, struct AscGate *gate);
 bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate *before, u32 level, u32 *iter, struct TalentGrowth *out);
-// F067: growth from an affinity rise outside battle and level-ups (Bag role items, debug Role
-// points): each move grown since `before` at the Pokémon's level. FALSE at once if any role fell.
-bool32 Ascension_NextAffinityGrowth(struct Pokemon *mon, const struct AscGate *before, u32 *iter, struct TalentGrowth *out);
-bool32 Ascension_AffinityNoFall(struct Pokemon *mon, const struct AscGate *before);   // F067: no role fell since `before`
-// At a branch point, play style picks (D039-7): the option of the leading role, else of the
-// branch's own role, else the saved choice. Returns the option index.
-u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *growth);
-// F027 (D039-2): a talent-tree Pokémon's ability is its latest unlocked ability node (by level; the
-// node's role affinity must reach its tier), else its species ability. ABILITY_NONE = no override.
+// F071 (D121): at a branch point the player picks; where nothing asks, the first option (0).
+u32 Ascension_DefaultGrowthOption(struct Pokemon *mon, const struct TalentGrowth *growth);
+// F027 (D039-2): a talent-tree Pokémon's ability is its latest unlocked ability node (by level),
+// else its species ability. ABILITY_NONE = no override.
 u16 Ascension_TalentAbility(struct Pokemon *mon);
 u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate);   // as above, under a gate
 u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate, u32 *taken);   // F066: + nodes grown through
 // F028: the node a branch is on (gates and TM jumps included; -1 before its first), and the
 // option taken at its branch points.
 s32 Ascension_BranchCurrentNode(struct Pokemon *mon, u32 branch);
-// F031 (D041-4): the Mega a stone makes of this Pokémon (Lv 50+; where there are two, its leading
-// role picks); SPECIES_NONE if none. ITEM_NONE: whether it has any Mega at all (ignoring the level).
+// F031 (D041-4): the Mega a stone makes of this Pokémon (Lv 50+; D059-4: the stone picks where
+// there are two); SPECIES_NONE if none. ITEM_NONE: whether it has any Mega at all (ignoring the level).
 u32 Ascension_MegaTargetForStone(struct Pokemon *mon, u16 item);   // the Mega form this stone gives (D059-4)
 // F039 (D059): temporary Megas, attunement and stabilisation.
 void Ascension_OnMegaEvolved(u32 battler, u32 baseSpecies, u32 megaSpecies);
@@ -182,14 +161,11 @@ u32 Ascension_MegaStabiliseTarget(struct Pokemon *mon, u16 item, bool32 battleEn
 bool32 Ascension_TemporaryMegaRevert(u32 method, u32 currentSpecies, u32 changedSpecies);
 void Ascension_SeasonCheckpointParty(void);   // special: dev checkpoints (D042)
 void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery);
-u32 Ascension_TrainerRole(u32 trainerId);
-u32 Ascension_YinYangRole(u32 slot);   // D047: Tate & Liza's Pokémon, Assault and Defence in turn
-#define ASC_TRAINER_ROLE_YIN_YANG_ID (ASC_ROLE_COUNT + 2)   // F032b: a gym leader's role (ASC_ROLE_COUNT balanced); else ASC_ROLE_COUNT + 1   // role growth as if played to its level
-// Battle bookkeeping (player's party): the gate at battle start (or last growth shown), and move use.
+// F033b (D049): a gym leader's signature style in boss battles (F071: no longer a role).
+enum { ASC_BOSS_STYLE_NONE, ASC_BOSS_STYLE_OFFENCE, ASC_BOSS_STYLE_GUARD, ASC_BOSS_STYLE_TRAP, ASC_BOSS_STYLE_COUNT };
+u32 Ascension_BossStyle(u32 trainerId, u32 partyIndex);
+// Battle bookkeeping: opponents at battle start, Core use (F055).
 void Ascension_ProgressionBattleStart(void);
-void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate);
-void Ascension_TakeGrowthSnapshot(u32 partyIndex);
-bool32 Ascension_GrowthPending(u32 partyIndex);   // the gate moved since the snapshot (no level-up needed)
 void Ascension_CountMoveUse(u32 partyIndex, u16 move);
 void Ascension_ProgressionBattleEnd(void);
 
@@ -203,10 +179,8 @@ u32 Ascension_TalentBranchCount(u32 species);
 u32 Ascension_GetTalentChoice(struct Pokemon *mon, u32 branch);
 void Ascension_SetTalentChoice(struct Pokemon *mon, u32 branch, u32 choice);
 u32 Ascension_FillExtraBattleMoves(struct Pokemon *mon, enum Move moves[MAX_BATTLE_MOVES], u8 pp[MAX_BATTLE_MOVES]);
-// F028b (D044): the summary moves page's rows, grouped by role (a header row, then its moves).
-#define ASC_SUMMARY_ROLE_ROW 0xFF00
-#define ASC_SUMMARY_MAX_ROWS (MAX_BATTLE_MOVES + 3)
-u32 Ascension_MoveRole(struct Pokemon *mon, u16 move);   // its talent branch's role (enum AscRole)
+// F028b (D044): the summary moves page's rows: its moves in list order (F071: no role headers).
+#define ASC_SUMMARY_MAX_ROWS MAX_BATTLE_MOVES
 u32 Ascension_SummaryMoveRows(struct Pokemon *mon, u16 rows[ASC_SUMMARY_MAX_ROWS]);
 
 #endif // GUARD_ASCENSION_MOVES_H

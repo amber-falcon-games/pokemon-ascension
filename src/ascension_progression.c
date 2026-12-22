@@ -1,4 +1,5 @@
-// Pokémon Ascension F027 (D039): role affinity and the EVs derived from it.
+// Pokémon Ascension: progression helpers (save migration, wild levels, difficulty, economy items).
+// F071 (D121): roles, role affinity and the EVs derived from it are gone.
 #include "global.h"
 #include "ascension_relic_quest.h"
 #include "pokemon.h"
@@ -21,157 +22,17 @@
 #include "battle.h"
 #include "battle_setup.h"
 
-const u8 *const gAscRoleNames[ASC_ROLE_COUNT] =
-{
-    [ASC_ROLE_ASSAULT] = COMPOUND_STRING("Assault"),
-    [ASC_ROLE_DEFENCE] = COMPOUND_STRING("Defense"),
-    [ASC_ROLE_TACTICS] = COMPOUND_STRING("Tactics"),
-};
-
-u32 Ascension_AffinityTotal(u32 packed)
-{
-    return Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT) + Ascension_AffinityOf(packed, ASC_ROLE_DEFENCE)
-         + Ascension_AffinityOf(packed, ASC_ROLE_TACTICS);
-}
-
-u32 Ascension_AffinityAdd(u32 packed, u32 role, u32 amount)
-{
-    u32 value, room;
-    if (role >= ASC_ROLE_COUNT)
-        return packed;
-    value = Ascension_AffinityOf(packed, role);
-    room = min(ASC_AFFINITY_ROLE_MAX - value, ASC_AFFINITY_TOTAL_MAX - min(Ascension_AffinityTotal(packed), ASC_AFFINITY_TOTAL_MAX));
-    value += min(amount, room);
-    return (packed & ~(0xFFu << (8 * role))) | (value << (8 * role));
-}
-
-u32 Ascension_LeadingRole(u32 packed)
-{
-    u32 role, best = ASC_ROLE_COUNT, bestValue = 0;
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-    {
-        if (Ascension_AffinityOf(packed, role) > bestValue)   // ties go to the earlier role
-        {
-            best = role;
-            bestValue = Ascension_AffinityOf(packed, role);
-        }
-    }
-    return best;
-}
-
-// Stats are tilted by the role mix (D039-2); proposal, tuned at the 0.6.0 playtest:
-// Assault: 2/3 to the higher attacking stat (split if equal), 1/3 to Speed.
-// Defence: 1/3 each to HP, Defense and Sp. Def.
-// Tactics: 1/2 to Speed, 1/4 each to HP and Sp. Def.
-u32 Ascension_DerivedEv(u32 species, u32 packed, u32 stat)
-{
-    u32 a = Ascension_AffinityOf(packed, ASC_ROLE_ASSAULT);
-    u32 d = Ascension_AffinityOf(packed, ASC_ROLE_DEFENCE);
-    u32 t = Ascension_AffinityOf(packed, ASC_ROLE_TACTICS);
-    u32 baseAtk = GetSpeciesBaseStat(species, STAT_ATK), baseSpAtk = GetSpeciesBaseStat(species, STAT_SPATK);
-    u32 ev = 0;
-    switch (stat)
-    {
-    case STAT_HP:
-        ev = d / 3 + t / 4;
-        break;
-    case STAT_ATK:
-        ev = baseAtk > baseSpAtk ? a * 2 / 3 : baseAtk == baseSpAtk ? a / 3 : 0;
-        break;
-    case STAT_SPATK:
-        ev = baseSpAtk > baseAtk ? a * 2 / 3 : baseAtk == baseSpAtk ? a / 3 : 0;
-        break;
-    case STAT_DEF:
-        ev = d / 3;
-        break;
-    case STAT_SPDEF:
-        ev = d / 3 + t / 4;
-        break;
-    case STAT_SPEED:
-        ev = a / 3 + t / 2;
-        break;
-    }
-    return min(ev, MAX_PER_STAT_EVS);
-}
-
-// Tiers by node level: up to 15 free; 16-30 needs 40; 31-45 needs 100; 46+ needs 180. A specialist
-// (255 in one role) reaches every tier of its role; a three-way blend (170 each) reaches tier 3 in all.
-u32 Ascension_AffinityForLevel(u32 nodeLevel)
-{
-    if (nodeLevel <= 15)
-        return 0;
-    if (nodeLevel <= 30)
-        return 40;
-    if (nodeLevel <= 45)
-        return 100;
-    return 180;
-}
-
-// Cumulative pips on the branch: 1st upgrade 1 pip (5 uses), 2nd 3, 3rd 5, later ones 7.
-u32 Ascension_PipsForNode(u32 nodeIndex)
-{
-    static const u8 sPips[] = {0, 1, 3, 5};
-    return nodeIndex < ARRAY_COUNT(sPips) ? sPips[nodeIndex] : ASC_MAX_PIPS;
-}
-
-u32 Ascension_OpponentAffinity(u32 species, u32 level)
-{
-    u32 hp = GetSpeciesBaseStat(species, STAT_HP), atk = GetSpeciesBaseStat(species, STAT_ATK);
-    u32 def = GetSpeciesBaseStat(species, STAT_DEF), spe = GetSpeciesBaseStat(species, STAT_SPEED);
-    u32 spa = GetSpeciesBaseStat(species, STAT_SPATK), spd = GetSpeciesBaseStat(species, STAT_SPDEF);
-    u32 w[ASC_ROLE_COUNT], sum, total = min(level * 6, ASC_AFFINITY_TOTAL_MAX), packed = 0, role;
-    w[ASC_ROLE_ASSAULT] = max(atk, spa) + spe / 2;
-    w[ASC_ROLE_DEFENCE] = hp / 2 + (def + spd) / 2;
-    w[ASC_ROLE_TACTICS] = spe / 2 + 40;
-    sum = w[0] + w[1] + w[2];
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-        packed = Ascension_AffinityAdd(packed, role, total * w[role] / sum);
-    return packed;
-}
-
-// F032b (D046-4): a trainer's role identity: the same total as an opponent of that level, 60% to
-// the role and 20% to each other (a third each when balanced, role ASC_ROLE_COUNT).
-u32 Ascension_RoleAffinity(u32 level, u32 role)
-{
-    u32 total = min(level * 6, ASC_AFFINITY_TOTAL_MAX), packed = 0, r;
-    for (r = 0; r < ASC_ROLE_COUNT; r++)
-        packed = Ascension_AffinityAdd(packed, r, role >= ASC_ROLE_COUNT ? total / 3 : (r == role ? total * 3 / 5 : total / 5));
-    return packed;
-}
-
-u32 Ascension_AffinityFromOldEvs(const u8 *evs)
-{
-    u32 packed = 0;
-    packed = Ascension_AffinityAdd(packed, ASC_ROLE_ASSAULT, (evs[1] + evs[3] + evs[4]) / 2);
-    packed = Ascension_AffinityAdd(packed, ASC_ROLE_DEFENCE, (evs[0] + evs[2] + evs[5]) / 2);
-    return packed;
-}
-
-void Ascension_GainAffinity(struct Pokemon *mon, u32 role, u32 amount)
-{
-    u32 packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-    u32 updated = Ascension_AffinityAdd(packed, role, amount);
-    if (updated != packed)
-        SetMonData(mon, MON_DATA_ASC_AFFINITY, &updated);
-}
-
 void Ascension_MigrateBoxMon(struct BoxPokemon *boxMon)
 {
     static const u32 sCleared[] = {MON_DATA_COOL, MON_DATA_BEAUTY, MON_DATA_CUTE, MON_DATA_SMART, MON_DATA_TOUGH,
                                    MON_DATA_SHEEN, MON_DATA_COOL_RIBBON, MON_DATA_BEAUTY_RIBBON, MON_DATA_CUTE_RIBBON,
                                    MON_DATA_SMART_RIBBON, MON_DATA_TOUGH_RIBBON, MON_DATA_ARTIST_RIBBON,
                                    MON_DATA_TALENT_CHOICES};
-    u32 raw, rawMastery, affinity, zero = 0, i;
-    u8 evs[NUM_STATS];
+    u32 zero = 0, i;
     if (GetBoxMonData(boxMon, MON_DATA_SPECIES) == SPECIES_NONE)
         return;
-    // The EV bytes, read raw: HP Atk Def hold affinity; Spe SpA SpD held mastery before F049 (D096).
-    raw = GetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY);
-    rawMastery = GetBoxMonData(boxMon, MON_DATA_ASC_OLD_EVS);
-    evs[0] = raw; evs[1] = raw >> 8; evs[2] = raw >> 16;
-    evs[3] = rawMastery; evs[4] = rawMastery >> 8; evs[5] = rawMastery >> 16;
-    affinity = Ascension_AffinityFromOldEvs(evs);
-    SetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY, &affinity);
+    // The six EV bytes are cleared (F071, D121: no role affinity, no EVs with the move library on).
+    SetBoxMonData(boxMon, MON_DATA_ASC_AFFINITY, &zero);
     SetBoxMonData(boxMon, MON_DATA_ASC_MASTERY, &zero);
     SetBoxMonData(boxMon, MON_DATA_ASC_OLD_EVS, &zero);
     for (i = 0; i < ARRAY_COUNT(sCleared); i++)
@@ -380,16 +241,6 @@ s32 Ascension_DifficultyLevelShift(enum DifficultyLevel difficulty, u32 level)
     return shift;
 }
 
-u32 Ascension_DifficultyAffinity(u32 packed, enum DifficultyLevel difficulty)
-{
-    u32 out = 0, role, percent = difficulty == DIFFICULTY_EASY ? 75 : (difficulty == DIFFICULTY_HARD ? 125 : 100);
-    if (percent == 100)
-        return packed;
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-        out = Ascension_AffinityAdd(out, role, Ascension_AffinityOf(packed, role) * percent / 100);
-    return out;
-}
-
 // ---- F040 (D061, D063): battle length tiers.
 enum AscBattleTier Ascension_TrainerTier(u16 trainerId)
 {
@@ -535,24 +386,21 @@ s32 Ascension_OpponentMaxHp(struct Pokemon *mon, s32 maxHp)
     return maxHp;
 }
 
-// ---- F034b (D050): economy items.
-struct AscEconomyItem { u16 item; s8 amount; u8 role; };
+// ---- F034b (D050): economy items. F071 (D121): vitamins, feathers and EV berries changed role
+// affinity; with roles gone they have no effect on a Pokémon (they stay as items).
+struct AscEconomyItem { u16 item; };
 static const struct AscEconomyItem sAscEconomyItems[] =
 {
-    {ITEM_PROTEIN, ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},  {ITEM_CALCIUM, ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},
-    {ITEM_HP_UP, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},    {ITEM_IRON, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},
-    {ITEM_ZINC, ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},     {ITEM_CARBOS, ASC_ITEM_AFFINITY, ASC_ROLE_TACTICS},
-    {ITEM_MUSCLE_FEATHER, 1, ASC_ROLE_ASSAULT},           {ITEM_GENIUS_FEATHER, 1, ASC_ROLE_ASSAULT},
-    {ITEM_HEALTH_FEATHER, 1, ASC_ROLE_DEFENCE},           {ITEM_RESIST_FEATHER, 1, ASC_ROLE_DEFENCE},
-    {ITEM_CLEVER_FEATHER, 1, ASC_ROLE_DEFENCE},           {ITEM_SWIFT_FEATHER, 1, ASC_ROLE_TACTICS},
-    {ITEM_KELPSY_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT}, {ITEM_HONDEW_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_ASSAULT},
-    {ITEM_POMEG_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},  {ITEM_QUALOT_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},
-    {ITEM_GREPA_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_DEFENCE},  {ITEM_TAMATO_BERRY, -ASC_ITEM_AFFINITY, ASC_ROLE_TACTICS},
+    {ITEM_PROTEIN}, {ITEM_CALCIUM}, {ITEM_HP_UP}, {ITEM_IRON}, {ITEM_ZINC}, {ITEM_CARBOS},
+    {ITEM_MUSCLE_FEATHER}, {ITEM_GENIUS_FEATHER}, {ITEM_HEALTH_FEATHER}, {ITEM_RESIST_FEATHER},
+    {ITEM_CLEVER_FEATHER}, {ITEM_SWIFT_FEATHER},
+    {ITEM_KELPSY_BERRY}, {ITEM_HONDEW_BERRY}, {ITEM_POMEG_BERRY}, {ITEM_QUALOT_BERRY},
+    {ITEM_GREPA_BERRY}, {ITEM_TAMATO_BERRY},
 };
 
 u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item)
 {
-    u32 i, packed, before, after, ups;
+    u32 i, ups;
     u8 *s;
     if (item == ITEM_PP_UP || item == ITEM_PP_MAX)
     {
@@ -576,32 +424,7 @@ u32 Ascension_UseEconomyItem(struct Pokemon *mon, u32 item)
         const struct AscEconomyItem *e = &sAscEconomyItems[i];
         if (e->item != item)
             continue;
-        packed = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-        before = Ascension_AffinityOf(packed, e->role);
-        if (e->amount > 0)
-        {
-            packed = Ascension_AffinityAdd(packed, e->role, e->amount);
-        }
-        else
-        {
-            u32 drop = min(before, (u32)(-e->amount));
-            packed &= ~(0xFFu << (8 * e->role));
-            packed |= (before - drop) << (8 * e->role);
-        }
-        after = Ascension_AffinityOf(packed, e->role);
-        if (after == before)
-            return ASC_ITEM_NO_EFFECT;
-        SetMonData(mon, MON_DATA_ASC_AFFINITY, &packed);
-        CalculateMonStats(mon);
-        s = GetMonNickname(mon, gStringVar4);
-        s = StringAppend(s, COMPOUND_STRING("'s "));
-        s = StringAppend(s, gAscRoleNames[e->role]);
-        s = StringAppend(s, after > before ? COMPOUND_STRING(" rose!\n") : COMPOUND_STRING(" fell!\n"));
-        s = StringAppend(s, gAscRoleNames[e->role]);
-        s = StringAppend(s, COMPOUND_STRING(" affinity is now "));
-        s = ConvertIntToDecimalStringN(s, after, STR_CONV_MODE_LEFT_ALIGN, 3);
-        StringAppend(s, COMPOUND_STRING("."));
-        return ASC_ITEM_USED;
+        return ASC_ITEM_NO_EFFECT;
     }
     return ASC_ITEM_NOT_OURS;
 }

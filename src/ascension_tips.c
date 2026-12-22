@@ -97,7 +97,8 @@ static bool32 PlayerHasTrapOrSupport(void)
         for (i = 0; i < MAX_BATTLE_MOVES; i++)
         {
             u32 move = gBattleMons[battler].moves[i];
-            if (move != MOVE_NONE && BattleLab_ActionRole(move, 0, FALSE, FALSE) == ASC_ROLE_TACTICS)
+            if (move != MOVE_NONE && !BattleLab_MoveFitsAction(move, ASC_ACTION_ATTACK)
+             && !BattleLab_MoveFitsAction(move, ASC_ACTION_GUARD) && !BattleLab_MoveFitsAction(move, ASC_ACTION_COUNTER))
                 return TRUE;
         }
     }

@@ -1039,7 +1039,6 @@ static void CB2_GiveStarter(void)
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
     ScriptGiveMon(starterMon, 5, ITEM_NONE);
-    Ascension_ApplyStarterLean(&gParties[B_TRAINER_PLAYER][0]);   // Pokémon Ascension F038b (D055)
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);

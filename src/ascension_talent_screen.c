@@ -1,9 +1,8 @@
 // Pokémon Ascension F028 (D037, D039, D040) and F028b (D044, the owner's mockup B): the TALENTS
 // screen, opened from TALENTS next to SUMMARY in the party menu and the PC. Header: name, level,
-// leaning and the three role bars. Grid: a navy panel with a section per role (Assault, Defence,
-// Tactics); each branch of the tree is a row of nodes joined by arrows (a move line, e.g. Ember ->
-// Flamethrower), a fork splits a line into a row per option, and abilities are a row of diamonds at
-// the end of their role's section. Nodes are reached (role colour), next (yellow, named), locked
+// level. Grid: a navy panel; each branch of the tree is a row of nodes joined by arrows (a move line,
+// e.g. Ember -> Flamethrower), a fork splits a line into a row per option, and abilities are a row of
+// diamonds at the end (F071, D121: no role sections). Nodes are reached (blue), next (yellow), locked
 // ("???") or not taken (struck through). A "▶" cursor sits left of the selected node; the D-pad
 // moves it, the panel scrolls one column or row at a time to follow, and bouncing arrows show where
 // there is more. A details box explains the node. L/R change Pokémon, B leaves.
@@ -45,7 +44,6 @@ enum { WIN_HEAD, WIN_GRID, WIN_INFO, WIN_COUNT };
 #define FRAME_PAL  14
 #define TEXT_PAL   15
 #define GRID_PAL   13
-#define COLUMN_W 74          // the header's role bars
 #define GRID_W 224           // the grid window, in pixels
 #define GRID_H 72            // 9 tiles: the details box below has 4 (PR #47 review)
 #define ROW_H 13             // a row: an 11-pixel box and a 2-pixel gap
@@ -78,7 +76,6 @@ struct TalentScreen
     u8 arrowsH;                 // the arrow pairs' tasks (0xFF: none)
     u8 arrowsV;
     u8 iconSprite;              // F028c: the animated party icon (MAX_SPRITES: none)
-    u8 roleRow[ASC_ROLE_COUNT];
     u8 colW[MAX_COLS];
     u16 colX[MAX_COLS];
     u8 nodeW[MAX_TALENT_NODES];
@@ -105,12 +102,9 @@ static const u16 sTalentBackdrop = RGB(3, 5, 9);
 // Standard menu palette: 1 white, 2 dark grey, 3 light grey, 4 red, 6 green, 8 blue.
 // Transparent text background: close lines never cut into each other.
 static const u8 sColorNormal[3] = {TEXT_COLOR_TRANSPARENT, 2, 3};
-static const u8 sRoleColors[ASC_ROLE_COUNT][3] = {{TEXT_COLOR_TRANSPARENT, 4, 5}, {TEXT_COLOR_TRANSPARENT, 8, 9}, {TEXT_COLOR_TRANSPARENT, 6, 7}};
-static const u8 sRoleBarColor[ASC_ROLE_COUNT] = {4, 8, 6};
 
 // The grid's own palette (mockup B, F028c D051): a navy panel, text shades, greys for locked and
-// not-taken nodes, the tick's green, and eight hues for move types (related types share one). The
-// role headings use the red, blue and green hues.
+// not-taken nodes, the tick's green, and eight hues for move types (related types share one).
 enum
 {
     GC_PANEL = 1, GC_RULE, GC_CREAM, GC_DARK, GC_GREY, GC_GREY_EDGE, GC_GREY_TEXT, GC_TICK, GC_YELLOW,
@@ -122,7 +116,7 @@ static const u16 sGridPalette[16] =
     RGB(8, 10, 14), RGB(14, 16, 20), RGB(21, 22, 24), RGB(8, 31, 10), RGB(30, 27, 8),
     RGB(29, 13, 11), RGB(13, 19, 31), RGB(14, 27, 12), RGB(23, 18, 10), RGB(21, 14, 27), RGB(30, 18, 25),
 };
-static const u8 sRoleLight[ASC_ROLE_COUNT] = {GC_HUE_RED, GC_HUE_BLUE, GC_HUE_GREEN};
+#define GC_REACHED GC_HUE_BLUE   // a reached node's edge (F071: one colour, no roles)
 
 static struct Pokemon *MonAt(u32 index)
 {
@@ -159,11 +153,10 @@ static u32 LineColumn(u32 level, s32 prev)
     return min(max((s32)LevelColumn(level), prev + 1), MAX_COLS - 1);
 }
 
-static u32 AddGhost(struct TalentNodeView *nodes, u32 n, u32 role, u32 row, u32 level, u32 branch)
+static u32 AddGhost(struct TalentNodeView *nodes, u32 n, u32 row, u32 level, u32 branch)
 {
     struct TalentNodeView v = {0};
     v.isGhost = TRUE;
-    v.role = role;
     v.level = level;
     v.branch = branch;
     v.node = 0xFF;
@@ -173,28 +166,25 @@ static u32 AddGhost(struct TalentNodeView *nodes, u32 n, u32 role, u32 row, u32 
     return AddNode(nodes, n, &v);
 }
 
-void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows, u8 *roleRow)
+void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nodes, u8 *count, u8 *rows)
 {
     u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
-    u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
     const struct TalentTree *tree = &(*ASC_TREE(species));
-    u32 n = 0, row = 0, role, i, j, k;
+    u32 n = 0, row = 0, i, j, k;
     u8 order[ASC_MAX_BRANCHES];
     u32 abilityTaken;
     struct AscGate gate;
     Ascension_MonGate(mon, &gate);
     Ascension_TalentAbilityWalk(mon, &gate, &abilityTaken);   // F066: the ability nodes it grew through
 
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
     {
         u32 lines = 0;
         s32 col;
         bool32 nextShown;
-        roleRow[role] = row++;   // the role's name
-        // Its branches, by their first node's level (a stable insertion sort).
+        // The branches, by their first node's level (a stable insertion sort).
         for (i = 0; i < tree->branchCount && lines < ARRAY_COUNT(order); i++)
         {
-            if (tree->branches[i].role != role || tree->branches[i].nodeCount == 0)
+            if (tree->branches[i].nodeCount == 0)
                 continue;
             for (j = lines; j > 0 && tree->branches[order[j - 1]].nodes[0].level > tree->branches[i].nodes[0].level; j--)
                 order[j] = order[j - 1];
@@ -216,7 +206,7 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
             col = -1;
             if (LevelColumn(br->nodes[0].level) > 0)   // a late line: a ghost in the first column
             {
-                n = AddGhost(nodes, n, role, row, br->nodes[0].level, b);
+                n = AddGhost(nodes, n, row, br->nodes[0].level, b);
                 col = 0;
             }
             for (i = 0; i < br->nodeCount; i++)
@@ -241,7 +231,6 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
                     u32 option = (k == 0) ? taken : (k <= taken ? k - 1 : k);
                     struct TalentNodeView v = {0};
                     v.id = nd->moves[option];
-                    v.role = role;
                     v.level = nd->level;
                     v.branch = b;
                     v.node = i;
@@ -273,23 +262,22 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
             {
                 const struct TalentAbilityNode *an = &tree->abilities[i];
                 struct TalentNodeView v = {0};
-                if (an->role != role || an->level != k)
+                if (an->level != k)
                     continue;
                 if (col < 0 && LevelColumn(an->level) > 0)
                 {
-                    n = AddGhost(nodes, n, role, row, an->level, 0xFF);
+                    n = AddGhost(nodes, n, row, an->level, 0xFF);
                     col = 0;
                 }
                 col = LineColumn(an->level, col);
                 v.isAbility = TRUE;
                 v.id = an->ability;
-                v.role = role;
                 v.level = an->level;
                 v.branch = 0xFF;
                 v.node = 0xFF;
                 v.row = v.lineRow = row;
                 v.col = col;
-                v.reached = an->level <= level && Ascension_AffinityOf(affinity, role) >= Ascension_AffinityForLevel(an->level);
+                v.reached = an->level <= level;
                 if (v.reached && !(abilityTaken & (1u << i)))
                     v.state = TALENT_NODE_NOT_TAKEN;   // F066: it grows from an ability it doesn't have
                 else if (v.reached)
@@ -309,10 +297,9 @@ void AscensionTalents_BuildModel(struct Pokemon *mon, struct TalentNodeView *nod
 }
 
 // ---- drawing
-// F028c (D051): the header. The Pokémon's animated party icon at the top left; name and level; the
-// leading role's name in its colour; and one bar split by colour in proportion to the three roles.
+// F028c (D051): the header. The Pokémon's animated party icon at the top left; name and level (F071:
+// the role leaning and its bar are gone).
 #define HEAD_TEXT_X 34
-#define LEAN_BAR_W (GRID_W - HEAD_TEXT_X - 8)
 
 static void DestroyIcon(void)
 {
@@ -333,34 +320,13 @@ static void CreateIcon(struct Pokemon *mon)
 static void DrawHeader(void)
 {
     struct Pokemon *mon = CurrentMon();
-    u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY), lead = Ascension_LeadingRole(affinity), role;
-    u32 total = Ascension_AffinityTotal(affinity), x = HEAD_TEXT_X;
     u8 *s = gStringVar4;
     FillWindowPixelBuffer(WIN_HEAD, PIXEL_FILL(1));
     GetMonNickname(mon, gStringVar1);
     s = StringCopy(s, gStringVar1);
     s = StringAppend(s, COMPOUND_STRING("  Lv. "));
-    s = ConvertIntToDecimalStringN(s, GetMonData(mon, MON_DATA_LEVEL), STR_CONV_MODE_LEFT_ALIGN, 3);
-    StringAppend(s, COMPOUND_STRING("   Leaning: "));
-    AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL, x, 0, sColorNormal, TEXT_SKIP_DRAW, gStringVar4);
-    x += GetStringWidth(FONT_SMALL, gStringVar4, 0);
-    AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL, x, 0, lead == ASC_ROLE_COUNT ? sColorNormal : sRoleColors[lead], TEXT_SKIP_DRAW,
-                                 lead == ASC_ROLE_COUNT ? COMPOUND_STRING("Balanced") : gAscRoleNames[lead]);
-    // The bar: each role's share of the Pokémon's affinity, in its colour.
-    FillWindowPixelRect(WIN_HEAD, PIXEL_FILL(3), HEAD_TEXT_X, 15, LEAN_BAR_W, 5);
-    if (total > 0)
-    {
-        u32 at = HEAD_TEXT_X, used = 0;
-        for (role = 0; role < ASC_ROLE_COUNT; role++)
-        {
-            u32 value = Ascension_AffinityOf(affinity, role), w;
-            used += value;
-            w = (role == ASC_ROLE_COUNT - 1) ? HEAD_TEXT_X + LEAN_BAR_W - at : HEAD_TEXT_X + used * LEAN_BAR_W / total - at;
-            if (w > 0 && value > 0)
-                FillWindowPixelRect(WIN_HEAD, PIXEL_FILL(sRoleBarColor[role]), at, 15, w, 5);
-            at += w;
-        }
-    }
+    ConvertIntToDecimalStringN(s, GetMonData(mon, MON_DATA_LEVEL), STR_CONV_MODE_LEFT_ALIGN, 3);
+    AddTextPrinterParameterized3(WIN_HEAD, FONT_SMALL, HEAD_TEXT_X, 4, sColorNormal, TEXT_SKIP_DRAW, gStringVar4);
     PutWindowTilemap(WIN_HEAD);
     CopyWindowToVram(WIN_HEAD, COPYWIN_FULL);
 }
@@ -392,15 +358,9 @@ static u32 NodeWidth(const struct TalentNodeView *node)
          + (node->reached ? TICK_W : 0);
 }
 
-// F028c (D051): rows have room around each role section: a heading row is taller (space above it,
-// and under the name).
-#define HEAD_ROW_H 20
+// F028c (D051): every row is the same height (F071: no role heading rows).
 static u32 RowHeight(u32 row)
 {
-    u32 role;
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-        if (sTalents->roleRow[role] == row)
-            return HEAD_ROW_H;
     return ROW_H;
 }
 
@@ -505,8 +465,6 @@ static u32 Predecessors(u32 i, s32 *out, u32 max)
     for (j = 0; j < sTalents->count && n < max; j++)
     {
         const struct TalentNodeView *p = &sTalents->nodes[j];
-        if (p->role != node->role)
-            continue;
         if (node->isAbility)
         {
             // The first ability after a ghost on the same row.
@@ -553,7 +511,7 @@ static void DrawConnectors(u32 i)
 {
     const struct TalentNodeView *node = &sTalents->nodes[i];
     s32 preds[4], x = ViewX(node->col), y = RowY(node->row) + BOX_H / 2;
-    u32 color = (node->state == TALENT_NODE_REACHED || node->state == TALENT_NODE_NEXT) ? sRoleLight[node->role] : GC_GREY_EDGE;
+    u32 color = (node->state == TALENT_NODE_REACHED || node->state == TALENT_NODE_NEXT) ? GC_REACHED : GC_GREY_EDGE;
     u32 n = Predecessors(i, preds, ARRAY_COUNT(preds)), k;
     for (k = 0; k < n; k++)
     {
@@ -593,7 +551,7 @@ static void DrawOffscreenArrow(u32 i)
             if (preds[k] == (s32)i)
             {
                 s32 x = ViewX(node->col) + sTalents->nodeW[i], y = RowY(node->row) + BOX_H / 2;
-                u32 color = node->state == TALENT_NODE_REACHED ? sRoleLight[node->role] : GC_GREY_EDGE;
+                u32 color = node->state == TALENT_NODE_REACHED ? GC_REACHED : GC_GREY_EDGE;
                 Line(x, y, RIGHT_LIMIT + 4 - x, color, node->isGhost);
                 Arrowhead(RIGHT_LIMIT + 6, y, color);
                 return;
@@ -657,8 +615,8 @@ static void DrawNode(u32 i)
     color[2] = fill;
     if (node->isAbility)
     {
-        DrawDiamond(x, y + 2, node->state == TALENT_NODE_REACHED ? sRoleLight[node->role] : (node->state == TALENT_NODE_NEXT ? GC_YELLOW : GC_GREY_EDGE));
-        color[1] = node->state == TALENT_NODE_REACHED ? sRoleLight[node->role] : (node->state == TALENT_NODE_NEXT ? GC_YELLOW : GC_GREY_TEXT);
+        DrawDiamond(x, y + 2, node->state == TALENT_NODE_REACHED ? GC_REACHED : (node->state == TALENT_NODE_NEXT ? GC_YELLOW : GC_GREY_EDGE));
+        color[1] = node->state == TALENT_NODE_REACHED ? GC_REACHED : (node->state == TALENT_NODE_NEXT ? GC_YELLOW : GC_GREY_TEXT);
         color[2] = GC_PANEL;
         AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, x + DIAMOND_W + 1, y + TEXT_DY, color, TEXT_SKIP_DRAW, gStringVar1);
     }
@@ -682,21 +640,8 @@ static void DrawNode(u32 i)
 
 static void DrawGrid(void)
 {
-    u32 i, role;
+    u32 i;
     FillWindowPixelBuffer(WIN_GRID, PIXEL_FILL(GC_PANEL));
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-    {
-        u32 r = sTalents->roleRow[role];
-        u8 color[3] = {TEXT_COLOR_TRANSPARENT, sRoleLight[role], GC_PANEL};
-        s32 y;
-        if (!RowShows(r))
-            continue;
-        y = RowY(r);
-        if (r > sTalents->firstRow)
-            GridRect(0, y + 1, GRID_W, 1, GC_RULE);   // between role sections
-        AddTextPrinterParameterized3(WIN_GRID, FONT_SMALL_NARROW, 4, y + 4 + TEXT_DY, color, TEXT_SKIP_DRAW, gAscRoleNames[role]);
-        GridRect(4, y + 4 + BOX_H - 1, GetStringWidth(FONT_SMALL_NARROW, gAscRoleNames[role], 0), 1, sRoleLight[role]);
-    }
     for (i = 0; i < sTalents->count; i++)
         if (NodeShows(i))
             DrawConnectors(i);
@@ -736,17 +681,17 @@ static void DrawInfo(void)
     }
     else
     {
-        // Line 1: the name (or ???), and its type and role once known.
+        // Line 1: the name (or ???), and its type once known.
         NodeName(node, gStringVar1);
         s = StringCopy(s, gStringVar1);
-        s = StringAppend(s, COMPOUND_STRING("  ("));
-        if (!node->isAbility && node->state != TALENT_NODE_LOCKED && node->state != TALENT_NODE_NEXT)
+        if (node->isAbility)
+            StringAppend(s, COMPOUND_STRING("  (ability)"));
+        else if (node->state != TALENT_NODE_LOCKED && node->state != TALENT_NODE_NEXT)
         {
+            s = StringAppend(s, COMPOUND_STRING("  ("));
             s = StringAppend(s, gTypesInfo[GetMoveType(node->id)].name);
-            s = StringAppend(s, COMPOUND_STRING(", "));
+            StringAppend(s, COMPOUND_STRING(")"));
         }
-        s = StringAppend(s, gAscRoleNames[node->role]);
-        StringAppend(s, node->isAbility ? COMPOUND_STRING(" ability)") : COMPOUND_STRING(")"));
         InfoPrint(2, INFO_Y(0), sColorNormal, gStringVar4);
         if (node->state == TALENT_NODE_NOT_TAKEN)
         {
@@ -760,11 +705,8 @@ static void DrawInfo(void)
         }
         else
         {
-            // Line 2: level and role affinity; line 3: mastery (an upgrade along a line).
+            // Line 2: the level it opens at (F071: levels and prerequisites are the only gates).
             u32 level = GetMonData(mon, MON_DATA_LEVEL);
-            u32 affinity = Ascension_AffinityOf(GetMonData(mon, MON_DATA_ASC_AFFINITY), node->role);
-            u32 needAffinity = node->isAbility ? Ascension_AffinityForLevel(node->level)
-                             : Ascension_NodeNeedAffinity(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
             if (node->level == TALENT_LEVEL_EGG)   // F065: only hatching with the move reaches it
             {
                 StringCopy(gStringVar4, COMPOUND_STRING("Egg move"));
@@ -777,26 +719,9 @@ static void DrawInfo(void)
                 s = ConvertIntToDecimalStringN(s, level, STR_CONV_MODE_LEFT_ALIGN, 3);
                 StringAppend(s, COMPOUND_STRING(")"));
             }
-            x = InfoPrint(2, INFO_Y(1), level >= node->level ? sColorMet : sColorUnmet, gStringVar4);
-            x = InfoPrint(x, INFO_Y(1), sColorNormal, COMPOUND_STRING("   "));
-            s = StringCopy(gStringVar4, gAscRoleNames[node->role]);
-            s = StringAppend(s, COMPOUND_STRING(" "));
-            s = ConvertIntToDecimalStringN(s, needAffinity, STR_CONV_MODE_LEFT_ALIGN, 3);
-            s = StringAppend(s, COMPOUND_STRING(" (has "));
-            s = ConvertIntToDecimalStringN(s, affinity, STR_CONV_MODE_LEFT_ALIGN, 3);
-            StringAppend(s, COMPOUND_STRING(")"));
-            InfoPrint(x, INFO_Y(1), affinity >= needAffinity ? sColorMet : sColorUnmet, gStringVar4);
-            if (!node->isAbility && Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node) > 0)
-            {
-                u32 pips = Ascension_GetBranchPips(mon, node->branch);
-                u32 needPips = Ascension_NodeNeedPips(GetMonData(mon, MON_DATA_SPECIES), node->branch, node->node);
-                s = StringCopy(gStringVar4, COMPOUND_STRING("Mastery "));
-                s = ConvertIntToDecimalStringN(s, pips, STR_CONV_MODE_LEFT_ALIGN, 1);
-                s = StringAppend(s, COMPOUND_STRING("/"));
-                s = ConvertIntToDecimalStringN(s, needPips, STR_CONV_MODE_LEFT_ALIGN, 1);
-                StringAppend(s, COMPOUND_STRING(" pips (use this line's moves)"));
-                InfoPrint(2, INFO_Y(2), pips >= needPips ? sColorMet : sColorUnmet, gStringVar4);
-            }
+            InfoPrint(2, INFO_Y(1), level >= node->level ? sColorMet : sColorUnmet, gStringVar4);
+            if (!node->isAbility && level >= node->level && node->level != TALENT_LEVEL_EGG)
+                InfoPrint(2, INFO_Y(2), sColorUnmet, COMPOUND_STRING("Needs an earlier move first."));
         }
     }
     PutWindowTilemap(WIN_INFO);
@@ -825,7 +750,7 @@ static void AddArrows(void)
 static void Rebuild(void)
 {
     u32 i;
-    AscensionTalents_BuildModel(CurrentMon(), sTalents->nodes, &sTalents->count, &sTalents->rows, sTalents->roleRow);
+    AscensionTalents_BuildModel(CurrentMon(), sTalents->nodes, &sTalents->count, &sTalents->rows);
     sTalents->cursor = 0;
     for (i = 0; i < sTalents->count; i++)   // the first real node (never a ghost)
         if (!sTalents->nodes[i].isGhost)
@@ -918,13 +843,8 @@ static void KeepCursorInView(void)
 {
     const struct TalentNodeView *node = &sTalents->nodes[sTalents->cursor];
     u32 row = node->row;
-    if (row < sTalents->firstRow + 1 || row < sTalents->firstRow)
-    {
-        // Show the role's name with the first line of its section where it fits.
-        u32 top = (row > 0 && row - 1 == sTalents->roleRow[node->role]) ? row - 1 : row;
-        if (top < sTalents->firstRow)
-            sTalents->firstRow = top;
-    }
+    if (row < sTalents->firstRow)
+        sTalents->firstRow = row;
     while (!RowShows(row) && sTalents->firstRow < sTalents->maxFirstRow)
         sTalents->firstRow++;
     if (node->col < sTalents->firstCol)
@@ -1113,20 +1033,19 @@ bool32 Ascension_BoxMonHasTalents(struct BoxPokemon *boxMon)
 
 // F033c (D049-3): the pacing readout (debug menu, "Pacing readout"). Recorded at each gym during the
 // owner's playtest, it shows whether a player who doesn't grind has that tier's nodes open, and if
-// not, which gate holds them: level, role affinity or mastery pips.
+// not, what holds them (F071: only prerequisites; levels are part of "due").
 void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
 {
     struct TalentNodeView *nodes = Alloc(sizeof(struct TalentNodeView) * MAX_TALENT_NODES);
-    u8 count = 0, rows, roleRow[ASC_ROLE_COUNT];
-    u32 i, level = GetMonData(mon, MON_DATA_LEVEL), affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
+    u8 count = 0, rows;
+    u32 i, level = GetMonData(mon, MON_DATA_LEVEL);
     u32 lineCounted = 0;
-    u32 species = GetMonData(mon, MON_DATA_SPECIES);
     u8 lineReached[32] = {0};
 
     memset(pacing, 0, sizeof(*pacing));
     if (nodes == NULL)
         return;
-    AscensionTalents_BuildModel(mon, nodes, &count, &rows, roleRow);
+    AscensionTalents_BuildModel(mon, nodes, &count, &rows);
     // A line's next node is the one after its reached ones. Before a fork is settled every option
     // shows locked, so the line is counted once, by its first option.
     for (i = 0; i < count; i++)
@@ -1151,17 +1070,7 @@ void Ascension_PacingOf(struct Pokemon *mon, struct AscPacing *pacing)
         pacing->next++;
         if (node->level > level)
             continue;
-        pacing->due++;
-        if (Ascension_AffinityOf(affinity, node->role) < (node->isAbility ? Ascension_AffinityForLevel(node->level)
-                                                              : Ascension_NodeNeedAffinity(species, node->branch, node->node)))
-        {
-            pacing->heldByRole++;
-            if (node->role == Ascension_LeadingRole(affinity))
-                pacing->heldInMainRole++;
-        }
-        if (!node->isAbility && node->node > 0
-         && Ascension_GetBranchPips(mon, node->branch) < Ascension_NodeNeedPips(species, node->branch, node->node))
-            pacing->heldByMastery++;
+        pacing->due++;   // due but not reached: a prerequisite holds it (or it waits for its next level-up)
     }
     Free(nodes);
 }
@@ -1171,27 +1080,17 @@ static u8 *AppendNumber(u8 *s, u32 n)
     return ConvertIntToDecimalStringN(s, n, STR_CONV_MODE_LEFT_ALIGN, 3);
 }
 
-// Four lines: name and level; role affinity; nodes reached; the due nodes and what holds them.
+// Three lines: name and level; nodes reached; the due nodes.
 u8 *Ascension_PacingText(u8 *dest, struct Pokemon *mon)
 {
     struct AscPacing pacing;
-    u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY), role;
     u8 *s = dest;
 
     Ascension_PacingOf(mon, &pacing);
     s = GetMonNickname(mon, s);
     s = StringAppend(s, COMPOUND_STRING(" Lv "));
     s = AppendNumber(s, GetMonData(mon, MON_DATA_LEVEL));
-    s = StringAppend(s, COMPOUND_STRING("\n"));
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-    {
-        if (role > 0)
-            s = StringAppend(s, COMPOUND_STRING("  "));
-        s = StringAppend(s, gAscRoleNames[role]);
-        s = StringAppend(s, COMPOUND_STRING(" "));
-        s = AppendNumber(s, Ascension_AffinityOf(affinity, role));
-    }
-    s = StringAppend(s, COMPOUND_STRING("\lTalents: "));
+    s = StringAppend(s, COMPOUND_STRING("\nTalents: "));
     s = AppendNumber(s, pacing.reached);
     s = StringAppend(s, COMPOUND_STRING(" of "));
     s = AppendNumber(s, pacing.total);
@@ -1199,13 +1098,7 @@ u8 *Ascension_PacingText(u8 *dest, struct Pokemon *mon)
     s = AppendNumber(s, pacing.next);
     s = StringAppend(s, COMPOUND_STRING(" next.\lDue "));
     s = AppendNumber(s, pacing.due);
-    s = StringAppend(s, COMPOUND_STRING(": role "));
-    s = AppendNumber(s, pacing.heldByRole);
-    s = StringAppend(s, COMPOUND_STRING(" (main "));
-    s = AppendNumber(s, pacing.heldInMainRole);
-    s = StringAppend(s, COMPOUND_STRING("), mastery "));
-    s = AppendNumber(s, pacing.heldByMastery);
-    return StringAppend(s, COMPOUND_STRING("."));
+    return StringAppend(s, COMPOUND_STRING(" (open, not grown yet)."));
 }
 
 void Ascension_BufferPacingReadout(struct ScriptContext *ctx)
@@ -1223,13 +1116,10 @@ void Ascension_BufferPacingReadout(struct ScriptContext *ctx)
         s = Ascension_PacingText(s, mon);
         {
             struct AscPacing p;
-            u32 affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
             Ascension_PacingOf(mon, &p);
-            (void)affinity;   // only the debug log reads it; release builds drop DebugPrintf
-            DebugPrintf("PACING %S Lv%d A%d D%d T%d reached %d/%d next %d due %d held role %d main %d mastery %d",
+            DebugPrintf("PACING %S Lv%d reached %d/%d next %d due %d",
                 GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)), GetMonData(mon, MON_DATA_LEVEL),
-                Ascension_AffinityOf(affinity, 0), Ascension_AffinityOf(affinity, 1), Ascension_AffinityOf(affinity, 2),
-                p.reached, p.total, p.next, p.due, p.heldByRole, p.heldInMainRole, p.heldByMastery);
+                p.reached, p.total, p.next, p.due);
         }
     }
     if (shown == 0)

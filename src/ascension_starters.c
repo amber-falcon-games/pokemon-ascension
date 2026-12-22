@@ -11,7 +11,7 @@
 struct AscStarter
 {
     u16 first;   // the starter itself
-    u16 final;   // its last stage: the role and stat profile it grows into
+    u16 final;   // its last stage: the style and stat profile it grows into
     u8 gen;
 };
 
@@ -50,9 +50,22 @@ static const u8 sRegionGens[ASC_REGION_COUNT][3] =
     [ASC_REGION_CAMPFIRE] = {4, 9, 0},   // Sinnoh, Paldea
 };
 
-u32 Ascension_PackStarterAnswers(u32 role, u32 stat, u32 region)
+u32 Ascension_PackStarterAnswers(u32 style, u32 stat, u32 region)
 {
-    return ASC_STARTER_ANSWERED | (role & 3) | ((stat & 3) << 2) | ((region & 3) << 4);
+    return ASC_STARTER_ANSWERED | (style & 3) | ((stat & 3) << 2) | ((region & 3) << 4);
+}
+
+// The storm answer's style for a species, by base stats (the weights the old role split used):
+// offence leans on its best attacking stat and Speed, bulk on HP and defences, tempo on Speed.
+static u32 StarterStyle(u32 species)
+{
+    u32 hp = GetSpeciesBaseStat(species, STAT_HP), spe = GetSpeciesBaseStat(species, STAT_SPEED);
+    u32 offence = max(GetSpeciesBaseStat(species, STAT_ATK), GetSpeciesBaseStat(species, STAT_SPATK)) + spe / 2;
+    u32 bulk = hp / 2 + (GetSpeciesBaseStat(species, STAT_DEF) + GetSpeciesBaseStat(species, STAT_SPDEF)) / 2;
+    u32 tempo = spe / 2 + 40;
+    if (offence >= bulk && offence >= tempo)   // ties go to the earlier style
+        return ASC_STARTER_STYLE_OFFENCE;
+    return bulk >= tempo ? ASC_STARTER_STYLE_BULK : ASC_STARTER_STYLE_TEMPO;
 }
 
 static u32 StarterBestStat(u32 species)
@@ -77,24 +90,24 @@ static u32 RegionRank(u32 region, u32 gen)   // 0 = home region, 1-2 = also matc
 
 u32 Ascension_StarterForSlot(u32 slot, u32 answers)
 {
-    u32 role, stat, region, i, best = 0;
+    u32 style, stat, region, i, best = 0;
     s32 bestScore = -1;
     if (slot >= 3)
         slot = 0;
     if (!(answers & ASC_STARTER_ANSWERED))
         return sStarters[slot][2].first;   // the Hoenn trio
-    role = answers & 3;
+    style = answers & 3;
     stat = (answers >> 2) & 3;
     region = (answers >> 4) & 3;
     for (i = 0; i < 9; i++)
     {
         const struct AscStarter *s = &sStarters[slot][i];
         u32 rank = RegionRank(region, s->gen);
-        // A region match always wins (100), then the final form's leading role (+20), then its
+        // A region match always wins (100), then the final form's style (+20), then its
         // best stat (+10). Within a region set the home region wins ties (-rank), then the
         // earlier generation.
         s32 score = (rank < 3 ? 100 - rank : 0)
-                  + (Ascension_LeadingRole(Ascension_OpponentAffinity(s->final, 50)) == role ? 20 : 0)
+                  + (StarterStyle(s->final) == style ? 20 : 0)
                   + (StarterBestStat(s->final) == stat ? 10 : 0);
         if (score > bestScore)
         {
@@ -103,20 +116,6 @@ u32 Ascension_StarterForSlot(u32 slot, u32 answers)
         }
     }
     return sStarters[slot][best].first;
-}
-
-u32 Ascension_StarterLeanRole(u32 answers)
-{
-    if (!(answers & ASC_STARTER_ANSWERED) || (answers & 3) >= ASC_ROLE_COUNT)
-        return ASC_ROLE_COUNT;
-    return answers & 3;
-}
-
-void Ascension_ApplyStarterLean(struct Pokemon *mon)
-{
-    u32 role = Ascension_StarterLeanRole(VarGet(VAR_ASCENSION_STARTER_ANSWERS));
-    if (role < ASC_ROLE_COUNT)
-        Ascension_GainAffinity(mon, role, ASC_STARTER_LEAN);
 }
 
 // F038c: the rival takes the starter from the offered trio that beats yours, in place of the Hoenn

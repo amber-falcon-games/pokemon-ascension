@@ -430,7 +430,6 @@ extern const u8 Debug_EventScript_EWRAMCounters[];
 extern const u8 Debug_EventScript_AscPacing[];   // Pokémon Ascension F033c
 extern const u8 Debug_EventScript_AscFindItem[];   // Pokémon Ascension F037
 extern const u8 Debug_EventScript_AscFindEgg[];    // Pokémon Ascension F063
-extern const u8 Debug_EventScript_AscRolePoints[]; // Pokémon Ascension F063
 extern const u8 Debug_EventScript_AscMegaKit[];
 extern const u8 Debug_EventScript_AscMegaKitUnevolved[];
 extern const u8 Debug_EventScript_AscSolarushKit[];
@@ -672,7 +671,6 @@ static const struct DebugMenuOption sDebugMenu_Actions_EditPokemon[] =
     { COMPOUND_STRING("Set Friendship"),     DebugAction_ExecuteScript, Debug_EventScript_SetFriendship },
     { COMPOUND_STRING("Set Ability"),        DebugAction_ExecuteScript, Debug_EventScript_SetAbility },
     { COMPOUND_STRING("Fill EXP bar"),       DebugAction_ExecuteScript, Debug_EventScript_FillExpBar },
-    { COMPOUND_STRING("Role points…"),       DebugAction_ExecuteScript, Debug_EventScript_AscRolePoints },   // Pokémon Ascension F063   // Pokémon Ascension: next battle's EXP levels it up
     { NULL }
 };
 

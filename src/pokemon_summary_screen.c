@@ -69,7 +69,7 @@
 static EWRAM_DATA bool8 sAscTalentView = FALSE;
 
 // Pokémon Ascension F028b (D044): with a talent tree, the battle moves page lists the whole battle
-// move list (up to 8), grouped by role under header rows, and scrolls; picking a move shows its
+// move list in list order (F071: no role headers) and scrolls; picking a move shows its
 // details, and there is no reordering (the list comes from the tree). 4 rows show, 5 while picking.
 static EWRAM_DATA u16 sAscRows[ASC_SUMMARY_MAX_ROWS] = {0};
 static EWRAM_DATA u8 sAscRowCount = 0;
@@ -2337,12 +2337,14 @@ static void SwitchToMoveSelection(u8 taskId)
     sMonSummaryScreen->firstMoveIndex = 0;
     sAscTalentView = FALSE;
     move = sMonSummaryScreen->summary.moves[sMonSummaryScreen->firstMoveIndex];
-    if (AscMoveList())   // Pokémon Ascension F028b: pick from the role-grouped list, no reordering
+    if (AscMoveList())   // Pokémon Ascension F028b: pick from the list, no reordering
     {
         AscBuildRows();
         sAscSelecting = TRUE;
         sAscSel = 0;
-        if (sAscRowCount == 0 || !AscStep(1))
+        sAscScroll = 0;
+        sMonSummaryScreen->firstMoveIndex = 0;
+        if (sAscRowCount == 0)
             sAscSelecting = FALSE;
         if (sAscSelecting)
             move = sAscRows[sAscSel];
@@ -4220,10 +4222,6 @@ static void AscPrintSlot(u32 slot)
     {
         // hidden: the fifth row shows only while picking
     }
-    else if (row < sAscRowCount && sAscRows[row] >= ASC_SUMMARY_ROLE_ROW)
-    {
-        PrintTextOnWindow(nameWin, gAscRoleNames[sAscRows[row] & 0xFF], 0, y, 0, 6);   // a role's header
-    }
     else if (row < sAscRowCount)
     {
         u32 move = sAscRows[row], cost = BattleLab_CampaignMoveCost(move, Ascension_MonMaxEnergy(&sMonSummaryScreen->currentMon));
@@ -4245,7 +4243,7 @@ static void AscSetTypeIcons(void)
     for (slot = 0; slot < 5; slot++)
     {
         u32 row = sAscScroll + slot;
-        if (slot < AscVisibleRows() && row < sAscRowCount && sAscRows[row] < ASC_SUMMARY_ROLE_ROW)
+        if (slot < AscVisibleRows() && row < sAscRowCount)
         {
             enum Type type = GetMoveType(sAscRows[row]);
             type = SummaryScreen_GetDynamicMoveType(&sMonSummaryScreen->currentMon, sAscRows[row], type);
@@ -4281,20 +4279,16 @@ static void AscAddArrows(void)
     sAscHasArrows = TRUE;
 }
 
-// Moves the selection to the next move row that way, scrolling to keep it (and its role's header,
-// where it fits) in view. FALSE if there is none.
+// Moves the selection to the next move row that way, scrolling to keep it in view. FALSE if there
+// is none.
 static bool32 AscStep(s32 dir)
 {
-    s32 row = sAscSel, top;
-    do
-        row += dir;
-    while (row >= 0 && row < sAscRowCount && sAscRows[row] >= ASC_SUMMARY_ROLE_ROW);
+    s32 row = sAscSel + dir;
     if (row < 0 || row >= sAscRowCount)
         return FALSE;
     sAscSel = row;
-    top = (row > 0 && sAscRows[row - 1] >= ASC_SUMMARY_ROLE_ROW) ? row - 1 : row;
-    if (top < sAscScroll)
-        sAscScroll = top;
+    if (row < sAscScroll)
+        sAscScroll = row;
     if (row >= sAscScroll + (s32)AscVisibleRows())
         sAscScroll = row - AscVisibleRows() + 1;
     sMonSummaryScreen->firstMoveIndex = sAscSel - sAscScroll;

@@ -2411,7 +2411,6 @@ void TieBreakTarget(u32 sourceLine, enum TargetTieResolution targetTieRes, u32 v
 void ClearFlagAfterTest(void)
 {
     gAscensionMoveListTestOverride = FALSE;   // Pokémon Ascension: tests that turn the move library on
-    gAscensionTalentGatesTestOverride = FALSE;   // Pokémon Ascension F027
     gAscensionCombatTestOverride = FALSE;     // ... or the overhaul's combat
     gAscensionTipsTestOverride = FALSE;       // ... or the F033a tips
     for (u32 t = 0; t < ASC_TREE_TEST_OVERRIDES; t++)   // F049: test talent trees
