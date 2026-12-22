@@ -155,7 +155,8 @@ TEST("Teaching (D027): a move outside its tree joins that move's global chain, t
     EXPECT(ListHas(&mon, MOVE_EMBER));
     level = 100;
     SetMonData(&mon, MON_DATA_LEVEL, &level);
-    EXPECT(!ListHas(&mon, MOVE_EMBER));                   // grew along the fire chain
+    EXPECT(ListHas(&mon, MOVE_EMBER));   // F072: Pikachu can learn no later Fire move, so Ember stays
+                                         // (growth into learnable moves: chain_learnable.c)
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_SURF, 0), TALENT_TEACH_JOINED);
     EXPECT_EQ(Ascension_TeachMove(&mon, MOVE_ICE_BEAM, 0), TALENT_TEACH_NO_ROOM);   // two joins at most
 }

@@ -5,7 +5,7 @@ Owner decision IDs: D121 (supersedes D039 role affinity and EVs, D039-6 actions 
 Branch / commit: `claude/remove-roles` from main f4338aff
 
 ## Objective and scope
-Owner: "remove roles (Assault/Defense/Tactics) entirely". Answers (D121): move gates are **levels plus prerequisites**; at a fork the **player always picks**; the stats question ("Is it more work to remove EVs or keep them? I may redesign this later") is answered provisionally with **no EVs** (see below).
+Owner: "remove roles (Assault/Defense/Tactics) entirely". Answers (D121): move gates are **levels plus prerequisites**; at a fork the **player always picks**; the stats question ("Is it more work to remove EVs or keep them? I may redesign this later") is answered **no EVs** (owner: "Ok keep EVs scrapped") (see below).
 
 Removed:
 1. Role affinity, role points and mastery pips as gates. A talent node opens when the level reaches it and its editor prerequisites are met. Ability nodes open by level.
