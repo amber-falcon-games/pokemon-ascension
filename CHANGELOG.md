@@ -3,6 +3,7 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Battle crash fix (F069):** switching in Solarush (whose Spark Kindler sets Electric Terrain) could crash the game with "out of memory", as could other terrains and some big move animations. Move backgrounds no longer borrow battle memory, and battles have 8 KB more room.
 **Talent editor: every Pokémon has its own tree (F070, D120):** branches are no longer shared between Pokémon, so editing and saving one Pokémon never changes another (saving Ponyta no longer fails on Galarian Ponyta and Rapidash). Copy from another form gives a Pokémon its own copy, with its own learnset levels. The dashboard counts Pokémon trees (complete, in progress, not reviewed yet) and the Move branches page is gone. The Inspector has "Grows into" to draw or remove a line. Evolutions still keep their pre-evolution's branch slots in order, as the game requires.
 
 **Debug Find egg fixes (developer):** the search no longer freezes the game for seconds; Pokémon whose forms share a name (Ogerpon's masks) are listed once; Ponyta, Rapidash, Blitzle and Zebstrika Eggs can be given Spark Kindler, to test the Solarush evolution.

@@ -115,3 +115,6 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 ## Hollow Grove map section (F063, D115)
 - No save layout change. `MAPSEC_HOLLOW_GROVE` is appended after `MAPSEC_TRAINER_HILL` (value 0xD5), so every existing map section keeps its value; `MAPSEC_NONE` moves from 0xD5 to 0xD6.
 - A Pokémon caught in the grove from this build on records met location 0xD5 (Hollow Grove); ones caught before keep Route 101. A Pokémon whose met location was stored as `MAPSEC_NONE` would now read as met in Hollow Grove; nothing in this game stores that value.
+
+## Battle heap (F069)
+- No save layout change. `HEAP_SIZE` grows 8 KB (EWRAM only, not saved).
