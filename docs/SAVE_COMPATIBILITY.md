@@ -128,3 +128,6 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 
 ## Taught move chains (F072)
 - No save change. A joined chain's current move is worked out from the level, now skipping moves the Pokémon cannot learn; a Pokémon whose chain had grown into one shows the furthest learnable move instead.
+
+## PC box Mega names (F073)
+- No save change: the PC data panel works the Mega name out from the species when it draws.
