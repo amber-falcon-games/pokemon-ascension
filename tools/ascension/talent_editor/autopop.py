@@ -20,8 +20,8 @@ FIELD_EFFECTS = ("RAIN_DANCE", "SUNNY_DAY", "SANDSTORM", "HAIL", "SNOWSCAPE", "T
 AFFLICT_EFFECTS = ("PARALYZE", "SLEEP", "POISON", "TOXIC", "WILL_O_WISP", "CONFUSE", "ATTRACT", "YAWN", "NIGHTMARE",
                    "LEECH_SEED", "CURSE", "TAUNT", "TORMENT", "ENCORE", "DISABLE", "EMBARGO", "HEAL_BLOCK")
 PURPOSE_TEXT = {
-    "Guard": "protects this Pokémon (Defense)",
-    "Recover": "restores HP (Defense)",
+    "Guard": "protects this Pokémon",
+    "Recover": "restores HP",
     "Boost": "raises its own stats",
     "Debuff": "lowers the foe's stats",
     "Afflict": "inflicts a status or a lasting effect",
@@ -33,13 +33,12 @@ PURPOSE_TEXT = {
 def purpose(game, mv):
     info = game.moves[mv]
     eff = info["effect"]
-    role = game.move_role(mv)
     if info["category"] != "Status":
-        return ("%s %s" % (info["type"], info["category"]), role,
+        return ("%s %s" % (info["type"], info["category"]),
                 f"a {info['type']} {info['category'].lower()} attack ({info['power'] or '—'} power)")
     def has(keys):
         return any(k in eff for k in keys)
-    if has(GUARD_EFFECTS) or mv in game.role_lists.get("sAscGuardMoves", ()):
+    if has(GUARD_EFFECTS) or mv in game.action_lists.get("sAscGuardMoves", ()):
         key = "Guard"
     elif has(HEAL_EFFECTS):
         key = "Recover"
@@ -57,8 +56,7 @@ def purpose(game, mv):
         key = "Afflict"
     else:
         key = "Utility"
-    role = "Defense" if key in ("Guard", "Recover") else role
-    return (key, role, PURPOSE_TEXT[key])
+    return (key, PURPOSE_TEXT[key])
 
 
 def propose(model, data, sp):
@@ -82,18 +80,19 @@ def propose(model, data, sp):
     # moves an authored branch holds that this Pokémon cannot reach yet: already offered by project()
     groups = {}
     for mv in remaining:
-        if mv in tt.ROLE_SKIP:
+        if mv in tt.GENERAL_MOVES:
             if g.teachable(sp, mv):
-                mapping["decisions"][mv] = {"kind": "teach", "reason": "Auto: general-purpose move with no role identity; kept teach-only."}
-                explain.append({"move": mv, "text": f"{g.moves[mv]['name']}: kept teach-only (no role identity)."})
+                mapping["decisions"][mv] = {"kind": "teach", "reason": "Auto: general-purpose move with no battle identity; kept teach-only."}
+                explain.append({"move": mv, "text": f"{g.moves[mv]['name']}: kept teach-only (no battle identity)."})
             else:
-                review.append({"move": mv, "why": "general-purpose move with no role identity and no TM/tutor: map or exclude it"})
+                review.append({"move": mv, "why": "general-purpose move with no battle identity and no TM/tutor: map or exclude it"})
             continue
-        key, role, why = purpose(g, mv)
-        groups.setdefault((key, role), []).append((g.pool[sp]["levelup"][mv]["level"], g.moves[mv]["power"], mv, why))
+        key, why = purpose(g, mv)
+        groups.setdefault(key, []).append((g.pool[sp]["levelup"][mv]["level"], g.moves[mv]["power"], mv, why))
     slots = tt.DESIGN_BRANCHES - len(mapping["branches"])   # D096-1: fill to about 16
-    ordered = sorted(groups.items(), key=lambda kv: (0 if kv[0][1] == "Assault" else 1, -len(kv[1]), min(x[0] for x in kv[1])))
-    for (key, role), items in ordered:
+    # attacks first (as the Assault role used to be), then the biggest groups, then the earliest
+    ordered = sorted(groups.items(), key=lambda kv: (0 if " " in kv[0] else 1, -len(kv[1]), min(x[0] for x in kv[1])))
+    for key, items in ordered:
         items.sort()
         if slots <= 0:
             for _, _, mv, why in items:
@@ -103,7 +102,7 @@ def propose(model, data, sp):
         for _, _, mv, why in items[tt.MAX_NODES:]:
             review.append({"move": mv, "why": f"{key} line is full ({tt.MAX_NODES} levels): {why}"})
         root_mv = chain[0][2]
-        bid = "br_" + node_id(root_mv)
+        bid = f"br_{sp[8:].lower()}_{node_id(root_mv)}"   # F070: the Pokémon's own branch
         while bid in work["branches"] or bid in new_branches:
             bid += "_2"
         nodes, prev, fork_at = {}, None, None
@@ -122,11 +121,11 @@ def propose(model, data, sp):
                         parent = next(k for k, n in nodes.items() if n["parent"] == parent)
                 explain.append({"branch": bid, "move": mv, "text": f"{g.moves[mv]['name']} upgrades {g.moves[nodes[parent]['move']]['name']}: {why}, learned later (Lv {lvl})."})
             else:
-                explain.append({"branch": bid, "move": mv, "text": f"{g.moves[mv]['name']} starts a {role} branch: {why}."})
+                explain.append({"branch": bid, "move": mv, "text": f"{g.moves[mv]['name']} starts a branch: {why}."})
             nid = node_id(mv)
             nodes[nid] = {"move": mv, "parent": parent, "level": lvl}
             prev = nid
-        new_branches[bid] = {"name": g.moves[root_mv]["name"] + " line", "role": role, "nodes": nodes}
+        new_branches[bid] = {"name": g.moves[root_mv]["name"] + " line", "nodes": nodes}
         mapping["branches"].append({"branch": bid, "root": node_id(root_mv), "skip": [], "eligible": [], "nodes": {}})
         slots -= 1
     return {"changes": {"branches": new_branches, "species": {sp: mapping}},

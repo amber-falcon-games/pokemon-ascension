@@ -35,13 +35,13 @@ EWRAM_DATA u16 gTalentTreeOldSpecies = SPECIES_NONE;
 
 #if TESTING
 EWRAM_DATA bool8 gAscensionMoveListTestOverride = FALSE;
-EWRAM_DATA bool8 gAscensionTalentGatesTestOverride = FALSE;
 EWRAM_DATA const struct TalentTree *gTalentTreeTestOverride[ASC_TREE_TEST_OVERRIDES] = {NULL};
 EWRAM_DATA u16 gTalentTreeTestSpecies[ASC_TREE_TEST_OVERRIDES] = {SPECIES_NONE};
 EWRAM_DATA u8 gTalentTreeTestVersion = 0;
 #endif
 
-// F049 (D096): a branch's choice, TM jump and mastery pips live in its byte of the talent block.
+// F049 (D096): a branch's choice and TM jump live in its byte of the talent block (the top bits
+// held mastery pips until F071, D121; unused now).
 u32 Ascension_GetTalentChoice(struct Pokemon *mon, u32 branch)
 {
     return branch < ASC_MAX_BRANCHES ? ASC_TALENT_CHOICE(mon->box.ascTalent[branch]) : 0;
@@ -53,69 +53,13 @@ void Ascension_SetTalentChoice(struct Pokemon *mon, u32 branch, u32 choice)
         mon->box.ascTalent[branch] = ASC_TALENT_WITH_CHOICE(mon->box.ascTalent[branch], choice);
 }
 
-u32 Ascension_GetBranchPips(struct Pokemon *mon, u32 branch)
-{
-    return branch < ASC_MAX_BRANCHES ? ASC_TALENT_PIPS(mon->box.ascTalent[branch]) : 0;
-}
-
-void Ascension_SetBranchPips(struct Pokemon *mon, u32 branch, u32 pips)
-{
-    if (branch < ASC_MAX_BRANCHES)
-        mon->box.ascTalent[branch] = ASC_TALENT_WITH_PIPS(mon->box.ascTalent[branch], min(pips, ASC_MAX_PIPS));
-}
-
 u32 Ascension_TalentBranchCount(u32 species)
 {
     return species < NUM_SPECIES ? (*ASC_TREE(species)).branchCount : 0;
 }
 
-// F027 (D039): a node unlocks once the level reaches it, the branch role's affinity reaches the
-// node's tier, and (for an upgrade, node 1+) the branch has enough mastery pips. Affinity and pips
-// only ever grow (no respec), so a node, once reached, stays reached.
-static const struct TalentGateOverride *TalentGateOverride(u32 species, u32 branch, u32 node)
-{
-    u32 i;
-    for (i = 0; i < gTalentGateOverrideCount; i++)
-        if (gTalentGateOverrides[i].species == species && gTalentGateOverrides[i].branch == branch
-         && gTalentGateOverrides[i].node == node)
-            return &gTalentGateOverrides[i];
-    return NULL;
-}
-
-// F042 (D085-1): a node's own gate, else its level's tier and its index's pips.
-static const struct TalentNodeRule *TalentPointsRule(u32 species, u32 branch, u32 node)
-{
-    u32 i;
-    if (species >= NUM_SPECIES)
-        return NULL;
-    for (i = 0; i < (*ASC_TREE(species)).ruleCount; i++)
-    {
-        const struct TalentNodeRule *r = &(*ASC_TREE(species)).rules[i];
-        if (r->branch == branch && r->node == node && (r->flags & TALENT_RULE_POINTS) && r->option == TALENT_RULE_ALL_OPTIONS)
-            return r;
-    }
-    return NULL;
-}
-
-u32 Ascension_NodeNeedAffinity(u32 species, u32 branch, u32 node)
-{
-    const struct TalentGateOverride *o = TalentGateOverride(species, branch, node);
-    const struct TalentNodeRule *r = TalentPointsRule(species, branch, node);
-    if (r != NULL)
-        return r->points;
-    if (o != NULL)
-        return o->affinity;
-    if (species >= NUM_SPECIES || branch >= (*ASC_TREE(species)).branchCount || node >= (*ASC_TREE(species)).branches[branch].nodeCount)
-        return 0;
-    return Ascension_AffinityForLevel((*ASC_TREE(species)).branches[branch].nodes[node].level);
-}
-
-u32 Ascension_NodeNeedPips(u32 species, u32 branch, u32 node)
-{
-    if (TalentGateOverride(species, branch, node) != NULL || TalentPointsRule(species, branch, node) != NULL)
-        return 0;
-    return Ascension_PipsForNode(node);
-}
+// F071 (D121): a node unlocks once the level reaches it and its prerequisites are met. Roles,
+// role points and mastery pips no longer gate anything.
 
 // F049: the TM jump of every branch (node index + 1; 0 none), as read from the talent block.
 struct AscJumps { u8 node[ASC_MAX_BRANCHES]; };
@@ -275,12 +219,11 @@ enum AscLearnState Ascension_MoveLearnState(struct Pokemon *mon, u16 move)
     return ASC_LEARN_NEVER;
 }
 
-// F048: the node's rules under a gate. *points: TRUE when a rule's role points replace the tier.
-static bool32 TalentRulesMet(u32 species, u32 branch, s32 node, const struct AscGate *gate, bool32 *points)
+// F048: the node's prerequisite rules under a gate.
+static bool32 TalentRulesMet(u32 species, u32 branch, s32 node, const struct AscGate *gate)
 {
     const struct TalentTree *tree = &(*ASC_TREE(species));
     u32 i, k;
-    *points = FALSE;
     for (i = 0; i < tree->ruleCount; i++)
     {
         const struct TalentNodeRule *r = &tree->rules[i];
@@ -288,12 +231,6 @@ static bool32 TalentRulesMet(u32 species, u32 branch, s32 node, const struct Asc
             continue;
         if (r->option != TALENT_RULE_ALL_OPTIONS && (!sRuleCtx.valid || CtxChoice(branch) != r->option))
             continue;
-        if (r->flags & TALENT_RULE_POINTS)
-        {
-            *points = TRUE;
-            if (ASCENSION_TALENT_GATES && Ascension_AffinityOf(gate->affinity, r->role) < r->points)
-                return FALSE;
-        }
         if (r->prereqs[0] != MOVE_NONE && sRuleCtx.valid)
         {
             bool32 any = FALSE, all = TRUE;
@@ -313,20 +250,9 @@ static bool32 TalentRulesMet(u32 species, u32 branch, s32 node, const struct Asc
 
 static bool32 TalentNodeOpen(u32 species, const struct TalentBranch *b, u32 branch, s32 node, const struct AscGate *gate)
 {
-    bool32 points;
     if (b->nodes[node].level > gate->level)
         return FALSE;
-    if ((*ASC_TREE(species)).ruleCount != 0)
-    {
-        if (!TalentRulesMet(species, branch, node, gate, &points))
-            return FALSE;
-        if (points)
-            return TRUE;
-    }
-    if (!ASCENSION_TALENT_GATES)
-        return TRUE;
-    return Ascension_AffinityOf(gate->affinity, b->role) >= Ascension_NodeNeedAffinity(species, branch, node)
-        && gate->pips[branch] >= Ascension_NodeNeedPips(species, branch, node);
+    return (*ASC_TREE(species)).ruleCount == 0 || TalentRulesMet(species, branch, node, gate);
 }
 
 // The node a branch is on under a gate, never before minNode (a TM jump); -1 before its first node.
@@ -342,7 +268,7 @@ static s32 TalentBranchNodeG(u32 species, u32 branch, const struct AscGate *gate
     return i;
 }
 
-// Level only (no affinity or mastery gates): for species-level questions.
+// Level only (no prerequisites): for species-level questions.
 static s32 TalentBranchNode(u32 species, u32 branch, u32 level, s32 minNode)
 {
     const struct TalentBranch *b = &(*ASC_TREE(species)).branches[branch];
@@ -358,14 +284,6 @@ static s32 TalentBranchNode(u32 species, u32 branch, u32 level, s32 minNode)
 void Ascension_MonGate(struct Pokemon *mon, struct AscGate *gate)
 {
     gate->level = GetMonData(mon, MON_DATA_LEVEL);
-    gate->affinity = GetMonData(mon, MON_DATA_ASC_AFFINITY);
-    for (u32 b = 0; b < ASC_MAX_BRANCHES; b++)
-        gate->pips[b] = ASC_TALENT_PIPS(mon->box.ascTalent[b]);
-}
-
-bool32 Ascension_GatesEqual(const struct AscGate *a, const struct AscGate *b)
-{
-    return a->affinity == b->affinity && memcmp(a->pips, b->pips, sizeof(a->pips)) == 0;
 }
 
 static s32 MonBranchNode(struct Pokemon *mon, u32 species, u32 branch, const struct AscJumps *jumps)
@@ -438,14 +356,44 @@ static void SetJoin(struct Pokemon *mon, u32 k, u32 join)
 #define JOIN_SLOT(j)  (((j) >> 13) & 0x1F)   // 3 bits + 2 (F049)
 #define MAKE_JOIN(chain, pos, slot) (((chain) + 1) | ((pos) << 6) | ((slot) << 13))
 
-// On a joined global chain: the furthest move whose typical level it has reached, never before pos.
-static u16 GlobalChainMove(u32 chain, u32 pos, u32 level)
+// F072 (owner playtest: Ponyta and Rapidash grew into Explosion, Double-Edge and Egg Bomb at Lv 48-50):
+// a joined chain grows only into moves this Pokémon can learn (its level-up learnset, TMs and tutors).
+static bool32 ChainMoveLearnable(u32 species, u16 move)
+{
+    const struct LevelUpMove *learnset = GetSpeciesLevelUpLearnset(species);
+    u32 i;
+    for (i = 0; learnset[i].move != LEVEL_UP_MOVE_END; i++)
+        if (learnset[i].move == move)
+            return TRUE;
+    return CanLearnTeachableMove(species, move);
+}
+
+// On a joined global chain: the furthest move it can learn whose typical level it has reached, never
+// before pos (the move it was taught).
+static u32 GlobalChainIndex(u32 species, u32 chain, u32 pos, u32 level)
 {
     const struct TalentGlobalMove *c = gTalentGlobalChains[chain];
-    u32 i = pos;
-    while (c[i + 1].move != MOVE_NONE && c[i + 1].level <= level)
-        i++;
-    return c[i].move;
+    u32 i = pos, j;
+    for (j = pos + 1; c[j].move != MOVE_NONE && c[j].level <= level; j++)
+        if (ChainMoveLearnable(species, c[j].move))
+            i = j;
+    return i;
+}
+
+static u16 GlobalChainMove(u32 species, u32 chain, u32 pos, u32 level)
+{
+    return gTalentGlobalChains[chain][GlobalChainIndex(species, chain, pos, level)].move;
+}
+
+// The next move the chain would grow into after index at, or 0 when there is none.
+static u32 GlobalChainNext(u32 species, u32 chain, u32 at)
+{
+    const struct TalentGlobalMove *c = gTalentGlobalChains[chain];
+    u32 j;
+    for (j = at + 1; c[j].move != MOVE_NONE; j++)
+        if (ChainMoveLearnable(species, c[j].move))
+            return j;
+    return 0;
 }
 
 u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], u8 *sources)
@@ -469,9 +417,9 @@ u32 Ascension_BuildTalentList(struct Pokemon *mon, u16 moves[MAX_BATTLE_MOVES], 
         if (JOIN_CHAIN(join) < 0)
             continue;
         if (JOIN_SLOT(join) < n)
-            list[JOIN_SLOT(join)] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            list[JOIN_SLOT(join)] = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
         else
-            list[MAX_BATTLE_MOVES + k] = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            list[MAX_BATTLE_MOVES + k] = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
     }
     // F055: Cores mastered off the tree, then the worn Cores (last, so a move the Pokémon already has
     // keeps its own place).
@@ -561,7 +509,7 @@ enum TalentTeachResult Ascension_TeachMove(struct Pokemon *mon, u16 move, u32 re
                 u32 join = GetJoin(mon, k);
                 if (JOIN_CHAIN(join) == (s32)c)
                 {
-                    u16 current = GlobalChainMove(c, JOIN_POS(join), level);
+                    u16 current = GlobalChainMove(species, c, JOIN_POS(join), level);
                     if (current == move)
                         return TALENT_TEACH_ALREADY_KNOWN;
                     if (pos <= JOIN_POS(join) || gTalentGlobalChains[c][pos].level <= level)
@@ -647,22 +595,6 @@ bool32 Ascension_NextTalentGrowth(struct Pokemon *mon, u32 level, u32 *iter, str
     return Ascension_NextTalentGrowthFrom(mon, &before, level, iter, out);
 }
 
-bool32 Ascension_AffinityNoFall(struct Pokemon *mon, const struct AscGate *before)
-{
-    u32 now = GetMonData(mon, MON_DATA_ASC_AFFINITY), role;
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-        if (Ascension_AffinityOf(now, role) < Ascension_AffinityOf(before->affinity, role))
-            return FALSE;
-    return TRUE;
-}
-
-bool32 Ascension_NextAffinityGrowth(struct Pokemon *mon, const struct AscGate *before, u32 *iter, struct TalentGrowth *out)
-{
-    if (!Ascension_AffinityNoFall(mon, before))
-        return FALSE;
-    return Ascension_NextTalentGrowthFrom(mon, before, GetMonData(mon, MON_DATA_LEVEL), iter, out);
-}
-
 // One growth step: a branch (or joined chain) whose move under the Pokémon's gate at `level`
 // differs from the move under `before`.
 bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate *before, u32 level, u32 *iter, struct TalentGrowth *out)
@@ -674,7 +606,7 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
 
     Ascension_MonGate(mon, &after);
     after.level = level;
-    if (level <= 1 && Ascension_GatesEqual(before, &after))
+    if (level <= 1)
         return FALSE;
     SetRuleCtx(mon);
     for (k = 0; k < TALENT_MAX_JOINS; k++)   // branches a joined chain replaced don't grow on screen
@@ -729,8 +661,8 @@ bool32 Ascension_NextTalentGrowthFrom(struct Pokemon *mon, const struct AscGate 
             u16 from, to;
             if (JOIN_CHAIN(join) < 0)
                 continue;
-            from = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), before->level);
-            to = GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level);
+            from = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), before->level);
+            to = GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level);
             if (from == to)
                 continue;
             out->source = src;
@@ -940,12 +872,12 @@ void Ascension_OnEvolveEx(struct Pokemon *mon, u32 oldSpecies, bool32 giveBack)
                             chosen = TRUE;
                         }
         }
-        // F061: past a fork it never chose at: play style picks for now, and the scene asks.
+        // F061: past a fork it never chose at: the first option for now, and the scene asks.
         if (giveBack && newFork >= 0 && newCur >= newFork && !chosen)
         {
             struct TalentGrowth growth;
             if (EvoForkGrowth(newSpecies, b, newCur, &growth))
-                Ascension_SetTalentChoice(mon, b, Ascension_RoleGrowthOption(mon, &growth));
+                Ascension_SetTalentChoice(mon, b, Ascension_DefaultGrowthOption(mon, &growth));
             sEvoForks |= 1u << b;
             sEvoForkFrom[b] = curMove;
         }
@@ -997,20 +929,19 @@ bool32 Ascension_NextEvolutionFork(struct Pokemon *mon, struct TalentGrowth *out
 // A save remembers the tree version it was made with. On load, each stored Pokémon whose species'
 // tree changed since then is remapped automatically, without asking (the owner: no flood of choices):
 //  1. the same move: an old branch whose current move is on a new branch keeps it there (choice,
-//     mastery pips; a TM-style jump holds the node if the gates alone would not reach it);
+//     prerequisites; a TM-style jump holds the node if the gates alone would not reach it);
 //  2. the closest match: else the furthest move it had learned on that branch that the new branch
-//     still has, else a new branch with a move of the same type as its current move (role breaks ties);
-//  3. last resort: a new branch nothing matches starts from what the Pokémon's level, affinity and
-//     mastery reach today ("pulled back"); the next level-up carries on from there.
+//     still has, else a new branch with a move of the same type as its current move;
+//  3. last resort: a new branch nothing matches starts from what the Pokémon's level reaches today
+//     ("pulled back"); the next level-up carries on from there.
 // Each old branch is used once, best matches first. A fork's choice comes from the matched move,
 // else a move the old branch had at that fork, else the Pokémon's play style (as at a level-up).
 #define REMAP_EXACT 4000
 #define REMAP_PATH  2000
 #define REMAP_TYPE  200
-#define REMAP_ROLE  100
 #define REMAP_MAX_NODES 8
 
-struct AscOldBranch { u16 path[REMAP_MAX_NODES]; u8 pathCount; u8 pips; u8 role; };
+struct AscOldBranch { u16 path[REMAP_MAX_NODES]; u8 pathCount; };
 struct AscRemapState
 {
     struct AscOldBranch old[ASC_MAX_BRANCHES];
@@ -1079,12 +1010,12 @@ static s32 RemapScore(const struct AscOldBranch *o, const struct TalentBranch *n
     {
         if (!BranchHasType(nb, GetMoveType(o->path[o->pathCount - 1])))
             return -1;
-        score = REMAP_TYPE + (nb->role == o->role ? REMAP_ROLE : 0);
+        score = REMAP_TYPE;
     }
     return score + (oldIndex == newIndex ? 5 : 0);
 }
 
-// The option a new branch's forks take: the matched move's, else one the old branch had, else play style.
+// The option a new branch's forks take: the matched move's, else one the old branch had, else the first.
 static u32 RemapChoice(struct Pokemon *mon, u32 species, u32 b)
 {
     const struct TalentBranch *nb = &(*ASC_TREE(species)).branches[b];
@@ -1109,8 +1040,8 @@ static u32 RemapChoice(struct Pokemon *mon, u32 species, u32 b)
     growth.from = MOVE_NONE;
     for (c = 0; c < TALENT_MAX_CHOICES; c++)
         growth.options[c] = c < nb->nodes[fork].count ? nb->nodes[fork].moves[c] : MOVE_NONE;
-    Ascension_SetTalentChoice(mon, b, 0);   // RoleGrowthOption's last fallback reads the saved choice
-    return Ascension_RoleGrowthOption(mon, &growth);
+    Ascension_SetTalentChoice(mon, b, 0);
+    return Ascension_DefaultGrowthOption(mon, &growth);
 }
 
 void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTree)
@@ -1152,8 +1083,6 @@ void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTre
             }
             o->path[o->pathCount++] = move;
         }
-        o->pips = Ascension_GetBranchPips(mon, b);
-        o->role = ob->role;
     }
     gTalentTreeOld = NULL;
     gTalentTreeOldSpecies = SPECIES_NONE;
@@ -1197,14 +1126,11 @@ void Ascension_RemapTalents(struct Pokemon *mon, const struct TalentTree *oldTre
         sRemap.keepOption[bestNew] = bestOption;
     }
 
-    // The new talent block: pips follow the match, choices as above, no jumps yet.
+    // The new talent block: choices as above, no jumps yet.
     for (b = 0; b < ASC_MAX_BRANCHES; b++)
         mon->box.ascTalent[b] = 0;
-    for (b = 0; b < nNew; b++)
-    {
-        Ascension_SetBranchPips(mon, b, sRemap.from[b] >= 0 ? sRemap.old[sRemap.from[b]].pips : 0);
+    for (b = 0; b < nNew && b < ASC_MAX_BRANCHES; b++)
         Ascension_SetTalentChoice(mon, b, RemapChoice(mon, species, b));
-    }
     // Skipped moves keep their meaning by move.
     nt = TrackedMoves(species, tracked);
     for (t = 0; t < nSkipped; t++)
@@ -1329,8 +1255,7 @@ bool32 Ascension_KnowsMoveOrLineUpgrade(struct Pokemon *mon, u16 move)
         if (JOIN_SLOT(join) < n)
             hidden |= 1u << JOIN_SLOT(join);   // the branch it replaced is not being used
         c = gTalentGlobalChains[JOIN_CHAIN(join)];
-        for (at = JOIN_POS(join); c[at + 1].move != MOVE_NONE && c[at + 1].level <= level; at++)
-            ;
+        at = GlobalChainIndex(species, JOIN_CHAIN(join), JOIN_POS(join), level);
         for (pos = 0; c[pos].move != MOVE_NONE && c[pos].move != move; pos++)
             ;
         if (c[pos].move == move && pos >= JOIN_POS(join) && at >= pos)
@@ -1469,20 +1394,21 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
         u32 k;
         for (k = 0; k < TALENT_MAX_JOINS; k++)
         {
-            u32 join = GetJoin(mon, k), pos;
+            u32 join = GetJoin(mon, k), pos, next;
             const struct TalentGlobalMove *c;
-            if (JOIN_CHAIN(join) < 0 || GlobalChainMove(JOIN_CHAIN(join), JOIN_POS(join), level) != move)
+            if (JOIN_CHAIN(join) < 0 || GlobalChainMove(species, JOIN_CHAIN(join), JOIN_POS(join), level) != move)
                 continue;
             c = gTalentGlobalChains[JOIN_CHAIN(join)];
             for (pos = JOIN_POS(join); c[pos].move != move; pos++)
                 ;
             dest = StringAppend(dest, COMPOUND_STRING("Talent path from a Core.\n"));
-            if (c[pos + 1].move == MOVE_NONE)
+            next = GlobalChainNext(species, JOIN_CHAIN(join), pos);   // F072: a move it can learn
+            if (next == 0)
                 StringAppend(dest, COMPOUND_STRING("Fully grown."));
             else
             {
                 dest = StringAppend(dest, COMPOUND_STRING("Next: ??? at "));   // D036-6: future moves stay hidden
-                dest = AppendLevel(dest, c[pos + 1].level);
+                dest = AppendLevel(dest, c[next].level);
                 StringAppend(dest, COMPOUND_STRING("."));
             }
             return TRUE;
@@ -1525,108 +1451,58 @@ bool32 Ascension_DescribeTalentMove(struct Pokemon *mon, u16 move, u8 *dest)
     return FALSE;
 }
 
-// ---- F027 (D039): play style picks the branch-point option, and battle bookkeeping ----
+// ---- Branch-point options and battle bookkeeping ----
 
-u32 Ascension_RoleGrowthOption(struct Pokemon *mon, const struct TalentGrowth *growth)
+// F071 (D121): at a branch point the player picks; where nothing asks (a battle that ended
+// without growth on screen, a remap), the first option.
+u32 Ascension_DefaultGrowthOption(struct Pokemon *mon, const struct TalentGrowth *growth)
 {
-    u32 species = GetMonData(mon, MON_DATA_SPECIES), lead = Ascension_LeadingRole(GetMonData(mon, MON_DATA_ASC_AFFINITY));
-    u32 i, branchRole = ASC_ROLE_COUNT;
-    if (growth->count <= 1)
-        return 0;
-    if (growth->source < Ascension_TalentBranchCount(species))
-        branchRole = (*ASC_TREE(species)).branches[growth->source].role;
-    for (i = 0; i < growth->count; i++)
-        if (lead != ASC_ROLE_COUNT && BattleLab_ActionRole(growth->options[i], 0, FALSE, FALSE) == lead)
-            return i;
-    for (i = 0; i < growth->count; i++)
-        if (BattleLab_ActionRole(growth->options[i], 0, FALSE, FALSE) == branchRole)
-            return i;
-    return growth->source < MAX_BATTLE_MOVES ? Ascension_GetTalentChoice(mon, growth->source) % growth->count : 0;
-}
-
-static EWRAM_DATA struct AscGate sAscSnapshot[PARTY_SIZE] = {0};
-static EWRAM_DATA u8 sAscMoveUses[PARTY_SIZE][MAX_BATTLE_MOVES] = {0};
-
-void Ascension_TakeGrowthSnapshot(u32 partyIndex)
-{
-    if (partyIndex < PARTY_SIZE)
-        Ascension_MonGate(&gParties[B_TRAINER_PLAYER][partyIndex], &sAscSnapshot[partyIndex]);
-}
-
-void Ascension_GetGrowthSnapshot(u32 partyIndex, struct AscGate *gate)
-{
-    *gate = sAscSnapshot[partyIndex < PARTY_SIZE ? partyIndex : 0];
-}
-
-bool32 Ascension_GrowthPending(u32 partyIndex)
-{
-    struct AscGate now;
-    if (partyIndex >= PARTY_SIZE || !Ascension_UsesTalentTree(&gParties[B_TRAINER_PLAYER][partyIndex]))
-        return FALSE;
-    Ascension_MonGate(&gParties[B_TRAINER_PLAYER][partyIndex], &now);
-    return !Ascension_GatesEqual(&now, &sAscSnapshot[partyIndex]);
+    return 0;
 }
 
 // F027 spec item 8: opponents (campaign battles) grow along their trees by level. Lab battles keep
-// what the scenario set.
-// Role growth as if a Pokémon had battled its way to its level: the opponents' affinity by level
-// (split by base stats). Mastery is full for opponents, which can't earn it in your battles (their
-// trees open by level and role alone; PR #34 review). A checkpoint Pokémon gets the pips that the
-// nodes up to its level need, so later nodes still wait for mastery (D042).
-static void SeasonMonWith(struct Pokemon *mon, u32 affinity, bool32 fullMastery);
-
+// what the scenario set. F071 (D121): with no roles or mastery, seasoning a Pokémon only refreshes
+// its move list (level is the only gate).
 void Ascension_SeasonMon(struct Pokemon *mon, bool32 fullMastery)
 {
-    SeasonMonWith(mon, Ascension_OpponentAffinity(GetMonData(mon, MON_DATA_SPECIES), GetMonData(mon, MON_DATA_LEVEL)), fullMastery);
-}
-
-static void SeasonMonWith(struct Pokemon *mon, u32 affinity, bool32 fullMastery)
-{
-    u32 species = GetMonData(mon, MON_DATA_SPECIES), level = GetMonData(mon, MON_DATA_LEVEL);
-    u32 b, i;
-    u32 hp = GetMonData(mon, MON_DATA_HP), wasFull = hp >= GetMonData(mon, MON_DATA_MAX_HP);
-    for (b = 0; b < ASC_MAX_BRANCHES; b++)
-    {
-        u32 pips = 0;
-        if (fullMastery)
-        {
-            pips = ASC_MAX_PIPS;
-        }
-        else if (b < Ascension_TalentBranchCount(species))
-        {
-            const struct TalentBranch *br = &(*ASC_TREE(species)).branches[b];
-            u32 last = 0;
-            for (i = 0; i < br->nodeCount; i++)
-                if (br->nodes[i].level <= level)
-                    last = i;
-            pips = Ascension_PipsForNode(last);
-        }
-        Ascension_SetBranchPips(mon, b, pips);
-    }
-    SetMonData(mon, MON_DATA_ASC_AFFINITY, &affinity);
-    // New stats keep its HP as it was: full stays full, otherwise unchanged (a wild Pokémon met
-    // hurt, a scripted HP; PR #34 CI).
-    CalculateMonStats(mon);
-    hp = wasFull ? GetMonData(mon, MON_DATA_MAX_HP) : min(hp, GetMonData(mon, MON_DATA_MAX_HP));
-    SetMonData(mon, MON_DATA_HP, &hp);
     Ascension_RefreshMoveCache(mon);
 }
 
-// F032b (D046-4): each gym leader (and their rematches) has a role identity. ASC_ROLE_COUNT is
-// balanced; other trainers (ASC_ROLE_COUNT + 1) grow by their species' base stats.
-#define ASC_NO_TRAINER_ROLE (ASC_ROLE_COUNT + 1)
-#define ASC_TRAINER_ROLE_YIN_YANG (ASC_ROLE_COUNT + 2)   // D047: Tate & Liza
-static const u8 sGymLeaderRoles[8] =
+// F032b (D046-4): gym leaders (and their rematches) are boss battles.
+static bool32 IsGymLeader(u32 trainerId)
 {
-    ASC_ROLE_DEFENCE,   // Roxanne
-    ASC_ROLE_ASSAULT,   // Brawly
-    ASC_ROLE_TACTICS,   // Wattson
-    ASC_ROLE_ASSAULT,   // Flannery
-    ASC_ROLE_COUNT,     // Norman: balanced
-    ASC_ROLE_TACTICS,   // Winona
-    ASC_TRAINER_ROLE_YIN_YANG,   // Tate & Liza (D047): a blend, Assault and Defence in turn
-    ASC_ROLE_TACTICS,   // Juan
+    return (trainerId >= TRAINER_ROXANNE_1 && trainerId <= TRAINER_JUAN_1)
+        || (trainerId >= TRAINER_ROXANNE_2 && trainerId <= TRAINER_JUAN_5);
+}
+
+// F033b (D049): a gym leader's signature style in boss battles. Until F071 (D121) this came from the
+// leader's role identity (D046-4); the same styles stay, now as the leader's own trait. Norman is
+// balanced (no style); Tate & Liza (D047) alternate offence and guard by party slot.
+static const u8 sGymLeaderStyles[8] =
+{
+    ASC_BOSS_STYLE_GUARD,     // Roxanne
+    ASC_BOSS_STYLE_OFFENCE,   // Brawly
+    ASC_BOSS_STYLE_TRAP,      // Wattson
+    ASC_BOSS_STYLE_OFFENCE,   // Flannery
+    ASC_BOSS_STYLE_NONE,      // Norman
+    ASC_BOSS_STYLE_TRAP,      // Winona
+    ASC_BOSS_STYLE_COUNT,     // Tate & Liza: by slot
+    ASC_BOSS_STYLE_TRAP,      // Juan
 };
+
+u32 Ascension_BossStyle(u32 trainerId, u32 partyIndex)
+{
+    u32 style;
+    if (trainerId >= TRAINER_ROXANNE_1 && trainerId <= TRAINER_JUAN_1)
+        style = sGymLeaderStyles[trainerId - TRAINER_ROXANNE_1];
+    else if (trainerId >= TRAINER_ROXANNE_2 && trainerId <= TRAINER_JUAN_5)
+        style = sGymLeaderStyles[(trainerId - TRAINER_ROXANNE_2) / 4];
+    else
+        return ASC_BOSS_STYLE_NONE;
+    if (style == ASC_BOSS_STYLE_COUNT)   // slots 0 and 3 offence, 1 and 2 guard: each pair sent out has one of each
+        style = ((partyIndex ^ (partyIndex >> 1)) & 1) ? ASC_BOSS_STYLE_GUARD : ASC_BOSS_STYLE_OFFENCE;
+    return style;
+}
 
 // F032e: a trainer's Pokémon moves up or down levels with the difficulty (2 to 100).
 static void ShiftTrainerMonLevel(struct Pokemon *mon, s32 shift)
@@ -1641,53 +1517,27 @@ static void ShiftTrainerMonLevel(struct Pokemon *mon, s32 shift)
     CalculateMonStats(mon);
 }
 
-// D047: Tate & Liza are a yin and yang. Their Pokémon lean Assault and Defence in turn, so each pair
-// sent out together has one of each (slots 0 and 3 Assault, Tate's Solrock among them; 1 and 2
-// Defence, Liza's Lunatone among them) and the team as a whole is a blend of the two.
-u32 Ascension_YinYangRole(u32 slot)
-{
-    return ((slot ^ (slot >> 1)) & 1) ? ASC_ROLE_DEFENCE : ASC_ROLE_ASSAULT;
-}
-
-u32 Ascension_TrainerRole(u32 trainerId)
-{
-    if (trainerId >= TRAINER_ROXANNE_1 && trainerId <= TRAINER_JUAN_1)
-        return sGymLeaderRoles[trainerId - TRAINER_ROXANNE_1];
-    if (trainerId >= TRAINER_ROXANNE_2 && trainerId <= TRAINER_JUAN_5)
-        return sGymLeaderRoles[(trainerId - TRAINER_ROXANNE_2) / 4];
-    return ASC_NO_TRAINER_ROLE;
-}
-
-static void GiveOpponentsAffinity(void)
+static void PrepareOpponents(void)
 {
     u32 side, i;
     if (!ASCENSION_MOVE_LIST || BattleLab_IsLabBattle())
         return;
     for (side = B_TRAINER_OPPONENT_A; side <= B_TRAINER_OPPONENT_B; side++)
     {
-        u32 role = ASC_NO_TRAINER_ROLE;
         if (side == B_TRAINER_PARTNER)
             continue;   // the parties go player, opponent A, partner, opponent B: an ally isn't an opponent (PR #71)
-        if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-            role = Ascension_TrainerRole(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB);
-        if (role != ASC_NO_TRAINER_ROLE)
+        if ((gBattleTypeFlags & BATTLE_TYPE_TRAINER)
+         && IsGymLeader(side == B_TRAINER_OPPONENT_A ? TRAINER_BATTLE_PARAM.opponentA : TRAINER_BATTLE_PARAM.opponentB))
             BattleLab_SetBossBattle(TRUE);   // F033b (D049): signature tactics and the ace's comeback
         for (i = 0; i < PARTY_SIZE; i++)
         {
             struct Pokemon *mon = &gParties[side][i];
             u32 species = GetMonData(mon, MON_DATA_SPECIES);
-            if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG) || GetMonData(mon, MON_DATA_ASC_AFFINITY) != 0)
+            if (species == SPECIES_NONE || GetMonData(mon, MON_DATA_IS_EGG))
                 continue;
             if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
                 ShiftTrainerMonLevel(mon, Ascension_DifficultyLevelShift(Ascension_GetDifficulty(), GetMonData(mon, MON_DATA_LEVEL)));   // F032e, F040 (D072-1)
-            {
-                u32 level = GetMonData(mon, MON_DATA_LEVEL);
-                u32 monRole = role == ASC_TRAINER_ROLE_YIN_YANG ? Ascension_YinYangRole(i) : role;
-                u32 affinity = monRole == ASC_NO_TRAINER_ROLE ? Ascension_OpponentAffinity(species, level) : Ascension_RoleAffinity(level, monRole);
-                if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)
-                    affinity = Ascension_DifficultyAffinity(affinity, Ascension_GetDifficulty());
-                SeasonMonWith(mon, affinity, TRUE);
-            }
+            Ascension_RefreshMoveCache(mon);
         }
     }
 }
@@ -1711,11 +1561,7 @@ void Ascension_SeasonCheckpointParty(void)
 
 void Ascension_ProgressionBattleStart(void)
 {
-    u32 i;
-    for (i = 0; i < PARTY_SIZE; i++)
-        Ascension_TakeGrowthSnapshot(i);
-    memset(sAscMoveUses, 0, sizeof(sAscMoveUses));
-    GiveOpponentsAffinity();
+    PrepareOpponents();
     Ascension_SetOpponentHpTiers();   // F040 (D068, D072): gym leaders' and bosses' HP layers
 }
 
@@ -1732,13 +1578,14 @@ u16 Ascension_TakeCoreMastered(u32 partyIndex)
     return move;
 }
 
-// Each use of a move from a tree branch counts toward that branch's mastery (F027 spec item 3).
+// F055: each use of a worn Core's move counts toward mastering the Core. (Branch mastery pips
+// went with F071, D121.)
 void Ascension_CountMoveUse(u32 partyIndex, u16 move)
 {
     struct Pokemon *mon;
     u16 list[MAX_BATTLE_MOVES];
     u8 sources[MAX_BATTLE_MOVES];
-    u32 i, count, branch, pips;
+    u32 i, count;
     if (partyIndex >= PARTY_SIZE || move == MOVE_NONE)
         return;
     mon = &gParties[B_TRAINER_PLAYER][partyIndex];
@@ -1755,38 +1602,15 @@ void Ascension_CountMoveUse(u32 partyIndex, u16 move)
             sAscCoreMastered[partyIndex] = mastered;
         return;
     }
-    if (i == count || sources[i] >= Ascension_TalentBranchCount(GetMonData(mon, MON_DATA_SPECIES)))
-        return;   // a joined chain (TM path) has no mastery
-    branch = sources[i];
-    if (++sAscMoveUses[partyIndex][branch] < ASC_USES_PER_PIP)
-        return;
-    sAscMoveUses[partyIndex][branch] = 0;
-    pips = Ascension_GetBranchPips(mon, branch);
-    if (pips >= ASC_MAX_PIPS)
-        return;
-    Ascension_SetBranchPips(mon, branch, pips + 1);
-    DebugPrintf("LAB mastery: %S branch %d pip %d", GetSpeciesName(GetMonData(mon, MON_DATA_SPECIES)), branch + 1, pips + 1);
 }
 
-// A branch point reached in a battle that showed no growth (fled, lost, no experience) still
-// takes the play-style option now, so later role changes don't move it.
 void Ascension_ProgressionBattleEnd(void)
 {
     u32 i;
     for (i = 0; i < PARTY_SIZE; i++)
     {
-        struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][i];
-        struct TalentGrowth growth;
-        u32 iter = 0;
         sAscCoreMastered[i] = MOVE_NONE;
-        AscCore_TryMasterAll(mon);   // F055: a full Core its tree refused when it filled
-        if (!Ascension_GrowthPending(i))
-            continue;
-        while (Ascension_NextTalentGrowthFrom(mon, &sAscSnapshot[i], GetMonData(mon, MON_DATA_LEVEL), &iter, &growth))
-            if (growth.count > 1 && growth.source < MAX_BATTLE_MOVES)
-                Ascension_SetTalentChoice(mon, growth.source, Ascension_RoleGrowthOption(mon, &growth));
-        Ascension_TakeGrowthSnapshot(i);
-        Ascension_RefreshMoveCache(mon);
+        AscCore_TryMasterAll(&gParties[B_TRAINER_PLAYER][i]);   // F055: a full Core its tree refused when it filled
     }
 }
 
@@ -1817,7 +1641,7 @@ u16 Ascension_TalentAbilityAt(struct Pokemon *mon, const struct AscGate *gate)
 // As above; *taken gets a bit per ability node the Pokémon grew through (F066).
 u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate, u32 *taken)
 {
-    u32 species, i, j, affinity, level, first;
+    u32 species, i, j, level, first;
     bool32 defaultLine;
     const struct TalentTree *tree;
     u16 current;
@@ -1827,7 +1651,6 @@ u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate,
         return ABILITY_NONE;
     species = GetMonData(mon, MON_DATA_SPECIES);
     tree = &(*ASC_TREE(species));
-    affinity = gate->affinity;
     level = gate->level;
     first = GetAbilityBySpecies(species, 0);
     current = TalentStartAbility(mon, species);
@@ -1840,8 +1663,6 @@ u16 Ascension_TalentAbilityWalk(struct Pokemon *mon, const struct AscGate *gate,
             if (node->level != j || node->level > level)
                 continue;
             if (node->from != ABILITY_NONE ? node->from != current : !defaultLine)
-                continue;
-            if (ASCENSION_TALENT_GATES && Ascension_AffinityOf(affinity, node->role) < Ascension_AffinityForLevel(node->level))
                 continue;
             if (node->from != ABILITY_NONE)
                 defaultLine = FALSE;   // a drawn line leaves the default one
@@ -1958,40 +1779,14 @@ bool32 Ascension_TemporaryMegaRevert(u32 method, u32 currentSpecies, u32 changed
         && changedSpecies != SPECIES_NONE && !gSpeciesInfo[changedSpecies].isMegaEvolution;
 }
 
-// F028b (D044): the summary's moves page, grouped by role. A move's role is its talent branch's
-// role (the battle-menu groups are another thing: one move can sit under several). The rows are
-// each role in turn, a header row (ASC_SUMMARY_ROLE_ROW | role) then its moves in list order;
-// roles with no moves are left out. Returns the number of rows.
-u32 Ascension_MoveRole(struct Pokemon *mon, u16 move)
-{
-    const struct TalentTree *tree = &(*ASC_TREE(GetMonData(mon, MON_DATA_SPECIES)));
-    u32 b, i, c;
-    for (b = 0; b < tree->branchCount; b++)
-        for (i = 0; i < tree->branches[b].nodeCount; i++)
-            for (c = 0; c < tree->branches[b].nodes[i].count; c++)
-                if (tree->branches[b].nodes[i].moves[c] == move)
-                    return tree->branches[b].role;
-    return BattleLab_ActionRole(move, 0, FALSE, FALSE) % ASC_ROLE_COUNT;
-}
-
+// F028b (D044): the summary's moves page. F071 (D121): no role groups; the rows are the moves in
+// list order. Returns the number of rows.
 u32 Ascension_SummaryMoveRows(struct Pokemon *mon, u16 rows[ASC_SUMMARY_MAX_ROWS])
 {
     u16 list[MAX_BATTLE_MOVES];
-    u32 count = Ascension_BuildTalentList(mon, list, NULL), n = 0, role, i;
-    for (role = 0; role < ASC_ROLE_COUNT; role++)
-    {
-        bool32 header = FALSE;
-        for (i = 0; i < count && i < MAX_BATTLE_MOVES; i++)
-        {
-            if (list[i] == MOVE_NONE || Ascension_MoveRole(mon, list[i]) != role)
-                continue;
-            if (!header)
-            {
-                rows[n++] = ASC_SUMMARY_ROLE_ROW | role;
-                header = TRUE;
-            }
+    u32 count = Ascension_BuildTalentList(mon, list, NULL), n = 0, i;
+    for (i = 0; i < count && i < MAX_BATTLE_MOVES && n < ASC_SUMMARY_MAX_ROWS; i++)
+        if (list[i] != MOVE_NONE)
             rows[n++] = list[i];
-        }
-    }
     return n;
 }

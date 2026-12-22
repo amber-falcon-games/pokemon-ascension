@@ -116,3 +116,19 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 ## Hollow Grove map section (F063, D115)
 - No save layout change. `MAPSEC_HOLLOW_GROVE` is appended after `MAPSEC_TRAINER_HILL` (value 0xD5), so every existing map section keeps its value; `MAPSEC_NONE` moves from 0xD5 to 0xD6.
 - A Pokémon caught in the grove from this build on records met location 0xD5 (Hollow Grove); ones caught before keep Route 101. A Pokémon whose met location was stored as `MAPSEC_NONE` would now read as met in Hollow Grove; nothing in this game stores that value.
+
+## Battle heap (F069)
+- No save layout change. `HEAP_SIZE` grows 8 KB (EWRAM only, not saved).
+
+## Roles removed (F071, D121)
+- No save layout change and no tree version change: `tree_semantics` ignores roles in both the current trees and the history snapshots, so the version stays 3 and no remap runs.
+- The six EV bytes (role affinity since F027) are ignored with the move library on (EV getters return 0) and cleared when an older save migrates. The mastery pip bits in the talent block are unused.
+- Talent nodes open by level and prerequisites only, so a Pokémon in an existing save can gain moves on its next refresh (moves a role gate held back). Nothing is lost.
+- Lab scenario files: `talent.affinity` and `talent.mastery` are rejected by `lab_scenario.py`; the packed record keeps their bytes as zero.
+- Talent editor data: role keys are stripped on load, so older files and browser drafts still open.
+
+## Taught move chains (F072)
+- No save change. A joined chain's current move is worked out from the level, now skipping moves the Pokémon cannot learn; a Pokémon whose chain had grown into one shows the furthest learnable move instead.
+
+## PC box Mega names (F073)
+- No save change: the PC data panel works the Mega name out from the species when it draws.

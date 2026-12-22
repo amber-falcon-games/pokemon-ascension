@@ -2,18 +2,20 @@
 
 Authoring data lives in data/ascension/talent_editor.json:
 
-  branches: {branch id: {name, role, nodes: {node id: {move, parent (node id or null), level}}}}
-      A shared move branch: one role, a tree of moves (at most 4 options at a fork). Up to 4 roots
+  branches: {branch id: {name, nodes: {node id: {move, parent (node id or null), level}}}}
+      A move branch of one Pokémon (F070: every Pokémon owns its branches; ids name it, e.g.
+      br_ponyta_ember; tools/ascension/talent_editor/independent.py made the shared ones private): a tree of moves (at most 4 options at a fork). Up to 4 roots
       make a fork at the start. "join": true on a node whose parent is a fork option means it follows
       the fork whichever option was taken (the options converge; several joining nodes are a new
       choice). Node ids are stable (the move's name in lower case, "_2"... when a move repeats on
-      another path). Optional "evolves_from" (branch) and "affinity" (node) pass through to the game.
+      another path). Optional "evolves_from" (branch) passes through to the game. F071 (D121): no roles,
+      role points or mastery gates.
   species: {SPECIES_X: {branches: [mapping...], decisions: {MOVE: {kind: teach|exclude, reason}},
-            abilities: [{ability, level, role}], reviewed: true,
+            abilities: [{ability, level, from}], reviewed: true,
             imported: true (from the game's trees, until saved here),
             keep_order: true (branches stay in the listed order; otherwise a pre-evolution's come first)}}
       mapping = {branch, root (effective root node id), skip: [node ids], eligible: [node ids],
-                 nodes: {node id: {level, role, points, prereqs: [MOVE...], match: all|any}}}
+                 nodes: {node id: {level, prereqs: [MOVE...], match: all|any}}}
       A species uses the branch's subtree from its effective root: every node it can learn
       (level-up, TM, HM, tutor or egg) or holds an explicit eligibility override for, minus skips.
 
@@ -34,7 +36,6 @@ from gamedata import GameData, tt
 EDITOR_JSON = os.path.join(tt.ROOT, "data/ascension/talent_editor.json")
 FORMAT = "ascension-talent-editor"
 VERSION = 1
-ROLES = tt.ROLES
 
 
 def empty_data():
@@ -83,8 +84,31 @@ def load_data(path=None):
         raise ValueError(f"{path}: format version {data['version']} is newer than this editor ({VERSION})")
     data.setdefault("branches", {})
     data.setdefault("species", {})
+    strip_editor_roles(data)
     for br in data["branches"].values():
         assign_slots(br)
+    return data
+
+
+def strip_editor_roles(data):
+    """F071 (D121): drop the role keys older editor data (and older browser drafts) still carry: a
+    branch's "role", a node's "affinity", a mapping node's "role"/"points"/"affinity" and an ability
+    node's "role". Changes data in place and returns it."""
+    for br in (data.get("branches") or {}).values():
+        if not br:
+            continue
+        br.pop("role", None)
+        for n in br.get("nodes", {}).values():
+            n.pop("affinity", None)
+    for spec in (data.get("species") or {}).values():
+        if not spec:
+            continue
+        for m in spec.get("branches", []):
+            for ov in m.get("nodes", {}).values():
+                for k in ("role", "points", "affinity"):
+                    ov.pop(k, None)
+        for a in spec.get("abilities", []):
+            a.pop("role", None)
     return data
 
 
@@ -184,9 +208,8 @@ class Model:
                 nodes.append({"id": nid, "move": mv, "parent": n.get("parent") if nid != root else None, "slot": n.get("slot", 99),
                               "state": state, "override": nid in elig and not learn,
                               "level": int(ov.get("level", self.default_level(sp, br, nid))),
-                              "role": ov.get("role"), "points": ov.get("points"),
                               "prereqs": list(ov.get("prereqs", [])), "match": ov.get("match", "all"),
-                              "join": bool(n.get("join")) and nid != root, "affinity": ov.get("affinity"),
+                              "join": bool(n.get("join")) and nid != root,
                               "egg": n.get("egg"),   # F065 (D115-3): "also" | "only" | "off"
                               "sources": g.move_sources(sp, mv)})
             by = {n["id"]: n for n in nodes}
@@ -195,7 +218,7 @@ class Model:
                 while p is not None and p not in included:
                     p = by[p]["parent"] if p in by else None
                 n["eff_parent"] = p
-            out.append({"branch": m["branch"], "name": br["name"], "role": br["role"], "root": root,
+            out.append({"branch": m["branch"], "name": br["name"], "root": root,
                         "index": mi, "nodes": nodes, "evolves_from": br.get("evolves_from")})
         return out
 
@@ -257,8 +280,6 @@ class Model:
     # -- validation ------------------------------------------------------------------------------
     def validate_branch(self, bid, br):
         issues = []
-        if br.get("role") not in ROLES:
-            issues.append(Issue("error", "role", f"Branch {br.get('name', bid)} needs a role ({', '.join(ROLES)})", branch=bid))
         roots = self.roots(br)
         if br["nodes"] and not 1 <= len(roots) <= tt.MAX_CHOICES:
             issues.append(Issue("error", "root", f"Branch {br.get('name', bid)} needs 1 to {tt.MAX_CHOICES} starting moves (has {len(roots)})", branch=bid))
@@ -357,7 +378,7 @@ class Model:
                 levels = sorted({n["level"] for n in ks})
                 if len(levels) > 1:
                     issues.append(Issue("warning", "fork-level", f"Options of {self.mname(by[f]['move'])} unlock together in game, at Lv {levels[-1]} (the latest)", species=sp, branch=rb["branch"], node=f))
-                reqs = {(n.get("role"), n.get("points"), tuple(n["prereqs"])) for n in ks}
+                reqs = {tuple(n["prereqs"]) for n in ks}
                 if len(reqs) > 1:
                     issues.append(Issue("warning", "fork-req", f"Options of {self.mname(by[f]['move'])} are gated together in game: the fork needs every option's requirements", species=sp, branch=rb["branch"], node=f))
             for n in inc:
@@ -366,8 +387,6 @@ class Model:
                     issues.append(Issue("error", "level", f"{self.mname(n['move'])} (Lv {n['level']}) comes before its parent {self.mname(by[p]['move'])} (Lv {by[p]['level']})", species=sp, branch=rb["branch"], node=n["id"]))
                 if not 1 <= n["level"] <= 100:
                     issues.append(Issue("error", "level", f"{self.mname(n['move'])}: level must be 1-100", species=sp, branch=rb["branch"], node=n["id"]))
-                if n.get("points") is not None and (n.get("role") not in ROLES or not 0 <= int(n["points"]) <= 255):
-                    issues.append(Issue("error", "points", f"{self.mname(n['move'])}: role points need a role and 0-255", species=sp, branch=rb["branch"], node=n["id"]))
                 if len(n["prereqs"]) > tt.MAX_RULE_PREREQS:
                     issues.append(Issue("error", "prereq", f"{self.mname(n['move'])}: at most {tt.MAX_RULE_PREREQS} prerequisite moves", species=sp, branch=rb["branch"], node=n["id"]))
                 for pm in n["prereqs"]:
@@ -432,7 +451,7 @@ class Model:
                 issues.append(Issue("error", "decision", f"{self.mname(d)} is kept teach-only but {g.label(sp)} cannot be taught it", species=sp))
         own_abilities = [x for x in g.species_core.get(sp, {}).get("abilities", []) if x != "ABILITY_NONE"]
         for a in spec.get("abilities", []):
-            if a.get("role") not in ROLES or not 1 <= int(a.get("level", 0)) <= 100 or a.get("ability") not in g.abilities:
+            if not 1 <= int(a.get("level", 0)) <= 100 or a.get("ability") not in g.abilities:
                 issues.append(Issue("error", "ability", f"Bad ability node {a}", species=sp))
             # F066 (D116): a growth line comes from one of its own abilities or an earlier ability node
             src = a.get("from")
@@ -489,7 +508,7 @@ class Model:
         out = {"branches": branches}
         ab = sorted(spec.get("abilities", []), key=lambda a: (a["level"], a["ability"]))
         if ab or ("abilities" in spec and spec.get("keep_order")):   # imported: as the game had it
-            out["abilities"] = [dict({"level": int(a["level"]), "role": a["role"], "ability": a["ability"]},
+            out["abilities"] = [dict({"level": int(a["level"]), "ability": a["ability"]},
                                      **({"from": a["from"]} if a.get("from") else {})) for a in ab]
         return out
 
@@ -501,13 +520,11 @@ class Model:
         r = {}
         if option is not None:
             r["option"] = option
-        if n.get("points") is not None and n.get("role"):
-            r["role"], r["points"] = n["role"], int(n["points"])
         if prereqs:
             r["moves"] = prereqs
             if n.get("match") == "any" and len(prereqs) > 1:
                 r["match"] = "any"
-        if "points" in r or "moves" in r:
+        if "moves" in r:
             rules.append(r)
         return rules
 
@@ -521,7 +538,7 @@ class Model:
             kids.setdefault(n["eff_parent"], []).append(n)
         for v in kids.values():
             v.sort(key=lambda x: (x["slot"], x["id"]))   # stable option order (assign_slots)
-        out = {"name": rb["name"], "role": rb["role"], "nodes": []}
+        out = {"name": rb["name"], "nodes": []}
         nodes = out["nodes"]
         current = [n for n in kids.get(None, []) if not n["join"]]
         path = []
@@ -531,8 +548,6 @@ class Model:
             rules = self.node_rules(cur, rules_anc)
             if rules:
                 node["rules"] = rules
-            if cur.get("affinity") is not None:
-                node["affinity"] = cur["affinity"]
             return node
 
         while current:
@@ -563,9 +578,6 @@ class Model:
                         rules.append(r)
             if rules:
                 fork["rules"] = rules
-            aff = [ch[0]["affinity"] for ch in chains if ch[0].get("affinity") is not None]
-            if aff:
-                fork["affinity"] = max(aff)
             nodes.append(fork)
             moves_now = [ch[0]["move"] for ch in chains]
             events = sorted(((n["level"], i, n) for i, ch in enumerate(chains) for n in ch[1:]), key=lambda e: (e[0], e[1]))
@@ -610,7 +622,7 @@ class Model:
         missing = [s for s in need if s not in data["species"]]
         return members, need, missing
 
-    def _keep_parent_slots(self, work, sp, par, carried):
+    def _keep_parent_slots(self, work, sp, par, carried, own_copy=False):
         """An evolution keeps its pre-evolution's branch slots, in order, matched by name as the game
         does (or by "evolves_from", F042). A slot the evolution lacks (the owner added a branch to the
         pre-evolution) is carried into it; its own other branches follow, in its order."""
@@ -631,7 +643,14 @@ class Model:
         for i, w in enumerate(want):
             j = next((k for k, m in enumerate(own) if k not in used and name(m, par) == w), None)
             if j is None:
-                ordered.append(copy.deepcopy(pspec["branches"][i]))
+                m = copy.deepcopy(pspec["branches"][i])
+                if own_copy and m.get("branch") in work["branches"]:   # F070: the evolution's own copy
+                    import independent
+                    br = work["branches"][m["branch"]]
+                    root = self.branch_root(br) or "fork"
+                    m["branch"] = independent.fresh_id(sp, root, set(work["branches"]))
+                    work["branches"][m["branch"]] = copy.deepcopy(br)
+                ordered.append(m)
                 carried.append((sp, w))
             else:
                 used.add(j)
@@ -647,11 +666,38 @@ class Model:
             for sp in sorted(g.families.get(fid, []), key=g.depth):
                 par = g.pre.get(sp, (None,))[0]
                 if par and sp in data["species"] and par in data["species"] and data["species"][sp].get("keep_order"):
-                    self._keep_parent_slots(data, sp, par, c := [])
+                    self._keep_parent_slots(data, sp, par, c := [], own_copy=True)
                     carried += [{"species": s, "label": g.label(s), "branch": nm} for s, nm in c]
         return carried
 
-    def compile_family(self, data, fid, lenient=False, carried=None):
+    def _pair_other_parents(self, sp, tree, used, others):
+        """F044/F070: a species with several pre-evolutions (Solarush: Rapidash and Zebstrika) keeps
+        each one's progress by slot, so its "evolves_from" names are positional: slot i takes over
+        pre-evolution P's slot i. Its order follows `used`; the others' names are re-paired by slot
+        (the game ignores the names; the tree check reads them)."""
+        pres = self.game.pres.get(sp, [])
+        if len(pres) < 2:
+            return
+        for P in pres:
+            if P == used:
+                continue
+            ptree = others.get(P)
+            if not ptree:
+                continue
+            plist = [b["name"] for b in ptree.get("branches", [])]
+            for i, b in enumerate(tree["branches"]):
+                ef = b.get("evolves_from")
+                ef = dict(ef) if isinstance(ef, dict) else ({used: ef} if ef is not None else {})
+                if i < len(plist) and plist[i] != b["name"]:
+                    ef[P] = plist[i]
+                else:
+                    ef.pop(P, None)
+                if ef:
+                    b["evolves_from"] = ef
+                else:
+                    b.pop("evolves_from", None)
+
+    def compile_family(self, data, fid, lenient=False, carried=None, others=None):
         """{species: tree} for a family, slots kept along evolutions. Raises CompileError with the
         exact blocker. lenient (playtest): unmapped members get their projected draft."""
         g = self.game
@@ -669,14 +715,8 @@ class Model:
             while par and par in g.followers:
                 par = g.parent(par)
             spec = work["species"][sp]
-            if par in trees and not spec.get("keep_order"):   # keep the parent's slots first, in order (imported trees keep the game's order)
-                own = [m["branch"] for m in spec.get("branches", [])]
-                parent_ids = [m["branch"] for m in work["species"][par].get("branches", [])]
-                inherited = [copy.deepcopy(next(m for m in work["species"][par]["branches"] if m["branch"] == b)) for b in parent_ids if b not in own]
-                ordered = [next((m for m in spec["branches"] if m["branch"] == b), None) for b in parent_ids]
-                ordered = [m if m is not None else inherited.pop(0) for m in ordered]
-                rest = [m for m in spec["branches"] if m["branch"] not in parent_ids]
-                spec["branches"] = ordered + rest
+            if par in trees and not spec.get("keep_order"):   # keep the parent's slots first, in order, matched by name (F070: ids are each Pokémon's own)
+                self._keep_parent_slots(work, sp, par, carried)
             elif par in trees and sp in g.pre:   # imported order: an evolution still starts with every slot of its pre-evolution (the game's check; forms and Megas are not checked)
                 self._keep_parent_slots(work, sp, par, carried)
             issues = [i for i in self.validate_species(work, sp) if i["level"] == "error"]
@@ -684,6 +724,7 @@ class Model:
                 problems.append(f"{g.label(sp)}: " + "; ".join(i["text"] for i in issues))
                 continue
             trees[sp] = self.compile_species(work, sp)
+            self._pair_other_parents(sp, trees[sp], par, dict(others or self.game.trees, **trees))
         if problems:
             raise CompileError(" | ".join(problems))
         for sp in members:
@@ -742,7 +783,7 @@ class Model:
         """talent_trees.json content with every compilable family replaced (only: just these families;
         the others keep the game's trees, which the editor data already matches). Returns (json, report)."""
         g = self.game
-        base = copy.deepcopy(trees_json if trees_json is not None else tt.normalise_roles(json.load(open(tt.JSON_OUT))))
+        base = copy.deepcopy(trees_json if trees_json is not None else tt.strip_roles(json.load(open(tt.JSON_OUT))))
         report = {"compiled": [], "blocked": [], "carried": []}
         fams = sorted({g.family_of[s] for s in data["species"] if s in g.family_of} | set(lenient_families))
         if only is not None:
@@ -750,7 +791,7 @@ class Model:
         for fid in fams:
             carried = []
             try:
-                trees = self.compile_family(data, fid, lenient=fid in lenient_families, carried=carried)
+                trees = self.compile_family(data, fid, lenient=fid in lenient_families, carried=carried, others=base["species"])
             except CompileError as e:
                 report["blocked"].append({"family": fid, "label": g.label(fid), "reason": str(e)})
                 continue
@@ -787,14 +828,9 @@ class Model:
     def dashboard(self, data):
         g = self.game
         rows = []
-        # A move is mapped once a mapped Pokémon's branch holds it (a branch no Pokémon uses does not count).
-        used = {m["branch"] for spm in data["species"].values() for m in spm.get("branches", [])}
-        mapped_moves = {n["move"] for bid, br in data["branches"].items() if bid in used for n in br["nodes"].values()}
-        all_scope = set()
-        complete = 0
+        complete = progress = unreviewed = 0
         for sp in sorted(g.in_scope(), key=lambda s: g.order[s]):
             cov = self.coverage(data, sp)
-            all_scope |= set(g.scope_moves(sp))
             if sp not in data["species"]:
                 status = "Unmapped"
             elif data["species"][sp].get("imported"):
@@ -804,16 +840,15 @@ class Model:
             else:
                 errs = [i for i in self.validate_species(data, sp) if i["level"] == "error"]
                 status = "Needs review" if errs else "Complete"
-            if status == "Complete":
-                complete += 1
+            complete += status == "Complete"
+            progress += status in ("In progress", "Needs review")
+            unreviewed += status in ("Unmapped", "Imported")
             rows.append({"id": sp, "label": g.label(sp), "family": g.family_of[sp], "status": status,
                          "coverage": cov["decided"] / cov["scope"] if cov["scope"] else 1.0,
                          "tree": cov["tree"], "teach": cov["teach"], "exclude": cov["exclude"], "scope": cov["scope"],
                          "icon": g.species_info.get(sp, {}).get("icon"), "types": g.species_info.get(sp, {}).get("types", [])})
-        scope_total = len(all_scope)
-        return {"moves_mapped": len(mapped_moves), "moves_unmapped": len(all_scope - mapped_moves),
-                "pokemon_complete": complete, "pokemon_remaining": len(rows) - complete,
-                "pokemon_total": len(rows), "moves_total": scope_total, "rows": rows}
+        return {"pokemon_complete": complete, "pokemon_in_progress": progress, "pokemon_unreviewed": unreviewed,
+                "pokemon_remaining": len(rows) - complete, "pokemon_total": len(rows), "rows": rows}
 
 
 class CompileError(Exception):

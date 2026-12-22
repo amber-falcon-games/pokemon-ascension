@@ -41,7 +41,7 @@ struct MemBlock
     u8 data[0];
 };
 
-#define HEAP_SIZE 0x1E500   // Pokémon Ascension F049: was 0x1C500; the AI tables for 32 battle moves peaked at 117,680 B in a trainer battle
+#define HEAP_SIZE 0x20500   // Pokémon Ascension: was 0x1C500; F049 +8 KB (AI tables for 32 battle moves peaked at 117,680 B in a trainer battle); battle-heap fix +8 KB (wild battle left ~11.6 KB free, largest block 7.5 KB, too little for big move-animation sheets)
 extern u8 gHeap[HEAP_SIZE];
 
 #if TESTING || !defined(NDEBUG)

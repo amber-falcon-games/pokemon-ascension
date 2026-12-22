@@ -3,6 +3,7 @@
 Sources (the owner's ChatGPT images, flat magenta background; the item icon on a transparent one):
   graphics/pokemon/rapidash/mega/source/sheet.png      front idle, front rearing, back, two small icon poses
   graphics/pokemon/rapidash/mega/source/icon.png       the party icon, two frames (owner, F063)
+  graphics/pokemon/solarush/source/icon.png            Solarush's party icon, two frames (owner)
   graphics/pokemon/rapidash/mega/source/back.png       the back sprite, framed like Rapidash's (owner, F063)
   graphics/pokemon/rapidash/mega/source/overworld.png  overworld: down A/B, up A/B, left A/B
   graphics/pokemon/solarush/source/sheet.png           front idle, front gallop, (back, unused), then
@@ -340,7 +341,13 @@ B = [max(B, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))]   # the pose; a wisp's
 pal = build_palette([(sheet, P[0]), (sheet, P[1]), (backsrc, B[0])])
 pal16 = np.vstack([[152, 208, 160], pal])
 ow = [(P[3], P[4]), (P[5], P[6]), (P[7], P[8])]
-icon, ipal, n = icon_frames(sheet, P[7], P[8], pal)      # no icon poses on the sheet: the side walk frames
+# Owner playtest (2026-12-22): the owner's own two-frame icon art (source/icon.png), like Mega
+# Rapidash's; the spark wisps around it are dropped as on the sheet.
+iconsrc = load(D + '/source/icon.png', drop_wisps=True)
+I = find_poses(iconsrc[1], grow=2)
+I = sorted(I, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))[-2:]   # the two poses, not a wisp's leftover
+I = sorted(I, key=lambda b: b[0])                                 # left frame first
+icon, ipal, n = icon_frames(iconsrc, I[0], I[1], pal)
 write_mon(D, front_frames(sheet, P[0], P[1], pal), back_frame(backsrc, B[0], pal),
           overworld(sheet, ow, pal), icon, ipal, pal16)
 print('Solarush: iconPalIndex', n)

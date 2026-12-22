@@ -34,15 +34,14 @@ TEST("Starters (F038b): every set of answers gives one Grass, one Fire and one W
     }
 }
 
-TEST("Starters (F038b): no answers gives the Hoenn trio and no lean")
+TEST("Starters (F038b): no answers gives the Hoenn trio")
 {
     EXPECT_EQ(Ascension_StarterForSlot(0, 0), SPECIES_TREECKO);
     EXPECT_EQ(Ascension_StarterForSlot(1, 0), SPECIES_TORCHIC);
     EXPECT_EQ(Ascension_StarterForSlot(2, 0), SPECIES_MUDKIP);
-    EXPECT_EQ(Ascension_StarterLeanRole(0), ASC_ROLE_COUNT);
 }
 
-TEST("Starters (F038b): the sound picks the region; the storm answer is the lean")
+TEST("Starters (F038b): the sound picks the region")
 {
     u32 r, slot, campfire = 0;
     // "A campfire, far from anywhere" (Sinnoh, Paldea): each starter comes from Gen 4 or 9.
@@ -55,12 +54,11 @@ TEST("Starters (F038b): the sound picks the region; the storm answer is the lean
                 campfire++;
         }
     EXPECT_EQ(campfire, 9);
-    EXPECT_EQ(Ascension_StarterLeanRole(Ascension_PackStarterAnswers(ASC_ROLE_TACTICS, 0, 0)), ASC_ROLE_TACTICS);
 }
 
 TEST("Starters (F038b): Birch's bag reads the answers from the save")
 {
-    u32 answers = Ascension_PackStarterAnswers(ASC_ROLE_ASSAULT, ASC_STARTER_SPEED, ASC_REGION_SHORE);
+    u32 answers = Ascension_PackStarterAnswers(ASC_STARTER_STYLE_OFFENCE, ASC_STARTER_SPEED, ASC_REGION_SHORE);
     VarSet(VAR_ASCENSION_STARTER_ANSWERS, answers);
     EXPECT_EQ(GetStarterPokemon(0), Ascension_StarterForSlot(0, answers));
     EXPECT_EQ(GetStarterPokemon(1), Ascension_StarterForSlot(1, answers));
@@ -73,7 +71,7 @@ TEST("Starters (F038b): Birch's bag reads the answers from the save")
 // F038c: the rival's Hoenn starter becomes the matching starter from the offered trio, same stage.
 TEST("Starters (F038c): the rival's starter follows the offered trio")
 {
-    u32 trees = Ascension_PackStarterAnswers(ASC_ROLE_TACTICS, ASC_STARTER_SPEED, ASC_REGION_TREES);   // Chikorita, Cyndaquil, Froakie
+    u32 trees = Ascension_PackStarterAnswers(ASC_STARTER_STYLE_TEMPO, ASC_STARTER_SPEED, ASC_REGION_TREES);   // Chikorita, Cyndaquil, Froakie
     EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_TORCHIC, trees), SPECIES_CYNDAQUIL);
     EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_COMBUSKEN, trees), SPECIES_QUILAVA);
     EXPECT_EQ(Ascension_RivalStarterSpecies(TRAINER_CLASS_RIVAL, SPECIES_SWAMPERT, trees), SPECIES_GRENINJA);

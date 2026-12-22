@@ -2166,13 +2166,9 @@ u32 GetBoxMonData3(struct BoxPokemon *boxMon, s32 field, u8 *data)
             retVal = GetSubstruct1(boxMon)->pp4;
             break;
         case MON_DATA_HP_EV ... MON_DATA_SPDEF_EV:
-            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F027 (D039): EVs come from role affinity
+            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F071 (D121): no EVs (roles and affinity are gone)
             {
-                static const u8 sEvStat[] = {STAT_HP, STAT_ATK, STAT_DEF, STAT_SPEED, STAT_SPATK, STAT_SPDEF};
-                struct PokemonSubstruct2 *s2 = GetSubstruct2(boxMon);
-                retVal = Ascension_DerivedEv(GetSubstruct0(boxMon)->species,
-                                             s2->hpEV | (s2->attackEV << 8) | (s2->defenseEV << 16),
-                                             sEvStat[field - MON_DATA_HP_EV]);
+                retVal = 0;
                 break;
             }
             switch (field)
@@ -2737,7 +2733,7 @@ void SetBoxMonData(struct BoxPokemon *boxMon, s32 field, const void *dataArg)
             SET8(GetSubstruct1(boxMon)->pp4);
             break;
         case MON_DATA_HP_EV:
-            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F027: the EV bytes hold role affinity
+            if (ASCENSION_MOVE_LIST)   // Pokémon Ascension F071: no EVs; the EV bytes stay clear
                 break;
             SET8(GetSubstruct2(boxMon)->hpEV);
             break;

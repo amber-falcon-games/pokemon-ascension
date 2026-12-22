@@ -34,7 +34,7 @@ class ImportError_(Exception):
 
 
 def signature(b):
-    return json.dumps([b["name"], b["role"], b.get("evolves_from"),
+    return json.dumps([b["name"], b.get("evolves_from"),
                        [[n["moves"], bool(n.get("follows"))] for n in b["nodes"]]])
 
 
@@ -78,7 +78,7 @@ def build_branch(b):
             new.append(nid)
         cur = new
         pos.append(new)
-    br = {"name": b["name"], "role": b["role"], "nodes": nodes}
+    br = {"name": b["name"], "nodes": nodes}
     if "evolves_from" in b:
         br["evolves_from"] = copy.deepcopy(b["evolves_from"])
     return br, pos
@@ -97,8 +97,6 @@ def branch_mapping(model, sp, bid, br, b, pos):
             ov = {}
             if model.default_level(sp, br, nid) != gn["level"]:
                 ov["level"] = gn["level"]
-            if "affinity" in gn:
-                ov["affinity"] = gn["affinity"]
             if ov:
                 mm["nodes"][nid] = ov
     mm["eligible"].sort()
@@ -131,7 +129,7 @@ def game_mapping(model, data, sp):
             want, pos = build_branch(b)
         except ImportError_:
             return None
-        bid = next((c for c in cands if data["branches"][c].get("role") == b["role"] and data["branches"][c].get("name") == b["name"]
+        bid = next((c for c in cands if data["branches"][c].get("name") == b["name"]
                     and shape(data["branches"][c]) == shape(want) and data["branches"][c].get("evolves_from") == want.get("evolves_from")), None)
         if bid is None:
             return None
@@ -199,7 +197,7 @@ def main():
     args = ap.parse_args()
     model = M.Model()
     data = M.load_data()
-    trees_json = M.tt.normalise_roles(json.load(open(M.tt.JSON_OUT)))
+    trees_json = M.tt.strip_roles(json.load(open(M.tt.JSON_OUT)))
     rep = import_trees(model, data, trees_json["species"])
     diff, blocked, out = round_trip(model, data, trees_json)
     print(f"imported {rep['species']} Pokémon in {rep['families']} families ({rep['branches']} branches); "

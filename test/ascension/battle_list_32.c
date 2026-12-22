@@ -30,10 +30,10 @@ static const struct TalentNode sNodes[TEST_BRANCHES][2] =
 
 static const struct TalentBranch sBranches[TEST_BRANCHES] =
 {
-    {1, sNodes[0], ASC_ROLE_TACTICS}, {1, sNodes[1], ASC_ROLE_TACTICS}, {1, sNodes[2], ASC_ROLE_TACTICS},
-    {1, sNodes[3], ASC_ROLE_TACTICS}, {1, sNodes[4], ASC_ROLE_TACTICS}, {1, sNodes[5], ASC_ROLE_DEFENCE},
-    {1, sNodes[6], ASC_ROLE_DEFENCE}, {1, sNodes[7], ASC_ROLE_DEFENCE}, {1, sNodes[8], ASC_ROLE_TACTICS},
-    {1, sNodes[9], ASC_ROLE_TACTICS}, {2, sNodes[10], ASC_ROLE_ASSAULT}, {1, sNodes[11], ASC_ROLE_ASSAULT},
+    {1, sNodes[0]}, {1, sNodes[1]}, {1, sNodes[2]},
+    {1, sNodes[3]}, {1, sNodes[4]}, {1, sNodes[5]},
+    {1, sNodes[6]}, {1, sNodes[7]}, {1, sNodes[8]},
+    {1, sNodes[9]}, {2, sNodes[10]}, {1, sNodes[11]},
 };
 
 static const struct TalentTree sTree = {TEST_BRANCHES, sBranches, 0, NULL, 0, NULL};
@@ -102,17 +102,15 @@ TEST("Battle list 32 (F049): choices, TM jumps and pips are kept per branch past
     EXPECT(ListHas(&mon, MOVE_PSYSHOCK));
     EXPECT_EQ(Ascension_BranchCurrentNode(&mon, 10), 1);
 
-    Ascension_SetBranchPips(&mon, 31, 5);
-    Ascension_SetBranchPips(&mon, 11, 7);
-    EXPECT_EQ(Ascension_GetBranchPips(&mon, 31), 5);
-    EXPECT_EQ(Ascension_GetBranchPips(&mon, 11), 7);
-    EXPECT_EQ(Ascension_GetTalentChoice(&mon, 10), 1);   // pips and choice share the byte
+    Ascension_SetTalentChoice(&mon, 31, 2);
+    EXPECT_EQ(Ascension_GetTalentChoice(&mon, 31), 2);
+    EXPECT_EQ(Ascension_GetTalentChoice(&mon, 10), 1);
 
     // Through the PC (a box copy) and a whole-Pokémon copy.
     box = mon.box;
     BoxMonToMon(&box, &copy);
     EXPECT_EQ(Ascension_GetTalentChoice(&copy, 10), 1);
-    EXPECT_EQ(Ascension_GetBranchPips(&copy, 31), 5);
+    EXPECT_EQ(Ascension_GetTalentChoice(&copy, 31), 2);
     EXPECT_EQ(Ascension_BranchCurrentNode(&copy, 10), 1);
     EXPECT(ListHas(&copy, MOVE_PSYSHOCK));
     StopTestTree();
@@ -121,33 +119,15 @@ TEST("Battle list 32 (F049): choices, TM jumps and pips are kept per branch past
 TEST("Battle list 32 (F049): the 8-branch views still read and write branches 1-8")
 {
     struct Pokemon mon;
-    u32 mastery = 0x123456, choices = 0xE4E4, b;
+    u32 choices = 0xE4E4, b;
 
     CreateMon(&mon, SPECIES_PIKACHU, 30, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(&mon, MON_DATA_ASC_MASTERY, &mastery);
     SetMonData(&mon, MON_DATA_TALENT_CHOICES, &choices);
-    EXPECT_EQ(GetMonData(&mon, MON_DATA_ASC_MASTERY), mastery);
     EXPECT_EQ(GetMonData(&mon, MON_DATA_TALENT_CHOICES), choices);
     for (b = 0; b < 8; b++)
-    {
-        EXPECT_EQ(Ascension_GetBranchPips(&mon, b), (mastery >> (3 * b)) & 7);
         EXPECT_EQ(Ascension_GetTalentChoice(&mon, b), (choices >> (2 * b)) & 3);
-    }
     for (; b < ASC_MAX_BRANCHES; b++)
-        EXPECT_EQ(Ascension_GetBranchPips(&mon, b), 0);
-}
-
-TEST("Battle list 32 (F049): opponents get full mastery on every branch")
-{
-    struct Pokemon mon;
-    u32 b;
-
-    UseTestTree();
-    CreateMon(&mon, TEST_SPECIES, 50, 0, OTID_STRUCT_PRESET(0));
-    Ascension_SeasonMon(&mon, TRUE);
-    for (b = 0; b < ASC_MAX_BRANCHES; b++)
-        EXPECT_EQ(Ascension_GetBranchPips(&mon, b), ASC_MAX_PIPS);
-    StopTestTree();
+        EXPECT_EQ(Ascension_GetTalentChoice(&mon, b), 0);
 }
 
 SINGLE_BATTLE_TEST("Battle list 32 (F049): the player can use its 12th branch's move")
@@ -196,7 +176,7 @@ static const struct TalentNode sFullNodes[MAX_BATTLE_MOVES][1] =
     {{1, 1, {MOVE_PROTECT}}}, {{1, 1, {MOVE_SWORDS_DANCE}}}, {{1, 1, {MOVE_TOXIC}}}, {{1, 1, {MOVE_THUNDER_WAVE}}},
     {{1, 1, {MOVE_RECOVER}}}, {{1, 1, {MOVE_LIGHT_SCREEN}}}, {{1, 1, {MOVE_REFLECT}}}, {{1, 1, {MOVE_SPORE}}},
 };
-#define FULL_BRANCH(i) {1, sFullNodes[i], ASC_ROLE_ASSAULT}
+#define FULL_BRANCH(i) {1, sFullNodes[i]}
 static const struct TalentBranch sFullBranches[MAX_BATTLE_MOVES] =
 {
     FULL_BRANCH(0), FULL_BRANCH(1), FULL_BRANCH(2), FULL_BRANCH(3), FULL_BRANCH(4), FULL_BRANCH(5), FULL_BRANCH(6), FULL_BRANCH(7),
@@ -212,7 +192,11 @@ AI_DOUBLE_BATTLE_TEST("Battle list 32 (F049): AI thinking time with 8, 16 and 32
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     u32 branches, ceiling;
-    PARAMETRIZE { branches = 8; ceiling = 34; }
+    // 8 moves: 32 frames alone and in most runner orders, 37 when this is the runner's first battle
+    // after the Battle Lab tests (measured 2026-12-22 when a new test file shifted the runners; the
+    // same build gives 32 alone; 16 and 32 moves measure 75 and 178 either way, so it is a one-time
+    // cost of that order). The ceiling allows it; 16 and 32 still guard growth.
+    PARAMETRIZE { branches = 8; ceiling = 40; }
     PARAMETRIZE { branches = 16; ceiling = 76; }
     PARAMETRIZE { branches = MAX_BATTLE_MOVES; ceiling = 184; }
     GIVEN {

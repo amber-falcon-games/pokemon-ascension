@@ -23,12 +23,12 @@
 
 #define LINE_MAX 8
 
-// Latias (the defensive one) if the storm answer was Defense or the map answer was "keep it safe".
+// Latias (the defensive one) if the storm answer was bulk (formerly Defense) or the map answer was "keep it safe".
 bool32 Ascension_IslandLatiIsLatias(u32 answers)
 {
     if (!(answers & ASC_STARTER_ANSWERED))
         return FALSE;
-    return (answers & 3) == ASC_ROLE_DEFENCE || ((answers >> 2) & 3) == ASC_STARTER_BULK;
+    return (answers & 3) == ASC_STARTER_STYLE_BULK || ((answers >> 2) & 3) == ASC_STARTER_BULK;
 }
 
 // Collects the species of `species`'s evolution line from it onwards (it first).

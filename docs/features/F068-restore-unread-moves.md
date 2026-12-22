@@ -12,8 +12,9 @@ The tools' move reader (`parse_moves` in `tools/ascension/talent_trees.py`, `par
 Moves the reader skips are not in the editor's pool, so the F062b clean slate left them off every tree: 573 species never learned them (a Poochyena never learned Bite, a Pidgey never learned Gust). The game itself reads these moves correctly.
 
 1. The reader evaluates a config choice against this build's config (`include/config/general.h`, `battle.h`: `B_UPDATED_MOVE_TYPES` is `GEN_LATEST` = Gen 9, so Growth and Snap Trap, gated on `GEN_CHAMPIONS` = Gen 9 + 1, keep Normal and Grass; Codex review) and ends an entry at a `},` with any indent up to four spaces. All 935 moves are read; no other move's data changes.
-2. `tools/ascension/talent_editor/restore_moves.py` (D119 A) rebuilds every family whose trees are exactly what the clean slate makes from them with the old reader, so each missing move becomes its own branch at its learnset level, as the clean slate did. Families edited by hand since the clean slate are kept as they are; their missing moves show as undecided in the editor. Role gates set by the owner (Counter's Defense 60 on Mightyena) are kept.
+2. `tools/ascension/talent_editor/restore_moves.py` (D119 A) rebuilds every family whose trees are exactly what the clean slate makes from them with the old reader, so each missing move becomes its own branch at its learnset level, as the clean slate did. Families edited by hand since the clean slate are kept as they are; their missing moves show as undecided in the editor.
 3. In the repository every family matched (540 rebuilt, 0 kept): the clean slate reset all trees (D114-7) and none was edited after it.
+4. Brought up to date with main on 2026-12-22, after F070 (every Pokémon its own tree) and F071 (roles removed). Those changed the editor data only by two deterministic conversions, `independent.privatize` and the role strip in `load_data`; applying them to main's old base reproduces main's editor data byte for byte. So the restored data from step 3 was put through the same two conversions instead of rerunning the restore (whose "untouched since the clean slate" test sees F070's renamed branches as hand edits): the compiled trees are identical before and after the conversion (540 families, 0 blocked, 0 species differ, egg moves equal), and tree version 4 is the same as before apart from the role keys F071 removed. `restore_moves.py` is a one-time migration for data from before F070; it is not meant to be rerun.
 
 ## Explicit exclusions
 - No change to the game's move data or battle code.
@@ -23,7 +24,7 @@ Moves the reader skips are not in the editor's pool, so the F062b clean slate le
 ## Acceptance criteria
 - [x] Both readers parse 935/935 moves; the 922 already read are unchanged.
 - [x] Poochyena learns Sand Attack at 7 and Bite at 10; Pidgey Sand Attack at 5 and Gust at 9; Clefairy Sweet Kiss and Charm at 1, Moonlight at 24; Kleavor Stone Axe; Greninja Water Shuriken at 36.
-- [x] Counter keeps Lv 33 and Defense 60 on Mightyena.
+- [x] Counter keeps Lv 33 on Mightyena (its Defense 60 gate went with F071).
 - [x] `talent_trees.py check`: 1337 species, 0 errors; editor validation 0 errors; tree version 4 recorded.
 - [x] Overflow listed (below).
 - [ ] Owner playtest: a Poochyena reaching Lv 10 learns Bite.

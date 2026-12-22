@@ -34,27 +34,6 @@ WILD_BATTLE_TEST("Battle evolution (D087): no evolution in battle once the battl
     }
 }
 
-// D042: a role reaching 100 in a battle no longer evolves a Pokémon early (Mudkip evolves at 16).
-WILD_BATTLE_TEST("Battle evolution (F030): a role reaching 100 no longer evolves Mudkip early")
-{
-    gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
-    GIVEN {
-        u32 affinity = 99;
-        gAscensionCombatTestOverride = TRUE;
-        gAscensionMoveListTestOverride = TRUE;
-        PLAYER(SPECIES_MUDKIP) { Level(13); }
-        SetMonData(&PLAYER_PARTY[0], MON_DATA_ASC_AFFINITY, &affinity);
-        OPPONENT(SPECIES_CATERPIE) { Level(2); HP(1); }
-    } WHEN {
-        TURN { MOVE(player, MOVE_TACKLE); }
-    } SCENE {
-        MESSAGE("The wild Caterpie fainted!");
-        NOT MESSAGE("What? Mudkip is evolving!\n(B: stop)");
-    } THEN {
-        EXPECT_EQ(GetMonData(&gParties[B_TRAINER_PLAYER][0], MON_DATA_SPECIES), SPECIES_MUDKIP);
-    }
-}
-
 WILD_BATTLE_TEST("Battle evolution (F030): no trigger, no early evolution")
 {
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for

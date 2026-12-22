@@ -22,6 +22,7 @@ import model as M     # noqa: E402
 import autopop        # noqa: E402
 import server         # noqa: E402
 import import_game    # noqa: E402
+import independent    # noqa: E402
 import roster         # noqa: E402
 
 MODEL = M.Model()
@@ -34,7 +35,7 @@ def legacy_data():
     trees, so tests of those mechanics use the Charmander, Pichu, Bulbasaur and Galarian Articuno
     families as they were in tree version 2, laid over the current data."""
     data = copy.deepcopy(DATA)
-    old = json.load(open(FIXTURE))
+    old = M.strip_editor_roles(json.load(open(FIXTURE)))   # F071 (D121): the fixture predates it
     data["species"].update(old["species"])
     data["branches"].update(old["branches"])
     return data
@@ -80,7 +81,7 @@ class TalentEditor(unittest.TestCase):
         for sp in ("SPECIES_CHARMANDER", "SPECIES_PIKACHU"):
             rb = [m for m in LEGACY["species"][sp]["branches"] if m["branch"] == "br_defense_curl"]
             self.assertEqual(len(rb), 1, sp)
-            self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17, "role": "Defense", "points": 40,
+            self.assertEqual(rb[0]["nodes"]["protect"], {"level": 17,
                                                           "prereqs": ["MOVE_DEFENSE_CURL"], "match": "all"})
 
     def test_conflicts_are_reported(self):
@@ -152,7 +153,7 @@ class TalentEditor(unittest.TestCase):
         self.assertEqual(capacity(33), ["error"])
 
     def test_match_any_met_by_an_ancestor_needs_nothing_more(self):
-        n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any", "points": None, "role": None}
+        n = {"prereqs": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}
         self.assertEqual(MODEL.node_rules(n, {"MOVE_SCRATCH"}), [])
         self.assertEqual(MODEL.node_rules(dict(n, match="all"), {"MOVE_SCRATCH"}), [{"moves": ["MOVE_PROTECT"]}])
         self.assertEqual(MODEL.node_rules(n, set()), [{"moves": ["MOVE_SCRATCH", "MOVE_PROTECT"], "match": "any"}])
@@ -180,17 +181,16 @@ class TalentEditor(unittest.TestCase):
         self.assertEqual(MODEL.family_egg_moves(data, fid), {})            # unedited: the game's list
         tail_whip = [n for m in data["species"]["SPECIES_PONYTA"]["branches"]
                      for n in data["branches"][m["branch"]]["nodes"].values() if n["move"] == "MOVE_TAIL_WHIP"]
-        tail_whip[0]["egg"] = "also"   # its branch is shared with Galarian Ponyta
+        tail_whip[0]["egg"] = "also"   # F070: Ponyta's own branch; Galarian Ponyta has its own copy
         data["species"]["SPECIES_PONYTA"]["egg_off"] = ["MOVE_THRASH"]
         eggs = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA"]
-        galar = MODEL.family_egg_moves(data, fid)["SPECIES_PONYTA_GALAR"]   # its own list, sharing the flagged branch
-        self.assertEqual(galar, MODEL.game.egg_upstream["SPECIES_PONYTA_GALAR"] + ["MOVE_TAIL_WHIP"])
+        self.assertNotIn("SPECIES_PONYTA_GALAR", MODEL.family_egg_moves(data, fid))   # its list is untouched
         self.assertEqual(eggs, [m for m in upstream if m != "MOVE_THRASH"] + ["MOVE_TAIL_WHIP"])
         trees, report = MODEL.compile_all(data, only=[fid])
         if any(c["family"] == fid for c in report["compiled"]):
             self.assertEqual(trees["egg_moves"]["SPECIES_PONYTA"], eggs)
             self.assertNotIn("SPECIES_RAPIDASH", trees["egg_moves"])   # Ponyta's list is the one breeding reads
-            self.assertEqual(trees["egg_moves"]["SPECIES_PONYTA_GALAR"], galar)
+            self.assertNotIn("SPECIES_PONYTA_GALAR", trees.get("egg_moves", {}))
 
     def test_egg_list_belongs_to_the_species_breeding_produces(self):   # F065, PR #122 review
         g = MODEL.game
@@ -206,7 +206,7 @@ class TalentEditor(unittest.TestCase):
 
     def test_egg_only_node_stands_alone_and_compiles_to_the_egg_level(self):   # F065
         data = copy.deepcopy(DATA)
-        data["branches"]["br_test_egg"] = {"name": "Egg", "role": "Assault",
+        data["branches"]["br_test_egg"] = {"name": "Egg",
                                            "nodes": {"flare_blitz": {"move": "MOVE_FLARE_BLITZ", "parent": None, "level": 1, "egg": "only"}}}
         data["species"]["SPECIES_PONYTA"]["branches"].append({"branch": "br_test_egg", "root": None, "skip": [], "eligible": ["flare_blitz"], "nodes": {}})
         self.assertNotIn("egg", codes("SPECIES_PONYTA", data))
@@ -278,14 +278,54 @@ class TalentEditor(unittest.TestCase):
                 self.assertEqual(code, 200, out)
                 self.assertNotEqual(server.token(), old)
                 game = json.load(open(paths["json"]))
-                # Options keep their order (slots) when a level changes; the fork is gated as a whole.
-                self.assertIn({"level": 19, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"],
-                               "rules": [{"role": "Defense", "points": 40}]},
+                # Options keep their order (slots) when a level changes; F071: no role points to gate it.
+                self.assertIn({"level": 19, "moves": ["MOVE_ENDURE", "MOVE_PROTECT"]},
                               [n for b in game["species"]["SPECIES_PIKACHU"]["branches"] for n in b["nodes"]])
             finally:
                 M.EDITOR_JSON, server.tt.JSON_OUT, server.tt.H_OUT, watched = saved
                 server.WATCHED[:] = [M.EDITOR_JSON, server.tt.JSON_OUT]
-                MODEL.game.trees = server.tt.normalise_roles(json.load(open(server.tt.JSON_OUT)))["species"]
+                MODEL.game.trees = server.tt.strip_roles(json.load(open(server.tt.JSON_OUT)))["species"]
+
+
+class IndependentTreesTest(unittest.TestCase):
+    """F070 (D120): every Pokémon owns its branches; a save never changes another Pokémon."""
+    def test_no_branch_is_shared(self):
+        users = independent.users_of(DATA)
+        self.assertEqual([b for b, u in users.items() if len(u) > 1], [])
+        self.assertEqual(set(DATA["branches"]), set(users))   # and none is left unused
+
+    def test_privatize_keeps_every_compiled_tree(self):
+        data = copy.deepcopy(LEGACY)   # the version 2 families shared branches across families
+        fams = sorted({MODEL.game.family_of[s] for s in ("SPECIES_CHARMANDER", "SPECIES_PICHU", "SPECIES_BULBASAUR")})
+        before, _ = MODEL.compile_all(data, only=fams)
+        self.assertTrue([b for b, u in independent.users_of(data).items() if len(u) > 1])
+        independent.privatize(MODEL, data)
+        self.assertEqual([b for b, u in independent.users_of(data).items() if len(u) > 1], [])
+        after, _ = MODEL.compile_all(data, only=fams)
+        for f in fams:
+            for sp in MODEL.game.families[f]:
+                self.assertEqual(after["species"].get(sp), before["species"].get(sp), sp)
+
+    def test_saving_a_shared_branch_gives_the_saved_pokemon_its_own_copy(self):
+        data = copy.deepcopy(LEGACY)
+        pika = copy.deepcopy(data["species"]["SPECIES_PIKACHU"])
+        br = copy.deepcopy(data["branches"]["br_defense_curl"])
+        br["nodes"].pop("endure", None)
+        changes = {"species": {"SPECIES_PIKACHU": pika}, "branches": {"br_defense_curl": br, "br_quick_attack": None}}
+        renamed = independent.isolate(data, changes)
+        new = dict((old, nid) for sp, old, nid in renamed)
+        self.assertIn("br_defense_curl", new)
+        self.assertNotIn("br_defense_curl", changes["branches"])        # Charmander's stays as it was
+        self.assertEqual(changes["branches"][new["br_defense_curl"]], br)  # Pikachu's own, changed
+        self.assertTrue(new["br_defense_curl"].startswith("br_pikachu_"))
+        self.assertNotIn("br_quick_attack", changes["branches"])        # others still use it: not deleted
+        self.assertNotIn("br_defense_curl", [m["branch"] for m in pika["branches"]])
+
+    def test_copy_from_gives_own_branches_with_own_levels(self):
+        p = server.copy_preview(MODEL, DATA, "SPECIES_RAPIDASH", "SPECIES_PONYTA")
+        ids = [m["branch"] for m in p["mapping"]["branches"]]
+        self.assertTrue(ids and all(i in p["branches"] and i not in DATA["branches"] for i in ids))
+        self.assertTrue(all(i.startswith("br_rapidash_") for i in ids))
 
 
 class RosterTest(unittest.TestCase):
@@ -377,7 +417,7 @@ class ImportGameTest(unittest.TestCase):
 
     def setUp(self):
         with open(os.path.join(HERE, "..", "..", "data", "ascension", "talent_trees.json")) as f:
-            self.game = M.tt.normalise_roles(json.load(f))
+            self.game = M.tt.strip_roles(json.load(f))
         self.fams = sorted({MODEL.game.family_of[s] for s in self.SAMPLE})
 
     def test_import_round_trip(self):

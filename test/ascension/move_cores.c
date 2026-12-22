@@ -42,7 +42,6 @@ static void Wear(struct Pokemon *mon, u16 item)
 static struct Pokemon *Setup(u32 species, u32 level)
 {
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = FALSE;
     ZeroPlayerPartyMons();
     memset(gSaveBlock1Ptr->ascGear, 0, sizeof(gSaveBlock1Ptr->ascGear));
     FlagClear(FLAG_ASCENSION_F055_CORES);
@@ -170,7 +169,6 @@ TEST("F055: at 10 uses an on-tree Core is mastered by the F050 rules")
     gTalentTreeTestVersion = 2;   // F062b: the hand-built trees these mechanics were written for
     struct Pokemon *mon = Setup(SPECIES_CHARMANDER, 10);
     u32 core = AscCore_FromItem(ITEM_TM_FLAMETHROWER);
-    u32 pips = Ascension_GetBranchPips(mon, 0);
     Wear(mon, ITEM_TM_FLAMETHROWER);
     Use(MOVE_FLAMETHROWER, ASC_CORE_MASTERY_USES - 1);
     Ascension_ProgressionBattleEnd();
@@ -182,7 +180,6 @@ TEST("F055: at 10 uses an on-tree Core is mastered by the F050 rules")
     EXPECT(ListHas(mon, MOVE_FLAMETHROWER));   // kept without the Core
     EXPECT(!ListHas(mon, MOVE_EMBER));         // it replaced Ember on its branch
     EXPECT_EQ(Ascension_MoveLearnState(mon, MOVE_EMBER), ASC_LEARN_LEARNED);
-    EXPECT_EQ(Ascension_GetBranchPips(mon, 0), pips);
     Done();
 }
 

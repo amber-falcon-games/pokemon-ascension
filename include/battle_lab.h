@@ -12,9 +12,8 @@ enum { LAB_SIDE_PLAYER, LAB_SIDE_OPPONENT, LAB_SIDE_COUNT };
 #define LAB_SLOT_ACTIVE    (1 << 0)   // sent into battle
 #define LAB_SLOT_MODIFIED  (1 << 1)   // differs from the scenario: built from the slot fields
 // F048: the talent editor's playtest. With this flag (and tree moves) the four move fields carry the
-// Pokémon's talent state instead of moves: moves[0] = branch choices (2 bits per branch),
-// moves[1] | (moves[2] & 0xFF) << 16 = role affinity (3 x 8 bits),
-// moves[2] >> 8 | moves[3] << 8 = move-mastery pips (8 x 3 bits).
+// Pokémon's talent state instead of moves: moves[0] = branch choices (2 bits per branch); moves[1-3]
+// held role affinity and mastery pips until F071 (D121) and are ignored now.
 #define LAB_SLOT_TALENT_SETUP (1 << 2)
 #define LAB_DEFAULT_LEVEL  50
 
@@ -215,7 +214,6 @@ bool32 BattleLab_ActionIsStance(u32 move, u32 action);   // FALSE: the move is s
 void BattleLab_SetBoost(u32 battler, u32 boost);
 u32 BattleLab_GetBoost(u32 battler);
 bool32 BattleLab_IsStance(u32 battler);
-u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction);   // F027: enum AscRole
 void BattleLab_OnHealthboxShown(void);
 void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp);   // F029: energy keeps its share
 bool32 BattleLab_IsSpringingTrap(u32 battler);   // this action is a sprung trap (F023)
@@ -288,7 +286,6 @@ static inline bool32 BattleLab_ActionIsStance(u32 move, u32 action) { return FAL
 static inline void BattleLab_SetBoost(u32 battler, u32 boost) {}
 static inline u32 BattleLab_GetBoost(u32 battler) { return 0; }
 static inline bool32 BattleLab_IsStance(u32 battler) { return FALSE; }
-static inline u32 BattleLab_ActionRole(u32 move, u32 boost, bool32 springingTrap, bool32 counterReaction) { return 3; }
 static inline void BattleLab_OnHealthboxShown(void) {}
 static inline void BattleLab_OnBattlerEvolved(u32 battler, u32 oldMaxHp, u32 newMaxHp) {}
 static inline bool32 BattleLab_IsSpringingTrap(u32 battler) { return FALSE; }

@@ -92,3 +92,20 @@ SINGLE_BATTLE_TEST("Mega names: an opposing Mega is named in full too")
         MESSAGE("The opposing Mega Charizard Y used Celebrate!");
     }
 }
+
+// Owner playtest: the PC box panel showed a Mega Rapidash as "Rapidash". The panel uses the
+// species' form name, shortened to "M." in its 72-pixel window when needed.
+TEST("Mega names: the PC panel's form name, full when it fits and M. when not")
+{
+    u8 name[ASC_DISPLAY_NAME_SIZE];
+
+    Ascension_EvolvedFormNameToFit(name, SPECIES_RAPIDASH_MEGA, FONT_NORMAL, 200);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Mega Rapidash")), 0);
+    Ascension_EvolvedFormNameToFit(name, SPECIES_CHARIZARD_MEGA_X, FONT_NORMAL, 20);
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("M.Charizard X")), 0);
+    Ascension_EvolvedFormNameToFit(name, SPECIES_RAPIDASH, FONT_NORMAL, 20);   // not a Mega: unchanged
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("Rapidash")), 0);
+    // the panel's own widths (9 tiles, less the margins): a Mega Charizard X does not fit in full
+    Ascension_EvolvedFormNameToFit(name, SPECIES_CHARIZARD_MEGA_X, FONT_SHORT, 9 * 8 - 12 - GetStringWidth(FONT_SHORT, COMPOUND_STRING("/"), 0));
+    EXPECT_EQ(StringCompare(name, COMPOUND_STRING("M.Charizard X")), 0);
+}

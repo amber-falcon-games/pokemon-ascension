@@ -15,6 +15,10 @@ A family counts as not edited by hand when its trees are exactly what the clean 
 them with the old reader (the 13 moves left out). Those families are rebuilt by the clean slate with
 the fixed reader; every other family is kept as it is.
 
+A one-time migration for editor data from before F070 (independent trees): it was run on that data,
+which F070's privatize and F071's role strip then converted (see the F068 spec). Run on later data, it
+would read F070's renamed branches as hand edits.
+
     python3 tools/ascension/talent_editor/restore_moves.py            # report only (dry run)
     python3 tools/ascension/talent_editor/restore_moves.py --write    # write editor data, trees, header
 """

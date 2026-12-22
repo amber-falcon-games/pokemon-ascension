@@ -5,6 +5,17 @@
 ## 0.11.0 (unreleased)
 **Missing moves restored (F068, D119):** 13 moves the tools could not read (Bite, Charm, Sand Attack, Gust, Growth, Curse, Sweet Kiss, Moonlight, Karate Chop, Snap Trap, Struggle, Water Shuriken, Stone Axe) were missing from 573 Pokémon's talent trees since the reset; Poochyena now learns Bite again. Each is its own branch at its usual level. Gorochu, Gallade, Mega Gallade and both Calyrex riders now have more moves than 32 branches; the extra ones wait in the Talent Editor. Saves carry over (talent tree version 4).
 
+**Battle crash fix (F069):** switching in Solarush (whose Spark Kindler sets Electric Terrain) could crash the game with "out of memory", as could other terrains and some big move animations. Move backgrounds no longer borrow battle memory, and battles have 8 KB more room.
+**Talent editor: every Pokémon has its own tree (F070, D120):** branches are no longer shared between Pokémon, so editing and saving one Pokémon never changes another (saving Ponyta no longer fails on Galarian Ponyta and Rapidash). Copy from another form gives a Pokémon its own copy, with its own learnset levels. The dashboard counts Pokémon trees (complete, in progress, not reviewed yet) and the Move branches page is gone. The Inspector has "Grows into" to draw or remove a line. Evolutions still keep their pre-evolution's branch slots in order, as the game requires.
+
+**Roles removed (F071, D121):** Assault, Defense and Tactics are gone. A move tree node opens at its level once the moves it needs are learned; ability nodes open by level. At a fork the player always picks (no suggestion; the screen starts on the first option). Battle actions no longer build anything outside battle, and with role affinity gone there are no EVs for now: vitamins, feathers and EV berries say they won't have any effect (to be redesigned). The TALENTS screen and the summary's moves page show one list; the debug Role points option is gone. Gym leaders keep their boss styles. Birch's questions offer the same starters. Talent editor: one column of branches, no role badges (the growth handle on a tile's top is no longer hidden), no Role points; older files and drafts still open.
+
+**Solarush party icon:** Solarush's party icon is now the owner's own two-frame art (converted by `f044_sprites.py`, shared icon palette 1).
+
+**PC box names Megas (F073):** the PC's data panel shows a Mega Rapidash as "Mega Rapidash" (species line "/Mega Rapidash"), shortened to "M." when a name is too wide.
+
+**Taught moves grow sensibly (F072):** a move taught by TM, tutor or Core grows with the Pokémon only into moves it can learn. Ponyta and Rapidash no longer pick up Thrash, Explosion or Egg Bomb at Lv 48–50.
+
 **Debug Find egg fixes (developer):** the search no longer freezes the game for seconds; Pokémon whose forms share a name (Ogerpon's masks) are listed once; Ponyta, Rapidash, Blitzle and Zebstrika Eggs can be given Spark Kindler, to test the Solarush evolution.
 
 **Talent editor: stage picker on the name (developer):** the evolution-stage buttons in the header are now a dropdown on the Pokémon's name (draft/saved dots, forms in their own section), freeing room in the header row. The left panel is an accordion of Learnable moves, Abilities and Egg moves with exactly one open (it fills the panel; the choice is remembered). Egg moves with a generation-dependent type (Charm, Curse) show their names.

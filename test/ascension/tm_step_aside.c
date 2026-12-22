@@ -38,7 +38,6 @@ static void Setup(struct Pokemon *mon, u32 species, u32 level)
 {
     u8 text[128];
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = FALSE;
     StopWideTrees();
     ClearBag();
     CreateMon(mon, species, level, 0, OTID_STRUCT_PRESET(0));
@@ -194,7 +193,6 @@ TEST("TM step aside (F046): after evolving, no branch of any species is hidden b
     // "needs Discharge" decide which move a branch shows).
     u32 species;
     gAscensionMoveListTestOverride = TRUE;
-    gAscensionTalentGatesTestOverride = FALSE;
     for (species = 1; species < NUM_SPECIES; species++)
     {
         u32 pre = GetSpeciesPreEvolution(species), i, j, count, twinCount;
