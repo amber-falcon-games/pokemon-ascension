@@ -216,11 +216,12 @@ class GameData:
         self.species = sorted(sp for sp in self.species_core if sp in self.trees)
         sset = set(self.species)
         # Families: evolutions and form tables joined into connected groups.
-        parent, self.pre = {}, {}
+        parent, self.pre, self.pres = {}, {}, {}
         for sp, info in self.species_core.items():
             for evo, lvl in info["evolves_to"]:
                 if evo in self.species_core:
                     self.pre.setdefault(evo, (sp, lvl))
+                    self.pres.setdefault(evo, []).append(sp)   # F070: every pre-evolution (Solarush has two)
         self.form_base = {}
         for table in parse_form_tables():
             table = [s for s in table if s in self.species_core]
