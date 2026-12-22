@@ -258,4 +258,5 @@
         - [F069 Battle heap: no out-of-memory on terrain and big move animations](./features/F069-battle-heap.md)
         - [F070 Talent editor: every Pokémon has its own tree](./features/F070-independent-trees.md)
         - [F071 Remove roles (Assault, Defense, Tactics)](./features/F071-remove-roles.md)
+        - [F072 Taught move chains grow only into learnable moves](./features/F072-chain-learnable.md)
         - [F035b Hollow Grove and Rift Shard](./features/F035b-hollow-grove.md)
