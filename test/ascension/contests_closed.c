@@ -60,11 +60,13 @@ TEST("Contests closed (F056): the one-time old-save migration also clears contes
 // on load, even on a save that was already migrated.
 TEST("Roles removed (F071): loading a migrated save recalculates party stats without EVs")
 {
-    struct Pokemon *mon = &gPlayerParty[0];
+    struct Pokemon *mon = &gParties[B_TRAINER_PLAYER][0], ref;
     u32 inflated, expected;
     gAscensionMoveListTestOverride = TRUE;
-    CreateMon(mon, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
-    expected = GetMonData(mon, MON_DATA_ATK);
+    CreateMon(&ref, SPECIES_MACHAMP, 50, 0, OTID_STRUCT_PRESET(0));
+    CalculateMonStats(&ref);
+    expected = GetMonData(&ref, MON_DATA_ATK);
+    *mon = ref;
     inflated = expected + 20;                    // as a pre-F071 save stored it
     SetMonData(mon, MON_DATA_ATK, &inflated);
     FlagSet(FLAG_ASCENSION_SAVE_MIGRATED);
