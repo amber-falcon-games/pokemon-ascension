@@ -1,5 +1,6 @@
 #include "global.h"
 #include "ascension_gear.h"
+#include "ascension_progression.h"
 #include "list_menu.h"
 #include "ascension_talent_screen.h"
 #include "malloc.h"
@@ -4305,7 +4306,7 @@ static void PrintDisplayMonInfo(void)
     if (sStorage->boxOption != OPTION_MOVE_ITEMS)
     {
         AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_NORMAL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonNameText, 6, 0, TEXT_SKIP_DRAW, NULL);
-        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonNameText, FONT_SHORT, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 12), sStorage->displayMonSpeciesName, 6, 15, TEXT_SKIP_DRAW, NULL);
+        AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonSpeciesName, FONT_SHORT, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 12), sStorage->displayMonSpeciesName, 6, 15, TEXT_SKIP_DRAW, NULL);
         AddTextPrinterParameterized(WIN_DISPLAY_INFO, FONT_SHORT, sStorage->displayMonGenderLvlText, 10, 29, TEXT_SKIP_DRAW, NULL);
         AddTextPrinterParameterized(WIN_DISPLAY_INFO, GetFontIdToFit(sStorage->displayMonItemName, FONT_SMALL, 0, WindowWidthPx(WIN_DISPLAY_INFO) - 6), sStorage->displayMonItemName, 6, 43, TEXT_SKIP_DRAW, NULL);
     }
@@ -7395,11 +7396,21 @@ static void SetDisplayMonData(void *pokemon, u8 mode)
         if (sStorage->displayMonSpecies == SPECIES_NIDORAN_F || sStorage->displayMonSpecies == SPECIES_NIDORAN_M)
             gender = MON_GENDERLESS;
 
-        StringCopyPadded(sStorage->displayMonNameText, sStorage->displayMonName, CHAR_SPACE, 5);
+        // Pokémon Ascension (owner playtest): a Mega's species name is its base's, so the panel named
+        // a Mega Rapidash "Rapidash". A Mega reads "Mega Rapidash" on the species line, and on the
+        // name line too unless it was nicknamed (as the party and battle show it).
+        if (gSpeciesInfo[sStorage->displayMonSpecies].isMegaEvolution
+         && StringCompare(sStorage->displayMonName, GetSpeciesName(sStorage->displayMonSpecies)) == 0)
+            Ascension_EvolvedFormNameToFit(sStorage->displayMonNameText, sStorage->displayMonSpecies, FONT_NORMAL, sWindowTemplates[WIN_DISPLAY_INFO].width * 8 - 6);
+        else
+            StringCopyPadded(sStorage->displayMonNameText, sStorage->displayMonName, CHAR_SPACE, 5);
 
         txtPtr = sStorage->displayMonSpeciesName;
         *(txtPtr++) = CHAR_SLASH;
-        StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
+        if (gSpeciesInfo[sStorage->displayMonSpecies].isMegaEvolution)
+            Ascension_EvolvedFormNameToFit(txtPtr, sStorage->displayMonSpecies, FONT_SHORT, sWindowTemplates[WIN_DISPLAY_INFO].width * 8 - 12 - GetStringWidth(FONT_SHORT, COMPOUND_STRING("/"), 0));
+        else
+            StringCopyPadded(txtPtr, GetSpeciesName(sStorage->displayMonSpecies), CHAR_SPACE, 5);
 
         txtPtr = sStorage->displayMonGenderLvlText;
         *(txtPtr++) = EXT_CTRL_CODE_BEGIN;

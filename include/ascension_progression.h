@@ -6,6 +6,7 @@
 // held affinity are kept clear.
 
 u8 *Ascension_EvolvedFormName(u8 *dest, u32 species);    // "Mega Swampert" for a Mega form
+u8 *Ascension_EvolvedFormNameToFit(u8 *dest, u32 species, u32 fontId, u32 widthPx);   // or "M.Swampert"
 // The name a Pokémon goes by on screen: its nickname, or for an un-nicknamed Mega its form name
 // in full ("Mega Charizard X"). dest holds ASC_DISPLAY_NAME_SIZE.
 #define ASC_DISPLAY_NAME_SIZE 24
