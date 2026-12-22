@@ -56,6 +56,24 @@ def strip_roles(data):
     return data
 
 
+# Taught moves with no battle identity: the editor's auto-populate keeps them teach-only.
+GENERAL_MOVES = {"MOVE_ATTRACT", "MOVE_MIMIC", "MOVE_FRUSTRATION", "MOVE_RETURN", "MOVE_HIDDEN_POWER",
+                 "MOVE_SECRET_POWER", "MOVE_SNORE", "MOVE_SLEEP_TALK", "MOVE_CONFIDE", "MOVE_NATURAL_GIFT",
+                 "MOVE_REST", "MOVE_CAPTIVATE", "MOVE_ROUND", "MOVE_ECHOED_VOICE", "MOVE_SWAGGER",
+                 "MOVE_HELPING_HAND", "MOVE_ALLY_SWITCH", "MOVE_ENDEAVOR", "MOVE_FLING", "MOVE_SUBSTITUTE",
+                 "MOVE_UNAVAILABLE", "MOVE_NONE", "MOVE_CURSE", "MOVE_DOUBLE_TEAM", "MOVE_MINIMIZE"}
+ACTION_LISTS = os.path.join(ROOT, "src/data/ascension_move_roles.h")   # battle actions (guard, counter, trap)
+
+
+def parse_action_lists():
+    """{list name: moves} of the battle action lists (sAscGuardMoves...); not roles."""
+    text = open(ACTION_LISTS).read()
+    lists = {}
+    for name, body in re.findall(r"static const u16 (sAsc\w+Moves)\[\] =\s*\{(.*?)\};", text, re.S):
+        lists[name] = set(re.findall(r"MOVE_\w+", body)) - {"MOVE_NONE"}
+    return lists
+
+
 JSON_OUT = os.path.join(ROOT, "data/ascension/talent_trees.json")
 H_OUT = os.path.join(ROOT, "src/data/ascension/talent_trees.h")
 HISTORY_DIR = os.path.join(ROOT, "data/ascension/talent_history")      # F058 (D109)

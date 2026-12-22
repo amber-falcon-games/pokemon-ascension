@@ -155,7 +155,7 @@ class Roster:
         while nm in names:
             nm, n = f"{name} {n}", n + 1
         nid = M.node_id(mv)
-        self.data["branches"][bid] = {"name": nm, "role": self.g.move_role(mv),
+        self.data["branches"][bid] = {"name": nm,
                                       "nodes": {nid: {"level": self.level(sp, mv), "move": mv, "parent": None, "slot": 0}}}
         self.data["species"][sp]["branches"].append({"branch": bid, "eligible": [], "nodes": {}, "root": None, "skip": []})
         errs = self.errors(family)

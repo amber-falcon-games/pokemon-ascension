@@ -1,5 +1,5 @@
 # F071 — Remove roles (Assault, Defense, Tactics)
-Status: BUILT (PR pending)
+Status: BUILT (PR pending; subjective parts wait on owner playtest)
 Dependencies: F027 (roles and affinity), F028 (talent screen), F048 (editor node rules), F061 (branch choice screen), F067 (role growth outside battle), F070 (independent trees)
 Owner decision IDs: D121 (supersedes D039 role affinity and EVs, D039-6 actions build roles, D046-4 gym leader role identities as roles, D055 starter lean, D085-1 Counter's Defense gate, D118 role gates, F067)
 Branch / commit: `claude/remove-roles` from main f4338aff
@@ -23,7 +23,9 @@ Kept:
 - The storage bytes (EV bytes, pip bits) as layout; migration clears them.
 
 ## Explicit exclusions
-No new stat system; a redesign of vitamins, feathers and EV berries is left to the owner. The talent editor's role UI is removed in the editor part of this feature, after F070 merged.
+No new stat system; a redesign of vitamins, feathers and EV berries is left to the owner.
+
+Talent editor (after F070 merged): one column of branches (no Assault/Defense/Tactics columns, no moving a tile to another column to change its role); no role badge on the tiles (the badge that hid the top growth handle is gone with it); no Role points field or stepper in the Inspector ("To unlock" shows the level and the moves it needs); no role in the branch Rename dialog or the ability node dialog; the mGBA playtest dialog has no affinity or mastery fields. Backend: no role checks or role output, auto-populate groups by battle purpose only, and older editor data or browser drafts have their role keys dropped on load (`strip_editor_roles`). `data/ascension/talent_editor.json` lost its role keys; it still compiles to exactly the game's trees (540 families, 0 differences).
 
 ## Acceptance criteria
 - [x] No role, affinity or pip gate in game code, data or headers (`talent_trees.py check`, test "no roles left").
@@ -32,7 +34,7 @@ No new stat system; a redesign of vitamins, feathers and EV berries is left to t
 - [x] EV getters return 0 with the move library on; migration clears the EV bytes.
 - [x] Gym leader boss styles unchanged (test).
 - [x] Same starters offered for every answer (same weights and rounding; starter tests).
-- [ ] Editor: no role badges, Role points or role checks (editor part).
+- [x] Editor: no role badges, Role points or role checks (editor tests, 26 OK; editor data compiles to the game's trees unchanged).
 - [ ] Full suite, build, CI.
 
 ## Technical approach and risks
@@ -47,6 +49,7 @@ C tests rewritten for level gates: progression, talent screen, talent migration,
 3. Give a Protein: "It won't have any effect."
 4. Summary → moves page: one list, no role headers.
 5. Battle Lab LAB-001 (or any scenario) plays as before.
+6. Talent editor (`python3 tools/ascension/talent_editor/server.py`): one "Moves" column; no role badges on tiles (the growth handle on top of a tile is fully visible); the Inspector has no Role points; Rename has only a name.
 
 ## Resource budgets and save compatibility
 No layout change. Existing saves: affinity bytes are ignored and cleared on migration of unmigrated saves; pip bits are unused. Tree version unchanged.

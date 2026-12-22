@@ -902,8 +902,8 @@ bool32 Ascension_NextEvolutionFork(struct Pokemon *mon, struct TalentGrowth *out
 //     prerequisites; a TM-style jump holds the node if the gates alone would not reach it);
 //  2. the closest match: else the furthest move it had learned on that branch that the new branch
 //     still has, else a new branch with a move of the same type as its current move;
-//  3. last resort: a new branch nothing matches starts from what the Pokémon's level, affinity and
-//     mastery reach today ("pulled back"); the next level-up carries on from there.
+//  3. last resort: a new branch nothing matches starts from what the Pokémon's level reaches today
+//     ("pulled back"); the next level-up carries on from there.
 // Each old branch is used once, best matches first. A fork's choice comes from the matched move,
 // else a move the old branch had at that fork, else the Pokémon's play style (as at a level-up).
 #define REMAP_EXACT 4000
