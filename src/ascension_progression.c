@@ -661,6 +661,15 @@ static bool32 FitsInWidth(const u8 *str, u32 fontId, u32 widthPx)
     return GetStringWidth(GetFontIdToFit(str, fontId, 0, widthPx), str, 0) <= widthPx;
 }
 
+// A form's full name ("Mega Charizard X"), or "M.Charizard X" when that does not fit (the PC panel).
+u8 *Ascension_EvolvedFormNameToFit(u8 *dest, u32 species, u32 fontId, u32 widthPx)
+{
+    u8 *end = Ascension_EvolvedFormName(dest, species);
+    if (gSpeciesInfo[species].isMegaEvolution && !FitsInWidth(dest, fontId, widthPx))
+        end = FormName(dest, species, COMPOUND_STRING("M."));
+    return end;
+}
+
 u8 *Ascension_MonDisplayNameToFit(u8 *dest, struct Pokemon *mon, const u8 *suffix, u32 fontId, u32 widthPx)
 {
     u8 *end = Ascension_MonDisplayName(dest, mon);
