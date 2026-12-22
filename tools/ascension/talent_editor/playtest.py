@@ -114,15 +114,11 @@ def scenario_for(model, req, trees):
     sp = req["species"]
     tree = trees["species"].get(sp, {})
     n = len(tree.get("branches", []))
-    # The Lab record holds branches 1-8 (F049): later branches take branch 8's pips and their first
-    # fork option in the game.
+    # The Lab record holds branches 1-8 (F049): later branches take their first fork option in the game.
+    # F071 (D121): no role points or mastery pips.
     choices = [int(c) for c in (req.get("choices") or [])][:min(n, 8)]
-    mastery = req.get("mastery", 7)
-    pips = [int(mastery)] * min(n, 8) if not isinstance(mastery, list) else [int(x) for x in mastery][:min(n, 8)]
-    aff = req.get("affinity") or {}
     me = {"species": sp[8:], "level": int(req.get("level", 50)), "ability": req.get("ability", 1),
-          "talent": {"choices": choices, "mastery": pips,
-                     "affinity": {r: int(aff.get(r, 0)) for r in tt.ROLES}}}
+          "talent": {"choices": choices}}
     if req.get("item"):
         me["item"] = req["item"].replace("ITEM_", "")
     opp = req.get("opponent") or "CHANSEY"
@@ -154,7 +150,7 @@ def _run(model, req, jid):
     # 1. The talent trees for this ROM.
     say(jid, "Compiling the talent tree", f"Source: {'current draft' if req.get('source') == 'draft' else 'saved mapping'}")
     data = M.load_data()
-    trees_json = tt.normalise_roles(json.load(open(tt.JSON_OUT)))
+    trees_json = tt.strip_roles(json.load(open(tt.JSON_OUT)))
     if req.get("source") == "draft":
         from server import merge   # noqa: E402 (same package, avoids a cycle at import time)
         data = merge(data, req.get("changes", {}))

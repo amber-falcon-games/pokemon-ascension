@@ -6,26 +6,19 @@
 #include "pokemon.h"
 #include "constants/items.h"
 
-// F034b (D050-1): vitamins add 10 to their role's affinity, EV berries take 10 away, and nothing
-// changes past the caps or below zero.
-TEST("Economy (F034b): vitamins and EV berries move role affinity by 10")
+// F071 (D121): with roles gone, vitamins and EV berries have no effect (pending a redesign); they are
+// still ours, so the Bag says so rather than using them as in upstream.
+TEST("Economy (F071): vitamins and EV berries have no effect")
 {
     struct Pokemon mon;
-    u32 affinity = 20 | (5 << 8) | (0 << 16);
     gAscensionMoveListTestOverride = TRUE;
     CreateMon(&mon, SPECIES_MUDKIP, 20, 0, OTID_STRUCT_PRESET(0));
-    SetMonData(&mon, MON_DATA_ASC_AFFINITY, &affinity);
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_PROTEIN), ASC_ITEM_USED);
-    EXPECT_EQ(Ascension_AffinityOf(GetMonData(&mon, MON_DATA_ASC_AFFINITY), ASC_ROLE_ASSAULT), 30);
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_IRON), ASC_ITEM_USED);
-    EXPECT_EQ(Ascension_AffinityOf(GetMonData(&mon, MON_DATA_ASC_AFFINITY), ASC_ROLE_DEFENCE), 15);
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_CARBOS), ASC_ITEM_USED);
-    EXPECT_EQ(Ascension_AffinityOf(GetMonData(&mon, MON_DATA_ASC_AFFINITY), ASC_ROLE_TACTICS), 10);
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_POMEG_BERRY), ASC_ITEM_USED);   // Defense 15 -> 5
-    EXPECT_EQ(Ascension_AffinityOf(GetMonData(&mon, MON_DATA_ASC_AFFINITY), ASC_ROLE_DEFENCE), 5);
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_QUALOT_BERRY), ASC_ITEM_USED);  // 5 -> 0
-    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_GREPA_BERRY), ASC_ITEM_NO_EFFECT);   // already 0
+    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_PROTEIN), ASC_ITEM_NO_EFFECT);
+    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_CARBOS), ASC_ITEM_NO_EFFECT);
+    EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_POMEG_BERRY), ASC_ITEM_NO_EFFECT);
     EXPECT_EQ(Ascension_UseEconomyItem(&mon, ITEM_POTION), ASC_ITEM_NOT_OURS);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_HP_EV), 0);
+    EXPECT_EQ(GetMonData(&mon, MON_DATA_ATK_EV), 0);
     gAscensionMoveListTestOverride = FALSE;
 }
 

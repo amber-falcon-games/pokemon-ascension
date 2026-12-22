@@ -78,7 +78,7 @@ enum MonData {
     MON_DATA_ASC_HM_KNOWN,       // Pokémon Ascension (D080): HMs this Pokémon has learned, 1 bit per HM (unused event ribbons + a spare bit)
     MON_DATA_ASC_SPARK_KINDLER,  // Pokémon Ascension F044 (D089): hybrid eligibility, 1 bit (spare header bit)
     MON_DATA_ASC_MEGA_ATTUNED,   // Pokémon Ascension F039 (D059-2): bit 0 first Mega form, bit 1 second (spare bits)   // Pokémon Ascension (F034b, D050-2): PP Ups used, 0-3, each +5% max energy (spare bits)
-    MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): role affinity, 3 x 8 bits, in the EV bytes
+    MON_DATA_ASC_AFFINITY,     // Pokémon Ascension (F027): the EV bytes HP/Atk/Def raw (role affinity until F071; kept clear)
     MON_DATA_ASC_MASTERY,      // Pokémon Ascension (F027): move-mastery pips, 8 x 3 bits, branches 1-8 (F049: a packed view of ascTalent)
     MON_DATA_ASC_JOIN_HI,      // Pokémon Ascension F049: high bits of the two TM joins' slots (2 x 2 bits, spare bits that held choices)
     MON_DATA_ASC_OLD_EVS,      // Pokémon Ascension F049: the raw Speed/Sp. Atk/Sp. Def EV bytes (save migration only)

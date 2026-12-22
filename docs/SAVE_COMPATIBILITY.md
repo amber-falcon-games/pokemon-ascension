@@ -118,3 +118,13 @@ Per-Pokémon bits (multiply by 426 stored Pokémon; reusing them needs no change
 
 ## Battle heap (F069)
 - No save layout change. `HEAP_SIZE` grows 8 KB (EWRAM only, not saved).
+
+## Roles removed (F071, D121)
+- No save layout change and no tree version change: `tree_semantics` ignores roles in both the current trees and the history snapshots, so the version stays 3 and no remap runs.
+- The six EV bytes (role affinity since F027) are ignored with the move library on (EV getters return 0) and cleared when an older save migrates. The mastery pip bits in the talent block are unused.
+- Talent nodes open by level and prerequisites only, so a Pokémon in an existing save can gain moves on its next refresh (moves a role gate held back). Nothing is lost.
+- Lab scenario files: `talent.affinity` and `talent.mastery` are rejected by `lab_scenario.py`; the packed record keeps their bytes as zero.
+- Talent editor data: role keys are stripped on load, so older files and browser drafts still open.
+
+## Taught move chains (F072)
+- No save change. A joined chain's current move is worked out from the level, now skipping moves the Pokémon cannot learn; a Pokémon whose chain had grown into one shows the furthest learnable move instead.

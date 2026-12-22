@@ -492,37 +492,6 @@ Debug_EventScript_SetFriendship::
 	releaseall
 	end
 
-@ Pokémon Ascension F063: step a party Pokémon's role points (src/ascension_debug_give.c).
-Debug_EventScript_AscRolePoints::
-	special ChoosePartyMon
-	waitstate
-	lockall
-Debug_EventScript_AscRolePoints_List::
-	callnative Ascension_DebugRoleList
-	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_End
-	message Debug_EventScript_AscRolePoints_Text
-	waitmessage
-	dynmultistack 0, 0, FALSE, 4, FALSE, 0, DYN_MULTICHOICE_CB_NONE
-	callnative Ascension_DebugRoleStep
-	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_End
-@ F067: announce each move (or ability) the step opened, as a level-up does.
-Debug_EventScript_AscRolePoints_Growth::
-	callnative Ascension_DebugRoleGrowth
-	goto_if_eq VAR_RESULT, FALSE, Debug_EventScript_AscRolePoints_List
-	playfanfare MUS_LEVEL_UP
-	message gStringVar4
-	waitmessage
-	waitfanfare
-	waitbuttonpress
-	goto Debug_EventScript_AscRolePoints_Growth
-Debug_EventScript_AscRolePoints_End::
-	closemessage
-	releaseall
-	end
-
-Debug_EventScript_AscRolePoints_Text:
-	.string "{STR_VAR_1}'s role points. A role steps\nto the next gate: 40, 100, 180, 255.$"
-
 Debug_EventScript_FillExpBar::   @ Pokémon Ascension: 1 EXP short of the next level
 	special ChoosePartyMon
 	callnative DebugNative_Party_FillExpBar

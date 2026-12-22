@@ -211,8 +211,8 @@ class GameData:
         taught = tt.parse_move_lists(tt.TEACHABLE)
         eggs = tt.parse_move_lists(tt.EGG_MOVES)
         self.egg_upstream = {}   # F065 (D115-3): root species -> its upstream egg-move list
-        self.role_lists = tt.parse_role_lists()
-        self.trees = tt.normalise_roles(json.load(open(tt.JSON_OUT)))["species"]
+        self.action_lists = tt.parse_action_lists()   # battle actions (guard, counter, trap)
+        self.trees = tt.strip_roles(json.load(open(tt.JSON_OUT)))["species"]
         self.species = sorted(sp for sp in self.species_core if sp in self.trees)
         sset = set(self.species)
         # Families: evolutions and form tables joined into connected groups.
@@ -375,17 +375,6 @@ class GameData:
         return info.get("display", sp[8:].title())
 
     # -- moves --------------------------------------------------------------------------------
-    def move_role(self, mv):
-        if mv not in self.moves:
-            return "Assault"
-        lists = self.role_lists
-        status = self.moves[mv]["category"] == "Status"
-        if mv in lists.get("sAscGuardMoves", ()) or mv in lists.get("sAscCounterMoves", ()):
-            return "Defense"
-        if mv in lists.get("sAscTrapMoves", ()):
-            return "Tactics"
-        return "Tactics" if status else "Assault"
-
     def move_sources(self, sp, mv):
         p = self.pool[sp]
         src = []
@@ -417,7 +406,6 @@ class GameData:
         return {
             "moves": self.moves,
             "abilities": {k: v for k, v in self.abilities.items()},
-            "roles": tt.ROLES,
             "limits": {"branches": tt.MAX_BRANCHES, "nodes": tt.MAX_NODES, "choices": tt.MAX_CHOICES,
                        "battle_moves": tt.MAX_BRANCHES, "design_branches": tt.DESIGN_BRANCHES, "prereqs": tt.MAX_RULE_PREREQS},
         }

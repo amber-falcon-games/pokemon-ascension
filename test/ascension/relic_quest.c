@@ -176,7 +176,7 @@ TEST("Shrine encounter: the party and money come back exactly, then healed")
     EXPECT(FlagGet(FLAG_ASC_SHRINE_BATTLE));
     EXPECT(FlagGet(FLAG_ASC_IV_BATTLE));
     EXPECT_EQ(GetMonData(&gParties[B_TRAINER_OPPONENT_A][0], MON_DATA_SPECIES), SPECIES_IRON_VALIANT);
-    // What a battle might change: experience, a held item, role growth, money.
+    // What a battle might change: experience, a held item, talent data, money.
     hp = GetMonData(mon, MON_DATA_EXP) + 5000;
     SetMonData(mon, MON_DATA_EXP, &hp);
     item = ITEM_LEFTOVERS;

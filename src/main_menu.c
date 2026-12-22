@@ -1768,8 +1768,8 @@ static void Task_NewGameBirchSpeech_WaitForSpriteFadeInAndTextPrinter(u8 taskId)
 
 // ---------------------------------------------------------------- Pokémon Ascension F038b (D055)
 // Birch asks three questions that never ask what you want. The answers decide which Grass, Fire
-// and Water starters are in his bag, and the one you pick leans slightly to your first answer's
-// role (src/ascension_starters.c). Stored in gAscStarterAnswers until the new game's vars exist.
+// and Water starters are in his bag (src/ascension_starters.c; F071: no role lean any more).
+// Stored in gAscStarterAnswers until the new game's vars exist.
 static const u8 *const sAscQuestionText[3] =
 {
     COMPOUND_STRING("A storm rolls in over the hills.\nWhere are you?"),
@@ -1778,9 +1778,9 @@ static const u8 *const sAscQuestionText[3] =
 };
 static const struct MenuAction sAscChoicesStorm[] =
 {
-    {COMPOUND_STRING("Up on the ridge, watching"), {NULL}},   // Assault
-    {COMPOUND_STRING("Getting everyone inside"), {NULL}},     // Defense
-    {COMPOUND_STRING("Counting the thunder"), {NULL}},        // Tactics
+    {COMPOUND_STRING("Up on the ridge, watching"), {NULL}},   // offence
+    {COMPOUND_STRING("Getting everyone inside"), {NULL}},     // bulk
+    {COMPOUND_STRING("Counting the thunder"), {NULL}},        // tempo
 };
 static const struct MenuAction sAscChoicesMap[] =
 {

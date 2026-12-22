@@ -7,13 +7,13 @@
 #include "constants/items.h"
 
 // Pokémon Ascension F039b (D075-2): which Lati joins on Southern Island.
-TEST("Lati (F039b): Latias for a Defense or keep-it-safe answer, else Latios")
+TEST("Lati (F039b): Latias for a bulk (formerly Defense) or keep-it-safe answer, else Latios")
 {
     EXPECT_EQ(Ascension_IslandLatiIsLatias(0), FALSE);   // never asked
-    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_ROLE_DEFENCE, ASC_STARTER_SPEED, 0)), TRUE);
-    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_ROLE_ASSAULT, ASC_STARTER_BULK, 0)), TRUE);
-    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_ROLE_ASSAULT, ASC_STARTER_SPATK, 0)), FALSE);
-    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_ROLE_TACTICS, ASC_STARTER_SPEED, 3)), FALSE);
+    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_STARTER_STYLE_BULK, ASC_STARTER_SPEED, 0)), TRUE);
+    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_STARTER_STYLE_OFFENCE, ASC_STARTER_BULK, 0)), TRUE);
+    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_STARTER_STYLE_OFFENCE, ASC_STARTER_SPATK, 0)), FALSE);
+    EXPECT_EQ(Ascension_IslandLatiIsLatias(Ascension_PackStarterAnswers(ASC_STARTER_STYLE_TEMPO, ASC_STARTER_SPEED, 3)), FALSE);
 }
 
 // D073-1: Steven gives the starter line's Mega Stone(s), found from the first stage.
