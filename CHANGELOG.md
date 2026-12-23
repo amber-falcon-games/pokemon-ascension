@@ -3,6 +3,8 @@
 `scripts/release.sh` uses the first `##` section below as the release notes, so the next release's section stays at the top.
 
 ## 0.11.0 (unreleased)
+**Missing moves restored (F068, D119):** 13 moves the tools could not read (Bite, Charm, Sand Attack, Gust, Growth, Curse, Sweet Kiss, Moonlight, Karate Chop, Snap Trap, Struggle, Water Shuriken, Stone Axe) were missing from 573 Pokémon's talent trees since the reset; Poochyena now learns Bite again. Each is its own branch at its usual level. Gorochu, Gallade, Mega Gallade and both Calyrex riders now have more moves than 32 branches; the extra ones wait in the Talent Editor. Saves carry over (talent tree version 4).
+
 **Battle crash fix (F069):** switching in Solarush (whose Spark Kindler sets Electric Terrain) could crash the game with "out of memory", as could other terrains and some big move animations. Move backgrounds no longer borrow battle memory, and battles have 8 KB more room.
 **Talent editor: every Pokémon has its own tree (F070, D120):** branches are no longer shared between Pokémon, so editing and saving one Pokémon never changes another (saving Ponyta no longer fails on Galarian Ponyta and Rapidash). Copy from another form gives a Pokémon its own copy, with its own learnset levels. The dashboard counts Pokémon trees (complete, in progress, not reviewed yet) and the Move branches page is gone. The Inspector has "Grows into" to draw or remove a line. Evolutions still keep their pre-evolution's branch slots in order, as the game requires.
 

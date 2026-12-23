@@ -334,14 +334,24 @@ class RosterTest(unittest.TestCase):
         g = MODEL.game
         missing = {sp: MODEL.coverage(DATA, sp)["missing"] for sp in g.in_scope()}
         # F062b: one branch per move; these are past the 32-branch limit, left for the owner to place.
+        # F068 (D119): the 13 restored moves (Bite, Charm, ...) pushed Gorochu past the limit too.
         self.assertEqual({k: sorted(v) for k, v in missing.items() if v}, {
-            "SPECIES_CALYREX_ICE": ["MOVE_TORMENT"], "SPECIES_CALYREX_SHADOW": ["MOVE_THRASH"],
-            "SPECIES_GALLADE": ["MOVE_CLOSE_COMBAT", "MOVE_WIDE_GUARD"],
-            "SPECIES_GALLADE_MEGA": ["MOVE_CLOSE_COMBAT", "MOVE_WIDE_GUARD"]})
+            "SPECIES_CALYREX_ICE": ["MOVE_THRASH", "MOVE_TORMENT"], "SPECIES_CALYREX_SHADOW": ["MOVE_TAKE_DOWN", "MOVE_THRASH"],
+            "SPECIES_GALLADE": ["MOVE_CLOSE_COMBAT", "MOVE_QUICK_GUARD", "MOVE_WIDE_GUARD"],
+            "SPECIES_GALLADE_MEGA": ["MOVE_CLOSE_COMBAT", "MOVE_QUICK_GUARD", "MOVE_WIDE_GUARD"],
+            "SPECIES_GOROCHU": ["MOVE_FLAMETHROWER", "MOVE_FLARE_BLITZ", "MOVE_WILD_CHARGE"]})
+        # D119: the moves the tools' reader used to skip are on the trees.
+        for sp, mv in (("SPECIES_POOCHYENA", "MOVE_BITE"), ("SPECIES_PIDGEY", "MOVE_GUST"),
+                       ("SPECIES_CLEFAIRY", "MOVE_CHARM"), ("SPECIES_KLEAVOR", "MOVE_STONE_AXE"),
+                       ("SPECIES_GRENINJA", "MOVE_WATER_SHURIKEN")):
+            mapped = {n["move"] for m in DATA["species"][sp]["branches"] for n in DATA["branches"][m["branch"]]["nodes"].values()}
+            self.assertIn(mv, mapped)
+            self.assertNotIn(mv, MODEL.coverage(DATA, sp)["missing"])
 
     def test_hand_authored_families_are_left_alone_and_placement_is_repeatable(self):
         data = copy.deepcopy(DATA)
-        for fid in (MODEL.game.family_of["SPECIES_CHARMANDER"], MODEL.game.family_of["SPECIES_PICHU"]):
+        # (the Pichu line has moves past 32 branches since D119, which the F050 roster would append)
+        for fid in (MODEL.game.family_of["SPECIES_CHARMANDER"], MODEL.game.family_of["SPECIES_POOCHYENA"]):
             r = roster.Roster(MODEL, data)
             r.run_family(fid)
             self.assertEqual(r.placed, [])

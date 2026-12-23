@@ -69,11 +69,11 @@ def energy_cost(mv):
 
 def parse_moves_full():
     text = open(tt.MOVES).read()
-    moves = {}
-    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n    \},", text, re.S):
+    moves, defs = {}, tt._config_defines()
+    for m in re.finditer(r"\n    \[(MOVE_\w+)\] =\s*\{(.*?)\n {0,4}\},", text, re.S):
         body = m.group(2)
-        t = re.search(r"\.type\s*=\s*(TYPE_\w+)", body)
-        c = re.search(r"\.category\s*=\s*(DAMAGE_CATEGORY_\w+)", body)
+        t = tt.move_field(body, "type", "TYPE_", defs)   # D119: config choices evaluated (F068)
+        c = tt.move_field(body, "category", "DAMAGE_CATEGORY_", defs)
         e = re.search(r"\.effect\s*=\s*(EFFECT_\w+)", body)
         if not (t and c):
             continue
@@ -98,8 +98,8 @@ def parse_moves_full():
         moves[m.group(1)] = {
             "name": _str_value(body, "name") or m.group(1)[5:].replace("_", " ").title(),
             "description": _str_value(body, "description"),
-            "type": t.group(1)[5:].title(),
-            "category": {"DAMAGE_CATEGORY_PHYSICAL": "Physical", "DAMAGE_CATEGORY_SPECIAL": "Special"}.get(c.group(1), "Status"),
+            "type": t[5:].title(),
+            "category": {"DAMAGE_CATEGORY_PHYSICAL": "Physical", "DAMAGE_CATEGORY_SPECIAL": "Special"}.get(c, "Status"),
             "power": _int_value(body, "power"),
             "accuracy": _int_value(body, "accuracy"),
             "priority": _int_value(body, "priority"),

@@ -255,6 +255,7 @@
         - [F065 Egg moves defined in the talent tree](./features/F065-tree-egg-moves.md)
         - [F066 Ability growth lines and inherited abilities](./features/F066-ability-growth-lines.md)
         - [F067 Role growth outside level-ups is announced](./features/F067-role-growth-messages.md)
+        - [F068 Moves the tools could not read go back on the trees](./features/F068-restore-unread-moves.md)
         - [F069 Battle heap: no out-of-memory on terrain and big move animations](./features/F069-battle-heap.md)
         - [F070 Talent editor: every Pokémon has its own tree](./features/F070-independent-trees.md)
         - [F071 Remove roles (Assault, Defense, Tactics)](./features/F071-remove-roles.md)
