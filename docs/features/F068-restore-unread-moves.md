@@ -1,5 +1,5 @@
 # F068 — Moves the tools could not read go back on the trees
-Status: In review (PR pending); gameplay change, waits on owner OK and playtest
+Status: MERGED (#128, 2026-12-23, owner: "Get it merged and I'll test it all in main"); owner playtest on main pending
 Dependencies: F048 (talent editor), F058 (saves carry over tree changes), F062b (clean slate)
 Owner decision IDs: D119 (answer A, 2026-12-18)
 Branch / commit: `claude/d119-missing-moves`
